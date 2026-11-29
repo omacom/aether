@@ -1,47 +1,49 @@
 <script lang="ts">
     import {onMount} from 'svelte';
-    import {
-        setWallpaperPath,
-        addAdditionalImage,
-        getAdditionalImages,
-    } from '$lib/stores/theme.svelte';
-    import {setActiveTab, showToast} from '$lib/stores/ui.svelte';
-    import {applyWallpaperOnly} from '$lib/actions/themeActions';
-    import {getIsApplying} from '$lib/stores/theme.svelte';
-    import {
-        getLabels,
-        getLabelForPath,
-        getAssignments,
-    } from '$lib/stores/tags.svelte';
+    import {setWallpaperPath} from '$lib/stores/theme.svelte';
+    import {setActiveTab, setScreen, showToast} from '$lib/stores/ui.svelte';
+    import {getLabels, getAssignments} from '$lib/stores/tags.svelte';
     import {
         loadFullImage,
         getCachedFullImage,
     } from '$lib/stores/imagecache.svelte';
-    import {isFavorite, toggleFavorite} from '$lib/stores/favorites.svelte';
-    import LazyImage from '$lib/components/shared/LazyImage.svelte';
-    import WallpaperTile from '$lib/components/shared/WallpaperTile.svelte';
+    import {
+        getLocalWallpapers,
+        getLocalIsLoading,
+        getLocalError,
+        getLocalQuery,
+        setLocalQuery,
+        loadLocalWallpapers,
+    } from '$lib/stores/local.svelte';
+    import {
+        getSelectedKey,
+        selectItem,
+        setPreviewHandler,
+        setVisibleItems,
+    } from '$lib/stores/wallpapers.svelte';
+    import WallpaperCard from '$lib/components/wallpapers/WallpaperCard.svelte';
+    import FilterChip from '$lib/components/wallpapers/FilterChip.svelte';
     import ImagePreview from '$lib/components/shared/ImagePreview.svelte';
     import EmptyState from '$lib/components/shared/EmptyState.svelte';
     import LoadingState from '$lib/components/shared/LoadingState.svelte';
     import ViewHeader from '$lib/components/shared/ViewHeader.svelte';
     import SearchIcon from '$lib/components/shared/SearchIcon.svelte';
     import CardSizeToggle from '$lib/components/shared/CardSizeToggle.svelte';
-    import Segmented from '$lib/components/shared/Segmented.svelte';
-    import {formatFileSize} from '$lib/utils/format';
-    import {getCardSize, CARD_MIN_WIDTH} from '$lib/stores/cardsize.svelte';
+    import {
+        getCardSize,
+        WALLPAPER_CARD_MIN_WIDTH,
+    } from '$lib/stores/cardsize.svelte';
     import {getSettings} from '$lib/stores/settings.svelte';
-    import type {wallpaper} from '../../../../wailsjs/go/models';
+    import {fromLocal} from '$lib/utils/wallpaper-items';
 
-    type Wallpaper = wallpaper.WallpaperInfo;
-
-    let wallpapers = $state<Wallpaper[]>([]);
-    let isLoading = $state(true);
+    let wallpapers = $derived(getLocalWallpapers());
+    let isLoading = $derived(getLocalIsLoading());
+    let loadError = $derived(getLocalError());
+    let query = $derived(getLocalQuery());
     let sortBy = $state<'name' | 'date' | 'size'>('date');
     let filterTag = $state<string>('');
-    let query = $state<string>('');
     let previewIndex = $state(-1);
     let previewSrc = $state<string>('');
-    let loadError = $state('');
     let wallpaperFolder = $derived(
         getSettings().wallpaperFolder || '~/Wallpapers'
     );
@@ -50,10 +52,10 @@
     // renderer. We measure the scroll container, compute how many rows fit,
     // and only mount the visible slice (plus a small buffer). Spacer divs at
     // top/bottom preserve scrollbar position so scrolling feels native.
-    const CARD_GAP = 12; // matches gap-3
-    const GRID_PADDING = 16; // matches p-4 on the scroll container
+    const CARD_GAP = 14; // matches gap-[14px]
+    const GRID_PADDING = 20; // matches p-5 on the scroll container
     const CARD_BORDER = 1; // 1px card border on each side
-    const META_ROW_HEIGHT = 32; // h-8 row with the label picker and name
+    const META_ROW_HEIGHT = 56; // the name line and the detail line
     const BUFFER_ROWS = 3; // rows rendered above + below the viewport
 
     const SORT_OPTIONS = [
@@ -68,7 +70,7 @@
     let containerWidth = $state(800);
 
     onMount(() => {
-        loadWallpapers();
+        void loadLocalWallpapers();
     });
 
     $effect(() => {
@@ -89,28 +91,10 @@
     }
 
     async function rescan() {
-        await loadWallpapers();
-        showToast(loadError ? 'Failed to rescan' : 'Wallpapers rescanned');
-    }
-
-    async function loadWallpapers() {
-        isLoading = true;
-        loadError = '';
-        try {
-            const {ScanLocalWallpapers} = await import(
-                '../../../../wailsjs/go/main/App'
-            );
-            const result = await ScanLocalWallpapers();
-            wallpapers = Array.isArray(result) ? result : [];
-        } catch (err) {
-            wallpapers = [];
-            loadError =
-                err instanceof Error
-                    ? err.message
-                    : 'Wallpaper folder unavailable';
-        } finally {
-            isLoading = false;
-        }
+        await loadLocalWallpapers();
+        showToast(
+            getLocalError() ? 'Failed to rescan' : 'Wallpapers rescanned'
+        );
     }
 
     let allLabels = $derived(getLabels());
@@ -139,9 +123,17 @@
         })()
     );
 
+    // The selection and the details panel read the whole filtered list, not
+    // only the cards that the window mounts.
+    let items = $derived(filtered.map(fromLocal));
+    $effect(() => {
+        setVisibleItems(items);
+        return () => setVisibleItems([]);
+    });
+
     // Available width is the container minus the horizontal padding.
     let innerWidth = $derived(Math.max(0, containerWidth - GRID_PADDING * 2));
-    let minCardWidth = $derived(CARD_MIN_WIDTH[getCardSize()]);
+    let minCardWidth = $derived(WALLPAPER_CARD_MIN_WIDTH[getCardSize()]);
     let columns = $derived(
         Math.max(
             1,
@@ -153,15 +145,15 @@
             ? (innerWidth - (columns - 1) * CARD_GAP) / columns
             : minCardWidth
     );
-    // One row's pitch: the 16:9 thumb inside the border, the meta row, the
-    // top and bottom border, and the gap below.
+    // One row's pitch: the 16:10 image inside the border, the 2 text lines,
+    // the top and bottom border, and the gap below.
     let rowHeight = $derived(
-        Math.round(((cardWidth - CARD_BORDER * 2) * 9) / 16) +
+        Math.round(((cardWidth - CARD_BORDER * 2) * 10) / 16) +
             META_ROW_HEIGHT +
             CARD_BORDER * 2 +
             CARD_GAP
     );
-    let totalRows = $derived(Math.ceil(filtered.length / columns));
+    let totalRows = $derived(Math.ceil(items.length / columns));
     let firstVisibleRow = $derived(
         Math.max(0, Math.floor(scrollTop / rowHeight) - BUFFER_ROWS)
     );
@@ -172,10 +164,8 @@
         )
     );
     let visibleStart = $derived(firstVisibleRow * columns);
-    let visibleEnd = $derived(
-        Math.min(filtered.length, lastVisibleRow * columns)
-    );
-    let visibleSlice = $derived(filtered.slice(visibleStart, visibleEnd));
+    let visibleEnd = $derived(Math.min(items.length, lastVisibleRow * columns));
+    let visibleSlice = $derived(items.slice(visibleStart, visibleEnd));
     let topSpacer = $derived(firstVisibleRow * rowHeight);
     let bottomSpacer = $derived(
         Math.max(0, (totalRows - lastVisibleRow) * rowHeight)
@@ -183,7 +173,7 @@
 
     function selectWallpaper(path: string) {
         setWallpaperPath(path);
-        setActiveTab('editor');
+        setScreen('editor');
         showToast('Wallpaper selected — click Re-extract from wallpaper');
     }
 
@@ -199,45 +189,21 @@
         }
     }
 
-    function handleAddExtra(path: string) {
-        if (getAdditionalImages().includes(path)) {
-            showToast('Already in additional images');
-            return;
-        }
-        showToast(
-            addAdditionalImage(path)
-                ? 'Added to additional images'
-                : 'Skipped: the theme already has a wallpaper with that filename'
-        );
-    }
-
-    async function handleFavorite(wp: Wallpaper) {
-        try {
-            const nowFavorited = await toggleFavorite(wp.path, 'local', {
-                name: wp.name,
-            });
-            showToast(
-                nowFavorited ? 'Added to favorites' : 'Removed from favorites'
-            );
-        } catch (err) {
-            console.error('ToggleFavorite failed', err);
-            showToast('Could not update favorites');
-        }
-    }
-
-    async function handlePreview(index: number) {
+    async function showPreview(index: number) {
         const wp = filtered[index];
+        if (!wp) return;
         const cached = getCachedFullImage(wp.path);
         previewSrc = cached || (await loadFullImage(wp.path));
         previewIndex = index;
     }
 
-    async function navigatePreview(index: number) {
-        const wp = filtered[index];
-        const cached = getCachedFullImage(wp.path);
-        previewSrc = cached || (await loadFullImage(wp.path));
-        previewIndex = index;
-    }
+    // `Preview full-size` of the details panel opens the preview here.
+    onMount(() =>
+        setPreviewHandler(item => {
+            const index = filtered.findIndex(wp => wp.path === item.key);
+            if (index >= 0) void showPreview(index);
+        })
+    );
 </script>
 
 {#snippet chip(
@@ -247,9 +213,9 @@
     onclick: () => void
 )}
     <button
-        class="flex h-6 items-center gap-1.5 border px-[9px] text-[11.5px] transition-colors {active
+        class="flex h-[30px] items-center gap-1.5 border px-2.5 text-[12px] transition-colors {active
             ? ''
-            : 'text-fg-dimmed border-border hover:text-fg-secondary'}"
+            : 'text-fg-secondary border-border hover:text-fg-primary'}"
         style={active && color
             ? `background: ${color}24; border-color: ${color}; color: ${color};`
             : ''}
@@ -269,55 +235,52 @@
 
 <div class="flex h-full flex-col">
     <ViewHeader>
-        <h2 class="text-fg-primary shrink-0 text-[13.5px] font-semibold">
-            Local
-        </h2>
         <span
-            class="text-fg-dimmed mr-2 min-w-0 max-w-[280px] truncate text-[12px]"
+            class="text-fg-secondary mr-2 min-w-0 max-w-[280px] truncate text-[12px]"
             title={wallpaperFolder}
             >{wallpaperFolder} · {filterTag || query
                 ? `${filtered.length.toLocaleString()} of ${wallpapers.length.toLocaleString()}`
                 : wallpapers.length.toLocaleString()} images</span
         >
 
-        <label
-            class="bg-bg-primary border-border focus-within:border-accent text-fg-dimmed flex h-8 w-56 items-center gap-2 border px-2.5 transition-colors"
+        <FilterChip
+            label="Sort: {SORT_OPTIONS.find(o => o.value === sortBy)?.label}"
+            active={sortBy !== 'date'}
+            width={200}
         >
-            <SearchIcon size="h-3.5 w-3.5" />
-            <input
-                type="search"
-                bind:value={query}
-                placeholder="Search name or folder…"
-                aria-label="Search local wallpapers"
-                class="text-fg-primary min-w-0 flex-1 bg-transparent text-[12px] outline-none"
-            />
-            {#if query}
-                <button
-                    class="hover:text-fg-primary -mr-1 flex h-5 w-5 items-center justify-center transition-colors"
-                    onclick={() => (query = '')}
-                    title="Clear search"
-                    aria-label="Clear search"
-                    ><svg
-                        class="h-3 w-3"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2.4"
-                        stroke-linecap="round"
-                        aria-hidden="true"
-                        ><path d="M18 6L6 18M6 6l12 12"></path></svg
-                    ></button
-                >
-            {/if}
-        </label>
-
-        <Segmented
-            options={SORT_OPTIONS}
-            value={sortBy}
-            onchange={v => (sortBy = v)}
-            size="sm"
-            label="Sort wallpapers"
-        />
+            <div
+                class="-mx-3 -my-3 py-1"
+                role="group"
+                aria-label="Sort wallpapers"
+            >
+                {#each SORT_OPTIONS as opt}
+                    <button
+                        type="button"
+                        class="hover:bg-bg-hover flex h-[30px] w-full items-center justify-between px-3 text-left text-[12px] transition-colors
+                            {sortBy === opt.value
+                            ? 'text-fg-primary'
+                            : 'text-fg-secondary'}"
+                        aria-pressed={sortBy === opt.value}
+                        title={opt.title}
+                        onclick={() => (sortBy = opt.value)}
+                    >
+                        {opt.label}
+                        {#if sortBy === opt.value}
+                            <svg
+                                class="text-accent h-3.5 w-3.5"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2.5"
+                                aria-hidden="true"
+                                ><polyline points="20 6 9 17 4 12"
+                                ></polyline></svg
+                            >
+                        {/if}
+                    </button>
+                {/each}
+            </div>
+        </FilterChip>
 
         {#if allLabels.length > 0}
             <span class="bg-border h-4 w-px"></span>
@@ -336,9 +299,8 @@
         {/if}
 
         <div class="ml-auto flex shrink-0 items-center gap-2">
-            <CardSizeToggle />
             <button
-                class="border-border text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-8 items-center gap-1.5 border px-3 text-[12px] font-medium transition-colors disabled:opacity-60"
+                class="border-border text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] items-center gap-1.5 border px-3 text-[12px] font-medium transition-colors disabled:opacity-60"
                 onclick={rescan}
                 disabled={isLoading}
                 title="Scan the wallpaper folder again"
@@ -346,30 +308,18 @@
                 Rescan
             </button>
             <button
-                class="border-border text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-8 items-center gap-1.5 border px-3 text-[12px] font-medium transition-colors"
+                class="border-border text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] items-center gap-1.5 border px-3 text-[12px] font-medium transition-colors"
                 onclick={handleBrowse}
                 title="Browse local files"
             >
-                <svg
-                    class="h-3.5 w-3.5"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                    ><path
-                        d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"
-                    ></path></svg
-                >
-                Browse…
+                Browse files
             </button>
+            <CardSizeToggle />
         </div>
     </ViewHeader>
 
     <div
-        class="flex-1 overflow-y-auto p-4"
+        class="flex-1 overflow-y-auto p-5"
         bind:this={scrollContainer}
         onscroll={handleScroll}
     >
@@ -408,7 +358,7 @@
                     body="Adjust your search or filters to see more wallpapers."
                     actionLabel="Clear filters"
                     onaction={() => {
-                        query = '';
+                        setLocalQuery('');
                         filterTag = '';
                     }}
                 >
@@ -448,29 +398,16 @@
                 <div aria-hidden="true" style="height: {topSpacer}px"></div>
             {/if}
             <div
-                class="grid gap-3"
+                class="grid gap-[14px]"
                 style:grid-template-columns="repeat(auto-fill, minmax({minCardWidth}px,
                 1fr))"
             >
-                {#each visibleSlice as wp, sliceIdx (wp.path)}
-                    {@const i = visibleStart + sliceIdx}
-                    <WallpaperTile
-                        path={wp.path}
-                        name={wp.name}
-                        detail={formatFileSize(wp.size)}
-                        isAdded={getAdditionalImages().includes(wp.path)}
-                        isFavorited={isFavorite(wp.path)}
-                        applying={getIsApplying()}
-                        onuse={() => selectWallpaper(wp.path)}
-                        onwallpaperonly={() => applyWallpaperOnly(wp.path)}
-                        onpreview={() => handlePreview(i)}
-                        onaddextra={() => handleAddExtra(wp.path)}
-                        onfavorite={() => handleFavorite(wp)}
-                    >
-                        {#snippet thumb()}
-                            <LazyImage path={wp.path} alt={wp.name} />
-                        {/snippet}
-                    </WallpaperTile>
+                {#each visibleSlice as item (item.key)}
+                    <WallpaperCard
+                        {item}
+                        selected={getSelectedKey() === item.key}
+                        onselect={() => selectItem(item.key)}
+                    />
                 {/each}
             </div>
             {#if bottomSpacer > 0}
@@ -490,6 +427,6 @@
     }}
     hasPrev={previewIndex > 0}
     hasNext={previewIndex < filtered.length - 1}
-    onprev={() => navigatePreview(previewIndex - 1)}
-    onnext={() => navigatePreview(previewIndex + 1)}
+    onprev={() => showPreview(previewIndex - 1)}
+    onnext={() => showPreview(previewIndex + 1)}
 />

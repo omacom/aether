@@ -5,6 +5,15 @@ let results = $state<githubsource.ImageInfo[]>([]);
 let isLoading = $state(false);
 let error = $state('');
 let requestSequence = 0;
+// The name filter of the GitHub source. The search field of the screen sets it.
+let nameFilter = $state('');
+
+export function getNameFilter(): string {
+    return nameFilter;
+}
+export function setNameFilter(value: string): void {
+    nameFilter = value;
+}
 
 export function getURL(): string {
     return url;
@@ -51,6 +60,25 @@ function navigationURL(): URL | null {
     } catch {
         return null;
     }
+}
+
+// The folder inside the repository, for example "wallpapers/dark".
+// Empty at the root of the repository.
+export function getCurrentFolder(): string {
+    const parsed = navigationURL();
+    if (!parsed) return '';
+    const parts = parsed.pathname.split('/').filter(Boolean);
+    if (parts[2] !== 'tree' && parts[2] !== 'blob') return '';
+    return parts
+        .slice(4)
+        .map(part => {
+            try {
+                return decodeURIComponent(part);
+            } catch {
+                return part;
+            }
+        })
+        .join('/');
 }
 
 export function getCanGoUp(): boolean {

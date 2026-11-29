@@ -14,6 +14,13 @@ export const CARD_MIN_WIDTH: Record<CardSize, number> = {
     large: 500,
 };
 
+// Min column width (px) of the Wallpapers grid, for each size.
+export const WALLPAPER_CARD_MIN_WIDTH: Record<CardSize, number> = {
+    small: 240,
+    medium: 280,
+    large: 320,
+};
+
 const VALID: readonly CardSize[] = ['small', 'medium', 'large'];
 
 function load(): CardSize {

@@ -1,27 +1,50 @@
 <script lang="ts">
-    import WallpaperCard from './WallpaperCard.svelte';
+    import {onMount} from 'svelte';
+    import WallpaperCard from '$lib/components/wallpapers/WallpaperCard.svelte';
     import ImagePreview from '$lib/components/shared/ImagePreview.svelte';
-    import {getCardSize, CARD_MIN_WIDTH} from '$lib/stores/cardsize.svelte';
+    import {
+        getCardSize,
+        WALLPAPER_CARD_MIN_WIDTH,
+    } from '$lib/stores/cardsize.svelte';
+    import {
+        getSelectedKey,
+        selectItem,
+        setPreviewHandler,
+    } from '$lib/stores/wallpapers.svelte';
+    import {fromWallhaven} from '$lib/utils/wallpaper-items';
     import type {wallhaven} from '../../../../wailsjs/go/models';
 
     type Wallpaper = wallhaven.WallpaperInfo;
 
     let {wallpapers}: {wallpapers: Wallpaper[]} = $props();
     let previewIndex = $state(-1);
+    let items = $derived(wallpapers.map(fromWallhaven));
 
     function getPreviewSrc(wp: Wallpaper): string {
         return wp.path || wp.thumbs?.original || wp.thumbs?.large;
     }
+
+    // `Preview full-size` of the details panel opens the preview here.
+    onMount(() =>
+        setPreviewHandler(item => {
+            const index = items.findIndex(i => i.key === item.key);
+            if (index >= 0) previewIndex = index;
+        })
+    );
 </script>
 
 <div
-    class="grid gap-3"
-    style:grid-template-columns="repeat(auto-fill, minmax({CARD_MIN_WIDTH[
+    class="grid gap-[14px]"
+    style:grid-template-columns="repeat(auto-fill, minmax({WALLPAPER_CARD_MIN_WIDTH[
         getCardSize()
     ]}px, 1fr))"
 >
-    {#each wallpapers as wp, i (wp.id)}
-        <WallpaperCard wallpaper={wp} onpreview={() => (previewIndex = i)} />
+    {#each items as item (item.key)}
+        <WallpaperCard
+            {item}
+            selected={getSelectedKey() === item.key}
+            onselect={() => selectItem(item.key)}
+        />
     {/each}
 </div>
 

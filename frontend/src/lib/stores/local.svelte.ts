@@ -1,0 +1,42 @@
+// The Local scan list. It lives in a store so that more than one view can
+// read it. The search text of the Local source lives here too.
+import type {wallpaper} from '../../../wailsjs/go/models';
+
+let wallpapers = $state.raw<wallpaper.WallpaperInfo[]>([]);
+let isLoading = $state(true);
+let loadError = $state('');
+let query = $state('');
+
+export function getLocalWallpapers(): wallpaper.WallpaperInfo[] {
+    return wallpapers;
+}
+export function getLocalIsLoading(): boolean {
+    return isLoading;
+}
+export function getLocalError(): string {
+    return loadError;
+}
+export function getLocalQuery(): string {
+    return query;
+}
+export function setLocalQuery(value: string): void {
+    query = value;
+}
+
+export async function loadLocalWallpapers(): Promise<void> {
+    isLoading = true;
+    loadError = '';
+    try {
+        const {ScanLocalWallpapers} = await import(
+            '../../../wailsjs/go/main/App'
+        );
+        const result = await ScanLocalWallpapers();
+        wallpapers = Array.isArray(result) ? result : [];
+    } catch (err) {
+        wallpapers = [];
+        loadError =
+            err instanceof Error ? err.message : 'Wallpaper folder unavailable';
+    } finally {
+        isLoading = false;
+    }
+}
