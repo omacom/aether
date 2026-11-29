@@ -146,6 +146,10 @@ export function GetSettings() {
   return window['go']['main']['App']['GetSettings']();
 }
 
+export function GetSupportStatus() {
+  return window['go']['main']['App']['GetSupportStatus']();
+}
+
 export function GetTemplateColors() {
   return window['go']['main']['App']['GetTemplateColors']();
 }

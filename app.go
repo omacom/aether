@@ -52,10 +52,15 @@ type App struct {
 	ipcServer    *ipc.Server
 	pending      pendingImportState
 	focusTab     string
+	support      omarchy.Support
 }
 
 // IsMacOS returns true when running on macOS.
 func (a *App) IsMacOS() bool { return runtime.GOOS == "darwin" }
+
+// GetSupportStatus returns the result of the Omarchy version check that the
+// process made at start. The frontend shows the blocking message from it.
+func (a *App) GetSupportStatus() omarchy.Support { return a.support }
 
 // GetFocusTab returns the tab to focus on startup (empty = default editor).
 func (a *App) GetFocusTab() string { return a.focusTab }
@@ -98,12 +103,20 @@ func (a *App) StartUpgrade() error {
 
 // NewApp creates a new App instance.
 func NewApp() *App {
+	a := newBlockedApp(omarchy.Support{State: omarchy.SupportSupported})
+	a.blueprints = blueprint.NewService()
+	return a
+}
+
+// newBlockedApp builds the App for a window that shows the blocking message.
+// It sets no blueprint service, because blueprint.NewService creates a folder.
+// The blocked window calls no bound method.
+func newBlockedApp(support omarchy.Support) *App {
 	wh := wallhaven.NewClient()
 	return &App{
 		state:        newSeededState(),
 		history:      theme.NewHistoryManager(),
 		writer:       theme.NewWriter(EmbeddedTemplates, "templates"),
-		blueprints:   blueprint.NewService(),
 		favorites:    favorites.NewService(),
 		favExport:    favexport.New(wh),
 		wallhaven:    wh,
@@ -111,6 +124,7 @@ func NewApp() *App {
 		batch:        batch.NewProcessor(),
 		iconThemes:   icontheme.NewCatalog(),
 		themeWatcher: theme.NewThemeWatcher(),
+		support:      support,
 	}
 }
 
@@ -139,6 +153,11 @@ func newSeededState() *theme.ThemeState {
 // startup is called by Wails when the application starts.
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	// A blocked system gets the message window and nothing else. No folder,
+	// handler, watcher or socket starts.
+	if !a.support.Supported() {
+		return
+	}
 	_ = platform.EnsureAllDirs()
 	if err := theme.RetireLegacyGTKStylesheets(); err != nil {
 		log.Printf("retire legacy GTK stylesheets: %v", err)

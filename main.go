@@ -89,9 +89,15 @@ func main() {
 	}
 
 	// GUI mode: launch Wails application
-	app := NewApp()
+	var app *App
+	if support.Supported() {
+		app = NewApp()
+	} else {
+		app = newBlockedApp(support)
+	}
 	defer app.CloseIPC()
 	app.focusTab = focusTab
+	app.support = support
 
 	err := wails.Run(&options.App{
 		Title:       "Aether",

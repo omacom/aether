@@ -716,6 +716,22 @@ export namespace omarchy {
 	        this.overrideApps = source["overrideApps"];
 	    }
 	}
+	export class Support {
+	    state: string;
+	    output: string;
+	    lines: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new Support(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.state = source["state"];
+	        this.output = source["output"];
+	        this.lines = source["lines"];
+	    }
+	}
 	export class Theme {
 	    name: string;
 	    path: string;

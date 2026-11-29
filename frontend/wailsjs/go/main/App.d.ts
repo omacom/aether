@@ -85,6 +85,8 @@ export function GetReleaseStatus(arg1:string):Promise<Record<string, any>>;
 
 export function GetSettings():Promise<Record<string, any>>;
 
+export function GetSupportStatus():Promise<omarchy.Support>;
+
 export function GetTemplateColors():Promise<Record<string, Array<string>>>;
 
 export function GetThemeColors():Promise<Record<string, string>>;

@@ -1,10 +1,10 @@
 import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
 import './app.css';
-import App from './App.svelte';
+import Root from './Root.svelte';
 import {mount} from 'svelte';
 
-const app = mount(App, {
+const app = mount(Root, {
     target: document.getElementById('app')!,
 });
 
