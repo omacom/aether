@@ -1,4 +1,5 @@
 import type {main} from '../../../wailsjs/go/models';
+import {THEME_APPLIED} from '$lib/constants/messages';
 import {
     showToast,
     getLiveApply,
@@ -131,7 +132,7 @@ export async function applyTheme(): Promise<void> {
             ? ` with ${result.count} app override${result.count === 1 ? '' : 's'}`
             : '';
         if (result.success) {
-            showToast(`Theme applied${suffix}`);
+            showToast(`${THEME_APPLIED}${suffix}`);
         } else {
             showToast(`Theme files generated${suffix}`);
         }

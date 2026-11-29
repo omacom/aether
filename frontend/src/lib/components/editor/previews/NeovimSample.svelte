@@ -4,6 +4,7 @@
         getLightMode,
         getPalette,
     } from '$lib/stores/theme.svelte';
+    import Segs from './Segs.svelte';
     import {previewRoles} from '$lib/utils/preview-roles';
     import {
         CODE_ROWS,
@@ -18,17 +19,18 @@
 
 <!-- A static sample. The text is fixed and every color comes from previewRoles. -->
 <div
-    class="border-border box-border h-[330px] overflow-hidden border"
+    class="border-border @container box-border h-[330px] overflow-hidden border"
     role="img"
     aria-label="Neovim sample"
     data-preview-sample="neovim"
     data-part="sample"
 >
     <div
-        class="box-border flex h-full flex-col overflow-hidden border-2 p-2 font-mono text-[12px] leading-4"
+        class="box-border flex h-full flex-col overflow-hidden border-2 p-2 font-mono leading-4"
         style:background-color={r.bg}
         style:color={r.fg}
         style:border-color={r.accent}
+        style:font-size="min(12px, calc((100cqw - 52px) / 40))"
         style:font-variant-ligatures="none"
         style:font-feature-settings="'liga' 0, 'calt' 0"
         data-part="window"
@@ -60,15 +62,7 @@
                     <span
                         class="min-w-0 flex-1"
                         style:background-color={bg}
-                        data-part="code-row"
-                        >{#each row.segs as seg, n (n)}<span
-                                style:color={seg.role ? r[seg.role] : undefined}
-                                style:font-style={seg.italic
-                                    ? 'italic'
-                                    : undefined}
-                                style:font-weight={seg.bold ? '700' : undefined}
-                                >{seg.text}</span
-                            >{/each}</span
+                        data-part="code-row"><Segs segs={row.segs} {r} /></span
                     >
                 </div>
             {/each}

@@ -57,15 +57,7 @@ function eza(dir: boolean, size: string, name: string): TermRow {
 
 const BLANK: TermRow = {kind: 'blank'};
 
-export const TERMINAL_ROWS: TermRow[] = [
-    BLANK,
-    {kind: 'prompt', dirty: false, cmd: 'ls'},
-    eza(true, '-', 'frontend'),
-    eza(true, '-', 'internal'),
-    eza(false, '14k', 'app.go'),
-    eza(false, '1.2k', 'go.mod'),
-    BLANK,
-    {kind: 'prompt', dirty: false, cmd: 'g status -sb'},
+const GIT_STATUS_ROWS: TermRow[] = [
     {
         kind: 'text',
         segs: [s('## '), s('main', 'green'), s('...'), s('origin/main', 'red')],
@@ -76,6 +68,18 @@ export const TERMINAL_ROWS: TermRow[] = [
     },
     {kind: 'text', segs: [s('A', 'green'), s('  internal/theme/preview.go')]},
     {kind: 'text', segs: [s('??', 'red'), s(' .staff/')]},
+];
+
+export const TERMINAL_ROWS: TermRow[] = [
+    BLANK,
+    {kind: 'prompt', dirty: false, cmd: 'ls'},
+    eza(true, '-', 'frontend'),
+    eza(true, '-', 'internal'),
+    eza(false, '14k', 'app.go'),
+    eza(false, '1.2k', 'go.mod'),
+    BLANK,
+    {kind: 'prompt', dirty: false, cmd: 'g status -sb'},
+    ...GIT_STATUS_ROWS,
     BLANK,
     {
         kind: 'prompt',
@@ -83,6 +87,20 @@ export const TERMINAL_ROWS: TermRow[] = [
         cmd: 'for i in {0..15}; do printf "\\e[48;5;%sm  " $i; done',
     },
     {kind: 'cells'},
+    BLANK,
+    {kind: 'cursor', dirty: true},
+];
+
+/** The terminal window of the Desktop sample. Design section 5.3. */
+export const DESKTOP_TERMINAL_ROWS: TermRow[] = [
+    BLANK,
+    {kind: 'prompt', dirty: false, cmd: 'g status -sb'},
+    ...GIT_STATUS_ROWS,
+    BLANK,
+    {kind: 'prompt', dirty: true, cmd: 'ls'},
+    eza(true, '-', 'frontend'),
+    eza(true, '-', 'internal'),
+    eza(false, '14k', 'app.go'),
     BLANK,
     {kind: 'cursor', dirty: true},
 ];
@@ -183,4 +201,78 @@ export const NVIM_STATUS = {
     progress: '42%',
     position: '6:12',
     cmdline: '"lua/theme.lua" 14L, 301B',
+};
+
+// ---------------------------------------------------------------------------
+// Desktop windows 2 and 3. Design section 5.3.
+// ---------------------------------------------------------------------------
+
+/** The Neovim window of the Desktop sample. Row 3 holds the cursor. */
+export const DESKTOP_CODE_ROWS: CodeRow[] = [
+    {segs: [cm('-- Choose the colorscheme.')]},
+    {segs: [kw('local'), s(' M = '), pu('{}')]},
+    {
+        sign: 'change',
+        segs: [
+            kf('function'),
+            s(' M'),
+            pu('.'),
+            fn('setup'),
+            pu('('),
+            pr('name'),
+            pu(')'),
+        ],
+    },
+    {
+        sign: 'add',
+        segs: [
+            s('  '),
+            kw('local'),
+            s(' ok'),
+            pu(','),
+            s(' err = '),
+            pr('pcall'),
+            pu('('),
+            mb('vim'),
+            pu('.'),
+            pr('cmd'),
+            pu('.'),
+            pr('colorscheme'),
+        ],
+    },
+    {sign: 'add', segs: [s('  '), kw('return'), s(' ok')]},
+    {segs: [kf('end')]},
+];
+
+export const DESKTOP_CURSOR_ROW = 2;
+
+export const DESKTOP_NVIM_STATUS = {
+    mode: 'NORMAL',
+    file: 'lua/theme.lua',
+    position: '3:6',
+};
+
+/** The 100 bars of the btop CPU graph. Fixed values, 0 to 1. */
+export const CPU_BARS: number[] = Array.from({length: 100}, (_, i) => {
+    const seed = 7;
+    const noise = ((((seed + i) * 9301 + 49297) * (i + 3)) % 233280) / 233280;
+    const v = 0.18 + 0.385 * Math.abs(Math.sin(i / 6 + seed)) + noise * 0.3;
+    return Math.round(v * 1000) / 1000;
+});
+
+/** A btop meter. The width is a percent. The colors run left to right. */
+export const BTOP_METERS: {
+    label: string;
+    width: number;
+    colors: [RoleName, RoleName, RoleName];
+}[] = [
+    {label: 'used', width: 62, colors: ['green', 'cyan', 'blue']},
+    {label: 'cach', width: 21, colors: ['blue', 'cyan', 'magenta']},
+    {label: 'free', width: 17, colors: ['magenta', 'blue', 'cyan']},
+];
+
+export const BTOP_PROC = {
+    header: 'PID   Program    Cpu%',
+    selected: '1423  hyprland   4.2',
+    rows: ['2210  alacritty  2.1', '3012  nvim       0.8'],
 };

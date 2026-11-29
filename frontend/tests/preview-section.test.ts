@@ -3,7 +3,6 @@ import {flushSync} from 'svelte';
 import PreviewSection from '../src/lib/components/editor/PreviewSection.svelte';
 import * as theme from '../src/lib/stores/theme.svelte';
 import * as ui from '../src/lib/stores/ui.svelte';
-import {setCachedImage} from '../src/lib/stores/imagecache.svelte';
 import {render, settle} from './setup';
 
 const ApplyTheme = vi.fn();
@@ -73,30 +72,56 @@ test('AC-E.37: a tab click opens its sample and the choice stays in the store', 
     ).not.toBeNull();
 });
 
-test('AC-E.38: each sample window uses color 0 and color 7', async () => {
+test('AC-O.55: each tab is an image with a label and 2 renders match', async () => {
     const {target} = render(PreviewSection, {});
     await settle();
-    for (const [i, name] of ['desktop', 'terminal', 'neovim'].entries()) {
+    for (const [i, label] of [
+        'Desktop sample',
+        'Terminal sample',
+        'Neovim sample',
+    ].entries()) {
         tabs(target)[i].click();
         flushSync();
-        const win = target.querySelector<HTMLElement>('[data-sample-window]')!;
-        expect(win.style.backgroundColor).toBe(rgb(PALETTE[0]));
-        expect(win.style.color).toBe(rgb(PALETTE[7]));
+        const root = target.querySelector<HTMLElement>('[data-part="sample"]')!;
+        expect(root.getAttribute('role')).toBe('img');
+        expect(root.getAttribute('aria-label')).toBe(label);
+        expect([...root.children].every(c => c.ariaHidden === 'true')).toBe(
+            true
+        );
+        expect(root.querySelector('button, a, input, [tabindex]')).toBeNull();
+        const first = root.outerHTML;
+        const again = render(PreviewSection, {});
+        await settle();
+        const other = [
+            ...again.target.querySelectorAll<HTMLElement>('[role="tab"]'),
+        ];
+        other[i].click();
+        flushSync();
         expect(
-            target.querySelector(`[data-preview-sample="${name}"]`)
-        ).not.toBeNull();
+            again.target.querySelector<HTMLElement>('[data-part="sample"]')!
+                .outerHTML
+        ).toBe(first);
+        await again.destroy();
     }
 });
 
-test('AC-E.39: the cached wallpaper shows behind the windows, else color 0', async () => {
-    theme.setWallpaperPath('/w/a.jpg');
+test('AC-O.57: the 3 windows use color 0, color 7 and the accent border', async () => {
+    theme.setExtendedColors({accent: '#ff9e3b'});
     const {target} = render(PreviewSection, {});
     await settle();
-    const sample = () =>
-        target.querySelector<HTMLElement>('[data-preview-sample="desktop"]')!;
-    expect(sample().style.backgroundImage).toBe('');
-    expect(sample().style.backgroundColor).toBe(rgb(PALETTE[0]));
-    setCachedImage('/w/a.jpg', 'data:image/png;base64,AAAA');
+    for (const i of [0, 1, 2]) {
+        tabs(target)[i].click();
+        flushSync();
+        const win = target.querySelector<HTMLElement>('[data-part="window"]')!;
+        expect(win.style.backgroundColor).toBe(rgb(PALETTE[0]));
+        expect(win.style.color).toBe(rgb(PALETTE[7]));
+        expect(win.style.borderColor).toBe(rgb('#ff9e3b'));
+    }
+    theme.setExtendedColors({accent: '#86a9ff'});
     flushSync();
-    expect(sample().style.backgroundImage).toContain('data:image/png');
+    expect(
+        target.querySelector<HTMLElement>('[data-part="window"]')!.style
+            .borderColor
+    ).toBe(rgb('#86a9ff'));
+    expect(ApplyTheme).not.toHaveBeenCalled();
 });
