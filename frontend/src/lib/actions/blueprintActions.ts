@@ -6,7 +6,6 @@ import {
     setPalette,
     setExtendedColors,
     setNativeColors,
-    setIconTheme,
     setLightMode,
     setWallpaperPath,
     setWallpaperBlur,
@@ -44,7 +43,6 @@ export function loadBlueprintIntoEditor(
     setPalette(colors);
     setExtendedColors(bp.palette.extendedColors ?? {});
     setNativeColors(bp.palette.nativeColors ?? {});
-    setIconTheme(bp.iconTheme, true);
     setLightMode(
         bp.palette.mode ? bp.palette.mode === 'light' : !!bp.palette.lightMode
     );

@@ -8,7 +8,6 @@
         getAdditionalImages,
         getExtendedColors,
         getNativeColors,
-        getIconTheme,
         getAppOverrides,
     } from '$lib/stores/theme.svelte';
     import {showToast} from '$lib/stores/ui.svelte';
@@ -60,7 +59,6 @@
             apps: [
                 {key: 'hyprland', name: 'Hyprland'},
                 {key: 'hyprlock', name: 'Hyprlock'},
-                {key: 'icons', name: 'Icons'},
                 {key: 'mako', name: 'Mako'},
                 {key: 'swayosd', name: 'SwayOSD'},
                 {key: 'walker', name: 'Walker'},
@@ -122,7 +120,6 @@
                 additionalImages: getAdditionalImages(),
                 extendedColors: getExtendedColors(),
                 nativeColors: getNativeColors(),
-                iconTheme: {...getIconTheme()},
                 installToOmarchy,
                 appOverrides: nativeExport
                     ? getNativeAppOverrides()

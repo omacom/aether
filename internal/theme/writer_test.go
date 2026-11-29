@@ -111,7 +111,7 @@ func TestPrepareThemeDirPreservesUnownedGTKStylesheet(t *testing.T) {
 	}
 }
 
-func TestProcessOmarchyV4TemplatesKeepsIconsTheme(t *testing.T) {
+func TestProcessOmarchyV4TemplatesWritesColorsOnly(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 
 	themeDir := t.TempDir()
@@ -130,12 +130,9 @@ func TestProcessOmarchyV4TemplatesKeepsIconsTheme(t *testing.T) {
 		t.Errorf("colors.toml = %q, want %q", got, want)
 	}
 
-	icons, err := os.ReadFile(filepath.Join(themeDir, "icons.theme"))
-	if err != nil {
-		t.Fatalf("read icons.theme: %v", err)
-	}
-	if got, want := string(icons), "Yaru-red\n"; got != want {
-		t.Errorf("icons.theme = %q, want %q", got, want)
+	// An old settings file can hold includedApps.icons. The writer ignores it.
+	if _, err := os.Stat(filepath.Join(themeDir, "icons.theme")); !os.IsNotExist(err) {
+		t.Errorf("icons.theme was generated: %v", err)
 	}
 }
 
@@ -159,10 +156,7 @@ func TestProcessOmarchyV4TemplatesDefaultsToColorsOnly(t *testing.T) {
 			if _, err := os.Stat(filepath.Join(themeDir, "colors.toml")); err != nil {
 				t.Errorf("colors.toml was not generated: %v", err)
 			}
-			if _, err := os.Stat(filepath.Join(themeDir, "icons.theme")); err != nil {
-				t.Errorf("icons.theme was not generated: %v", err)
-			}
-			for _, name := range []string{"kitty.conf", "vscode-theme.json"} {
+			for _, name := range []string{"kitty.conf", "vscode-theme.json", "icons.theme"} {
 				if _, err := os.Stat(filepath.Join(themeDir, name)); !os.IsNotExist(err) {
 					t.Errorf("%s was generated without a target or color override: %v", name, err)
 				}
@@ -283,11 +277,11 @@ func TestGenerateOmarchyV4OnlyRemovesLegacyFiles(t *testing.T) {
 	state := NewThemeState()
 	state.ColorRoles.Background = "#1e1e2e"
 	state.ColorRoles.Magenta = "#ff0000"
-	if err := writer.GenerateOmarchyV4Only(state, Settings{IncludedApps: map[string]bool{"icons": true}}, themeDir); err != nil {
+	if err := writer.GenerateOmarchyV4Only(state, Settings{}, themeDir); err != nil {
 		t.Fatal(err)
 	}
 
-	for _, name := range []string{"colors.toml", "icons.theme"} {
+	for _, name := range []string{"colors.toml"} {
 		if _, err := os.Stat(filepath.Join(themeDir, name)); err != nil {
 			t.Errorf("%s was not generated: %v", name, err)
 		}
@@ -1007,20 +1001,23 @@ func TestApplyThemeReportsTheNumberOfAppsWritten(t *testing.T) {
 	settings := Settings{IncludedApps: map[string]bool{
 		"kitty":  true,
 		"neovim": true,
-		"icons":  true,
+		"icons":  true, // an old settings file can hold this key
 	}}
 
 	result, err := writer.ApplyTheme(NewThemeState(), settings)
 	if err != nil {
 		t.Fatalf("ApplyTheme() error = %v", err)
 	}
-	if !result.Success || result.AppCount != 3 {
-		t.Fatalf("result = %+v, want success with AppCount 3", result)
+	if !result.Success || result.AppCount != 2 {
+		t.Fatalf("result = %+v, want success with AppCount 2", result)
 	}
-	for _, name := range []string{"kitty.conf", "neovim.lua", "icons.theme"} {
+	for _, name := range []string{"kitty.conf", "neovim.lua"} {
 		if _, err := os.Stat(filepath.Join(result.ThemePath, name)); err != nil {
 			t.Errorf("%s was not written: %v", name, err)
 		}
+	}
+	if _, err := os.Stat(filepath.Join(result.ThemePath, "icons.theme")); !os.IsNotExist(err) {
+		t.Errorf("icons.theme was written: %v", err)
 	}
 
 	settings.IncludedApps["kitty"] = false
@@ -1028,8 +1025,8 @@ func TestApplyThemeReportsTheNumberOfAppsWritten(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ApplyTheme() error = %v", err)
 	}
-	if result.AppCount != 2 {
-		t.Errorf("AppCount = %d after turning off kitty, want 2", result.AppCount)
+	if result.AppCount != 1 {
+		t.Errorf("AppCount = %d after turning off kitty, want 1", result.AppCount)
 	}
 }
 
@@ -1046,7 +1043,9 @@ func TestProcessOmarchyV4TemplatesReturnsTheAppsWritten(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := written["colors"]; ok || len(written) != 2 {
-		t.Errorf("written = %v, want icons and kitty without colors", written)
+	if _, ok := written["colors"]; ok || len(written) != 1 {
+		t.Errorf("written = %v, want kitty only", written)
+	} else if _, ok := written["kitty"]; !ok {
+		t.Errorf("written = %v, want kitty only", written)
 	}
 }

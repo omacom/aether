@@ -131,7 +131,6 @@ test('Edit gives the editor state of the main file import and shows the Editor',
         wallpaperPath: '',
         wallpaperBlur: false,
         lightMode: false,
-        iconTheme: {mode: 'automatic'},
     } as never);
     theme.reset();
     await importThemeFile('base16');

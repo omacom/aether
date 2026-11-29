@@ -1,10 +1,6 @@
 <script lang="ts">
     import {onMount} from 'svelte';
-    import {
-        getPalette,
-        getIconTheme,
-        getAppOverrides,
-    } from '$lib/stores/theme.svelte';
+    import {getPalette, getAppOverrides} from '$lib/stores/theme.svelte';
     import {isAppIncluded} from '$lib/stores/settings.svelte';
     import {
         getTargetsVisible,
@@ -17,7 +13,6 @@
     import {getNativeAppOverrides} from '$lib/actions/themeActions';
     import {appLabel} from '$lib/constants/apps';
     import {countPassingAA} from '$lib/utils/color';
-    import {iconThemeSummary} from '$lib/utils/iconThemeSummary';
     import {loadTargetApps} from '$lib/utils/targetApps';
 
     initOmarchyCapabilities();
@@ -28,14 +23,6 @@
         Object.values(
             isOmarchy ? getNativeAppOverrides() : getAppOverrides()
         ).reduce((sum, o) => sum + Object.keys(o).length, 0)
-    );
-
-    // The icon theme list gives the name of an explicit theme. The summary
-    // text is the same as in the Adjust tab.
-    let iconThemes = $state<{id: string; name: string; origin?: string}[]>([]);
-    let iconThemesLoaded = $state(false);
-    let iconText = $derived(
-        iconThemeSummary(getIconTheme(), iconThemes, iconThemesLoaded).summary
     );
 
     // The apps that are on in the Targets strip, in strip order.
@@ -55,14 +42,6 @@
     onMount(async () => {
         targetApps = await loadTargetApps();
         targetsLoaded = true;
-        try {
-            const api = await import('../../../../wailsjs/go/main/App');
-            const result = await api.ListInstalledIconThemes();
-            iconThemes = Array.isArray(result) ? result : [];
-            iconThemesLoaded = true;
-        } catch {
-            // The summary falls back to the stored theme id.
-        }
     });
 </script>
 
@@ -81,7 +60,6 @@
             >{overrideCount} app override{overrideCount === 1 ? '' : 's'}</span
         >
     {/if}
-    <span>Icons: {iconText}</span>
     <span class="flex-1"></span>
     {#if !isOmarchy && targetsLoaded}
         <button

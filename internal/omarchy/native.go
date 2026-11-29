@@ -26,7 +26,7 @@ type Capabilities struct {
 }
 
 var themeOverrideApps = []string{
-	"alacritty", "btop", "chromium", "foot", "ghostty", "icons", "kitty", "neovim", "vscode",
+	"alacritty", "btop", "chromium", "foot", "ghostty", "kitty", "neovim", "vscode",
 }
 
 var themeOverrideAppSet = map[string]bool{
@@ -35,7 +35,6 @@ var themeOverrideAppSet = map[string]bool{
 	"chromium":  true,
 	"foot":      true,
 	"ghostty":   true,
-	"icons":     true,
 	"kitty":     true,
 	"neovim":    true,
 	"vscode":    true,

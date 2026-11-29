@@ -172,3 +172,36 @@ func testBlueprint() Blueprint {
 	}
 	return Blueprint{Palette: PaletteData{Colors: colors}}
 }
+
+// A blueprint from main can hold an icon theme. It loads and Aether ignores
+// the value, even when the value is not valid.
+func TestLoadAllIgnoresOldIconTheme(t *testing.T) {
+	colors := strings.TrimSuffix(strings.Repeat(`"#123456",`, 16), ",")
+	for name, icon := range map[string]string{
+		"explicit":  `{"mode":"explicit","id":"Papirus"}`,
+		"invalid":   `{"mode":"explicit","id":"../escape"}`,
+		"bad-shape": `"Yaru-blue"`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			svc := newTestService(t)
+			data := `{"name":"Old","palette":{"colors":[` + colors + `]},"iconTheme":` + icon + `,"timestamp":1}`
+			if err := os.WriteFile(filepath.Join(svc.dir, "Old.json"), []byte(data), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			bps, err := svc.LoadAll()
+			if err != nil || len(bps) != 1 {
+				t.Fatalf("LoadAll() = %d blueprints, %v; want 1, nil", len(bps), err)
+			}
+			if err := svc.Save("New", bps[0]); err != nil {
+				t.Fatalf("Save: %v", err)
+			}
+			saved, err := os.ReadFile(filepath.Join(svc.dir, "New.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(string(saved), "iconTheme") {
+				t.Errorf("saved blueprint holds iconTheme: %s", saved)
+			}
+		})
+	}
+}

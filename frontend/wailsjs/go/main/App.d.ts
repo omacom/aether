@@ -6,7 +6,6 @@ import {main} from '../models';
 import {extraction} from '../models';
 import {favorites} from '../models';
 import {githubsource} from '../models';
-import {icontheme} from '../models';
 import {omarchy} from '../models';
 import {ipc} from '../models';
 import {base16} from '../models';
@@ -71,8 +70,6 @@ export function GetFocusTab():Promise<string>;
 
 export function GetGitHubThumbnail(arg1:string):Promise<githubsource.ThumbnailResult>;
 
-export function GetIconThemePreview(arg1:string):Promise<icontheme.ThemePreview>;
-
 export function GetInitialState():Promise<theme.StateSnapshot>;
 
 export function GetOmarchyCapabilities():Promise<omarchy.Capabilities>;
@@ -119,8 +116,6 @@ export function ListBlueprints():Promise<Array<Record<string, any>>>;
 
 export function ListGitHubImages(arg1:string):Promise<githubsource.ListContentsResult>;
 
-export function ListInstalledIconThemes():Promise<Array<icontheme.ThemeSummary>>;
-
 export function LoadBlueprint(arg1:string):Promise<void>;
 
 export function LoadOmarchyThemes():Promise<Array<omarchy.Theme>>;
@@ -134,8 +129,6 @@ export function PreviewExtractColors(arg1:string,arg2:boolean,arg3:string):Promi
 export function PreviewExtractColorsFromData(arg1:string,arg2:boolean,arg3:string):Promise<any>;
 
 export function ReadImageAsDataURL(arg1:string):Promise<string>;
-
-export function RefreshInstalledIconThemes():Promise<Array<icontheme.ThemeSummary>>;
 
 export function ResetState():Promise<void>;
 

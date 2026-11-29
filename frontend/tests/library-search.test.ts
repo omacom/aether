@@ -189,7 +189,7 @@ test('each tab shows its description', async () => {
     omarchy.available = true;
     const {target} = await open();
     expect(target.textContent).toContain(
-        'Blueprints save the full theme: wallpaper, 16 colors, adjustments, per-app overrides and icon theme.'
+        'Blueprints save the full theme: wallpaper, 16 colors, adjustments and per-app overrides.'
     );
     tabs(target)[1].click();
     await settleAll();

@@ -12,7 +12,6 @@ import (
 	"strings"
 
 	"aether/internal/color"
-	"aether/internal/icontheme"
 	"aether/internal/omarchy"
 	"aether/internal/platform"
 	"aether/internal/template"
@@ -29,7 +28,6 @@ var templateAppNameMap = map[string]string{
 	"ghostty.conf":      "ghostty",
 	"hyprland.conf":     "hyprland",
 	"hyprlock.conf":     "hyprlock",
-	"icons.theme":       "icons",
 	"kitty.conf":        "kitty",
 	"mako.ini":          "mako",
 	"neovim.lua":        "neovim",
@@ -50,7 +48,6 @@ var omarchyThemeFiles = map[string]bool{
 	"chromium.theme": true,
 	"foot.ini":       true,
 	"ghostty.conf":   true,
-	"icons.theme":    true,
 	"kitty.conf":     true,
 	"neovim.lua":     true,
 	"vscode.json":    true,
@@ -90,12 +87,6 @@ type Settings struct {
 // includesApp supports explicit opt-in targets while preserving callers that
 // still use the legacy special flags and exclusion map.
 func (s Settings) includesApp(app string) bool {
-	if app == "icons" {
-		if enabled, ok := s.IncludedApps[app]; ok {
-			return enabled
-		}
-		return !s.ExcludedApps[app]
-	}
 	if s.IncludedApps != nil {
 		return s.IncludedApps[app]
 	}
@@ -293,7 +284,6 @@ func (w *Writer) processOmarchyV4Templates(
 	settings Settings,
 	appOverrides map[string]map[string]string,
 	globalOverrides map[string]string,
-	iconThemes ...icontheme.Selection,
 ) (writtenApps, error) {
 	written := writtenApps{}
 	if err := w.processTemplate(
@@ -320,15 +310,6 @@ func (w *Writer) processOmarchyV4Templates(
 		}
 
 		appName := getAppNameFromFileName(fileName)
-		if fileName == "icons.theme" {
-			if settings.includesApp("icons") {
-				if err := w.writeIconTheme(filepath.Join(themeDir, fileName), variables, appOverrides, globalOverrides, iconThemes...); err != nil {
-					return written, err
-				}
-				written.add(appName)
-			}
-			continue
-		}
 		include := len(appOverrides[appName]) > 0
 		if fileName == "neovim.lua" && settings.SelectedNeovimConfig != "" {
 			include = true
@@ -373,9 +354,6 @@ func (w *Writer) generateOmarchyTheme(state *ThemeState, settings Settings, outp
 	if err != nil {
 		return 0, err
 	}
-	if err := validateIconTheme(state.IconTheme, settings.includesApp("icons")); err != nil {
-		return 0, err
-	}
 	variables := template.BuildVariables(state.ColorRoles, state.LightMode, state.ExtendedColors)
 	if err := validateTemplateInputs(variables, state.AppOverrides); err != nil {
 		return 0, err
@@ -410,7 +388,7 @@ func (w *Writer) generateOmarchyTheme(state *ThemeState, settings Settings, outp
 	if err := preserveThemeMedia(outputPath, staging, state.WallpaperPath == "" && len(state.AdditionalImages) == 0); err != nil {
 		return 0, err
 	}
-	written, err := w.processOmarchyV4Templates(staging, variables, settings, state.AppOverrides, state.ExtendedColors, state.IconTheme)
+	written, err := w.processOmarchyV4Templates(staging, variables, settings, state.AppOverrides, state.ExtendedColors)
 	if err != nil {
 		return 0, err
 	}
@@ -445,9 +423,6 @@ func (w *Writer) ApplyTheme(state *ThemeState, settings Settings) (*ApplyResult,
 	if err != nil {
 		return nil, err
 	}
-	if err := validateIconTheme(state.IconTheme, settings.includesApp("icons")); err != nil {
-		return nil, err
-	}
 	variables := template.BuildVariables(state.ColorRoles, state.LightMode, state.ExtendedColors)
 	if err := validateTemplateInputs(variables, state.AppOverrides); err != nil {
 		return &ApplyResult{Success: false, IsOmarchy: IsOmarchyInstalled(), ThemePath: platform.ThemeDir()}, err
@@ -470,7 +445,7 @@ func (w *Writer) ApplyTheme(state *ThemeState, settings Settings) (*ApplyResult,
 	if _, err := prepareThemeDir(themeDir, state); err != nil {
 		return &ApplyResult{Success: false, ThemePath: themeDir}, err
 	}
-	written, err := w.processTemplates(variables, themeDir, settings, state.AppOverrides, state.ExtendedColors, state.IconTheme)
+	written, err := w.processTemplates(variables, themeDir, settings, state.AppOverrides, state.ExtendedColors)
 	if err != nil {
 		return &ApplyResult{Success: false, ThemePath: themeDir}, err
 	}
@@ -501,9 +476,6 @@ func (w *Writer) GenerateOnly(state *ThemeState, settings Settings, outputPath s
 	if err != nil {
 		return err
 	}
-	if err := validateIconTheme(state.IconTheme, settings.includesApp("icons")); err != nil {
-		return err
-	}
 	variables := template.BuildVariables(state.ColorRoles, state.LightMode, state.ExtendedColors)
 	if err := validateTemplateInputs(variables, state.AppOverrides); err != nil {
 		return err
@@ -520,7 +492,7 @@ func (w *Writer) GenerateOnly(state *ThemeState, settings Settings, outputPath s
 		return err
 	}
 
-	if _, err := w.processTemplates(variables, targetDir, settings, state.AppOverrides, state.ExtendedColors, state.IconTheme); err != nil {
+	if _, err := w.processTemplates(variables, targetDir, settings, state.AppOverrides, state.ExtendedColors); err != nil {
 		return err
 	}
 
@@ -784,7 +756,6 @@ func (w *Writer) processTemplates(
 	settings Settings,
 	appOverrides map[string]map[string]string,
 	globalOverrides map[string]string,
-	iconThemes ...icontheme.Selection,
 ) (writtenApps, error) {
 	written := writtenApps{}
 	names, err := template.ListTemplates(w.templatesFS, w.templatesDir)
@@ -800,18 +771,10 @@ func (w *Writer) processTemplates(
 
 		outputPath := filepath.Join(outputDir, fileName)
 		appName := getAppNameFromFileName(fileName)
-		if appName != "colors" && !settings.includesApp(appName) && (appName == "icons" || len(appOverrides[appName]) == 0) {
+		if appName != "colors" && !settings.includesApp(appName) && len(appOverrides[appName]) == 0 {
 			if err := os.Remove(outputPath); err != nil && !os.IsNotExist(err) {
 				return written, fmt.Errorf("remove stale template %s: %w", fileName, err)
 			}
-			continue
-		}
-
-		if fileName == "icons.theme" {
-			if err := w.writeIconTheme(outputPath, variables, appOverrides, globalOverrides, iconThemes...); err != nil {
-				return written, err
-			}
-			written.add(appName)
 			continue
 		}
 

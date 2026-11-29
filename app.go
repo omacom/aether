@@ -20,7 +20,6 @@ import (
 	"aether/internal/favexport"
 	"aether/internal/favorites"
 	"aether/internal/githubsource"
-	"aether/internal/icontheme"
 	"aether/internal/omarchy"
 	"aether/internal/platform"
 	"aether/internal/template"
@@ -46,7 +45,6 @@ type App struct {
 	wallhaven    *wallhaven.Client
 	githubSource *githubsource.Client
 	batch        *batch.Processor
-	iconThemes   *icontheme.Catalog
 	themeWatcher *theme.ThemeWatcher
 	ipcServer    *ipc.Server
 	pending      pendingImportState
@@ -118,25 +116,9 @@ func newBlockedApp(support omarchy.Support) *App {
 		wallhaven:    wh,
 		githubSource: githubsource.NewClient(),
 		batch:        batch.NewProcessor(),
-		iconThemes:   icontheme.NewCatalog(),
 		themeWatcher: theme.NewThemeWatcher(),
 		support:      support,
 	}
-}
-
-// ListInstalledIconThemes returns the cached installed desktop icon themes.
-func (a *App) ListInstalledIconThemes() ([]icontheme.ThemeSummary, error) {
-	return a.iconThemes.List(context.Background())
-}
-
-// RefreshInstalledIconThemes rescans approved icon roots.
-func (a *App) RefreshInstalledIconThemes() ([]icontheme.ThemeSummary, error) {
-	return a.iconThemes.Refresh(context.Background())
-}
-
-// GetIconThemePreview returns safe backend-rasterized samples for a theme ID.
-func (a *App) GetIconThemePreview(themeID string) (icontheme.ThemePreview, error) {
-	return a.iconThemes.Preview(context.Background(), themeID)
 }
 
 // newSeededState builds a ThemeState with the unmodified DefaultPalette
@@ -322,17 +304,12 @@ type SyncStateRequest struct {
 	NativeColors     map[string]string            `json:"nativeColors"`
 	AppOverrides     map[string]map[string]string `json:"appOverrides"`
 	AdditionalImages []string                     `json:"additionalImages"`
-	IconTheme        icontheme.Selection          `json:"iconTheme"`
 }
 
 // SyncState is called (debounced) by the frontend whenever the editor state
 // changes. Uses SetAdjustedPalette so BasePalette from the last extraction
 // is preserved as the "pristine" reference.
 func (a *App) SyncState(req SyncStateRequest) error {
-	iconTheme, err := icontheme.NormalizeSelection(req.IconTheme)
-	if err != nil {
-		return fmt.Errorf("iconTheme: %w", err)
-	}
 	if len(req.Palette) >= 16 {
 		var p [16]string
 		for i := 0; i < 16; i++ {
@@ -355,7 +332,6 @@ func (a *App) SyncState(req SyncStateRequest) error {
 	if req.AdditionalImages != nil {
 		a.state.AdditionalImages = req.AdditionalImages
 	}
-	a.state.IconTheme = iconTheme
 	return nil
 }
 
@@ -435,7 +411,6 @@ type ApplyThemeRequest struct {
 	NativeColors     map[string]string            `json:"nativeColors"`
 	Settings         theme.Settings               `json:"settings"`
 	AppOverrides     map[string]map[string]string `json:"appOverrides"`
-	IconTheme        icontheme.Selection          `json:"iconTheme"`
 }
 
 // ApplyTheme processes all templates and applies the theme to the system.
@@ -457,7 +432,6 @@ func (a *App) ApplyTheme(req ApplyThemeRequest) (*theme.ApplyResult, error) {
 		NativeColors:     req.NativeColors,
 		AdditionalImages: req.AdditionalImages,
 		AppOverrides:     appOverrides,
-		IconTheme:        req.IconTheme,
 	}
 
 	return a.writer.ApplyTheme(state, req.Settings)
@@ -477,7 +451,6 @@ type SaveAndApplyThemeRequest struct {
 	NativeColors     map[string]string            `json:"nativeColors"`
 	Settings         theme.Settings               `json:"settings"`
 	AppOverrides     map[string]map[string]string `json:"appOverrides"`
-	IconTheme        icontheme.Selection          `json:"iconTheme"`
 }
 
 // SaveAndApplyTheme writes a reusable named theme folder before applying it.
@@ -503,7 +476,6 @@ func (a *App) SaveAndApplyTheme(req SaveAndApplyThemeRequest) (*theme.ApplyResul
 		NativeColors:     req.NativeColors,
 		AdditionalImages: req.AdditionalImages,
 		AppOverrides:     req.AppOverrides,
-		IconTheme:        req.IconTheme,
 	}
 	if state.AppOverrides == nil {
 		state.AppOverrides = make(map[string]map[string]string)
@@ -592,10 +564,6 @@ func (a *App) ListBlueprints() ([]map[string]interface{}, error) {
 	// Convert to raw maps to avoid Wails model conversion issues
 	result := make([]map[string]interface{}, len(bps))
 	for i, bp := range bps {
-		iconTheme, err := bp.IconThemeSelection()
-		if err != nil {
-			return nil, fmt.Errorf("blueprint %q icon theme: %w", bp.Name, err)
-		}
 		result[i] = map[string]interface{}{
 			"name":      bp.Name,
 			"timestamp": bp.Timestamp,
@@ -612,7 +580,6 @@ func (a *App) ListBlueprints() ([]map[string]interface{}, error) {
 			},
 			"adjustments":  bp.Adjustments,
 			"appOverrides": bp.AppOverrides,
-			"iconTheme":    iconTheme,
 		}
 	}
 	return result, nil
@@ -632,7 +599,6 @@ type SaveBlueprintRequest struct {
 	NativeColors     map[string]string            `json:"nativeColors"`
 	AppOverrides     map[string]map[string]string `json:"appOverrides"`
 	Adjustments      map[string]float64           `json:"adjustments"`
-	IconTheme        icontheme.Selection          `json:"iconTheme"`
 }
 
 func (a *App) SaveBlueprint(req SaveBlueprintRequest) error {
@@ -649,9 +615,6 @@ func (a *App) SaveBlueprint(req SaveBlueprintRequest) error {
 		},
 		Adjustments:  req.Adjustments,
 		AppOverrides: req.AppOverrides,
-	}
-	if err := bp.SetIconThemeSelection(req.IconTheme); err != nil {
-		return fmt.Errorf("iconTheme: %w", err)
 	}
 	return a.blueprints.Save(req.Name, bp)
 }
@@ -718,11 +681,6 @@ func (a *App) LoadBlueprint(name string) error {
 	}
 	a.state.Adjustments = a.adjustmentsFromBlueprint(bp)
 	a.state.AppOverrides = a.appOverridesFromBlueprint(bp)
-	iconTheme, err := bp.IconThemeSelection()
-	if err != nil {
-		return fmt.Errorf("blueprint iconTheme: %w", err)
-	}
-	a.state.IconTheme = iconTheme
 	return nil
 }
 
@@ -763,11 +721,6 @@ func (a *App) ApplyBlueprint(name string) (*theme.ApplyResult, error) {
 	}
 	a.state.Adjustments = a.adjustmentsFromBlueprint(bp)
 	a.state.AppOverrides = a.appOverridesFromBlueprint(bp)
-	iconTheme, err := bp.IconThemeSelection()
-	if err != nil {
-		return nil, fmt.Errorf("blueprint iconTheme: %w", err)
-	}
-	a.state.IconTheme = iconTheme
 
 	return a.writer.ApplyTheme(a.state, theme.DefaultApplySettings())
 }
@@ -1294,14 +1247,13 @@ type ExportThemeRequest struct {
 	NativeColors     map[string]string            `json:"nativeColors"`
 	InstallToOmarchy bool                         `json:"installToOmarchy"`
 	AppOverrides     map[string]map[string]string `json:"appOverrides"`
-	IconTheme        icontheme.Selection          `json:"iconTheme"`
 }
 
 // allExportableApps is the full set of app names that can be exported.
 var allExportableApps = map[string]bool{
 	"alacritty": true, "btop": true, "chromium": true, "colors": true,
 	"foot": true, "ghostty": true, "hyprland": true, "hyprlock": true,
-	"icons": true, "kitty": true, "mako": true, "neovim": true,
+	"kitty": true, "mako": true, "neovim": true,
 	"swayosd": true, "vencord": true, "vscode": true, "walker": true,
 	"warp": true, "waybar": true, "wofi": true, "zed": true,
 }
@@ -1355,7 +1307,6 @@ func (a *App) ExportTheme(req ExportThemeRequest) (string, error) {
 		NativeColors:     req.NativeColors,
 		AdditionalImages: req.AdditionalImages,
 		AppOverrides:     exportOverrides,
-		IconTheme:        req.IconTheme,
 	}
 
 	// Build included set from the request
@@ -1405,15 +1356,14 @@ func (a *App) ExportTheme(req ExportThemeRequest) (string, error) {
 
 // ImportResult is returned by ImportFileDialog with the imported colors.
 type ImportResult struct {
-	Colors         []string            `json:"colors"`
-	ExtendedColors map[string]string   `json:"extendedColors"`
-	NativeColors   map[string]string   `json:"nativeColors"`
-	Name           string              `json:"name"`
-	Path           string              `json:"path"`
-	WallpaperPath  string              `json:"wallpaperPath"`
-	WallpaperBlur  bool                `json:"wallpaperBlur"`
-	LightMode      bool                `json:"lightMode"`
-	IconTheme      icontheme.Selection `json:"iconTheme"`
+	Colors         []string          `json:"colors"`
+	ExtendedColors map[string]string `json:"extendedColors"`
+	NativeColors   map[string]string `json:"nativeColors"`
+	Name           string            `json:"name"`
+	Path           string            `json:"path"`
+	WallpaperPath  string            `json:"wallpaperPath"`
+	WallpaperBlur  bool              `json:"wallpaperBlur"`
+	LightMode      bool              `json:"lightMode"`
 }
 
 // ImportFileDialog opens a file dialog for importing a theme file.
@@ -1500,11 +1450,6 @@ func (a *App) importFile(path, fileType string) (*ImportResult, error) {
 	a.state.WallpaperPath = a.resolveWallpaper(bp.Palette)
 	a.state.WallpaperBlur = bp.Palette.WallpaperBlur
 	a.state.LightMode = bp.Palette.LightMode
-	iconTheme, err := bp.IconThemeSelection()
-	if err != nil {
-		return nil, fmt.Errorf("iconTheme: %w", err)
-	}
-	a.state.IconTheme = iconTheme
 
 	log.Printf("[import] success: %s (%d colors)", bp.Name, len(bp.Palette.Colors))
 	return &ImportResult{
@@ -1516,7 +1461,6 @@ func (a *App) importFile(path, fileType string) (*ImportResult, error) {
 		WallpaperPath:  a.state.WallpaperPath,
 		WallpaperBlur:  a.state.WallpaperBlur,
 		LightMode:      a.state.LightMode,
-		IconTheme:      a.state.IconTheme,
 	}, nil
 }
 
@@ -1672,7 +1616,6 @@ func (a *App) HandleIPC(req ipc.Request) ipc.Response {
 			NativeColors:     a.state.NativeColors,
 			Settings:         theme.DefaultApplySettings(),
 			AppOverrides:     a.state.AppOverrides,
-			IconTheme:        a.state.IconTheme,
 		})
 		if err != nil {
 			return ipc.Response{OK: false, Error: err.Error()}
@@ -1769,7 +1712,6 @@ func (a *App) emitIPCStateChanged() {
 		"appOverrides":     a.state.AppOverrides,
 		"additionalImages": a.state.AdditionalImages,
 		"adjustments":      a.state.Adjustments,
-		"iconTheme":        a.state.IconTheme,
 	})
 }
 

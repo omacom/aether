@@ -46,7 +46,6 @@ test('an existing folder requires a distinct confirmation and uses the captured 
     enter();
     await settle();
     theme.setWallpaperPath('/later.png');
-    theme.setIconTheme({mode: 'explicit', id: 'Later'}, true);
     check.resolve(true);
     await settle();
     enter();
@@ -59,7 +58,6 @@ test('an existing folder requires a distinct confirmation and uses the captured 
             updateExisting: true,
             wallpaperPath: '/original.png',
             wallpaperBlur: true,
-            iconTheme: {mode: 'automatic'},
         })
     );
     expect(onclose).toHaveBeenCalledTimes(1);

@@ -118,10 +118,6 @@ export function GetGitHubThumbnail(arg1) {
   return window['go']['main']['App']['GetGitHubThumbnail'](arg1);
 }
 
-export function GetIconThemePreview(arg1) {
-  return window['go']['main']['App']['GetIconThemePreview'](arg1);
-}
-
 export function GetInitialState() {
   return window['go']['main']['App']['GetInitialState']();
 }
@@ -214,10 +210,6 @@ export function ListGitHubImages(arg1) {
   return window['go']['main']['App']['ListGitHubImages'](arg1);
 }
 
-export function ListInstalledIconThemes() {
-  return window['go']['main']['App']['ListInstalledIconThemes']();
-}
-
 export function LoadBlueprint(arg1) {
   return window['go']['main']['App']['LoadBlueprint'](arg1);
 }
@@ -244,10 +236,6 @@ export function PreviewExtractColorsFromData(arg1, arg2, arg3) {
 
 export function ReadImageAsDataURL(arg1) {
   return window['go']['main']['App']['ReadImageAsDataURL'](arg1);
-}
-
-export function RefreshInstalledIconThemes() {
-  return window['go']['main']['App']['RefreshInstalledIconThemes']();
 }
 
 export function ResetState() {

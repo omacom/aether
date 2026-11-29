@@ -1,6 +1,6 @@
 import {beforeEach, expect, test, vi} from 'vitest';
 import {flushSync} from 'svelte';
-import IconThemePicker from '../src/lib/components/sidebar/IconThemePicker.svelte';
+import AdjustTab from '../src/lib/components/sidebar/AdjustTab.svelte';
 import StatusBar from '../src/lib/components/layout/StatusBar.svelte';
 import * as theme from '../src/lib/stores/theme.svelte';
 import * as ui from '../src/lib/stores/ui.svelte';
@@ -17,11 +17,6 @@ vi.mock('../wailsjs/go/main/App', () => ({
         mako: {},
         wofi: {},
     }),
-    ListInstalledIconThemes: vi
-        .fn()
-        .mockResolvedValue([
-            {id: 'Papirus', name: 'Papirus Dark', origin: 'system'},
-        ]),
 }));
 vi.mock('../src/lib/stores/omarchy.svelte', () => ({
     initOmarchyCapabilities: vi.fn().mockResolvedValue(undefined),
@@ -87,27 +82,15 @@ test('the override item uses the singular for 1 and the plural for 2, and hides 
     expect(text(target)).not.toContain('override');
 });
 
-test('the icon item reads the same summary as the Adjust tab control', async () => {
+test('the status bar has no icon item and the Adjust tab has no icon theme control', async () => {
     const bar = render(StatusBar, {});
-    const picker = render(IconThemePicker, {});
+    const adjust = render(AdjustTab, {});
     await settle();
-    // The text of the control button, with no label of its own.
-    const control = () =>
-        text(
-            picker.target.querySelector<HTMLElement>(
-                'button[aria-label^="Choose icon theme"]'
-            )!
-        );
-    expect(text(bar.target)).toContain('Icons: Automatic · Yaru match');
-    expect(control()).toBe('Automatic · Yaru match');
-    theme.setIconTheme({mode: 'explicit', id: 'Papirus'});
-    await settle();
-    expect(text(bar.target)).toContain('Icons: Papirus Dark');
-    expect(control()).toBe('Papirus Dark');
-    theme.setIconTheme({mode: 'explicit', id: 'Gone'});
-    await settle();
-    expect(text(bar.target)).toContain('Icons: Gone · Missing');
-    expect(control()).toBe('Gone · Missing');
+    expect(text(bar.target)).not.toContain('Icons');
+    expect(text(adjust.target)).not.toMatch(/icon/i);
+    expect(
+        adjust.target.querySelector('button[aria-label^="Choose icon theme"]')
+    ).toBeNull();
 });
 
 test('the targets item lists the first 5 apps that are on, in strip order, and toggles the strip', async () => {

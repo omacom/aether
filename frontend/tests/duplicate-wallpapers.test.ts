@@ -250,7 +250,6 @@ test('an identical backend state echo does not re-dispatch SyncState', async () 
         appOverrides: theme.getAppOverrides(),
         additionalImages: theme.getAdditionalImages(),
         adjustments: theme.getAdjustments(),
-        iconTheme: theme.getIconTheme(),
     });
 
     flushSync();

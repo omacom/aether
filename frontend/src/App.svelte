@@ -56,7 +56,6 @@
         setPalette,
         setExtendedColors,
         setNativeColors,
-        setIconTheme,
         setColor,
         getLockedColors,
         setExtendedColor,
@@ -320,7 +319,6 @@
             if (s?.nativeColors) {
                 setNativeColors(s.nativeColors);
             }
-            setIconTheme(s?.iconTheme, true);
             if (s?.wallpaperPath) {
                 setWallpaperPath(s.wallpaperPath);
                 // Treat the restored wallpaper as already-extracted so a

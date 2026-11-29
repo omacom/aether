@@ -10,7 +10,6 @@
         getAdditionalImages,
         getExtendedColors,
         getNativeColors,
-        getIconTheme,
         getAppOverrides,
         getAdjustments,
     } from '$lib/stores/theme.svelte';
@@ -88,7 +87,6 @@
             lockedColors: [],
             extendedColors: {...getExtendedColors()},
             nativeColors: {...getNativeColors()},
-            iconTheme: {...getIconTheme()},
             appOverrides: Object.fromEntries(
                 Object.entries(getAppOverrides()).map(([app, colors]) => [
                     app,

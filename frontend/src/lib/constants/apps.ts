@@ -33,7 +33,6 @@ const APP_LABELS: Record<string, string> = {
     ghostty: 'Ghostty',
     hyprland: 'Hyprland',
     hyprlock: 'Hyprlock',
-    icons: 'Icons',
     kitty: 'Kitty',
     mako: 'Mako',
     swayosd: 'SwayOSD',

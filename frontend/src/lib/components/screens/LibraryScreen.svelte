@@ -37,7 +37,7 @@
 
     const DESCRIPTIONS: Partial<Record<LibraryTab, string>> = {
         blueprints:
-            'Blueprints save the full theme: wallpaper, 16 colors, adjustments, per-app overrides and icon theme.',
+            'Blueprints save the full theme: wallpaper, 16 colors, adjustments and per-app overrides.',
         system: 'Themes installed by Omarchy. Apply one directly, or open it in the editor to remix.',
         base16: 'Classic Base16 schemes. Import one into the editor as a starting point.',
     };

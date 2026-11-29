@@ -35,9 +35,7 @@
             appList = Object.keys(result || {})
                 .filter(
                     k =>
-                        !SPECIAL_APP_KEYS.has(k) &&
-                        !ALWAYS_INCLUDED_APPS.has(k) &&
-                        k !== 'icons'
+                        !SPECIAL_APP_KEYS.has(k) && !ALWAYS_INCLUDED_APPS.has(k)
                 )
                 .sort();
         } catch {

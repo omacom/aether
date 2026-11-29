@@ -6,7 +6,6 @@ import {
     setPalette,
     setExtendedColors,
     setNativeColors,
-    setIconTheme,
     setWallpaperPath,
     setWallpaperBlur,
     setLightMode,
@@ -21,7 +20,6 @@ export type ImportResultFields = {
     colors: string[];
     extendedColors?: Record<string, string> | null;
     nativeColors?: Record<string, string> | null;
-    iconTheme?: {mode?: string; id?: string} | null;
     wallpaperPath?: string;
     wallpaperBlur?: boolean;
     lightMode?: boolean;
@@ -34,7 +32,6 @@ export function applyImportResult(result: ImportResultFields): void {
     setPalette(result.colors);
     setExtendedColors(result.extendedColors ?? {});
     setNativeColors(result.nativeColors ?? {});
-    setIconTheme(result.iconTheme, true);
     if (result.wallpaperPath) setWallpaperPath(result.wallpaperPath);
     setWallpaperBlur(!!result.wallpaperBlur, true);
     if (result.lightMode !== undefined) setLightMode(result.lightMode);
@@ -64,15 +61,14 @@ export async function importThemeFile(
     }
 }
 
-// The `Edit` button of a system theme card. It copies the colors, the icons
-// and the wallpapers into the editor. It writes no file in the theme folder.
+// The `Edit` button of a system theme card. It copies the colors and the
+// wallpapers into the editor. It writes no file in the theme folder.
 // Returns true when the editor received the colors.
 export function loadSystemThemeIntoEditor(theme: omarchy.Theme): boolean {
     if (!(theme.colors?.length >= 16)) return false;
     setPalette(theme.colors);
     setExtendedColors(theme.extendedColors ?? {});
     setNativeColors(theme.nativeColors ?? {});
-    setIconTheme(theme.iconTheme, true);
     if (theme.mode) setLightMode(theme.mode === 'light');
     setWallpaperPath(theme.wallpapers?.[0] ?? '');
     setAdditionalImages(theme.wallpapers?.slice(1) ?? []);
@@ -83,7 +79,7 @@ export function loadSystemThemeIntoEditor(theme: omarchy.Theme): boolean {
 }
 
 // What the `main` Base16 file import returns for a scheme: no extended or
-// native colors, the automatic icon theme, the same wallpaper, blur off and
+// native colors, the same wallpaper, blur off and
 // light mode off. Nothing is written to a file.
 function loadBase16Preset(preset: base16.Preset): boolean {
     if (!(preset.colors?.length >= 16)) return false;
@@ -91,7 +87,6 @@ function loadBase16Preset(preset: base16.Preset): boolean {
         colors: preset.colors,
         extendedColors: {},
         nativeColors: {},
-        iconTheme: null,
         wallpaperPath: '',
         wallpaperBlur: false,
         lightMode: false,
