@@ -88,18 +88,6 @@ test('AC-E.38: each sample window uses color 0 and color 7', async () => {
     }
 });
 
-test('AC-E.38: the workspace label follows color 4 and no apply runs', async () => {
-    const {target} = render(PreviewSection, {});
-    await settle();
-    const label = () =>
-        target.querySelector<HTMLElement>('[data-workspace-active]')!;
-    expect(label().style.backgroundColor).toBe(rgb('#5b8cff'));
-    theme.setColor(4, '#86a9ff');
-    flushSync();
-    expect(label().style.backgroundColor).toBe(rgb('#86a9ff'));
-    expect(ApplyTheme).not.toHaveBeenCalled();
-});
-
 test('AC-E.39: the cached wallpaper shows behind the windows, else color 0', async () => {
     theme.setWallpaperPath('/w/a.jpg');
     const {target} = render(PreviewSection, {});

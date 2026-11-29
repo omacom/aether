@@ -1,129 +1,128 @@
 <script lang="ts">
-    import {getPalette} from '$lib/stores/theme.svelte';
-    import {contrastInk, mixColors} from '$lib/utils/color';
+    import {
+        getExtendedColors,
+        getLightMode,
+        getPalette,
+    } from '$lib/stores/theme.svelte';
+    import {previewRoles} from '$lib/utils/preview-roles';
+    import {
+        CODE_ROWS,
+        CURSOR_ROW,
+        NVIM_STATUS as status,
+    } from '$lib/constants/preview-samples';
 
-    let p = $derived(getPalette());
-    let comment = $derived(mixColors(p[8], p[7], 0.38));
-    let lines = $derived.by(() => {
-        const K = p[5];
-        const F = p[4];
-        const S = p[2];
-        const N = p[3];
-        const T = p[6];
-        const X = p[7];
-        const Cm = comment;
-        const code: [string, string][][] = [
-            [[Cm, '// Package theme writes palettes into app templates.']],
-            [
-                [K, 'package'],
-                [X, ' theme'],
-            ],
-            [[X, '']],
-            [
-                [K, 'import'],
-                [X, ' ('],
-                [S, '"fmt"'],
-                [X, ')'],
-            ],
-            [[X, '']],
-            [
-                [K, 'func'],
-                [X, ' (a *'],
-                [T, 'Applier'],
-                [X, ') '],
-                [F, 'Apply'],
-                [X, '(p '],
-                [T, 'Palette'],
-                [X, ') '],
-                [T, 'error'],
-                [X, ' {'],
-            ],
-            [
-                [X, '  '],
-                [K, 'for'],
-                [X, ' i, app := '],
-                [K, 'range'],
-                [X, ' a.targets {'],
-            ],
-            [
-                [X, '    '],
-                [K, 'if'],
-                [X, ' err := app.'],
-                [F, 'Write'],
-                [X, '(p, i*'],
-                [N, '16'],
-                [X, '); err != '],
-                [K, 'nil'],
-                [X, ' {'],
-            ],
-            [
-                [X, '      '],
-                [K, 'return'],
-                [X, ' fmt.'],
-                [F, 'Errorf'],
-                [X, '('],
-                [S, '"%s: %w"'],
-                [X, ', app.Name, err)'],
-            ],
-            [[X, '    }']],
-            [[X, '  }']],
-            [
-                [X, '  '],
-                [K, 'return'],
-                [X, ' '],
-                [K, 'nil'],
-            ],
-            [[X, '}']],
-        ];
-        return code;
-    });
+    let r = $derived(
+        previewRoles(getPalette(), getExtendedColors(), getLightMode())
+    );
 </script>
 
-<!-- A static sample. The text is fixed and the colors follow the palette. -->
+<!-- A static sample. The text is fixed and every color comes from previewRoles. -->
 <div
-    class="border-border box-border flex h-[330px] flex-col overflow-hidden border font-mono text-[12.5px] leading-[1.7]"
-    style:background-color={p[0]}
-    style:color={p[7]}
+    class="border-border box-border h-[330px] overflow-hidden border"
+    role="img"
+    aria-label="Neovim sample"
     data-preview-sample="neovim"
-    data-sample-window
+    data-part="sample"
 >
-    <div class="flex flex-1 flex-col overflow-hidden py-3">
-        {#each lines as parts, i}
-            {@const current = i === 7}
-            <div
-                class="flex"
-                style:background-color={current
-                    ? mixColors(p[0], p[7], 0.06)
-                    : 'transparent'}
-            >
-                <span
-                    class="w-11 shrink-0 pr-3.5 text-right"
-                    style:color={current ? p[7] : comment}>{i + 1}</span
-                >
-                <span class="whitespace-pre"
-                    >{#each parts as [color, text]}<span style:color
-                            >{text}</span
-                        >{/each}</span
-                >
-            </div>
-        {/each}
-    </div>
     <div
-        class="flex h-6 items-center text-[11.5px]"
-        style:background-color={p[8]}
+        class="box-border flex h-full flex-col overflow-hidden border-2 p-2 font-mono text-[12px] leading-4"
+        style:background-color={r.bg}
+        style:color={r.fg}
+        style:border-color={r.accent}
+        style:font-variant-ligatures="none"
+        style:font-feature-settings="'liga' 0, 'calt' 0"
+        data-part="window"
+        data-sample-window
+        aria-hidden="true"
     >
-        <span
-            class="flex h-full items-center px-2.5 font-semibold"
-            style:background-color={p[4]}
-            style:color={contrastInk(p[4])}>NORMAL</span
+        <div class="min-h-0 flex-1 overflow-hidden">
+            {#each CODE_ROWS as row, i (i)}
+                {@const cursor = i === CURSOR_ROW}
+                {@const bg = cursor ? r.cursorline : undefined}
+                <div
+                    class="flex h-4 overflow-hidden whitespace-pre"
+                    style:background-color={bg}
+                >
+                    <span class="relative w-2 shrink-0"
+                        >{#if row.sign}<i
+                                class="absolute bottom-0 left-px top-0 w-0.5"
+                                style:background-color={row.sign === 'add'
+                                    ? r.green
+                                    : r.orange}
+                            ></i>{/if}</span
+                    >
+                    <span
+                        class="w-6 shrink-0 pr-2 text-right"
+                        style:color={cursor ? r.orange : r.muted}
+                        style:font-weight={cursor ? '700' : undefined}
+                        data-part="line-nr">{i + 1}</span
+                    >
+                    <span
+                        class="min-w-0 flex-1"
+                        style:background-color={bg}
+                        data-part="code-row"
+                        >{#each row.segs as seg, n (n)}<span
+                                style:color={seg.role ? r[seg.role] : undefined}
+                                style:font-style={seg.italic
+                                    ? 'italic'
+                                    : undefined}
+                                style:font-weight={seg.bold ? '700' : undefined}
+                                >{seg.text}</span
+                            >{/each}</span
+                    >
+                </div>
+            {/each}
+        </div>
+        <div
+            class="flex h-4 items-center whitespace-pre"
+            style:background-color={r.bg}
+            data-part="statusline"
         >
-        <span class="px-2.5" style:color={p[7]}>internal/theme/apply.go</span>
-        <span class="flex-1"></span>
-        <span class="px-2.5" style:color={p[7]}>go · utf-8</span>
-        <span
-            class="flex h-full items-center px-2.5"
-            style:background-color={p[5]}
-            style:color={contrastInk(p[5])}>6:14</span
+            <span
+                class="flex h-4 items-center px-2 font-bold"
+                style:background-color={r.blue}
+                style:color={r.bg}>{status.mode}</span
+            >
+            <span class="flex items-center gap-1 px-2" style:color={r.fg}
+                ><svg
+                    width="10"
+                    height="10"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.4"
+                    aria-hidden="true"
+                    ><circle cx="4" cy="3" r="1.6" /><circle
+                        cx="4"
+                        cy="13"
+                        r="1.6"
+                    /><circle cx="12" cy="6" r="1.6" /><path
+                        d="M4 4.6v6.8M12 7.6c0 3-8 1-8 3.8"
+                    /></svg
+                >{status.branch}</span
+            >
+            <span style:color={r.fg}>{status.file}</span>
+            <span class="flex-1"></span>
+            <span class="px-2"
+                ><span style:color={r.green}>{status.diff.added}</span
+                >{' '}<span style:color={r.orange}>{status.diff.changed}</span
+                >{' '}<span style:color={r.bright_red}
+                    >{status.diff.removed}</span
+                ></span
+            >
+            <span class="px-2" style:color={r.fg}>{status.progress}</span>
+            <span
+                class="flex h-4 items-center px-2 font-bold"
+                style:background-color={r.blue}
+                style:color={r.bg}>{status.position}</span
+            >
+        </div>
+        <div
+            class="h-4 overflow-hidden whitespace-pre"
+            style:color={r.dark_fg}
+            data-part="cmdline"
         >
+            {status.cmdline}
+        </div>
     </div>
 </div>

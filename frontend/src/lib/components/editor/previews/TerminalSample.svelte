@@ -1,52 +1,97 @@
 <script lang="ts">
-    import {getPalette} from '$lib/stores/theme.svelte';
+    import {
+        getExtendedColors,
+        getLightMode,
+        getPalette,
+    } from '$lib/stores/theme.svelte';
+    import {previewRoles} from '$lib/utils/preview-roles';
+    import {TERMINAL_ROWS} from '$lib/constants/preview-samples';
 
-    let p = $derived(getPalette());
+    let palette = $derived(getPalette());
+    let r = $derived(
+        previewRoles(palette, getExtendedColors(), getLightMode())
+    );
 </script>
 
-<!-- A static sample. The text is fixed and the colors follow the palette. -->
+{#snippet prompt(dirty: boolean)}
+    <span data-part="prompt" style:color={r.cyan} style:font-weight="700"
+        >aether</span
+    >{' '}<span
+        data-part="prompt"
+        style:color={r.cyan}
+        style:font-style="italic">main</span
+    >{' '}{#if dirty}<span data-part="prompt" style:color={r.cyan}>?</span
+        >{' '}{/if}<span
+        data-part="prompt"
+        style:color={r.cyan}
+        style:font-weight="700"
+        ><svg
+            class="mr-[3px] inline-block align-[-1px]"
+            width="7"
+            height="9"
+            viewBox="0 0 7 9"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            aria-hidden="true"><path d="M1.2 1l4 3.5-4 3.5" /></svg
+        ></span
+    >{' '}
+{/snippet}
+
+<!-- A static sample. The text is fixed and every color comes from previewRoles. -->
 <div
-    class="border-border box-border h-[330px] overflow-hidden border px-[18px] py-4 font-mono text-[12.5px] leading-[1.7]"
-    style:background-color={p[0]}
-    style:color={p[7]}
+    class="border-border box-border h-[330px] overflow-hidden border"
+    role="img"
+    aria-label="Terminal sample"
     data-preview-sample="terminal"
-    data-sample-window
+    data-part="sample"
 >
-    <div>
-        <span style:color={p[4]}>~/code/aether</span>
-        <span style:color={p[5]}>main</span>
-    </div>
-    <div><span style:color={p[2]}>❯</span> ls</div>
-    <div>
-        <span class="font-semibold" style:color={p[4]}>frontend/</span>
-        <span class="font-semibold" style:color={p[4]}>internal/</span>
-        <span style:color={p[3]}>app.go</span>
-        <span style:color={p[3]}>main.go</span>
-        <span style:color={p[5]}>icon.png</span> README.md
-    </div>
-    <div>
-        <span style:color={p[2]}>❯</span> aether --extract-palette wall.jpg
-    </div>
-    <div class="flex gap-1 py-1">
-        {#each p.slice(0, 8) as c}
-            <span class="h-4 w-7" style:background-color={c}></span>
+    <div
+        class="box-border h-full overflow-hidden border-2 p-2 font-mono text-[12px] leading-4"
+        style:background-color={r.bg}
+        style:color={r.fg}
+        style:border-color={r.accent}
+        style:font-variant-ligatures="none"
+        style:font-feature-settings="'liga' 0, 'calt' 0"
+        data-part="window"
+        data-sample-window
+        aria-hidden="true"
+    >
+        {#each TERMINAL_ROWS as row, i (i)}
+            {#if row.kind === 'cells'}
+                <div class="flex h-4 overflow-hidden" data-part="term-row">
+                    {#each palette.slice(0, 16) as c, n (n)}
+                        <span
+                            class="h-4 w-[14px] shrink-0"
+                            style:background-color={c}
+                            data-part="color-cell"
+                        ></span>
+                    {/each}
+                </div>
+            {:else}
+                <div
+                    class="h-4 overflow-hidden whitespace-pre"
+                    data-part="term-row"
+                >
+                    {#if row.kind === 'prompt'}
+                        {@render prompt(row.dirty)}{row.cmd}
+                    {:else if row.kind === 'cursor'}
+                        {@render prompt(row.dirty)}<span
+                            style:background-color={r.bright_fg}
+                            data-part="cursor">&nbsp;</span
+                        >
+                    {:else if row.kind === 'text'}
+                        {#each row.segs as seg, n (n)}<span
+                                style:color={seg.role ? r[seg.role] : undefined}
+                                style:font-style={seg.italic
+                                    ? 'italic'
+                                    : undefined}
+                                style:font-weight={seg.bold ? '700' : undefined}
+                                >{seg.text}</span
+                            >{/each}
+                    {/if}
+                </div>
+            {/if}
         {/each}
-    </div>
-    <div class="flex gap-1 pb-1">
-        {#each p.slice(8, 16) as c}
-            <span class="h-4 w-7" style:background-color={c}></span>
-        {/each}
-    </div>
-    <div>
-        <span style:color={p[3]}>warning:</span> color8 vs background is 2.4:1
-    </div>
-    <div>
-        <span style:color={p[1]}>error:</span> template
-        <span style:color={p[6]}>"zed.json"</span> missing key
-        <span style:color={p[2]}>"accent"</span>
-    </div>
-    <div>
-        <span style:color={p[2]}>❯</span>
-        <span style:background-color={p[7]}>&nbsp;</span>
     </div>
 </div>

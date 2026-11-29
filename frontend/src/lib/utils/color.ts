@@ -46,6 +46,32 @@ export function mixColors(a: string, b: string, t: number): string {
     );
 }
 
+/**
+ * Darken a hex color: each channel times percent / 100. Same operation order
+ * as DarkenRGB in internal/color/darken_lighten.go.
+ */
+export function darkenRGB(hex: string, percent: number): string {
+    const c = hexToRgb(hex);
+    return rgbToHex(
+        Math.round((c.r * percent) / 100),
+        Math.round((c.g * percent) / 100),
+        Math.round((c.b * percent) / 100)
+    );
+}
+
+/**
+ * Lighten a hex color: each channel moves toward 255 by percent. Same
+ * operation order as LightenRGB in internal/color/darken_lighten.go.
+ */
+export function lightenRGB(hex: string, percent: number): string {
+    const c = hexToRgb(hex);
+    return rgbToHex(
+        Math.round(c.r + ((255 - c.r) * percent) / 100),
+        Math.round(c.g + ((255 - c.g) * percent) / 100),
+        Math.round(c.b + ((255 - c.b) * percent) / 100)
+    );
+}
+
 export function isValidHex(hex: string): boolean {
     return typeof hex === 'string' && /^#[0-9a-fA-F]{6}$/.test(hex);
 }
