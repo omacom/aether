@@ -21,7 +21,11 @@
         open = true,
         onclose,
         onsave,
-    }: {open?: boolean; onclose: () => void; onsave: () => void} = $props();
+    }: {
+        open?: boolean;
+        onclose: () => void;
+        onsave: (name: string) => void;
+    } = $props();
     let name = $state('');
     let isSaving = $state(false);
     let showOverrideConfirm = $state(false);
@@ -130,7 +134,7 @@
             pendingSave = null;
             showOverrideConfirm = false;
             showToast(`Saved: ${request.name}`);
-            onsave();
+            onsave(request.name);
         } catch {
             if (id === requestId) showToast('Failed to save');
         } finally {

@@ -999,3 +999,54 @@ func TestReplaceThemeDirRetainsBackupWhenRollbackFails(t *testing.T) {
 		t.Fatalf("rollback error does not identify recovery path: %v", err)
 	}
 }
+
+// AC-L.20: the apply result counts the apps that the writer wrote.
+func TestApplyThemeReportsTheNumberOfAppsWritten(t *testing.T) {
+	setupWriterTestEnv(t)
+	writer := NewWriter(omarchyV4TestTemplates, "testdata/v4")
+	settings := Settings{IncludedApps: map[string]bool{
+		"kitty":  true,
+		"neovim": true,
+		"icons":  true,
+	}}
+
+	result, err := writer.ApplyTheme(NewThemeState(), settings)
+	if err != nil {
+		t.Fatalf("ApplyTheme() error = %v", err)
+	}
+	if !result.Success || result.AppCount != 3 {
+		t.Fatalf("result = %+v, want success with AppCount 3", result)
+	}
+	for _, name := range []string{"kitty.conf", "neovim.lua", "icons.theme"} {
+		if _, err := os.Stat(filepath.Join(result.ThemePath, name)); err != nil {
+			t.Errorf("%s was not written: %v", name, err)
+		}
+	}
+
+	settings.IncludedApps["kitty"] = false
+	result, err = writer.ApplyTheme(NewThemeState(), settings)
+	if err != nil {
+		t.Fatalf("ApplyTheme() error = %v", err)
+	}
+	if result.AppCount != 2 {
+		t.Errorf("AppCount = %d after turning off kitty, want 2", result.AppCount)
+	}
+}
+
+func TestProcessOmarchyV4TemplatesReturnsTheAppsWritten(t *testing.T) {
+	setupWriterTestEnv(t)
+	themeDir := t.TempDir()
+	writer := NewWriter(omarchyV4TestTemplates, "testdata/v4")
+	written, err := writer.processOmarchyV4Templates(themeDir, map[string]string{
+		"background": "#1e1e2e",
+		"mode":       "dark",
+	}, Settings{IncludedApps: map[string]bool{"icons": true}}, map[string]map[string]string{
+		"kitty": {"background": "#000000"},
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := written["colors"]; ok || len(written) != 2 {
+		t.Errorf("written = %v, want icons and kitty without colors", written)
+	}
+}

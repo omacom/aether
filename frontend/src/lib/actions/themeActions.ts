@@ -30,6 +30,7 @@ import {
     markApplied,
 } from '$lib/stores/theme.svelte';
 import {getSettings} from '$lib/stores/settings.svelte';
+import {onApplySucceeded, clearActive} from '$lib/stores/activeTheme.svelte';
 import type {Settings} from '$lib/types/theme';
 import {
     undo as historyUndo,
@@ -98,6 +99,8 @@ async function runApply(
         name?: string;
         updateExisting?: boolean;
         isCurrent?: () => boolean;
+        // A live preview is not an `Apply`. It never marks a Library item.
+        markActive?: boolean;
     } = {}
 ): Promise<{success: boolean; count: number} | null> {
     const signature = getThemeSignature(request);
@@ -121,6 +124,9 @@ async function runApply(
             : await ApplyTheme(payload as unknown as main.ApplyThemeRequest);
     if (result.success) {
         markApplied(signature);
+        if (options.markActive !== false) {
+            onApplySucceeded(signature, result.appCount ?? 0);
+        }
         document.documentElement.classList.toggle(
             'light-mode',
             request.lightMode
@@ -265,8 +271,9 @@ export async function applyThemeLive(): Promise<
         !getIsExtracting();
     setIsApplying(true);
     try {
-        const result = await runApply(request, {isCurrent});
+        const result = await runApply(request, {isCurrent, markActive: false});
         if (!result) return 'canceled';
+        if (result.success) clearActive();
         if (result.success && isCurrent()) {
             const suffix = result.count
                 ? ` with ${result.count} app override${result.count === 1 ? '' : 's'}`

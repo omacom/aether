@@ -21,6 +21,13 @@ export const WALLPAPER_CARD_MIN_WIDTH: Record<CardSize, number> = {
     large: 320,
 };
 
+// Min column width (px) of the Library grid, for each size.
+export const LIBRARY_CARD_MIN_WIDTH: Record<CardSize, number> = {
+    small: 300,
+    medium: 340,
+    large: 380,
+};
+
 const VALID: readonly CardSize[] = ['small', 'medium', 'large'];
 
 function load(): CardSize {

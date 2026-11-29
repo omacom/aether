@@ -17,6 +17,7 @@
         reset as resetTheme,
     } from '$lib/stores/theme.svelte';
     import {getCanUndo, getCanRedo} from '$lib/stores/history.svelte';
+    import {clearActive} from '$lib/stores/activeTheme.svelte';
     import {getSavedThemeFolders} from '$lib/stores/themeFolders.svelte';
     import {
         showToast,
@@ -100,6 +101,7 @@
                 '../../../../wailsjs/go/main/App'
             );
             await ClearTheme();
+            clearActive();
             showToast('Reverted to system theme');
         } catch {
             showToast('Couldn’t revert — see logs for details');

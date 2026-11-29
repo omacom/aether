@@ -1,4 +1,5 @@
-import {showToast} from '$lib/stores/ui.svelte';
+import {setActiveTab, showToast} from '$lib/stores/ui.svelte';
+import type {omarchy} from '../../../wailsjs/go/models';
 import {
     setPalette,
     setExtendedColors,
@@ -7,6 +8,8 @@ import {
     setWallpaperPath,
     setWallpaperBlur,
     setLightMode,
+    setAdditionalImages,
+    setAppOverrides,
 } from '$lib/stores/theme.svelte';
 
 export type ImportFileType = 'base16' | 'toml' | 'blueprint';
@@ -39,4 +42,22 @@ export async function importThemeFile(
         showToast('Import failed: ' + (e?.message || JSON.stringify(e)));
         return false;
     }
+}
+
+// The `Edit` button of a system theme card. It copies the colors, the icons
+// and the wallpapers into the editor. It writes no file in the theme folder.
+// Returns true when the editor received the colors.
+export function loadSystemThemeIntoEditor(theme: omarchy.Theme): boolean {
+    if (!(theme.colors?.length >= 16)) return false;
+    setPalette(theme.colors);
+    setExtendedColors(theme.extendedColors ?? {});
+    setNativeColors(theme.nativeColors ?? {});
+    setIconTheme(theme.iconTheme, true);
+    if (theme.mode) setLightMode(theme.mode === 'light');
+    setWallpaperPath(theme.wallpapers?.[0] ?? '');
+    setAdditionalImages(theme.wallpapers?.slice(1) ?? []);
+    setAppOverrides({});
+    setActiveTab('editor');
+    showToast(`Loaded theme: ${theme.name}`);
+    return true;
 }
