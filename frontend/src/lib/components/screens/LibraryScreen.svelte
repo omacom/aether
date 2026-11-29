@@ -13,7 +13,6 @@
         type LibraryTab,
     } from '$lib/stores/ui.svelte';
     import {importThemeFile} from '$lib/actions/importActions';
-    import {getOmarchyAvailable} from '$lib/stores/omarchy.svelte';
     import {
         getBase16Loading,
         getBase16Presets,
@@ -29,10 +28,10 @@
         setLibraryQuery,
     } from '$lib/stores/library.svelte';
 
-    const TABS: {id: LibraryTab; label: string; omarchyOnly: boolean}[] = [
-        {id: 'blueprints', label: 'My blueprints', omarchyOnly: false},
-        {id: 'system', label: 'System themes', omarchyOnly: true},
-        {id: 'base16', label: 'Base16 presets', omarchyOnly: false},
+    const TABS: {id: LibraryTab; label: string}[] = [
+        {id: 'blueprints', label: 'My blueprints'},
+        {id: 'system', label: 'System themes'},
+        {id: 'base16', label: 'Base16 presets'},
     ];
 
     const DESCRIPTIONS: Partial<Record<LibraryTab, string>> = {
@@ -51,16 +50,8 @@
     let showSaveDialog = $state(false);
 
     let tab = $derived(getLibraryTab());
-    let omarchyAvailable = $derived(getOmarchyAvailable());
-    let visibleTabs = $derived(
-        TABS.filter(t => !t.omarchyOnly || omarchyAvailable)
-    );
     let shownTab = $derived<LibraryTab>(
-        tab === 'base16'
-            ? 'base16'
-            : tab === 'system' && omarchyAvailable
-              ? 'system'
-              : 'blueprints'
+        tab === 'base16' || tab === 'system' ? tab : 'blueprints'
     );
     let query = $derived(getLibraryQuery());
 
@@ -80,11 +71,8 @@
         const step =
             e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
         if (!step) return;
-        const index = visibleTabs.findIndex(t => t.id === shownTab);
-        const next =
-            visibleTabs[
-                (index + step + visibleTabs.length) % visibleTabs.length
-            ];
+        const index = TABS.findIndex(t => t.id === shownTab);
+        const next = TABS[(index + step + TABS.length) % TABS.length];
         e.preventDefault();
         setLibraryTab(next.id);
         queueMicrotask(() =>
@@ -95,7 +83,7 @@
     }
 
     $effect(() => {
-        if (omarchyAvailable) loadSystemThemes();
+        loadSystemThemes();
     });
 
     function handleSaved(name: string) {
@@ -120,7 +108,7 @@
             tabindex="-1"
             onkeydown={onTabKeydown}
         >
-            {#each visibleTabs as t}
+            {#each TABS as t}
                 {@const count = counts[t.id]}
                 <button
                     type="button"

@@ -18,7 +18,6 @@ vi.mock('../wailsjs/go/main/App', () => ({
         .mockResolvedValue({background: '#000000', foreground: '#ffffff'}),
 }));
 vi.mock('../src/lib/stores/omarchy.svelte', () => ({
-    getOmarchyAvailable: () => true,
     getOmarchyCapabilities: () => ({overrideApps: ['kitty']}),
     initOmarchyCapabilities: vi.fn().mockResolvedValue(undefined),
 }));

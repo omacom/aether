@@ -103,10 +103,7 @@
     import {prefersReducedMotion} from '$lib/utils/browser';
     import {buildCommands} from '$lib/commands/commands.svelte';
     import type {main} from '../wailsjs/go/models';
-    import {
-        getOmarchyAvailable,
-        initOmarchyCapabilities,
-    } from '$lib/stores/omarchy.svelte';
+    import {initOmarchyCapabilities} from '$lib/stores/omarchy.svelte';
 
     let screen = $derived(getScreen());
     let commands = $derived(buildCommands());
@@ -299,9 +296,7 @@
             const {GetFocusTab} = await import('../wailsjs/go/main/App');
             const tab = await GetFocusTab();
             if (tab && isValidTab(tab)) {
-                setActiveTab(
-                    tab === 'system' && !getOmarchyAvailable() ? 'editor' : tab
-                );
+                setActiveTab(tab);
             }
         } catch {}
 

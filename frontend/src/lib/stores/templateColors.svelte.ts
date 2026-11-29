@@ -1,13 +1,9 @@
-// One GetTemplateColors call for each session. The Targets strip and the
-// status bar read the same result.
+// One GetTemplateColors call for each session. The color inspector reads
+// the cached result.
 
 let colors = $state<Record<string, string[]>>({});
 let loaded = $state<boolean>(false);
 let pending: Promise<Record<string, string[]>> | null = null;
-
-export function getTemplateColors(): Record<string, string[]> {
-    return colors;
-}
 
 // Returns the cached result. A failed call is not cached, so the next caller
 // tries again.

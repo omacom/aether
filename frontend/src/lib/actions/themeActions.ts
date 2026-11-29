@@ -44,7 +44,6 @@ import {
 } from '$lib/stores/themeFolders.svelte';
 import {
     getOmarchyCapabilities,
-    getOmarchyAvailable,
     initOmarchyCapabilities,
 } from '$lib/stores/omarchy.svelte';
 
@@ -74,23 +73,11 @@ export function captureApplyRequest() {
 }
 
 function countTargetedApps(
-    settings: Settings,
     appOverrides: Record<string, Record<string, string>>
 ): number {
-    if (getOmarchyAvailable()) {
-        return Object.values(appOverrides).filter(
-            overrides => Object.keys(overrides).length > 0
-        ).length;
-    }
-    const targeted = new Set(
-        Object.entries(settings.includedApps ?? {})
-            .filter(([, included]) => included)
-            .map(([app]) => app)
-    );
-    for (const [app, overrides] of Object.entries(appOverrides)) {
-        if (Object.keys(overrides).length > 0) targeted.add(app);
-    }
-    return targeted.size;
+    return Object.values(appOverrides).filter(
+        overrides => Object.keys(overrides).length > 0
+    ).length;
 }
 
 async function runApply(
@@ -109,11 +96,9 @@ async function runApply(
         '../../../wailsjs/go/main/App'
     );
     if (options.isCurrent && !options.isCurrent()) return null;
-    const appOverrides = getOmarchyAvailable()
-        ? filterNativeAppOverrides(request.appOverrides)
-        : request.appOverrides;
+    const appOverrides = filterNativeAppOverrides(request.appOverrides);
     const payload = {...request, appOverrides};
-    const count = countTargetedApps(request.settings, appOverrides);
+    const count = countTargetedApps(appOverrides);
     const result =
         options.name !== undefined
             ? await SaveAndApplyTheme({

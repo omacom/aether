@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"image"
 	"image/color"
 	"image/png"
@@ -15,35 +16,51 @@ import (
 )
 
 func TestThemeFolderExists(t *testing.T) {
-	for _, native := range []bool{false, true} {
-		t.Run(map[bool]string{false: "standalone", true: "native"}[native], func(t *testing.T) {
-			t.Setenv("HOME", t.TempDir())
-			t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-			bin := t.TempDir()
-			t.Setenv("PATH", bin)
-			root := platform.SavedThemesDir()
-			if native {
-				if err := os.WriteFile(filepath.Join(bin, "omarchy"), []byte("#!/bin/sh\n"), 0o755); err != nil {
-					t.Fatal(err)
-				}
-				root = omarchy.UserThemesDir()
-			}
-			app := NewApp()
-			if app.ThemeFolderExists("midnight") {
-				t.Fatal("missing folder exists")
-			}
-			if err := os.MkdirAll(filepath.Join(root, "midnight"), 0o755); err != nil {
-				t.Fatal(err)
-			}
-			if !app.ThemeFolderExists(" Midnight ") {
-				t.Fatal("existing folder is missing")
-			}
-			for _, bad := range []string{"", "-x", "foo/bar", "foo bar", "..", "."} {
-				if app.ThemeFolderExists(bad) {
-					t.Errorf("invalid folder name accepted: %q", bad)
-				}
-			}
-		})
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("PATH", t.TempDir())
+	app := NewApp()
+	if app.ThemeFolderExists("midnight") {
+		t.Fatal("missing folder exists")
+	}
+	// A folder in the old Aether saved themes root does not count.
+	if err := os.MkdirAll(filepath.Join(platform.ConfigDir(), "themes", "midnight"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if app.ThemeFolderExists("midnight") {
+		t.Fatal("old Aether saved themes folder counts as an Omarchy theme")
+	}
+	if err := os.MkdirAll(filepath.Join(omarchy.UserThemesDir(), "midnight"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if !app.ThemeFolderExists(" Midnight ") {
+		t.Fatal("existing folder is missing")
+	}
+	for _, bad := range []string{"", "-x", "foo/bar", "foo bar", "..", "."} {
+		if app.ThemeFolderExists(bad) {
+			t.Errorf("invalid folder name accepted: %q", bad)
+		}
+	}
+}
+
+func TestExportIgnoresOldIncludedAppsField(t *testing.T) {
+	env := setupCustomAppsEnv(t)
+	app := NewApp()
+	var req ExportThemeRequest
+	payload := `{"name":"old-export","includedApps":["icons","kitty"],"installToOmarchy":false}`
+	if err := json.Unmarshal([]byte(payload), &req); err != nil {
+		t.Fatal(err)
+	}
+	req.Palette = testPalette()
+	dir, err := app.exportThemeTo(req, filepath.Join(env.tmp, "out"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "colors.toml")); err != nil {
+		t.Fatalf("export has no colors.toml: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "icons.theme")); !os.IsNotExist(err) {
+		t.Fatalf("export has icons.theme: %v", err)
 	}
 }
 

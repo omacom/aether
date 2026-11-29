@@ -4,12 +4,10 @@ import (
 	"embed"
 	"fmt"
 	"os"
-	"path/filepath"
 	"sort"
 
 	"aether/internal/extraction"
 	"aether/internal/omarchy"
-	"aether/internal/platform"
 	"aether/internal/template"
 	"aether/internal/theme"
 )
@@ -172,7 +170,7 @@ func runShowVariables(args []string, templatesFS embed.FS) int {
 func runCurrentTheme(args []string) int {
 	jsonOut, _ := stripJSON(args)
 
-	colorsPath := filepath.Join(platform.ThemeDir(), "colors.toml")
+	colorsPath := omarchy.CurrentThemeColorsPath()
 	data, err := os.ReadFile(colorsPath)
 	if err != nil {
 		msg := "No theme currently applied (colors.toml not found)"

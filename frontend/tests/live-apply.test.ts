@@ -67,7 +67,6 @@ vi.mock('../src/lib/utils/keyboard', () => ({
 }));
 vi.mock('../src/lib/stores/omarchy.svelte', () => ({
     initOmarchyCapabilities: vi.fn().mockResolvedValue(undefined),
-    getOmarchyAvailable: () => false,
     getOmarchyCapabilities: () => ({overrideApps: []}),
 }));
 vi.mock('../wailsjs/go/main/App', () => ({

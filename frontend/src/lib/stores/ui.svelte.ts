@@ -41,9 +41,6 @@ let toastAction = $state<ToastAction | null>(null);
 let liveApply = $state<boolean>(readBoolPref(STORAGE_KEYS.liveApply, false));
 let liveApplySession = $state(0);
 let livePending = $state<boolean>(false);
-let targetsVisible = $state<boolean>(
-    readBoolPref(STORAGE_KEYS.targetsVisible, true)
-);
 
 function readBoolPref(key: string, fallback: boolean): boolean {
     try {
@@ -279,17 +276,6 @@ export function getLivePending(): boolean {
 }
 export function setLivePending(v: boolean): void {
     livePending = v;
-}
-
-export function getTargetsVisible(): boolean {
-    return targetsVisible;
-}
-export function setTargetsVisible(v: boolean): void {
-    targetsVisible = v;
-    writeBoolPref(STORAGE_KEYS.targetsVisible, v);
-}
-export function toggleTargetsVisible(): void {
-    setTargetsVisible(!targetsVisible);
 }
 
 export function openColorPicker(index: number): void {

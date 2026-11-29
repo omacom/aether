@@ -7,14 +7,8 @@ import {buildCommands} from '../src/lib/commands/commands.svelte';
 import {GetFocusTab} from '../wailsjs/go/main/App';
 import {render, settle} from './setup';
 
-const {omarchy} = vi.hoisted(() => ({omarchy: {available: false}}));
-
 // The shell, the rail, the top bars and the source switch stay real. The
 // bodies of the screens and the unrelated dialogs are stand-ins.
-vi.mock(
-    '../src/lib/components/layout/TargetAppsStrip.svelte',
-    () => import('./Empty.svelte')
-);
 vi.mock(
     '../src/lib/components/layout/ReleaseIndicator.svelte',
     () => import('./Empty.svelte')
@@ -72,10 +66,6 @@ vi.mock(
     () => import('./Empty.svelte')
 );
 vi.mock(
-    '../src/lib/components/sidebar/TemplateToggles.svelte',
-    () => import('./Empty.svelte')
-);
-vi.mock(
     '../src/lib/components/shared/Toast.svelte',
     () => import('./Empty.svelte')
 );
@@ -98,7 +88,6 @@ vi.mock('../src/lib/utils/keyboard', () => ({
 }));
 vi.mock('../src/lib/stores/omarchy.svelte', () => ({
     initOmarchyCapabilities: vi.fn().mockResolvedValue(undefined),
-    getOmarchyAvailable: () => omarchy.available,
     getOmarchyCapabilities: () => ({overrideApps: []}),
 }));
 vi.mock('../wailsjs/go/main/App', () => ({
@@ -119,7 +108,6 @@ const scrollIntoView = vi.fn();
 
 beforeEach(() => {
     vi.mocked(GetFocusTab).mockReset().mockResolvedValue('');
-    omarchy.available = false;
     ui.setActiveTab('editor');
     ui.setWallpaperSource('wallhaven');
     theme.reset();
@@ -185,8 +173,8 @@ test('--tab blueprints opens Library with My blueprints', async () => {
     ).toBe('My blueprints');
 });
 
-test('--tab system opens Library with System themes on Omarchy', async () => {
-    omarchy.available = true;
+// AC-O.27
+test('--tab system opens Library with System themes', async () => {
     const {target} = await start('system');
     expect(h1(target)).toBe('Library');
     expect(ui.getLibraryTab()).toBe('system');
@@ -195,12 +183,6 @@ test('--tab system opens Library with System themes on Omarchy', async () => {
             .querySelector('[aria-label="Library"] [aria-selected="true"]')
             ?.textContent?.replace(/[\d,]+$/, '')
     ).toBe('System themes');
-});
-
-test('--tab system opens the Editor without Omarchy', async () => {
-    const {target} = await start('system');
-    expect(ui.getScreen()).toBe('editor');
-    expect(h1(target)).toBe('Untitled theme');
 });
 
 test('--tab about opens Settings and scrolls About into view', async () => {

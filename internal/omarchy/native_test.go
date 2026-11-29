@@ -458,3 +458,21 @@ fi
 		t.Fatalf("expected only the retained recovery snapshot: %v, %v", entries, err)
 	}
 }
+
+func TestIsInstalledRequiresPublicCLI(t *testing.T) {
+	binDir := t.TempDir()
+	t.Setenv("PATH", binDir)
+	if err := os.WriteFile(filepath.Join(binDir, "omarchy-theme-set"), []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if IsInstalled() {
+		t.Fatal("IsInstalled() = true with only an internal command")
+	}
+
+	if err := os.WriteFile(filepath.Join(binDir, "omarchy"), []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if !IsInstalled() {
+		t.Fatal("IsInstalled() = false with public CLI")
+	}
+}

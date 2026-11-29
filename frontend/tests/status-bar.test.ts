@@ -3,25 +3,12 @@ import {flushSync} from 'svelte';
 import AdjustTab from '../src/lib/components/sidebar/AdjustTab.svelte';
 import StatusBar from '../src/lib/components/layout/StatusBar.svelte';
 import * as theme from '../src/lib/stores/theme.svelte';
-import * as ui from '../src/lib/stores/ui.svelte';
-import {setAppIncluded} from '../src/lib/stores/settings.svelte';
 import {render, settle} from './setup';
 
-vi.mock('../wailsjs/go/main/App', () => ({
-    GetTemplateColors: vi.fn().mockResolvedValue({
-        alacritty: {},
-        btop: {},
-        kitty: {},
-        waybar: {},
-        hyprland: {},
-        mako: {},
-        wofi: {},
-    }),
-}));
+vi.mock('../wailsjs/go/main/App', () => ({}));
 vi.mock('../src/lib/stores/omarchy.svelte', () => ({
     initOmarchyCapabilities: vi.fn().mockResolvedValue(undefined),
-    getOmarchyAvailable: () => false,
-    getOmarchyCapabilities: () => ({overrideApps: []}),
+    getOmarchyCapabilities: () => ({overrideApps: ['kitty']}),
 }));
 
 // Colors 1 to 7 pass against '#0e1226' for 1, 2, 3, 4, 7 and fail for the
@@ -93,67 +80,28 @@ test('the status bar has no icon item and the Adjust tab has no icon theme contr
     ).toBeNull();
 });
 
-test('the targets item lists the first 5 apps that are on, in strip order, and toggles the strip', async () => {
-    for (const app of [
-        'neovim',
-        'zed',
-        'vscode',
-        'alacritty',
-        'btop',
-        'kitty',
-        'waybar',
-    ]) {
-        setAppIncluded(app, true);
-    }
-    const {target} = render(StatusBar, {});
-    await settle();
-    const item = [...target.querySelectorAll('button')].find(b =>
-        b.textContent?.includes('Targets:')
-    )!;
-    expect(item.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-        'Targets: Neovim, Zed, VS Code, Alacritty, Btop +2'
-    );
-    const before = ui.getTargetsVisible();
-    item.click();
-    flushSync();
-    expect(ui.getTargetsVisible()).toBe(!before);
-    ui.setTargetsVisible(before);
-});
-
 test('the right end shows the version', async () => {
     const {target} = render(StatusBar, {});
     await settle();
     expect(text(target).endsWith('vtest')).toBe(true);
 });
 
-const ALL_APPS = [
-    'neovim',
-    'zed',
-    'vscode',
-    'alacritty',
-    'btop',
-    'kitty',
-    'waybar',
-    'hyprland',
-    'mako',
-    'wofi',
-];
-
-test('the targets item reads `Targets` alone when no app is on', async () => {
-    for (const app of ALL_APPS) setAppIncluded(app, false);
+// AC-O.17
+test('the status bar reads AA item, override item, gap, version, with no Targets item', async () => {
+    theme.setPalette(palette, true);
+    theme.setAppOverride('kitty', 'background', '#111111');
     const {target} = render(StatusBar, {});
     await settle();
-    const item = [...target.querySelectorAll('button')].find(b =>
-        b.textContent?.includes('Targets')
-    )!;
-    expect(item.textContent?.replace(/\s+/g, ' ').trim()).toBe('Targets');
-    expect(text(target)).not.toContain('none');
-});
-
-test('the targets item does not show before the first load returns', async () => {
-    for (const app of ALL_APPS) setAppIncluded(app, true);
-    const {target} = render(StatusBar, {});
+    const items = [...target.querySelectorAll('footer > *')];
+    expect(
+        items.map(el => el.textContent?.replace(/\s+/g, ' ').trim())
+    ).toEqual([
+        '5 of 7 text colors pass AA',
+        '1 app override',
+        '',
+        `v${__APP_VERSION__}`,
+    ]);
+    expect(items[2].className).toContain('flex-1');
     expect(text(target)).not.toContain('Targets');
-    await settle();
-    expect(text(target)).toContain('Targets: ');
+    expect(target.querySelector('button')).toBeNull();
 });

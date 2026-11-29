@@ -9,8 +9,6 @@ import {
 } from '../wailsjs/go/main/App';
 import {render, settle} from './setup';
 
-const {omarchy} = vi.hoisted(() => ({omarchy: {available: false}}));
-
 vi.mock('../wailsjs/go/main/App', () => ({
     ListBlueprints: vi.fn(),
     LoadOmarchyThemes: vi.fn(),
@@ -22,7 +20,6 @@ vi.mock('../wailsjs/go/main/App', () => ({
 vi.mock('../src/lib/stores/omarchy.svelte', () => ({
     initOmarchyCapabilities: vi.fn().mockResolvedValue(undefined),
     refreshOmarchyCapabilities: vi.fn().mockResolvedValue(undefined),
-    getOmarchyAvailable: () => omarchy.available,
     getOmarchyCapabilities: () => ({overrideApps: [], themesDir: ''}),
 }));
 
@@ -87,7 +84,6 @@ const tabs = (target: HTMLElement) => [
 ];
 
 beforeEach(() => {
-    omarchy.available = false;
     setLibraryQuery('');
     vi.mocked(ListBlueprints)
         .mockReset()
@@ -130,7 +126,6 @@ test('a search with no match shows the text and Clear empties the field', async 
 });
 
 test('Search themes filters System themes and Base16 presets', async () => {
-    omarchy.available = true;
     const {target} = await open('system');
     expect(names(target)).toEqual(['Dusk Harbor', 'Nord', 'Tokyo Night']);
     await type(target, 'nord');
@@ -149,7 +144,6 @@ test('Search themes filters System themes and Base16 presets', async () => {
 
 // AC-L.2
 test('the tabs have role tab, show their counts and mark the open one', async () => {
-    omarchy.available = true;
     const {target} = await open();
     const list = tabs(target);
     expect(list.map(t => t.textContent?.trim())).toEqual([
@@ -176,17 +170,18 @@ test('the count does not follow the search', async () => {
     expect(tabs(target)[0].textContent?.trim()).toBe('My blueprints3');
 });
 
-test('System themes does not show without Omarchy', async () => {
+// AC-O.27
+test('the Library always shows the System themes tab', async () => {
     const {target} = await open();
     expect(tabs(target).map(t => t.textContent?.trim())).toEqual([
         'My blueprints3',
+        'System themes3',
         'Base16 presets4',
     ]);
 });
 
 // AC-L.6
 test('each tab shows its description', async () => {
-    omarchy.available = true;
     const {target} = await open();
     expect(target.textContent).toContain(
         'Blueprints save the full theme: wallpaper, 16 colors, adjustments and per-app overrides.'

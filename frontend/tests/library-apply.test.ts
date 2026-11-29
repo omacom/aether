@@ -45,7 +45,6 @@ vi.mock('../wailsjs/go/main/App', () => ({
 vi.mock('../src/lib/stores/omarchy.svelte', () => ({
     initOmarchyCapabilities: vi.fn().mockResolvedValue(undefined),
     refreshOmarchyCapabilities: vi.fn().mockResolvedValue(undefined),
-    getOmarchyAvailable: () => false,
     getOmarchyCapabilities: () => ({overrideApps: [], themesDir: ''}),
 }));
 

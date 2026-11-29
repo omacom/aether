@@ -56,7 +56,7 @@ func TestValidateBlueprintRejectsReservedNativeColor(t *testing.T) {
 	}
 }
 
-func TestImportCurrentColorsTomlPrefersActiveOmarchyTheme(t *testing.T) {
+func TestImportCurrentColorsTomlReadsOnlyActiveOmarchyTheme(t *testing.T) {
 	home := t.TempDir()
 	binDir := t.TempDir()
 	t.Setenv("HOME", home)
@@ -75,6 +75,20 @@ func TestImportCurrentColorsTomlPrefersActiveOmarchyTheme(t *testing.T) {
 	}
 	if got := bp.Palette.Colors[1]; got != "#111111" {
 		t.Fatalf("active red = %q, want native #111111", got)
+	}
+}
+
+// AC-O.30
+func TestImportCurrentColorsTomlDoesNotReadAetherFile(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	t.Setenv("XDG_STATE_HOME", filepath.Join(home, ".local", "state"))
+	writeTestColorsToml(t, filepath.Join(home, ".config", "aether", "theme", "colors.toml"), "#eeeeee")
+
+	bp, err := ImportCurrentColorsToml()
+	if err == nil || bp != nil {
+		t.Fatalf("ImportCurrentColorsToml() = %v, %v; want an error", bp, err)
 	}
 }
 

@@ -1,48 +1,18 @@
 <script lang="ts">
-    import {onMount} from 'svelte';
-    import {getPalette, getAppOverrides} from '$lib/stores/theme.svelte';
-    import {isAppIncluded} from '$lib/stores/settings.svelte';
-    import {
-        getTargetsVisible,
-        toggleTargetsVisible,
-    } from '$lib/stores/ui.svelte';
-    import {
-        getOmarchyAvailable,
-        initOmarchyCapabilities,
-    } from '$lib/stores/omarchy.svelte';
+    import {getPalette} from '$lib/stores/theme.svelte';
     import {getNativeAppOverrides} from '$lib/actions/themeActions';
-    import {appLabel} from '$lib/constants/apps';
     import {countPassingAA} from '$lib/utils/color';
-    import {loadTargetApps} from '$lib/utils/targetApps';
+    import {initOmarchyCapabilities} from '$lib/stores/omarchy.svelte';
 
-    initOmarchyCapabilities();
+    void initOmarchyCapabilities();
 
-    let isOmarchy = $derived(getOmarchyAvailable());
     let aaCount = $derived(countPassingAA(getPalette()));
     let overrideCount = $derived(
-        Object.values(
-            isOmarchy ? getNativeAppOverrides() : getAppOverrides()
-        ).reduce((sum, o) => sum + Object.keys(o).length, 0)
+        Object.values(getNativeAppOverrides()).reduce(
+            (sum, o) => sum + Object.keys(o).length,
+            0
+        )
     );
-
-    // The apps that are on in the Targets strip, in strip order.
-    let targetApps = $state<string[]>([]);
-    let targetsLoaded = $state(false);
-    let onApps = $derived(targetApps.filter(app => isAppIncluded(app)));
-    // With no app on, the item reads `Targets` alone.
-    let targetsText = $derived(
-        onApps.length === 0
-            ? ''
-            : ': ' +
-                  onApps.slice(0, 5).map(appLabel).join(', ') +
-                  (onApps.length > 5 ? ` +${onApps.length - 5}` : '')
-    );
-    let targetsVisible = $derived(getTargetsVisible());
-
-    onMount(async () => {
-        targetApps = await loadTargetApps();
-        targetsLoaded = true;
-    });
 </script>
 
 <footer
@@ -61,18 +31,5 @@
         >
     {/if}
     <span class="flex-1"></span>
-    {#if !isOmarchy && targetsLoaded}
-        <button
-            type="button"
-            class="hover:text-fg-primary min-w-0 max-w-full truncate transition-colors"
-            onclick={toggleTargetsVisible}
-            title={targetsVisible
-                ? 'Hide the Targets strip'
-                : 'Show the Targets strip'}
-            aria-pressed={targetsVisible}
-        >
-            Targets{targetsText}
-        </button>
-    {/if}
     <span class="font-mono" title="Aether version">v{__APP_VERSION__}</span>
 </footer>

@@ -3,19 +3,11 @@
     import TopBar from '$lib/components/layout/TopBar.svelte';
     import SettingsView from '$lib/components/settings/SettingsView.svelte';
     import NeovimThemes from '$lib/components/sidebar/NeovimThemes.svelte';
-    import TemplateToggles from '$lib/components/sidebar/TemplateToggles.svelte';
     import AboutView from '$lib/components/layout/AboutView.svelte';
     import {getSettingsAnchor} from '$lib/stores/ui.svelte';
-    import {
-        getOmarchyAvailable,
-        initOmarchyCapabilities,
-    } from '$lib/stores/omarchy.svelte';
 
-    let isOmarchy = $derived(getOmarchyAvailable());
     let anchor = $derived(getSettingsAnchor());
     let aboutSection = $state<HTMLElement | null>(null);
-
-    void initOmarchyCapabilities();
 
     async function scrollToAnchor(): Promise<void> {
         await tick();
@@ -63,23 +55,6 @@
                     <NeovimThemes open />
                 </div>
             </section>
-
-            {#if !isOmarchy}
-                <section aria-labelledby="settings-templates">
-                    <h2
-                        id="settings-templates"
-                        class="text-fg-primary text-[14px] font-semibold"
-                    >
-                        App templates
-                    </h2>
-                    <p class="text-fg-secondary mb-3 mt-0.5 text-[12px]">
-                        Choose which apps Aether writes theme files for.
-                    </p>
-                    <div class="border-border bg-bg-secondary border">
-                        <TemplateToggles open />
-                    </div>
-                </section>
-            {/if}
 
             <section aria-labelledby="settings-about" bind:this={aboutSection}>
                 <h2

@@ -106,8 +106,6 @@ export function IsFavorite(arg1:string):Promise<boolean>;
 
 export function IsFavoritesExportRunning():Promise<boolean>;
 
-export function IsOmarchyInstalled():Promise<boolean>;
-
 export function IsPreviewCached(arg1:string):Promise<boolean>;
 
 export function ListBase16Presets():Promise<Array<base16.Preset>>;

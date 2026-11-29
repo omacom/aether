@@ -1,23 +1,12 @@
 type SpecialAppFlag = 'includeZed' | 'includeVscode' | 'includeNeovim';
 
-// These legacy flags still drive editor-specific install steps. Keep them in
-// sync with the explicit app inclusion set.
+// The settings flag that goes with an app key. `setAppIncluded` keeps the flag
+// and the `includedApps` entry in step.
 export const SPECIAL_APP_FLAGS: Record<string, SpecialAppFlag> = {
     zed: 'includeZed',
     vscode: 'includeVscode',
     neovim: 'includeNeovim',
 };
-
-export const SPECIAL_APP_KEYS = new Set(Object.keys(SPECIAL_APP_FLAGS));
-
-// Order in which specials should appear in UI lists.
-export const SPECIAL_APP_ORDER: readonly string[] = ['neovim', 'zed', 'vscode'];
-
-// Templates that are always written and never user-togglable. Hidden from
-// the Apps sidebar and the Targets strip. colors.toml is the canonical
-// machine-readable export consumed by external tools, so opting out of it
-// would silently break integrations.
-export const ALWAYS_INCLUDED_APPS = new Set(['colors']);
 
 // Pretty labels for known templates. Anything not listed falls back to a
 // title-cased version of the key.

@@ -3,7 +3,6 @@
         getPalette,
         getExtendedColors,
         getLightMode,
-        getAppOverrides,
         clearAppOverridesForApp,
         removeAppOverride,
         setAppOverride,
@@ -17,7 +16,6 @@
     import ContextMenu from '$lib/components/shared/ContextMenu.svelte';
     import {appLabel} from '$lib/constants/apps';
     import {getNativeAppOverrides} from '$lib/actions/themeActions';
-    import {getOmarchyAvailable} from '$lib/stores/omarchy.svelte';
     import {loadTemplateColors} from '$lib/stores/templateColors.svelte';
 
     let selectedApp = $state('');
@@ -43,9 +41,7 @@
     let palette = $derived(getPalette());
     let extColors = $derived(getExtendedColors());
     let lightMode = $derived(getLightMode());
-    let overrides = $derived(
-        getOmarchyAvailable() ? getNativeAppOverrides() : getAppOverrides()
-    );
+    let overrides = $derived(getNativeAppOverrides());
     let appOverrides = $derived(
         selectedApp ? overrides[selectedApp] || {} : {}
     );

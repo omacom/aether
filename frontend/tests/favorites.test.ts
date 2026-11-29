@@ -21,7 +21,6 @@ vi.mock('../wailsjs/go/main/App', () => ({
     ReadImageAsDataURL: vi.fn().mockResolvedValue('data:image/png;base64,AA=='),
 }));
 vi.mock('../src/lib/stores/omarchy.svelte', () => ({
-    getOmarchyAvailable: () => true,
     getOmarchyCapabilities: () => ({overrideApps: []}),
     initOmarchyCapabilities: vi.fn().mockResolvedValue(undefined),
 }));

@@ -10,16 +10,12 @@ import {STORAGE_KEYS} from '../src/lib/constants/storage';
 import {render, settle} from './setup';
 
 vi.mock(
-    '../src/lib/components/layout/TargetAppsStrip.svelte',
-    () => import('./Empty.svelte')
-);
-vi.mock(
     '../src/lib/components/editor/ThemeEditor.svelte',
     () => import('./Empty.svelte')
 );
 vi.mock('../src/lib/stores/omarchy.svelte', () => ({
     initOmarchyCapabilities: vi.fn().mockResolvedValue(undefined),
-    getOmarchyAvailable: () => false,
+    getOmarchyCapabilities: () => ({overrideApps: []}),
 }));
 vi.mock('../wailsjs/go/main/App', () => ({}));
 

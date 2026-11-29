@@ -8,14 +8,8 @@ import ColorPickerDialog from '../src/lib/components/color-picker/ColorPickerDia
 import WallpaperHero from '../src/lib/components/editor/WallpaperHero.svelte';
 import {render, settle} from './setup';
 
-const omarchy = {available: false};
-
 // The shell, the rail, the top bars and the source switch stay real. The
 // bodies of the screens and the unrelated dialogs are stand-ins.
-vi.mock(
-    '../src/lib/components/layout/TargetAppsStrip.svelte',
-    () => import('./Empty.svelte')
-);
 vi.mock(
     '../src/lib/components/layout/ReleaseIndicator.svelte',
     () => import('./Empty.svelte')
@@ -73,10 +67,6 @@ vi.mock(
     () => import('./Empty.svelte')
 );
 vi.mock(
-    '../src/lib/components/sidebar/TemplateToggles.svelte',
-    () => import('./Empty.svelte')
-);
-vi.mock(
     '../src/lib/components/shared/Toast.svelte',
     () => import('./Empty.svelte')
 );
@@ -99,7 +89,6 @@ vi.mock('../src/lib/utils/keyboard', () => ({
 }));
 vi.mock('../src/lib/stores/omarchy.svelte', () => ({
     initOmarchyCapabilities: vi.fn().mockResolvedValue(undefined),
-    getOmarchyAvailable: () => omarchy.available,
     getOmarchyCapabilities: () => ({overrideApps: []}),
 }));
 vi.mock('../wailsjs/go/main/App', () => ({

@@ -190,10 +190,6 @@ export function IsFavoritesExportRunning() {
   return window['go']['main']['App']['IsFavoritesExportRunning']();
 }
 
-export function IsOmarchyInstalled() {
-  return window['go']['main']['App']['IsOmarchyInstalled']();
-}
-
 export function IsPreviewCached(arg1) {
   return window['go']['main']['App']['IsPreviewCached'](arg1);
 }

@@ -71,10 +71,6 @@ export function updateSettings(partial: Partial<Settings>): void {
     persist();
 }
 
-export function isAppIncluded(app: string): boolean {
-    return !!settings.includedApps?.[app];
-}
-
 export function setAppIncluded(app: string, enabled: boolean): void {
     const current = {...(settings.includedApps ?? {})};
     if (enabled) {
@@ -88,8 +84,4 @@ export function setAppIncluded(app: string, enabled: boolean): void {
         includedApps: current,
         ...(flag ? {[flag]: enabled} : {}),
     });
-}
-
-export function toggleAppInclusion(app: string): void {
-    setAppIncluded(app, !isAppIncluded(app));
 }

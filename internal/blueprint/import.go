@@ -191,26 +191,14 @@ func ImportColorsTomlFromURL(url string) (*Blueprint, error) {
 	return bp, nil
 }
 
-// ImportCurrentColorsToml loads the active Omarchy palette when available,
-// falling back to Aether's standalone output.
+// ImportCurrentColorsToml loads the active Omarchy palette. It reads no other
+// file.
 func ImportCurrentColorsToml() (*Blueprint, error) {
-	var nativeErr error
-	if omarchy.IsInstalled() {
-		bp, err := ImportColorsToml(omarchy.CurrentThemeColorsPath())
-		if err == nil {
-			return bp, nil
-		}
-		nativeErr = err
+	bp, err := ImportColorsToml(omarchy.CurrentThemeColorsPath())
+	if err != nil {
+		return nil, fmt.Errorf("load active Omarchy palette: %w", err)
 	}
-
-	bp, err := ImportColorsToml(filepath.Join(platform.ThemeDir(), "colors.toml"))
-	if err == nil {
-		return bp, nil
-	}
-	if nativeErr != nil {
-		return nil, fmt.Errorf("load active Omarchy palette: %v; load standalone palette: %w", nativeErr, err)
-	}
-	return nil, err
+	return bp, nil
 }
 
 // ImportColorsToml parses a colors.toml file into a blueprint.

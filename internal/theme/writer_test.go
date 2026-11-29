@@ -587,103 +587,73 @@ func TestPrepareThemeDirSupportsExistingMediaSources(t *testing.T) {
 	}
 }
 
-func TestStandaloneWriterReturnsGenerationErrors(t *testing.T) {
-	for _, apply := range []bool{false, true} {
-		operation := "generate"
-		if apply {
-			operation = "apply"
-		}
-		for _, tc := range []struct {
-			name, block, wantError string
-			settings               Settings
-			lightMode              bool
-		}{
-			{name: "missing templates", wantError: "list templates"},
-			{name: "template write", block: "kitty.conf", wantError: "write processed template kitty.conf", settings: Settings{IncludedApps: map[string]bool{"kitty": true}}},
-			{name: "stale template removal", block: "kitty.conf", wantError: "remove stale template kitty.conf", settings: Settings{IncludedApps: map[string]bool{}}},
-			{name: "neovim preset", block: "neovim.lua", wantError: "write custom neovim.lua", settings: Settings{IncludeNeovim: true, SelectedNeovimConfig: "preset"}},
-			{name: "light marker creation", block: "light.mode", wantError: "update light mode marker", lightMode: true},
-			{name: "light marker removal", block: "light.mode", wantError: "update light mode marker"},
-		} {
-			t.Run(operation+"/"+tc.name, func(t *testing.T) {
-				home := setupWriterTestEnv(t)
-				target := platform.ThemeDir()
-				if tc.block != "" {
-					writeWriterTestFile(t, filepath.Join(target, tc.block, "keep"), "blocked")
-				}
-				custom := filepath.Join(platform.CustomDir(), "test-app")
-				writeWriterTestFile(t, filepath.Join(custom, "config.json"), `{"template":"theme.ini"}`)
-				writeWriterTestFile(t, filepath.Join(custom, "theme.ini"), "{background}")
-				writeWriterTestFile(t, filepath.Join(custom, "post-apply.sh"), "exit 0\n")
-				hookLog := filepath.Join(home, "hook-ran")
-				t.Setenv("AETHER_TEST_HOOK", hookLog)
-				if err := os.WriteFile(filepath.Join(os.Getenv("PATH"), "bash"), []byte("#!/bin/sh\nprintf hook > \"$AETHER_TEST_HOOK\"\n"), 0o755); err != nil {
-					t.Fatal(err)
-				}
-				writer := NewWriter(omarchyV4TestTemplates, "testdata/v4")
-				if tc.name == "missing templates" {
-					writer.templatesDir = "missing"
-				}
-				state := NewThemeState()
-				state.LightMode = tc.lightMode
-				var err error
-				if apply {
-					var result *ApplyResult
-					result, err = writer.ApplyTheme(state, tc.settings)
-					if result == nil || result.Success || result.IsOmarchy || result.ThemePath != target {
-						t.Fatalf("unexpected failure result: %+v", result)
-					}
-				} else {
-					err = writer.GenerateOnly(state, tc.settings, target)
-				}
-				if err == nil || !strings.Contains(err.Error(), tc.wantError) {
-					t.Fatalf("error = %v, want %q", err, tc.wantError)
-				}
-				for _, path := range []string{filepath.Join(target, "test-app-theme.ini"), hookLog} {
-					if _, err := os.Stat(path); !os.IsNotExist(err) {
-						t.Fatalf("custom apps ran after failed generation: %s, %v", path, err)
-					}
-				}
-			})
-		}
-	}
-}
-
-func TestApplyThemeReturnsEditorErrorsBeforeCustomApps(t *testing.T) {
-	for _, editor := range []string{"zed", "vscode"} {
-		t.Run(editor, func(t *testing.T) {
-			home := setupWriterTestEnv(t)
+func TestGenerateOnlyReturnsGenerationErrors(t *testing.T) {
+	for _, tc := range []struct {
+		name, block, wantError string
+		settings               Settings
+		lightMode              bool
+	}{
+		{name: "missing templates", wantError: "list templates"},
+		{name: "template write", block: "kitty.conf", wantError: "write processed template kitty.conf", settings: Settings{IncludedApps: map[string]bool{"kitty": true}}},
+		{name: "stale template removal", block: "kitty.conf", wantError: "remove stale template kitty.conf", settings: Settings{IncludedApps: map[string]bool{}}},
+		{name: "neovim preset", block: "neovim.lua", wantError: "write custom neovim.lua", settings: Settings{IncludeNeovim: true, SelectedNeovimConfig: "preset"}},
+		{name: "light marker creation", block: "light.mode", wantError: "update light mode marker", lightMode: true},
+		{name: "light marker removal", block: "light.mode", wantError: "update light mode marker"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			setupWriterTestEnv(t)
 			target := platform.ThemeDir()
-			writeWriterTestFile(t, filepath.Join(target, zedSourceFilename), "generated Zed theme")
-			block := filepath.Join(home, ".config", "zed")
-			wantError := "apply Zed theme"
-			if editor == "vscode" {
-				block = filepath.Join(home, ".vscode")
-				wantError = "apply VSCode theme"
+			if tc.block != "" {
+				writeWriterTestFile(t, filepath.Join(target, tc.block, "keep"), "blocked")
 			}
-			writeWriterTestFile(t, block, "not a directory")
-			custom := filepath.Join(platform.CustomDir(), "test-app")
-			writeWriterTestFile(t, filepath.Join(custom, "config.json"), `{"template":"theme.ini"}`)
-			writeWriterTestFile(t, filepath.Join(custom, "theme.ini"), "{background}")
-
 			writer := NewWriter(omarchyV4TestTemplates, "testdata/v4")
-			result, err := writer.ApplyTheme(NewThemeState(), Settings{IncludedApps: map[string]bool{editor: true}})
-			if err == nil || !strings.Contains(err.Error(), wantError) || result == nil || result.Success {
-				t.Fatalf("ApplyTheme() = %+v, %v; want %q error", result, err, wantError)
+			if tc.name == "missing templates" {
+				writer.templatesDir = "missing"
 			}
-			if _, err := os.Stat(filepath.Join(target, "test-app-theme.ini")); !os.IsNotExist(err) {
-				t.Fatalf("custom apps ran after editor failure: %v", err)
+			state := NewThemeState()
+			state.LightMode = tc.lightMode
+			err := writer.GenerateOnly(state, tc.settings, target)
+			if err == nil || !strings.Contains(err.Error(), tc.wantError) {
+				t.Fatalf("error = %v, want %q", err, tc.wantError)
 			}
 		})
 	}
 }
 
+// AC-O.28
+func TestApplyWritesNoEditorFilesAndNoAetherThemeFiles(t *testing.T) {
+	env := setupCustomAppEnv(t, false)
+	writer := NewWriter(omarchyV4TestTemplates, "testdata/v4")
+	settings := Settings{IncludeZed: true, IncludeVscode: true, IncludeNeovim: true}
+	result, err := writer.ApplyTheme(NewThemeState(), settings)
+	if err != nil || result == nil || !result.Success || !result.IsOmarchy {
+		t.Fatalf("ApplyTheme() = %+v, %v", result, err)
+	}
+	for _, dir := range []string{
+		filepath.Join(env.home, ".config", "zed"),
+		filepath.Join(env.home, ".vscode"),
+	} {
+		if _, err := os.Stat(dir); !os.IsNotExist(err) {
+			t.Errorf("%s exists after apply: %v", dir, err)
+		}
+	}
+	entries, err := os.ReadDir(platform.ThemeDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if entry.Name() != "demoapp-theme.conf" {
+			t.Errorf("unexpected file in %s: %s", platform.ThemeDir(), entry.Name())
+		}
+	}
+}
+
 func TestApplyThemeReturnsCustomAppError(t *testing.T) {
-	setupWriterTestEnv(t)
+	setupCustomAppEnv(t, false)
 	writeWriterTestFile(t, filepath.Join(platform.CustomDir(), "broken", "config.json"), "invalid json")
 	writer := NewWriter(omarchyV4TestTemplates, "testdata/v4")
 	result, err := writer.ApplyTheme(NewThemeState(), Settings{})
-	if err == nil || !strings.Contains(err.Error(), "process custom apps") || !strings.Contains(err.Error(), "broken") || result == nil || result.Success {
+	if err == nil || !strings.Contains(err.Error(), "process custom apps") || !strings.Contains(err.Error(), "broken") || result == nil || result.Success || !result.IsOmarchy {
 		t.Fatalf("ApplyTheme() = %+v, %v; want custom app error", result, err)
 	}
 }
@@ -998,37 +968,33 @@ func TestReplaceThemeDirRetainsBackupWhenRollbackFails(t *testing.T) {
 
 // AC-L.20: the apply result counts the apps that the writer wrote.
 func TestApplyThemeReportsTheNumberOfAppsWritten(t *testing.T) {
-	setupWriterTestEnv(t)
+	setupCustomAppEnv(t, false)
 	writer := NewWriter(omarchyV4TestTemplates, "testdata/v4")
-	settings := Settings{IncludedApps: map[string]bool{
-		"kitty":  true,
-		"neovim": true,
-		"icons":  true, // an old settings file can hold this key
-	}}
+	// An old settings file can hold the icons key. The writer ignores it.
+	settings := Settings{IncludedApps: map[string]bool{"icons": true}}
 
-	result, err := writer.ApplyTheme(NewThemeState(), settings)
+	state := NewThemeState()
+	state.AppOverrides = map[string]map[string]string{"kitty": {"background": "#000000"}}
+	result, err := writer.ApplyTheme(state, settings)
 	if err != nil {
 		t.Fatalf("ApplyTheme() error = %v", err)
 	}
-	if !result.Success || result.AppCount != 2 {
-		t.Fatalf("result = %+v, want success with AppCount 2", result)
+	if !result.Success || result.AppCount != 1 {
+		t.Fatalf("result = %+v, want success with AppCount 1", result)
 	}
-	for _, name := range []string{"kitty.conf", "neovim.lua"} {
-		if _, err := os.Stat(filepath.Join(result.ThemePath, name)); err != nil {
-			t.Errorf("%s was not written: %v", name, err)
-		}
+	if _, err := os.Stat(filepath.Join(result.ThemePath, "kitty.conf")); err != nil {
+		t.Errorf("kitty.conf was not written: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(result.ThemePath, "icons.theme")); !os.IsNotExist(err) {
 		t.Errorf("icons.theme was written: %v", err)
 	}
 
-	settings.IncludedApps["kitty"] = false
 	result, err = writer.ApplyTheme(NewThemeState(), settings)
 	if err != nil {
 		t.Fatalf("ApplyTheme() error = %v", err)
 	}
-	if result.AppCount != 1 {
-		t.Errorf("AppCount = %d after turning off kitty, want 1", result.AppCount)
+	if result.AppCount != 0 {
+		t.Errorf("AppCount = %d with no override, want 0", result.AppCount)
 	}
 }
 

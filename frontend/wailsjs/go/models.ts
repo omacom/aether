@@ -312,7 +312,6 @@ export namespace main {
 	}
 	export class ExportThemeRequest {
 	    name: string;
-	    includedApps: string[];
 	    palette: string[];
 	    wallpaperPath: string;
 	    wallpaperBlur: boolean;
@@ -330,7 +329,6 @@ export namespace main {
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.name = source["name"];
-	        this.includedApps = source["includedApps"];
 	        this.palette = source["palette"];
 	        this.wallpaperPath = source["wallpaperPath"];
 	        this.wallpaperBlur = source["wallpaperBlur"];

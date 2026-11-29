@@ -481,13 +481,9 @@ func (a *App) SaveAndApplyTheme(req SaveAndApplyThemeRequest) (*theme.ApplyResul
 		state.AppOverrides = make(map[string]map[string]string)
 	}
 
-	isOmarchy := theme.IsOmarchyInstalled()
-	targetDir := filepath.Join(platform.SavedThemesDir(), name)
-	if isOmarchy {
-		targetDir = filepath.Join(omarchy.UserThemesDir(), name)
-		if !req.UpdateExisting && omarchy.ThemeExists(name) {
-			return nil, fmt.Errorf("Omarchy theme %q already exists", name)
-		}
+	targetDir := filepath.Join(omarchy.UserThemesDir(), name)
+	if !req.UpdateExisting && omarchy.ThemeExists(name) {
+		return nil, fmt.Errorf("Omarchy theme %q already exists", name)
 	}
 	if _, err := os.Stat(targetDir); err == nil {
 		if !req.UpdateExisting {
@@ -496,26 +492,16 @@ func (a *App) SaveAndApplyTheme(req SaveAndApplyThemeRequest) (*theme.ApplyResul
 	} else if !os.IsNotExist(err) {
 		return nil, fmt.Errorf("check theme folder: %w", err)
 	}
-	if isOmarchy {
-		return a.writer.SaveAndApplyOmarchyTheme(state, req.Settings, name)
-	}
-	if err := a.writer.GenerateOnly(state, req.Settings, targetDir); err != nil {
-		return nil, fmt.Errorf("save theme: %w", err)
-	}
-	return a.writer.ApplyTheme(state, req.Settings)
+	return a.writer.SaveAndApplyOmarchyTheme(state, req.Settings, name)
 }
 
-// ThemeFolderExists checks the output adapter's destination for a saved theme.
+// ThemeFolderExists checks the Omarchy themes folder for a saved theme.
 func (a *App) ThemeFolderExists(name string) bool {
 	name = strings.ToLower(strings.TrimSpace(name))
 	if !theme.ValidOmarchyThemeName(name) {
 		return false
 	}
-	root := platform.SavedThemesDir()
-	if omarchy.IsInstalled() {
-		root = omarchy.UserThemesDir()
-	}
-	info, err := os.Stat(filepath.Join(root, name))
+	info, err := os.Stat(filepath.Join(omarchy.UserThemesDir(), name))
 	return err == nil && info.IsDir()
 }
 
@@ -1061,11 +1047,6 @@ func (a *App) ApplyOmarchyThemeByName(name string) error {
 	return omarchy.ActivateTheme(name, "")
 }
 
-// IsOmarchyInstalled returns true if the current system has Omarchy.
-func (a *App) IsOmarchyInstalled() bool {
-	return omarchy.IsInstalled()
-}
-
 // GetOmarchyCapabilities returns native Omarchy availability and state.
 func (a *App) GetOmarchyCapabilities() omarchy.Capabilities {
 	return omarchy.DetectCapabilities()
@@ -1237,7 +1218,6 @@ func (a *App) HandleDroppedFiles(paths []string) (string, error) {
 // ExportThemeRequest is the payload from the frontend for exporting a theme.
 type ExportThemeRequest struct {
 	Name             string                       `json:"name"`
-	IncludedApps     []string                     `json:"includedApps"`
 	Palette          []string                     `json:"palette"`
 	WallpaperPath    string                       `json:"wallpaperPath"`
 	WallpaperBlur    bool                         `json:"wallpaperBlur"`
@@ -1247,15 +1227,6 @@ type ExportThemeRequest struct {
 	NativeColors     map[string]string            `json:"nativeColors"`
 	InstallToOmarchy bool                         `json:"installToOmarchy"`
 	AppOverrides     map[string]map[string]string `json:"appOverrides"`
-}
-
-// allExportableApps is the full set of app names that can be exported.
-var allExportableApps = map[string]bool{
-	"alacritty": true, "btop": true, "chromium": true, "colors": true,
-	"foot": true, "ghostty": true, "hyprland": true, "hyprlock": true,
-	"kitty": true, "mako": true, "neovim": true,
-	"swayosd": true, "vencord": true, "vscode": true, "walker": true,
-	"warp": true, "waybar": true, "wofi": true, "zed": true,
 }
 
 // ExportTheme exports the current theme to a user-chosen directory.
@@ -1285,9 +1256,8 @@ func (a *App) exportThemeTo(req ExportThemeRequest, dir string) (string, error) 
 	if slug == "" {
 		return "", fmt.Errorf("theme name must contain letters or digits")
 	}
-	isOmarchy := theme.IsOmarchyInstalled()
 	linkPath := ""
-	if req.InstallToOmarchy && isOmarchy {
+	if req.InstallToOmarchy {
 		if omarchy.ThemeExists(slug) {
 			return "", fmt.Errorf("Omarchy theme %q already exists", slug)
 		}
@@ -1319,39 +1289,15 @@ func (a *App) exportThemeTo(req ExportThemeRequest, dir string) (string, error) 
 		AppOverrides:     exportOverrides,
 	}
 
-	// Build included set from the request
-	included := make(map[string]bool, len(req.IncludedApps))
-	for _, app := range req.IncludedApps {
-		included[app] = true
-	}
-
-	// Derive excluded apps: everything in allExportableApps that is NOT included
-	excluded := make(map[string]bool)
-	for app := range allExportableApps {
-		if !included[app] {
-			excluded[app] = true
-		}
-	}
-
-	settings := theme.Settings{
-		IncludeZed:    included["zed"],
-		IncludeVscode: included["vscode"],
-		IncludeNeovim: included["neovim"],
-		ExcludedApps:  excluded,
-	}
+	// An export holds every app that the bundle can carry.
+	settings := theme.DefaultApplySettings()
 
 	exportDir := filepath.Join(dir, "omarchy-"+slug+"-theme")
-	var exportErr error
-	if isOmarchy {
-		exportErr = a.writer.GenerateOmarchyV4Only(state, settings, exportDir)
-	} else {
-		exportErr = a.writer.GenerateOnly(state, settings, exportDir)
-	}
-	if exportErr != nil {
-		return "", fmt.Errorf("export failed: %w", exportErr)
+	if err := a.writer.GenerateOmarchyV4Only(state, settings, exportDir); err != nil {
+		return "", fmt.Errorf("export failed: %w", err)
 	}
 
-	if req.InstallToOmarchy && isOmarchy {
+	if req.InstallToOmarchy {
 		if err := platform.EnsureDir(filepath.Dir(linkPath)); err != nil {
 			return "", fmt.Errorf("create Omarchy themes directory: %w", err)
 		}
@@ -1502,7 +1448,7 @@ func (a *App) GetTemplateColors() map[string][]string {
 
 	for _, f := range files {
 		appName := theme.GetAppNameFromFileName(f)
-		if omarchy.IsInstalled() && !theme.SupportsOmarchyOverride(appName) {
+		if !theme.SupportsOmarchyOverride(appName) {
 			continue
 		}
 		content, err := template.ReadTemplate(EmbeddedTemplates, "templates", f)

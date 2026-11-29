@@ -11,6 +11,7 @@ export const STORAGE_KEYS = {
     // anti-flash inliner — keep both in sync if the literal changes.
     themeColors: 'aether-theme-colors',
     liveApply: 'aether-live-apply',
+    // Reserved. The Targets strip used it until 004. No code reads or writes it.
     targetsVisible: 'aether-targets-visible',
     zoom: 'aether-zoom',
     recentColors: 'aether.recentColors',
