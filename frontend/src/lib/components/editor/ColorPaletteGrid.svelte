@@ -14,7 +14,6 @@
     import {
         openColorPicker,
         showToast,
-        getColorPickerOpen,
         getColorPickerIndex,
         getColorPickerExtKey,
         getColorPickerOverrideApp,
@@ -35,11 +34,9 @@
             Object.values(getSelectedExtColors()).filter(Boolean).length
     );
     let hasSelect = $derived(hasAnySelection());
-    // The palette slot that the color picker edits, or -1.
+    // The palette slot that the inspector edits, or -1.
     let activeIndex = $derived(
-        getColorPickerOpen() &&
-            !getColorPickerExtKey() &&
-            !getColorPickerOverrideApp()
+        !getColorPickerExtKey() && !getColorPickerOverrideApp()
             ? getColorPickerIndex()
             : -1
     );
@@ -84,7 +81,7 @@
 
         if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            if (!locked[idx]) openColorPicker(idx);
+            openColorPicker(idx);
         } else if (
             (e.key === 'l' || e.key === 'L') &&
             !e.ctrlKey &&

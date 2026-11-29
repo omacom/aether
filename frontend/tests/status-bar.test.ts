@@ -130,3 +130,35 @@ test('the right end shows the version', async () => {
     await settle();
     expect(text(target).endsWith('vtest')).toBe(true);
 });
+
+const ALL_APPS = [
+    'neovim',
+    'zed',
+    'vscode',
+    'alacritty',
+    'btop',
+    'kitty',
+    'waybar',
+    'hyprland',
+    'mako',
+    'wofi',
+];
+
+test('the targets item reads `Targets` alone when no app is on', async () => {
+    for (const app of ALL_APPS) setAppIncluded(app, false);
+    const {target} = render(StatusBar, {});
+    await settle();
+    const item = [...target.querySelectorAll('button')].find(b =>
+        b.textContent?.includes('Targets')
+    )!;
+    expect(item.textContent?.replace(/\s+/g, ' ').trim()).toBe('Targets');
+    expect(text(target)).not.toContain('none');
+});
+
+test('the targets item does not show before the first load returns', async () => {
+    for (const app of ALL_APPS) setAppIncluded(app, true);
+    const {target} = render(StatusBar, {});
+    expect(text(target)).not.toContain('Targets');
+    await settle();
+    expect(text(target)).toContain('Targets: ');
+});

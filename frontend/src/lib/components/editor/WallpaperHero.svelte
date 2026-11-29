@@ -80,6 +80,15 @@
         if (!eyedropperActive) loupeVisible = false;
     });
 
+    // The hero grows while the eyedropper is on. Bring it into view, also
+    // when the inspector sits below the hero.
+    let heroEl = $state<HTMLDivElement | null>(null);
+    $effect(() => {
+        if (eyedropperActive && heroEl) {
+            heroEl.scrollIntoView?.({block: 'nearest', behavior: 'smooth'});
+        }
+    });
+
     function applySampledColor(hex: string) {
         const overrideApp = getColorPickerOverrideApp();
         const overrideRole = getColorPickerOverrideRole();
@@ -319,7 +328,7 @@
     </button>
 {/snippet}
 
-<div class="group relative">
+<div class="group relative" bind:this={heroEl}>
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <div

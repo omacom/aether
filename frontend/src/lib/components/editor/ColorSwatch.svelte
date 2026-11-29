@@ -33,7 +33,7 @@
         contrastAgainst?: string;
         locked: boolean;
         selected: boolean;
-        // The color picker is open on this swatch.
+        // The inspector edits this swatch.
         active?: boolean;
         focused?: boolean;
         onclick: () => void;
@@ -116,7 +116,7 @@
             toggleColorSelection(index);
             return;
         }
-        if (!locked) onclick();
+        onclick();
     }
 
     // Ink for the code, the lock and the marker: the one with the higher

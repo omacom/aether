@@ -40,17 +40,21 @@
 
     // The apps that are on in the Targets strip, in strip order.
     let targetApps = $state<string[]>([]);
+    let targetsLoaded = $state(false);
     let onApps = $derived(targetApps.filter(app => isAppIncluded(app)));
+    // With no app on, the item reads `Targets` alone.
     let targetsText = $derived(
         onApps.length === 0
-            ? 'none'
-            : onApps.slice(0, 5).map(appLabel).join(', ') +
+            ? ''
+            : ': ' +
+                  onApps.slice(0, 5).map(appLabel).join(', ') +
                   (onApps.length > 5 ? ` +${onApps.length - 5}` : '')
     );
     let targetsVisible = $derived(getTargetsVisible());
 
     onMount(async () => {
         targetApps = await loadTargetApps();
+        targetsLoaded = true;
         try {
             const api = await import('../../../../wailsjs/go/main/App');
             const result = await api.ListInstalledIconThemes();
@@ -79,7 +83,7 @@
     {/if}
     <span>Icons: {iconText}</span>
     <span class="flex-1"></span>
-    {#if !isOmarchy}
+    {#if !isOmarchy && targetsLoaded}
         <button
             type="button"
             class="hover:text-fg-primary min-w-0 max-w-full truncate transition-colors"
@@ -89,7 +93,7 @@
                 : 'Show the Targets strip'}
             aria-pressed={targetsVisible}
         >
-            Targets: {targetsText}
+            Targets{targetsText}
         </button>
     {/if}
     <span class="font-mono" title="Aether version">v{__APP_VERSION__}</span>

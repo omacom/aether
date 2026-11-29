@@ -12,8 +12,6 @@
         getScreen,
         setActiveTab,
         showToast,
-        closeColorPicker,
-        getColorPickerOpen,
         getColorPickerIndex,
         getColorPickerExtKey,
         getColorPickerOverrideApp,
@@ -345,7 +343,7 @@
 
         // Shift+C - Copy hex from active color picker
         registerShortcut('shift+c', () => {
-            if (!getColorPickerOpen()) return;
+            if (getScreen() !== 'editor') return;
             // Read the hex value straight from the picker's input field
             const input = document.querySelector<HTMLInputElement>(
                 '[data-color-hex-input]'
@@ -360,7 +358,7 @@
 
         // Shift+V - Paste hex into active swatch
         registerShortcut('shift+v', () => {
-            if (!getColorPickerOpen()) return;
+            if (getScreen() !== 'editor') return;
             navigator.clipboard.readText().then(text => {
                 let hex = text.trim();
                 // Accept with or without # prefix
@@ -403,7 +401,6 @@
         registerShortcut('escape', () => {
             if (getCommandPaletteOpen()) closeCommandPalette();
             else if (getEyedropperActive()) setEyedropperActive(false);
-            else if (getColorPickerOpen()) closeColorPicker();
             else if (getKeymapOpen()) setKeymapOpen(false);
         });
 

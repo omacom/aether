@@ -63,7 +63,10 @@ function writeBoolPref(key: string, value: boolean): void {
 }
 let colorPickerOpen = $state<boolean>(false);
 let colorDrag = $state<{color: string; x: number; y: number} | null>(null);
-let colorPickerIndex = $state<number>(-1);
+// The inspector target. The inspector is always visible and starts on
+// palette index 4.
+const DEFAULT_INSPECTOR_INDEX = 4;
+let colorPickerIndex = $state<number>(DEFAULT_INSPECTOR_INDEX);
 let colorPickerExtKey = $state<string>(''); // non-empty = editing an extended color
 let colorPickerOverrideApp = $state<string>(''); // non-empty = editing an app override
 let colorPickerOverrideRole = $state<string>(''); // the color role being overridden
@@ -304,7 +307,7 @@ export function openOverrideColorPicker(app: string, role: string): void {
 
 export function closeColorPicker(): void {
     colorPickerOpen = false;
-    colorPickerIndex = -1;
+    colorPickerIndex = DEFAULT_INSPECTOR_INDEX;
     colorPickerExtKey = '';
     colorPickerOverrideApp = '';
     colorPickerOverrideRole = '';

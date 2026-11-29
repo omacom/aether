@@ -13,7 +13,7 @@
     import {getWallpaperPath, getPalette} from '$lib/stores/theme.svelte';
     import {
         getSidebarVisible,
-        getColorPickerOpen,
+        getEyedropperActive,
         getImageEditorOpen,
         setImageEditorOpen,
     } from '$lib/stores/ui.svelte';
@@ -25,7 +25,6 @@
         !!wallpaper || palette.some((c, i) => c !== DEFAULT_PALETTE[i])
     );
     let sidebarVisible = $derived(getSidebarVisible());
-    let colorPickerOpen = $derived(getColorPickerOpen());
     let bodyHeight = $state(0);
 </script>
 
@@ -39,53 +38,60 @@
     bind:clientHeight={bodyHeight}
 >
     <div
-        class="grid min-[1190px]:h-full {sidebarVisible
-            ? 'grid-cols-[280px_minmax(0,1fr)] min-[1190px]:grid-cols-[300px_minmax(0,1fr)_auto]'
-            : 'grid-cols-[minmax(0,1fr)] min-[1190px]:grid-cols-[minmax(0,1fr)_auto]'}"
+        class="flex flex-col min-[1190px]:grid min-[1190px]:h-full {sidebarVisible
+            ? 'min-[1190px]:grid-cols-[300px_minmax(0,1fr)_auto]'
+            : 'min-[1190px]:grid-cols-[minmax(0,1fr)_auto]'}"
     >
-        {#if sidebarVisible}
-            <aside
-                class="bg-bg-secondary border-border sticky top-0 flex flex-col self-start border-r min-[1190px]:self-stretch"
-                style:max-height={bodyHeight ? `${bodyHeight}px` : undefined}
-                aria-label="Theme settings"
-            >
-                <LeftPanel />
-            </aside>
-        {/if}
-
-        <div class="min-w-0 min-[1190px]:overflow-y-auto">
-            {#if hasContent}
-                <div
-                    class="flex max-w-[1280px] flex-col gap-[22px] px-6 pb-7 pt-5"
+        <!-- Under 1190 px this wrapper holds the left panel and the center,
+             so the sticky panel stops above the inspector. -->
+        <div
+            class="grid min-[1190px]:contents {sidebarVisible
+                ? 'grid-cols-[280px_minmax(0,1fr)]'
+                : 'grid-cols-[minmax(0,1fr)]'}"
+        >
+            {#if sidebarVisible}
+                <aside
+                    class="bg-bg-secondary border-border sticky top-0 flex flex-col self-start border-r min-[1190px]:self-stretch"
+                    style:max-height={bodyHeight
+                        ? `${bodyHeight}px`
+                        : undefined}
+                    aria-label="Theme settings"
                 >
-                    {#if wallpaper}
-                        <WallpaperHero
-                            expanded={colorPickerOpen}
-                            onedit={() => setImageEditorOpen(true)}
-                        />
-                    {:else}
-                        <WallpaperPicker />
-                    {/if}
-
-                    <ColorPaletteGrid />
-                    <SemanticColors />
-                    <AppColorOverrides />
-                    <AdditionalImages />
-                </div>
-            {:else}
-                <HeroEmptyState />
+                    <LeftPanel />
+                </aside>
             {/if}
+
+            <div class="min-w-0 min-[1190px]:overflow-y-auto">
+                {#if hasContent}
+                    <div
+                        class="flex max-w-[1280px] flex-col gap-[22px] px-6 pb-7 pt-5"
+                    >
+                        {#if wallpaper}
+                            <WallpaperHero
+                                expanded={getEyedropperActive()}
+                                onedit={() => setImageEditorOpen(true)}
+                            />
+                        {:else}
+                            <WallpaperPicker />
+                        {/if}
+
+                        <ColorPaletteGrid />
+                        <SemanticColors />
+                        <AppColorOverrides />
+                        <AdditionalImages />
+                    </div>
+                {:else}
+                    <HeroEmptyState />
+                {/if}
+            </div>
         </div>
 
-        {#if colorPickerOpen}
-            <aside
-                class="bg-bg-secondary border-border flex min-h-0 flex-col border-t min-[1190px]:w-[304px] min-[1190px]:border-l min-[1190px]:border-t-0 {sidebarVisible
-                    ? 'col-span-2'
-                    : ''} min-[1190px]:col-span-1"
-            >
-                <ColorPickerDialog />
-            </aside>
-        {/if}
+        <aside
+            aria-label="Color inspector"
+            class="bg-bg-secondary border-border flex min-h-0 flex-col border-t min-[1190px]:w-[304px] min-[1190px]:border-l min-[1190px]:border-t-0"
+        >
+            <ColorPickerDialog />
+        </aside>
     </div>
 </div>
 

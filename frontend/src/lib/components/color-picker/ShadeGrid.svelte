@@ -1,8 +1,8 @@
 <script lang="ts">
     import {hslToHex} from '$lib/utils/color';
 
-    // One row of tones: the current hue and saturation at 11 lightness
-    // steps. The tone nearest to the current lightness gets a ring.
+    // One row of shades: the current hue and saturation at 9 lightness
+    // steps from 8 to 92. The shade nearest to the current lightness gets a ring.
     let {
         hue,
         saturation,
@@ -17,11 +17,12 @@
         onselect: (color: string) => void;
     } = $props();
 
-    const STEPS = 11;
+    const STEPS = 9;
     const L_MIN = 8;
-    const L_STEP = 8.4;
+    const L_MAX = 92;
+    const L_STEP = (L_MAX - L_MIN) / (STEPS - 1);
 
-    let tones = $derived(
+    let shades = $derived(
         Array.from({length: STEPS}, (_, i) => {
             const l = L_MIN + i * L_STEP;
             return {
@@ -33,18 +34,18 @@
 </script>
 
 <div class="flex gap-[2px]">
-    {#each tones as tone}
+    {#each shades as shade}
         <button
             type="button"
             class="h-[26px] flex-1 transition-transform hover:-translate-y-px disabled:opacity-40
-                {tone.current
+                {shade.current
                 ? 'shadow-[inset_0_0_0_2px_var(--color-fg-primary)]'
                 : ''}"
-            style:background-color={tone.hex}
-            onclick={() => onselect(tone.hex)}
+            style:background-color={shade.hex}
+            onclick={() => onselect(shade.hex)}
             {disabled}
-            title={tone.hex}
-            aria-label="Apply {tone.hex}"
+            title={shade.hex}
+            aria-label="Use shade {shade.hex}"
         ></button>
     {/each}
 </div>

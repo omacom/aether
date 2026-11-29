@@ -58,7 +58,7 @@
 
     // The name of the folder that the last save used for this wallpaper.
     let title = $derived(
-        getSavedThemeFolders()[getWallpaperPath()] || '' || 'Untitled theme'
+        getSavedThemeFolders()[getWallpaperPath()] || 'Untitled theme'
     );
     let wallpaperPath = $derived(getWallpaperPath());
     let fileName = $derived(wallpaperPath.split(/[\\/]/).pop() ?? '');
