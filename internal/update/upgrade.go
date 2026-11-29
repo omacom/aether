@@ -27,10 +27,7 @@ func Upgrade(ctx context.Context, release Release, stdout, stderr io.Writer) err
 		return fmt.Errorf("automatic upgrades are currently supported on Linux only")
 	}
 
-	if isDebianPackageInstalled(ctx) {
-		return installDebianPackage(ctx, release, stdout, stderr)
-	}
-	return installStandaloneBinary(ctx, release, stdout, stderr)
+	return installLinuxBinary(ctx, release, stdout, stderr)
 }
 
 // OpenUpgradeTerminal starts the current executable's upgrade command in an
@@ -81,34 +78,7 @@ func runInteractive(ctx context.Context, stdout, stderr io.Writer, name string, 
 	return nil
 }
 
-func isDebianPackageInstalled(ctx context.Context) bool {
-	if !commandExists("dpkg-query") {
-		return false
-	}
-	cmd := exec.CommandContext(ctx, "dpkg-query", "-W", "-f=${Status}", "aether")
-	return cmd.Run() == nil
-}
-
-func installDebianPackage(ctx context.Context, release Release, stdout, stderr io.Writer) error {
-	assetName := fmt.Sprintf("aether_%s_%s.deb", release.LatestVersion, debianArch())
-	packageURL := release.assetURL(assetName)
-	if packageURL == "" {
-		return fmt.Errorf("release %s does not include %s", release.LatestVersion, assetName)
-	}
-
-	packagePath, cleanup, err := downloadAsset(ctx, packageURL, assetName)
-	if err != nil {
-		return err
-	}
-	defer cleanup()
-
-	if err := runInteractive(ctx, stdout, stderr, "sudo", "dpkg", "-i", packagePath); err != nil {
-		return err
-	}
-	return registerURLHandler(ctx, stdout, stderr)
-}
-
-func installStandaloneBinary(ctx context.Context, release Release, stdout, stderr io.Writer) error {
+func installLinuxBinary(ctx context.Context, release Release, stdout, stderr io.Writer) error {
 	assetName := fmt.Sprintf("aether-linux-%s", runtime.GOARCH)
 	binaryURL := release.assetURL(assetName)
 	if binaryURL == "" {
@@ -143,13 +113,6 @@ func registerURLHandler(ctx context.Context, stdout, stderr io.Writer) error {
 	}
 	fmt.Fprintln(stdout, "Registered aether:// as the default protocol handler.")
 	return nil
-}
-
-func debianArch() string {
-	if runtime.GOARCH == "arm64" {
-		return "arm64"
-	}
-	return "amd64"
 }
 
 func downloadAsset(ctx context.Context, url, name string) (string, func(), error) {

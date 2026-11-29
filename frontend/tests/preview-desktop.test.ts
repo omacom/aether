@@ -199,6 +199,21 @@ test('AC-O.59: window 2 holds 6 code rows and a status line', async () => {
     expect(line.textContent).toContain('3:6');
 });
 
+test('W-2: windows 1 and 2 share the font size, and the long code row clips', async () => {
+    const t = await open();
+    const wins = all(t, 'window');
+    // Windows 1 and 2 use 1 font scale at each sample width.
+    expect(wins[0].style.fontSize).not.toBe('');
+    expect(wins[1].style.fontSize).toBe(wins[0].style.fontSize);
+    // A code row cuts its text at the window edge. It does not shrink.
+    const row = wins[1].querySelectorAll<HTMLElement>(
+        '[data-part="code-row"]'
+    )[3];
+    expect(row.textContent).toBe('  local ok, err = pcall(vim.cmd.colorscheme');
+    expect(row.parentElement!.className).toContain('overflow-hidden');
+    expect(row.parentElement!.className).toContain('whitespace-pre');
+});
+
 test('AC-O.59: window 3 holds 3 rounded SVG frames and the selected row', async () => {
     const t = await open();
     const win = all(t, 'window')[2];

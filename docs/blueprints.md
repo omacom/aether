@@ -76,7 +76,7 @@ Blueprints are JSON files at:
 
 ## Import an Omarchy theme
 
-Use `Import` on an Omarchy theme to load its colors, icon choice, and wallpapers into the editor.
+Use `Import` on an Omarchy theme to load its colors and wallpapers into the editor.
 Aether creates its own managed output when you save the result.
 The source theme remains available in the theme library.
 

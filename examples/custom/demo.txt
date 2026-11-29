@@ -65,9 +65,6 @@ yaru_theme = {magenta.yaru}
 # Theme type (light or dark)
 theme_type = {theme_type}
 
-# Wallpaper path
-wallpaper_path = {wallpaper}
-
 # =====================================================
 # REAL-WORLD EXAMPLES
 # =====================================================

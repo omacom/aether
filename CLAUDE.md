@@ -1,6 +1,6 @@
 # Aether — agent notes
 
-Desktop theming app. **Wails 2** (Go backend) + **Svelte 5** frontend (TypeScript, Tailwind v4). Extracts color palettes from wallpapers and applies cohesive themes across a Linux desktop (Omarchy-friendly, works standalone).
+Desktop theming app. **Wails 2** (Go backend) + **Svelte 5** frontend (TypeScript, Tailwind v4). Extracts color palettes from wallpapers and applies cohesive themes across an Omarchy desktop (Omarchy 4.5 or later only).
 
 ## Detailed project docs (outside the repo)
 

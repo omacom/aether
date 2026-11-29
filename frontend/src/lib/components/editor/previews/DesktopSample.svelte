@@ -35,8 +35,10 @@
 </script>
 
 <!-- A static sample. The text is fixed and every color comes from
-     previewRoles. The font sizes shrink when the sample is narrow, so that
-     the longest row of each window fits. The row heights do not change. -->
+     previewRoles. The font sizes shrink when the sample is narrow. Windows 1
+     and 2 use the same font size. The longest row of window 1 and of window 3
+     fits. The longest row of window 2 clips at the window edge, as in a real
+     window. The row heights do not change. -->
 <div
     class="border-border @container relative box-border h-[330px] overflow-hidden border font-mono"
     role="img"
@@ -207,13 +209,13 @@
         </div>
 
         <div class="grid min-h-0 grid-rows-2 gap-1">
-            <!-- Window 2: Neovim. 43 characters is the longest row. -->
+            <!-- Window 2: Neovim. 43 characters is the longest row, and it clips. -->
             <div
                 class="relative box-border min-h-0 overflow-hidden border-2 p-2"
                 style:background-color={r.bg}
                 style:color={r.fg}
                 style:border-color={INACTIVE_BORDER}
-                style:font-size="min(10.5px, calc((50cqw - 58px) / 26))"
+                style:font-size="min(11px, calc((50cqw - 30px) / 22))"
                 data-part="window"
             >
                 {#each DESKTOP_CODE_ROWS as row, i (i)}

@@ -90,7 +90,9 @@ Renders the imported palette and wallpaper into `~/.config/omarchy/themes/<name>
 
 The confirmation dialog names the theme and explains that it will be activated. With `silent=true`, installation and activation happen immediately after validation. Existing user and built-in themes are never overwritten or shadowed by a web import. The name is restricted to `[A-Za-z0-9][A-Za-z0-9_.-]*` (max 64 chars) and normalized to lowercase. Requires the public `omarchy` command on `PATH`.
 
-Wallpaper-only `as_omarchy_theme` installs borrow the currently applied palette from `~/.config/aether/theme/colors.toml` so the rendered bundle isn't blank.
+Aether also renders the custom app folders in `~/.config/aether/custom/` and starts their `post-apply.sh` scripts after the activation. See [Custom Apps](custom-apps.md).
+
+Wallpaper-only `as_omarchy_theme` installs read the palette of the active Omarchy theme so the rendered bundle isn't blank.
 
 ### Light/dark from the colors.toml itself
 
