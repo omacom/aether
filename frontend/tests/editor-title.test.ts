@@ -10,10 +10,6 @@ import {STORAGE_KEYS} from '../src/lib/constants/storage';
 import {render, settle} from './setup';
 
 vi.mock(
-    '../src/lib/components/layout/ActionBar.svelte',
-    () => import('./Empty.svelte')
-);
-vi.mock(
     '../src/lib/components/layout/TargetAppsStrip.svelte',
     () => import('./Empty.svelte')
 );

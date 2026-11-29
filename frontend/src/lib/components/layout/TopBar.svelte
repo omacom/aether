@@ -1,16 +1,18 @@
 <script lang="ts">
     import type {Snippet} from 'svelte';
 
-    // Top bar of a screen: the h1, an optional mono subtitle line, a middle
-    // area for tabs or a source switch, and the actions at the right. The bar
-    // wraps at narrow widths, and the title block shrinks to 160 px first.
+    // Top bar of a screen: the h1 with an optional badge at its right, an
+    // optional mono subtitle line, a middle area for tabs or a source
+    // switch, and the actions at the right. The bar wraps at narrow widths, and the title block shrinks to 160 px first.
     let {
         title,
+        badge,
         subtitle,
         children,
         actions,
     }: {
         title: string;
+        badge?: Snippet;
         subtitle?: Snippet;
         children?: Snippet;
         actions?: Snippet;
@@ -22,11 +24,17 @@
     style="--wails-draggable:drag"
 >
     <div class="min-w-[160px] shrink">
-        <h1
-            class="text-fg-primary truncate text-[14px] font-semibold leading-[1.3]"
-        >
-            {title}
-        </h1>
+        <div class="flex min-w-0 items-center gap-2">
+            <h1
+                class="text-fg-primary min-w-0 truncate text-[14px] font-semibold leading-[1.3]"
+                {title}
+            >
+                {title}
+            </h1>
+            {#if badge}
+                {@render badge()}
+            {/if}
+        </div>
         {#if subtitle}
             <p
                 class="text-fg-secondary truncate font-mono text-[11px] font-semibold leading-[1.3]"

@@ -340,7 +340,7 @@
 
         // Ctrl+S - Save blueprint
         registerShortcut('ctrl+s', () => {
-            showToast('Use the Blueprints tab to save');
+            showToast('Use Save blueprint to save');
         });
 
         // Shift+C - Copy hex from active color picker

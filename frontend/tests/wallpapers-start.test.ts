@@ -12,10 +12,6 @@ const {omarchy} = vi.hoisted(() => ({omarchy: {available: false}}));
 // The shell, the rail, the top bars and the source switch stay real. The
 // bodies of the screens and the unrelated dialogs are stand-ins.
 vi.mock(
-    '../src/lib/components/layout/ActionBar.svelte',
-    () => import('./Empty.svelte')
-);
-vi.mock(
     '../src/lib/components/layout/TargetAppsStrip.svelte',
     () => import('./Empty.svelte')
 );

@@ -1,7 +1,7 @@
 import {beforeEach, expect, test, vi} from 'vitest';
 import {flushSync} from 'svelte';
 import ColorAdjustments from '../src/lib/components/sidebar/ColorAdjustments.svelte';
-import ActionBar from '../src/lib/components/layout/ActionBar.svelte';
+import EditorTopBar from '../src/lib/components/layout/EditorTopBar.svelte';
 import * as theme from '../src/lib/stores/theme.svelte';
 import * as history from '../src/lib/stores/history.svelte';
 import {undoAction, redoAction} from '../src/lib/actions/themeActions';
@@ -46,7 +46,7 @@ function input(target: HTMLElement, value: number) {
     flushSync();
 }
 
-test('undo/redo from both the action bar and shared actions restores complete, copied baselines', async () => {
+test('undo/redo from both the top bar and shared actions restores complete, copied baselines', async () => {
     theme.setAdjustments({...DEFAULT_ADJUSTMENTS, brightness: 20});
     theme.setAdjustedPalette(adjusted);
     theme.setAdjustedExtendedColors({...ext, accent: '#778899'});
@@ -56,7 +56,7 @@ test('undo/redo from both the action bar and shared actions restores complete, c
     points[0][1] = 0.1;
     theme.setColor(1, '#abcdef');
     const after = theme.getHistorySnapshot();
-    const {target} = render(ActionBar, {});
+    const {target} = render(EditorTopBar, {});
 
     button(target, 'Undo').click();
     flushSync();

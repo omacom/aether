@@ -6,36 +6,13 @@
     } from '$lib/stores/settings.svelte';
     import {setTargetsVisible} from '$lib/stores/ui.svelte';
     import CloseIcon from '$lib/components/shared/CloseIcon.svelte';
-    import {
-        SPECIAL_APP_FLAGS,
-        SPECIAL_APP_ORDER,
-        ALWAYS_INCLUDED_APPS,
-        appLabel,
-    } from '$lib/constants/apps';
+    import {appLabel} from '$lib/constants/apps';
+    import {loadTargetApps} from '$lib/utils/targetApps';
 
     let appList = $state<string[]>([]);
 
     onMount(async () => {
-        // Specials always appear: GetTemplateColors filters out apps whose
-        // templates have no color variables (vscode.json is just a pointer).
-        // Inject all specials unconditionally so the target list is stable.
-        try {
-            const {GetTemplateColors} = await import(
-                '../../../../wailsjs/go/main/App'
-            );
-            const result = await GetTemplateColors();
-            const all = Object.keys(result || {});
-            const rest = all
-                .filter(
-                    k =>
-                        !(k in SPECIAL_APP_FLAGS) &&
-                        !ALWAYS_INCLUDED_APPS.has(k)
-                )
-                .sort();
-            appList = [...SPECIAL_APP_ORDER, ...rest];
-        } catch {
-            appList = [...SPECIAL_APP_ORDER];
-        }
+        appList = await loadTargetApps();
     });
 </script>
 

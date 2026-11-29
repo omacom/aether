@@ -10,6 +10,7 @@
         isAppIncluded,
         toggleAppInclusion,
     } from '$lib/stores/settings.svelte';
+    import {iconThemeSummary} from '$lib/utils/iconThemeSummary';
     import type {icontheme} from '../../../../wailsjs/go/models';
 
     type ThemeSummary = icontheme.ThemeSummary;
@@ -25,40 +26,12 @@
 
     let selection = $derived(getIconTheme());
     let enabled = $derived(isAppIncluded('icons'));
-    let selectedTheme = $derived(
-        selection.mode === 'explicit'
-            ? themes.find(theme => theme.id === selection.id)
-            : undefined
-    );
-    let missing = $derived(
-        loaded && selection.mode === 'explicit' && !selectedTheme
-    );
-    let summary = $derived(
-        selection.mode === 'automatic'
-            ? 'Automatic · Yaru match'
-            : selectedTheme
-              ? selectedTheme.name
-              : missing
-                ? `${selection.id} · Missing`
-                : selection.id
-    );
+    let info = $derived(iconThemeSummary(selection, themes, loaded));
+    let summary = $derived(info.summary);
+    let missing = $derived(info.missing);
     // The picker button shows the theme name and a dimmed detail.
-    let summaryName = $derived(
-        selection.mode === 'automatic'
-            ? 'Automatic'
-            : (selectedTheme?.name ?? selection.id)
-    );
-    let summaryDetail = $derived(
-        selection.mode === 'automatic'
-            ? 'Yaru, palette-matched'
-            : missing
-              ? 'Missing'
-              : selectedTheme
-                ? selectedTheme.origin === 'user'
-                    ? 'User'
-                    : 'System'
-                : ''
-    );
+    let summaryName = $derived(info.name);
+    let summaryDetail = $derived(info.detail);
     let filteredThemes = $derived.by(() => {
         const needle = query.trim().toLocaleLowerCase();
         if (!needle) return themes;

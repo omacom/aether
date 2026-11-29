@@ -295,3 +295,16 @@ export function contrastRatio(a: string, b: string): number {
     const lo = Math.min(la, lb);
     return (hi + 0.05) / (lo + 0.05);
 }
+
+// Count the text colors (palette slots 1 to 7) whose contrast ratio against
+// the background (slot 0) is 4.5 or more.
+export function countPassingAA(palette: string[]): number {
+    const bg = palette[0];
+    if (!bg) return 0;
+    let count = 0;
+    for (let i = 1; i <= 7; i++) {
+        const c = palette[i];
+        if (c && contrastRatio(c, bg) >= 4.5) count++;
+    }
+    return count;
+}
