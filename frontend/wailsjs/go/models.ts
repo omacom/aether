@@ -964,6 +964,20 @@ export namespace wallhaven {
 	        this.colors = source["colors"];
 	    }
 	}
+	export class Tag {
+	    id: number;
+	    name: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Tag(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.name = source["name"];
+	    }
+	}
 	export class WallpaperInfo {
 	    id: string;
 	    url: string;
@@ -973,6 +987,7 @@ export namespace wallhaven {
 	    category: string;
 	    purity: string;
 	    thumbs: Record<string, string>;
+	    tags?: Tag[];
 	
 	    static createFrom(source: any = {}) {
 	        return new WallpaperInfo(source);
@@ -988,7 +1003,26 @@ export namespace wallhaven {
 	        this.category = source["category"];
 	        this.purity = source["purity"];
 	        this.thumbs = source["thumbs"];
+	        this.tags = this.convertValues(source["tags"], Tag);
 	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 	export class SearchResult {
 	    data: WallpaperInfo[];
@@ -1022,6 +1056,7 @@ export namespace wallhaven {
 		    return a;
 		}
 	}
+	
 
 }
 

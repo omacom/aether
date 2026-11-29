@@ -16,6 +16,10 @@ const RECHECK_MS = 150;
 // undefined: not done. null: failed.
 let results = $state<Record<string, unknown>>({});
 let queue: Job[] = [];
+// The keys in `queue`. A set keeps the check fast when a hue scan adds 1000s of jobs.
+let queued = new Set<string>();
+// How many callers want each waiting job. A job drops when the last caller cancels.
+let interest = new Map<string, number>();
 let running: string | null = null;
 let working = false;
 
@@ -33,6 +37,8 @@ async function work(): Promise<void> {
             // A cancel can empty the queue while the loop waits.
             const job = queue.shift();
             if (!job) break;
+            queued.delete(job.key);
+            interest.delete(job.key);
             running = job.key;
             let value: unknown;
             try {
@@ -55,16 +61,44 @@ export function requestPreview<T>(
     opts: {priority?: PreviewPriority} = {}
 ): void {
     if (key in results || running === key) return;
-    if (queue.some(j => j.key === key)) return;
+    if (queued.has(key)) {
+        interest.set(key, (interest.get(key) ?? 1) + 1);
+        // A caller that needs the result now moves the waiting job to the front.
+        if (opts.priority === 'high') {
+            const index = queue.findIndex(j => j.key === key);
+            if (index > 0) queue.unshift(...queue.splice(index, 1));
+        }
+        return;
+    }
     const job: Job = {key, run};
+    queued.add(key);
+    interest.set(key, 1);
     if (opts.priority === 'high') queue.unshift(job);
     else queue.push(job);
     void work();
 }
 
-// Drops a job that waits. A job that runs completes and stores its result.
+// Drops a job that waits when no other caller wants it. A job that runs
+// completes and stores its result.
 export function cancelPreview(key: string): void {
-    queue = queue.filter(j => j.key !== key);
+    cancelPreviews([key]);
+}
+
+// Drops many jobs with 1 pass over the queue.
+export function cancelPreviews(keys: Iterable<string>): void {
+    const drop = new Set<string>();
+    for (const key of keys) {
+        if (!queued.has(key)) continue;
+        const left = (interest.get(key) ?? 1) - 1;
+        if (left > 0) interest.set(key, left);
+        else drop.add(key);
+    }
+    if (drop.size === 0) return;
+    queue = queue.filter(j => !drop.has(j.key));
+    for (const key of drop) {
+        queued.delete(key);
+        interest.delete(key);
+    }
 }
 
 export function getPreview<T>(key: string): T | null | undefined {
@@ -74,4 +108,6 @@ export function getPreview<T>(key: string): T | null | undefined {
 export function resetPreviews(): void {
     results = {};
     queue = [];
+    queued = new Set();
+    interest = new Map();
 }

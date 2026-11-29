@@ -2,6 +2,13 @@
     import {onDestroy, onMount} from 'svelte';
     import WallpaperCard from '$lib/components/wallpapers/WallpaperCard.svelte';
     import FilterChip from '$lib/components/wallpapers/FilterChip.svelte';
+    import HueFilter from '$lib/components/wallpapers/HueFilter.svelte';
+    import {
+        getHue,
+        matchesActiveHue,
+        setHue,
+        startHueScan,
+    } from '$lib/stores/huefilter.svelte';
     import {
         getCardSize,
         WALLPAPER_CARD_MIN_WIDTH,
@@ -95,13 +102,29 @@
     let results = $derived(getResults());
     let isLoading = $derived(getIsLoading());
     let error = $derived(getError());
-    let filteredResults = $derived(
+    let namedResults = $derived(
         nameFilter
             ? results.filter(i =>
                   i.name.toLowerCase().includes(nameFilter.toLowerCase())
               )
             : results
     );
+    // A hue shows files only. A folder has no colors.
+    let hue = $derived(getHue());
+    let filteredResults = $derived(
+        hue
+            ? namedResults.filter(
+                  i => i.type === 'file' && matchesActiveHue(i.url)
+              )
+            : namedResults
+    );
+    let scanItems = $derived(
+        hue ? namedResults.filter(i => i.type === 'file').map(fromGitHub) : []
+    );
+    $effect(() => {
+        if (!hue) return;
+        return startHueScan(scanItems);
+    });
     let fileResults = $derived(filteredResults.filter(i => i.type === 'file'));
     let dirResults = $derived(filteredResults.filter(i => i.type === 'dir'));
 
@@ -225,6 +248,8 @@
 
 <div class="flex h-full flex-col">
     <ViewHeader>
+        <HueFilter items={scanItems} />
+        <span class="bg-border h-4 w-px"></span>
         <button
             class="border-border text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] w-[30px] shrink-0 items-center justify-center border transition-colors disabled:opacity-35"
             onclick={handleGoUp}
@@ -341,6 +366,9 @@
                         : ''}</span
                 >
             {/if}
+            <span class="text-fg-secondary text-[12px]"
+                >Palette preview on every card</span
+            >
             <CardSizeToggle />
         </div>
     </ViewHeader>
@@ -382,7 +410,10 @@
                 title="No images match filter"
                 body="Try a different name or clear the filter."
                 actionLabel="Clear filter"
-                onaction={() => setNameFilter('')}
+                onaction={() => {
+                    setNameFilter('');
+                    setHue('');
+                }}
             />
         {:else}
             <div

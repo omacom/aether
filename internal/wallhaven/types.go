@@ -37,4 +37,11 @@ type WallpaperInfo struct {
 	Category   string            `json:"category"`
 	Purity     string            `json:"purity"`
 	Thumbs     map[string]string `json:"thumbs"`
+	Tags       []Tag             `json:"tags,omitempty"`
+}
+
+// Tag is a tag of a wallpaper in the response of the /w/<id> endpoint.
+type Tag struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
 }

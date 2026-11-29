@@ -26,6 +26,8 @@ export function BlueprintExists(arg1:string):Promise<boolean>;
 
 export function BlurWallpaper(arg1:string):Promise<string>;
 
+export function CacheWallhavenThumbnail(arg1:string):Promise<string>;
+
 export function CancelBatchProcessing():Promise<void>;
 
 export function CancelExternalImport(arg1:string):Promise<void>;
@@ -90,6 +92,8 @@ export function GetThumbnail(arg1:string):Promise<string>;
 
 export function GetWallhavenConfig():Promise<Record<string, any>>;
 
+export function GetWallhavenTags(arg1:string):Promise<Array<string>>;
+
 export function GetWallpaperTags():Promise<Record<string, any>>;
 
 export function HandleDroppedFiles(arg1:Array<string>):Promise<string>;
@@ -123,6 +127,8 @@ export function OpenExternalImportInEditor(arg1:string):Promise<void>;
 export function OpenFileDialog():Promise<string>;
 
 export function PreviewExtractColors(arg1:string,arg2:boolean,arg3:string):Promise<any>;
+
+export function PreviewExtractColorsFromData(arg1:string,arg2:boolean,arg3:string):Promise<any>;
 
 export function ReadImageAsDataURL(arg1:string):Promise<string>;
 

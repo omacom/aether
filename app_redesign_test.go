@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"aether/internal/wallhaven"
 )
 
 func writeTwoColorPNG(t *testing.T, path string) {
@@ -80,5 +82,62 @@ func TestGetDominantColorsRejectsText(t *testing.T) {
 	}
 	if _, err := (&App{}).GetDominantColors("data:text/plain;base64,aGVsbG8="); err == nil {
 		t.Error("want an error for a non-image data URL")
+	}
+}
+
+func TestPreviewExtractColorsFromData(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "two.png")
+	writeTwoColorPNG(t, path)
+	data, _ := os.ReadFile(path)
+	url := "data:image/png;base64," + base64.StdEncoding.EncodeToString(data)
+
+	got, err := (&App{}).PreviewExtractColorsFromData(url, false, "normal")
+	if err != nil {
+		t.Fatalf("PreviewExtractColorsFromData() error = %v", err)
+	}
+	for i, c := range got {
+		if len(c) != 7 || c[0] != '#' {
+			t.Errorf("color %d = %q is not a hex color", i, c)
+		}
+	}
+	if _, err := (&App{}).PreviewExtractColorsFromData(url, true, "no-such-mode"); err == nil {
+		t.Error("want an error for an unknown mode")
+	}
+}
+
+func TestPreviewExtractColorsFromDataRejectsBadURL(t *testing.T) {
+	for _, bad := range []string{
+		"",
+		"https://example.com/a.png",
+		"data:text/plain;base64,aGVsbG8=",
+		"data:image/png;base64,!!!",
+		"data:image/png;base64," + base64.StdEncoding.EncodeToString([]byte("not an image")),
+	} {
+		if _, err := (&App{}).PreviewExtractColorsFromData(bad, false, "normal"); err == nil {
+			t.Errorf("PreviewExtractColorsFromData(%.30q): want an error", bad)
+		}
+	}
+}
+
+func TestCacheWallhavenThumbnailRefusesOtherHosts(t *testing.T) {
+	a := &App{wallhaven: wallhaven.NewClient()}
+	for _, bad := range []string{
+		"https://example.com/a.jpg",
+		"http://th.wallhaven.cc/a.jpg",
+		"file:///etc/passwd",
+		"",
+	} {
+		if _, err := a.CacheWallhavenThumbnail(bad); err == nil {
+			t.Errorf("CacheWallhavenThumbnail(%q): want an error", bad)
+		}
+	}
+}
+
+func TestGetWallhavenTagsRejectsInvalidID(t *testing.T) {
+	a := &App{wallhaven: wallhaven.NewClient()}
+	for _, bad := range []string{"", "../etc", "a/b", "a b"} {
+		if _, err := a.GetWallhavenTags(bad); err == nil {
+			t.Errorf("GetWallhavenTags(%q): want an error", bad)
+		}
 	}
 }

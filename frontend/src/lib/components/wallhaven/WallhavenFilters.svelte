@@ -258,6 +258,9 @@
     </FilterChip>
 
     <div class="ml-auto flex items-center gap-3">
+        <span class="text-fg-secondary text-[12px]"
+            >Palette preview on every card</span
+        >
         <CardSizeToggle />
     </div>
 </ViewHeader>

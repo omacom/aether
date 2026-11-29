@@ -1,5 +1,6 @@
 <script lang="ts">
     import WallpaperThumb from './WallpaperThumb.svelte';
+    import PalettePreview from './PalettePreview.svelte';
     import TagPicker from '$lib/components/shared/TagPicker.svelte';
     import {getIsApplying, getAdditionalImages} from '$lib/stores/theme.svelte';
     import {
@@ -14,6 +15,10 @@
         setWallpaperOnly,
         useAndExtract,
     } from '$lib/actions/wallpaperActions';
+    import {
+        getCachedWallhavenTags,
+        loadWallhavenTags,
+    } from '$lib/stores/wallhaventags.svelte';
     import {formatFileSize} from '$lib/utils/format';
     import {formatResolution, sourceName} from '$lib/utils/wallpaper-items';
 
@@ -38,6 +43,15 @@
     let isAdded = $derived(
         !!item && !item.remote && getAdditionalImages().includes(item.path)
     );
+
+    // Wallhaven tags load 1 time for each ID in a session. A failure shows none.
+    let wallhavenId = $derived(item?.wallhavenId ?? '');
+    let wallhavenTags = $derived(
+        wallhavenId ? getCachedWallhavenTags(wallhavenId) : []
+    );
+    $effect(() => {
+        if (wallhavenId) void loadWallhavenTags(wallhavenId);
+    });
 
     const ICON_BUTTON =
         'border-border text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[34px] w-[34px] items-center justify-center border transition-colors disabled:opacity-45';
@@ -73,6 +87,10 @@
             </h2>
             <p class="text-fg-secondary mt-1 font-mono text-[11px]">{meta}</p>
         </div>
+
+        {#key item.key}
+            <PalettePreview {item} />
+        {/key}
 
         <div class="flex flex-col gap-2">
             <button
@@ -171,12 +189,22 @@
             </div>
         </div>
 
-        {#if canLabel}
-            <div class="text-fg-secondary flex items-center gap-2 text-[12px]">
-                <span>Tags:</span>
-                {#key item.key}
-                    <TagPicker path={item.path} />
-                {/key}
+        {#if canLabel || wallhavenTags.length > 0}
+            <div
+                class="text-fg-secondary flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]"
+                data-tags-line
+            >
+                {#if canLabel}
+                    <span>Tags:</span>
+                    {#key item.key}
+                        <TagPicker path={item.path} />
+                    {/key}
+                    {#if wallhavenTags.length > 0}
+                        <span>{wallhavenTags.join(', ')}</span>
+                    {/if}
+                {:else}
+                    <span>Tags: {wallhavenTags.join(', ')}</span>
+                {/if}
             </div>
         {/if}
     {/if}

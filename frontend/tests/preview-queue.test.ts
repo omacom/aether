@@ -104,3 +104,30 @@ test('a failure stores null, warns and does not run the job again', async () => 
     expect(run).toHaveBeenCalledTimes(1);
     warn.mockRestore();
 });
+
+test('a job that 2 callers want drops only when both cancel, and a high request moves it to the front', async () => {
+    theme.setIsExtracting(true);
+    const order: string[] = [];
+    const make = (k: string) => async () => {
+        order.push(k);
+        return k;
+    };
+    requestPreview('a', make('a'));
+    requestPreview('shared', make('shared'));
+    requestPreview('b', make('b'));
+    // The card and the details panel ask for the same key.
+    requestPreview('shared', make('shared'), {priority: 'high'});
+    cancelPreview('shared');
+    theme.setIsExtracting(false);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(order).toEqual(['shared', 'a', 'b']);
+
+    theme.setIsExtracting(true);
+    requestPreview('x', make('x'));
+    requestPreview('x', make('x'));
+    cancelPreview('x');
+    cancelPreview('x');
+    theme.setIsExtracting(false);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(order).not.toContain('x');
+});

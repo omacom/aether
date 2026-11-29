@@ -17,6 +17,13 @@
         setVisibleItems,
     } from '$lib/stores/wallpapers.svelte';
     import WallpaperCard from '$lib/components/wallpapers/WallpaperCard.svelte';
+    import HueFilter from '$lib/components/wallpapers/HueFilter.svelte';
+    import {
+        getHue,
+        matchesActiveHue,
+        setHue,
+        startHueScan,
+    } from '$lib/stores/huefilter.svelte';
     import ImagePreview from '$lib/components/shared/ImagePreview.svelte';
     import EmptyState from '$lib/components/shared/EmptyState.svelte';
     import LoadingState from '$lib/components/shared/LoadingState.svelte';
@@ -50,11 +57,20 @@
     let allLabels = $derived(getLabels());
     let allAssignments = $derived(getAssignments());
 
-    let filtered = $derived(
+    let beforeHue = $derived(
         filterTag
             ? favorites.filter(f => allAssignments[f.path] === filterTag)
             : favorites
     );
+    let hue = $derived(getHue());
+    let filtered = $derived(
+        hue ? beforeHue.filter(f => matchesActiveHue(f.path)) : beforeHue
+    );
+    let scanItems = $derived(hue ? beforeHue.map(fromFavorite) : []);
+    $effect(() => {
+        if (!hue) return;
+        return startHueScan(scanItems);
+    });
 
     let items = $derived(filtered.map(fromFavorite));
     $effect(() => {
@@ -145,8 +161,10 @@
 
 <div class="flex h-full flex-col">
     <ViewHeader>
+        <HueFilter items={scanItems} />
+        <span class="bg-border h-4 w-px"></span>
         <span class="text-fg-secondary mr-2 shrink-0 text-[12px] tabular-nums"
-            >{filterTag
+            >{filterTag || hue
                 ? `${filtered.length} of ${favorites.length}`
                 : favorites.length}
             {favorites.length === 1 ? 'wallpaper' : 'wallpapers'}</span
@@ -176,6 +194,9 @@
                 title="Export the listed favorites as a .zip archive"
                 >Export as .zip</button
             >
+            <span class="text-fg-secondary text-[12px]"
+                >Palette preview on every card</span
+            >
             <CardSizeToggle />
         </div>
     </ViewHeader>
@@ -197,12 +218,17 @@
         {#if isLoading}
             <LoadingState message="Loading favorites…" />
         {:else if filtered.length === 0 && !loadError}
-            {#if filterTag}
+            {#if filterTag || hue}
                 <EmptyState
-                    title="No favorites with this label"
+                    title={filterTag
+                        ? 'No favorites with this label'
+                        : 'No favorites with this color'}
                     body="Try a different label or remove the filter to see all favorites."
                     actionLabel="Clear filter"
-                    onaction={() => (filterTag = '')}
+                    onaction={() => {
+                        filterTag = '';
+                        setHue('');
+                    }}
                 >
                     {#snippet icon()}
                         <svg

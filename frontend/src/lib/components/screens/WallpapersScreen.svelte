@@ -9,6 +9,7 @@
     import FavoritesView from '$lib/components/favorites/FavoritesView.svelte';
     import SearchIcon from '$lib/components/shared/SearchIcon.svelte';
     import {getWallpaperSource} from '$lib/stores/ui.svelte';
+    import {setHue} from '$lib/stores/huefilter.svelte';
     import {
         clearSelection,
         getAllQuery,
@@ -31,6 +32,8 @@
     $effect(() => {
         source;
         clearSelection();
+        // A hue is a filter of 1 source view.
+        setHue('');
     });
 
     // The search field binds the store of the source. Favorites has no field.

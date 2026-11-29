@@ -105,7 +105,23 @@ export function hasThumbnailFailed(url: string): boolean {
 
 // Load the thumbnail of a GitHub image. The data URL goes to the cache under
 // `thumb:<url>`, the same key that the Favorites source uses.
-export async function loadGitHubThumbnail(url: string): Promise<void> {
+export function loadGitHubThumbnail(url: string): Promise<void> {
+    const key = 'thumb:' + url;
+    if (cache[key]) return Promise.resolve();
+    // A second caller waits for the load that runs. The preview palette of a
+    // card uses this, so the card and its strip share 1 download.
+    const running = githubLoads.get(url);
+    if (running) return running;
+    const load = fetchGitHubThumbnail(url).finally(() =>
+        githubLoads.delete(url)
+    );
+    githubLoads.set(url, load);
+    return load;
+}
+
+const githubLoads = new Map<string, Promise<void>>();
+
+async function fetchGitHubThumbnail(url: string): Promise<void> {
     const key = 'thumb:' + url;
     if (cache[key] || pending[key]) return;
     pending = {...pending, [key]: true};

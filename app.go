@@ -236,6 +236,20 @@ func (a *App) GetDominantColors(source string) ([]extraction.WeightedColor, erro
 	return extraction.DominantColorWeights(extraction.SamplePixels(img), 6)
 }
 
+// PreviewExtractColorsFromData returns a palette for an image data URL. It
+// writes no file, keeps no cache and changes no app state.
+func (a *App) PreviewExtractColorsFromData(dataURL string, lightMode bool, mode string) ([16]string, error) {
+	data, err := wallpaper.DecodeDataURL(dataURL, wallpaper.MaxDataURLBytes)
+	if err != nil {
+		return [16]string{}, err
+	}
+	img, err := wallpaper.DecodeImage(bytes.NewReader(data))
+	if err != nil {
+		return [16]string{}, fmt.Errorf("failed to decode image: %w", err)
+	}
+	return extraction.PaletteFromPixels(extraction.SamplePixels(img), lightMode, mode)
+}
+
 // ExtractFromImagesResult is the Wails-friendly return value for ExtractColorsFromImages.
 type ExtractFromImagesResult struct {
 	Palette [16]string `json:"palette"`
@@ -996,6 +1010,17 @@ func (a *App) GetWallhavenConfig() map[string]interface{} {
 // SaveWallhavenConfig writes wallhaven settings to ~/.config/aether/wallhaven.json.
 func (a *App) SaveWallhavenConfig(config map[string]interface{}) error {
 	return writeConfigJSON("wallhaven.json", config)
+}
+
+// CacheWallhavenThumbnail downloads a wallhaven thumbnail into the cache folder
+// and returns the local path. It accepts https URLs on th.wallhaven.cc only.
+func (a *App) CacheWallhavenThumbnail(thumbURL string) (string, error) {
+	return a.wallhaven.CacheThumbnail(thumbURL)
+}
+
+// GetWallhavenTags returns the tag names of a wallhaven wallpaper by its ID.
+func (a *App) GetWallhavenTags(id string) ([]string, error) {
+	return a.wallhaven.Tags(id)
 }
 
 // SearchWallhaven searches wallhaven.cc for wallpapers.

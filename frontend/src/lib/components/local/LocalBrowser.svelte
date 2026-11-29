@@ -23,6 +23,13 @@
     } from '$lib/stores/wallpapers.svelte';
     import WallpaperCard from '$lib/components/wallpapers/WallpaperCard.svelte';
     import FilterChip from '$lib/components/wallpapers/FilterChip.svelte';
+    import HueFilter from '$lib/components/wallpapers/HueFilter.svelte';
+    import {
+        getHue,
+        matchesActiveHue,
+        setHue,
+        startHueScan,
+    } from '$lib/stores/huefilter.svelte';
     import ImagePreview from '$lib/components/shared/ImagePreview.svelte';
     import EmptyState from '$lib/components/shared/EmptyState.svelte';
     import LoadingState from '$lib/components/shared/LoadingState.svelte';
@@ -55,7 +62,7 @@
     const CARD_GAP = 14; // matches gap-[14px]
     const GRID_PADDING = 20; // matches p-5 on the scroll container
     const CARD_BORDER = 1; // 1px card border on each side
-    const META_ROW_HEIGHT = 56; // the name line and the detail line
+    const META_ROW_HEIGHT = 64; // the palette strip, the name line and the detail line
     const BUFFER_ROWS = 3; // rows rendered above + below the viewport
 
     const SORT_OPTIONS = [
@@ -100,7 +107,8 @@
     let allLabels = $derived(getLabels());
     let allAssignments = $derived(getAssignments());
 
-    let filtered = $derived(
+    // The files before the hue filter. The hue scan reads these.
+    let beforeHue = $derived(
         (() => {
             let wps = [...wallpapers];
 
@@ -122,6 +130,17 @@
             return wps;
         })()
     );
+    let hue = $derived(getHue());
+    let filtered = $derived(
+        hue ? beforeHue.filter(wp => matchesActiveHue(wp.path)) : beforeHue
+    );
+
+    // While a hue is on, each file with no result gets its dominant colors.
+    let scanItems = $derived(hue ? beforeHue.map(fromLocal) : []);
+    $effect(() => {
+        if (!hue) return;
+        return startHueScan(scanItems);
+    });
 
     // The selection and the details panel read the whole filtered list, not
     // only the cards that the window mounts.
@@ -235,10 +254,12 @@
 
 <div class="flex h-full flex-col">
     <ViewHeader>
+        <HueFilter items={scanItems} />
+        <span class="bg-border h-4 w-px"></span>
         <span
             class="text-fg-secondary mr-2 min-w-0 max-w-[280px] truncate text-[12px]"
             title={wallpaperFolder}
-            >{wallpaperFolder} · {filterTag || query
+            >{wallpaperFolder} · {filterTag || query || hue
                 ? `${filtered.length.toLocaleString()} of ${wallpapers.length.toLocaleString()}`
                 : wallpapers.length.toLocaleString()} images</span
         >
@@ -314,6 +335,9 @@
             >
                 Browse files
             </button>
+            <span class="text-fg-secondary text-[12px]"
+                >Palette preview on every card</span
+            >
             <CardSizeToggle />
         </div>
     </ViewHeader>
@@ -350,16 +374,19 @@
                 {/snippet}
             </EmptyState>
         {:else if filtered.length === 0}
-            {#if query || filterTag}
+            {#if query || filterTag || hue}
                 <EmptyState
                     title={query
                         ? `No matches for "${query}"`
-                        : 'No wallpapers with this label'}
+                        : filterTag
+                          ? 'No wallpapers with this label'
+                          : 'No wallpapers with this color'}
                     body="Adjust your search or filters to see more wallpapers."
                     actionLabel="Clear filters"
                     onaction={() => {
                         setLocalQuery('');
                         filterTag = '';
+                        setHue('');
                     }}
                 >
                     {#snippet icon()}

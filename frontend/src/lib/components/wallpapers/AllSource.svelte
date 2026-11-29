@@ -4,6 +4,15 @@
     import ImagePreview from '$lib/components/shared/ImagePreview.svelte';
     import EmptyState from '$lib/components/shared/EmptyState.svelte';
     import LoadingState from '$lib/components/shared/LoadingState.svelte';
+    import ViewHeader from '$lib/components/shared/ViewHeader.svelte';
+    import CardSizeToggle from '$lib/components/shared/CardSizeToggle.svelte';
+    import HueFilter from '$lib/components/wallpapers/HueFilter.svelte';
+    import {
+        getHue,
+        matchesActiveHue,
+        setHue,
+        startHueScan,
+    } from '$lib/stores/huefilter.svelte';
     import SearchIcon from '$lib/components/shared/SearchIcon.svelte';
     import {
         getCardSize,
@@ -43,7 +52,16 @@
     const SLICE = 240;
 
     let query = $derived(getAllQuery());
-    let items = $derived(filterByName(getAllItems(), query));
+    let named = $derived(filterByName(getAllItems(), query));
+    let hue = $derived(getHue());
+    let items = $derived(
+        hue ? named.filter(item => matchesActiveHue(item.key)) : named
+    );
+    let scanItems = $derived(hue ? named : []);
+    $effect(() => {
+        if (!hue) return;
+        return startHueScan(scanItems);
+    });
     let isLoading = $derived(getLocalIsLoading());
     let limit = $state(SLICE);
     let shown = $derived(items.slice(0, limit));
@@ -132,16 +150,30 @@
 </script>
 
 <div class="flex h-full flex-col">
+    <ViewHeader>
+        <HueFilter items={scanItems} />
+        <div class="ml-auto flex shrink-0 items-center gap-3">
+            <span class="text-fg-secondary text-[12px]"
+                >Palette preview on every card</span
+            >
+            <CardSizeToggle />
+        </div>
+    </ViewHeader>
     <div class="flex-1 overflow-y-auto p-5" bind:this={scrollContainer}>
         {#if items.length === 0 && isLoading}
             <LoadingState message="Loading wallpapers…" />
         {:else if items.length === 0}
-            {#if query}
+            {#if query || hue}
                 <EmptyState
-                    title={`No matches for "${query}"`}
+                    title={query
+                        ? `No matches for "${query}"`
+                        : 'No wallpapers with this color'}
                     body="Adjust your search to see more wallpapers."
-                    actionLabel="Clear search"
-                    onaction={() => setAllQuery('')}
+                    actionLabel={query ? 'Clear search' : 'Clear filter'}
+                    onaction={() => {
+                        setAllQuery('');
+                        setHue('');
+                    }}
                 >
                     {#snippet icon()}
                         <SearchIcon

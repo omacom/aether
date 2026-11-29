@@ -30,6 +30,10 @@ export function BlurWallpaper(arg1) {
   return window['go']['main']['App']['BlurWallpaper'](arg1);
 }
 
+export function CacheWallhavenThumbnail(arg1) {
+  return window['go']['main']['App']['CacheWallhavenThumbnail'](arg1);
+}
+
 export function CancelBatchProcessing() {
   return window['go']['main']['App']['CancelBatchProcessing']();
 }
@@ -158,6 +162,10 @@ export function GetWallhavenConfig() {
   return window['go']['main']['App']['GetWallhavenConfig']();
 }
 
+export function GetWallhavenTags(arg1) {
+  return window['go']['main']['App']['GetWallhavenTags'](arg1);
+}
+
 export function GetWallpaperTags() {
   return window['go']['main']['App']['GetWallpaperTags']();
 }
@@ -224,6 +232,10 @@ export function OpenFileDialog() {
 
 export function PreviewExtractColors(arg1, arg2, arg3) {
   return window['go']['main']['App']['PreviewExtractColors'](arg1, arg2, arg3);
+}
+
+export function PreviewExtractColorsFromData(arg1, arg2, arg3) {
+  return window['go']['main']['App']['PreviewExtractColorsFromData'](arg1, arg2, arg3);
 }
 
 export function ReadImageAsDataURL(arg1) {

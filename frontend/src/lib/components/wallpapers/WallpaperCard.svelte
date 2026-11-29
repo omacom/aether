@@ -1,6 +1,20 @@
 <script lang="ts">
+    import {untrack} from 'svelte';
+    import PaletteStrip from './PaletteStrip.svelte';
     import WallpaperThumb from './WallpaperThumb.svelte';
-    import {getAdditionalImages} from '$lib/stores/theme.svelte';
+    import {
+        getAdditionalImages,
+        getExtractionMode,
+        getLightMode,
+        getPendingExtractionMode,
+    } from '$lib/stores/theme.svelte';
+    import {
+        cancelPreview,
+        getPreview,
+        requestPreview,
+    } from '$lib/stores/previews.svelte';
+    import {loadPalette, paletteKey} from '$lib/utils/preview-inputs';
+    import {observeIntersection} from '$lib/utils/intersection';
     import {isFavorite} from '$lib/stores/favorites.svelte';
     import {
         hasThumbnailFailed,
@@ -44,12 +58,42 @@
             .filter(Boolean)
             .join(' · ')
     );
+
+    // The strip asks for its palette when the card comes into view and drops a
+    // job that still waits when the card leaves. The queue keeps the results.
+    let root = $state<HTMLDivElement | null>(null);
+    let inView = $state(false);
+    let mode = $derived(getPendingExtractionMode() ?? getExtractionMode());
+    let light = $derived(getLightMode());
+    let key = $derived(paletteKey(item, light, mode));
+    let strip = $derived(getPreview<string[]>(key));
+
+    $effect(() => {
+        if (!root) return;
+        return observeIntersection(root, entry => {
+            inView = entry.isIntersecting;
+        });
+    });
+
+    $effect(() => {
+        if (!inView) return;
+        const k = key;
+        const l = light;
+        const m = mode;
+        untrack(() => {
+            const current = item;
+            requestPreview(k, () => loadPalette(current, l, m));
+        });
+        return () => cancelPreview(k);
+    });
+
     let previewFailed = $derived(
         item.thumb.kind === 'github' && hasThumbnailFailed(item.thumb.url)
     );
 </script>
 
 <div
+    bind:this={root}
     class="bg-bg-secondary group relative border transition-colors duration-100
         {selected
         ? 'border-accent ring-accent ring-1'
@@ -70,6 +114,7 @@
                 <WallpaperThumb thumb={item.thumb} alt="" />
             </span>
         </span>
+        <PaletteStrip colors={strip} />
         <span
             class="flex h-[56px] min-w-0 flex-col justify-center gap-0.5 px-3"
         >
@@ -93,7 +138,7 @@
     {#if previewFailed && item.thumb.kind === 'github'}
         <button
             type="button"
-            class="bg-overlay text-overlay-fg absolute bottom-[62px] left-2 z-[1] h-[26px] px-2 text-[11px] font-medium"
+            class="bg-overlay text-overlay-fg absolute bottom-[70px] left-2 z-[1] h-[26px] px-2 text-[11px] font-medium"
             onclick={() =>
                 item.thumb.kind === 'github' &&
                 void loadGitHubThumbnail(item.thumb.url)}>Retry preview</button
