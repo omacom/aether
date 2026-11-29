@@ -301,7 +301,7 @@
     </div>
     {#if !compact || selected !== null}
         <div class="flex items-center justify-between gap-2">
-            <span class="text-fg-dimmed text-[10px] leading-snug">
+            <span class="text-fg-secondary text-[10px] leading-snug">
                 {#if selected !== null}
                     Point {selected + 1} selected · ← ↑ ↓ → nudge · Shift×10 · Del
                     remove

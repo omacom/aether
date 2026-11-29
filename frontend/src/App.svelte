@@ -6,10 +6,13 @@
     import WallpapersScreen from '$lib/components/screens/WallpapersScreen.svelte';
     import LibraryScreen from '$lib/components/screens/LibraryScreen.svelte';
     import SettingsScreen from '$lib/components/screens/SettingsScreen.svelte';
+    import WallpaperEditor from '$lib/components/wallpaper-editor/WallpaperEditor.svelte';
     import ExportProgress from '$lib/components/favorites/ExportProgress.svelte';
     import {initExportEvents} from '$lib/stores/favoritesExport.svelte';
     import {
         getScreen,
+        getImageEditorOpen,
+        setImageEditorOpen,
         setActiveTab,
         showToast,
         getColorPickerIndex,
@@ -564,7 +567,8 @@
 </script>
 
 <div class="bg-bg-primary h-screen">
-    <div class="flex h-full">
+    <!-- The shell takes no focus and no click while Edit image shows. -->
+    <div class="flex h-full" inert={getImageEditorOpen()}>
         <Rail />
         <main class="min-w-0 flex-1 overflow-hidden">
             {#key screen}
@@ -585,6 +589,10 @@
             {/key}
         </main>
     </div>
+    <WallpaperEditor
+        open={getImageEditorOpen()}
+        onclose={() => setImageEditorOpen(false)}
+    />
     <ExportProgress />
     <Toast />
     <KeymapDialog open={getKeymapOpen()} onclose={() => setKeymapOpen(false)} />

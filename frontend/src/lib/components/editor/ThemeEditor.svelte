@@ -9,13 +9,11 @@
     import AdditionalImages from './AdditionalImages.svelte';
     import LeftPanel from '../sidebar/LeftPanel.svelte';
     import ColorPickerDialog from '../color-picker/ColorPickerDialog.svelte';
-    import WallpaperEditor from '../wallpaper-editor/WallpaperEditor.svelte';
     import ColorDragGhost from './ColorDragGhost.svelte';
     import {getWallpaperPath, getPalette} from '$lib/stores/theme.svelte';
     import {
         getSidebarVisible,
         getEyedropperActive,
-        getImageEditorOpen,
         setImageEditorOpen,
     } from '$lib/stores/ui.svelte';
     import {DEFAULT_PALETTE} from '$lib/types/theme';
@@ -97,8 +95,4 @@
     </div>
 </div>
 
-<WallpaperEditor
-    open={getImageEditorOpen()}
-    onclose={() => setImageEditorOpen(false)}
-/>
 <ColorDragGhost />

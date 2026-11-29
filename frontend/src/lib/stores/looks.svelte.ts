@@ -1,0 +1,254 @@
+// Looks of the Edit image page: the built-in looks and the custom looks that
+// the user saves. Custom looks live in localStorage under
+// STORAGE_KEYS.customPresets, in the same format as on `main`.
+
+import {STORAGE_KEYS} from '$lib/constants/storage';
+import {DEFAULT_FILTERS, type Filters} from '$lib/utils/canvas-filters';
+
+export type Look = {name: string; values: Partial<Filters>};
+
+export const BUILT_IN_LOOKS: readonly Look[] = [
+    {
+        name: 'Muted',
+        values: {brightness: 95, contrast: 85, saturation: 60, exposure: -10},
+    },
+    {
+        name: 'Dramatic',
+        values: {brightness: 90, contrast: 130, saturation: 110},
+    },
+    {
+        name: 'Soft',
+        values: {brightness: 105, contrast: 90, saturation: 95, exposure: 10},
+    },
+    {
+        name: 'Vintage',
+        values: {brightness: 95, contrast: 110, saturation: 70, sepia: 30},
+    },
+    {
+        name: 'Vibrant',
+        values: {
+            brightness: 105,
+            contrast: 115,
+            saturation: 140,
+            exposure: 10,
+        },
+    },
+    {
+        name: 'Faded',
+        values: {brightness: 110, contrast: 75, saturation: 65, exposure: 20},
+    },
+    {name: 'Cool', values: {contrast: 105, saturation: 95, hueRotate: 200}},
+    {name: 'Warm', values: {contrast: 105, saturation: 95, hueRotate: 20}},
+    {
+        name: 'Cinematic',
+        values: {
+            contrast: 120,
+            saturation: 85,
+            shadows: 20,
+            highlights: -15,
+            vignette: 35,
+        },
+    },
+    {
+        name: 'Film',
+        values: {
+            contrast: 95,
+            saturation: 90,
+            grain: 3,
+            sepia: 15,
+            vignette: 20,
+        },
+    },
+    {
+        name: 'Crisp',
+        values: {contrast: 110, saturation: 105, sharpen: 40, exposure: 5},
+    },
+    {
+        name: 'Portrait',
+        values: {
+            brightness: 102,
+            contrast: 95,
+            saturation: 92,
+            shadows: 15,
+            vignette: 25,
+        },
+    },
+    {
+        name: 'Golden Hour',
+        values: {temperature: 40, brightness: 105, saturation: 115, fade: 10},
+    },
+    {
+        name: 'Nordic',
+        values: {
+            temperature: -30,
+            contrast: 110,
+            saturation: 80,
+            fade: 15,
+            clarity: 30,
+        },
+    },
+    {
+        name: 'Retro',
+        values: {
+            fade: 30,
+            saturation: 70,
+            contrast: 115,
+            grain: 4,
+            sepia: 10,
+        },
+    },
+    {
+        name: 'Poster',
+        values: {posterize: 5, contrast: 130, saturation: 140},
+    },
+    {
+        name: 'Dreamy',
+        values: {blur: 15, brightness: 110, saturation: 80, fade: 20},
+    },
+    {
+        name: 'Noir',
+        values: {saturation: 0, contrast: 140, grain: 3, vignette: 40},
+    },
+];
+
+function isLook(value: unknown): value is Look {
+    const look = value as Look | null;
+    return (
+        !!look &&
+        typeof look.name === 'string' &&
+        !!look.values &&
+        typeof look.values === 'object'
+    );
+}
+
+function readCustomLooks(): Look[] {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEYS.customPresets);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed.filter(isLook) : [];
+    } catch {
+        return [];
+    }
+}
+
+let customLooks = $state<Look[]>(readCustomLooks());
+
+export function getCustomLooks(): Look[] {
+    return customLooks;
+}
+
+/** Read the list again, for example each time the page opens. */
+export function reloadCustomLooks(): void {
+    customLooks = readCustomLooks();
+}
+
+function persist(): void {
+    try {
+        localStorage.setItem(
+            STORAGE_KEYS.customPresets,
+            JSON.stringify(customLooks)
+        );
+    } catch {
+        // Quota exceeded or storage disabled. The list stays in memory.
+    }
+}
+
+/** The values that differ from the defaults. Saved looks stay small. */
+export function filterDiff(filters: Filters): Partial<Filters> {
+    const diff: Record<string, unknown> = {};
+    const f = filters as unknown as Record<string, unknown>;
+    const d = DEFAULT_FILTERS as unknown as Record<string, unknown>;
+    for (const key of Object.keys(d)) {
+        if (JSON.stringify(f[key]) !== JSON.stringify(d[key])) {
+            diff[key] = f[key];
+        }
+    }
+    return diff as Partial<Filters>;
+}
+
+/**
+ * Save the current filters as a look. A look with the same name is replaced.
+ * Returns false when no filter differs from the defaults.
+ */
+export function saveCustomLook(name: string, filters: Filters): boolean {
+    const values = filterDiff(filters);
+    if (Object.keys(values).length === 0) return false;
+    customLooks = [...customLooks.filter(l => l.name !== name), {name, values}];
+    persist();
+    return true;
+}
+
+export function deleteCustomLook(name: string): void {
+    customLooks = customLooks.filter(l => l.name !== name);
+    persist();
+}
+
+export function exportCustomLooksJson(): string {
+    return JSON.stringify(customLooks, null, 2);
+}
+
+/** Merge looks from a JSON text. Returns the number of valid looks. */
+export function importCustomLooksJson(text: string): number {
+    const parsed = JSON.parse(text);
+    if (!Array.isArray(parsed)) throw new Error('Invalid format');
+    const valid = parsed.filter(isLook);
+    const merged = new Map(customLooks.map(l => [l.name, l]));
+    for (const look of valid) merged.set(look.name, look);
+    customLooks = Array.from(merged.values());
+    persist();
+    return valid.length;
+}
+
+/**
+ * The filters after a look applies. A look that leaves out the crop, the
+ * transform, the strength or the curve keeps the current value of each.
+ */
+export function applyLook(current: Filters, look: Look): Filters {
+    const v = look.values;
+    return {
+        ...DEFAULT_FILTERS,
+        ...v,
+        cropX: v.cropX ?? current.cropX,
+        cropY: v.cropY ?? current.cropY,
+        cropW: v.cropW ?? current.cropW,
+        cropH: v.cropH ?? current.cropH,
+        resizeW: v.resizeW ?? current.resizeW,
+        resizeH: v.resizeH ?? current.resizeH,
+        rotate: v.rotate ?? current.rotate,
+        flipH: v.flipH ?? current.flipH,
+        flipV: v.flipV ?? current.flipV,
+        curvePoints: v.curvePoints ?? current.curvePoints,
+        strength: v.strength ?? current.strength,
+    };
+}
+
+/** True when applying the look changes nothing. */
+export function lookMatches(current: Filters, look: Look): boolean {
+    const next = applyLook(current, look) as unknown as Record<string, unknown>;
+    const now = current as unknown as Record<string, unknown>;
+    return Object.keys(DEFAULT_FILTERS).every(
+        key => JSON.stringify(next[key]) === JSON.stringify(now[key])
+    );
+}
+
+/**
+ * The number of filter keys that differ from the defaults. The crop counts as
+ * 1 and the resize counts as 1.
+ */
+export function countAdjustments(filters: Filters): number {
+    const f = filters as unknown as Record<string, unknown>;
+    const d = DEFAULT_FILTERS as unknown as Record<string, unknown>;
+    const cropKeys = ['cropX', 'cropY', 'cropW', 'cropH'];
+    const resizeKeys = ['resizeW', 'resizeH'];
+    const differs = (key: string) =>
+        JSON.stringify(f[key]) !== JSON.stringify(d[key]);
+    let n = 0;
+    for (const key of Object.keys(d)) {
+        if (cropKeys.includes(key) || resizeKeys.includes(key)) continue;
+        if (differs(key)) n++;
+    }
+    if (cropKeys.some(differs)) n++;
+    if (resizeKeys.some(differs)) n++;
+    return n;
+}

@@ -45,6 +45,7 @@
                 {keys: 'R', desc: 'Reset all adjustments'},
                 {keys: 'B', desc: 'Toggle before/after'},
                 {keys: 'Space', desc: 'Toggle before/after'},
+                {keys: 'Hold \\', desc: 'Show original while held'},
                 {keys: '[', desc: 'Rotate 90° CCW'},
                 {keys: ']', desc: 'Rotate 90° CW'},
                 {keys: 'F', desc: 'Flip horizontal'},
