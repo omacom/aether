@@ -194,10 +194,6 @@ export function IsFavoritesExportRunning() {
   return window['go']['main']['App']['IsFavoritesExportRunning']();
 }
 
-export function IsMacOS() {
-  return window['go']['main']['App']['IsMacOS']();
-}
-
 export function IsOmarchyInstalled() {
   return window['go']['main']['App']['IsOmarchyInstalled']();
 }

@@ -50,7 +50,6 @@
     let filters = $state<Filters>({...DEFAULT_FILTERS});
     let isProcessing = $state(false);
     let isSavingCopy = $state(false);
-    let isMac = $state(false);
     let view = $state<View>('edited');
     let viewBeforeOriginal: View = 'edited';
     // True while the user holds the \ key or the mouse button on the image.
@@ -587,20 +586,6 @@
         });
     }
 
-    // The window buttons of macOS sit at the top left. The rail leaves room
-    // for them, and so does this top bar.
-    $effect(() => {
-        if (!open) return;
-        (async () => {
-            try {
-                const {IsMacOS} = await import(
-                    '../../../../wailsjs/go/main/App'
-                );
-                isMac = await IsMacOS();
-            } catch {}
-        })();
-    });
-
     // Focus the page when it opens. Give the focus back when it closes.
     $effect(() => {
         if (!open || !modalEl) return;
@@ -649,9 +634,7 @@
         onfocusout={keepFocus}
     >
         <header
-            class="bg-bg-secondary border-border flex min-h-[56px] shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b pb-2 pl-4 pr-4 {isMac
-                ? 'pt-[28px]'
-                : 'pt-2'}"
+            class="bg-bg-secondary border-border flex min-h-[56px] shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b pb-2 pl-4 pr-4 pt-2"
             style="--wails-draggable:drag"
         >
             <div

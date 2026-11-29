@@ -107,7 +107,6 @@ vi.mock('../wailsjs/go/main/App', () => ({
     GetThemeColors: vi.fn().mockResolvedValue({}),
     SyncState: vi.fn().mockResolvedValue(undefined),
     GetSettings: vi.fn().mockResolvedValue({}),
-    IsMacOS: vi.fn().mockResolvedValue(false),
     ListBlueprints: vi.fn().mockResolvedValue([]),
 }));
 vi.mock('../wailsjs/runtime/runtime', () => ({

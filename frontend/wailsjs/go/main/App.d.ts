@@ -109,8 +109,6 @@ export function IsFavorite(arg1:string):Promise<boolean>;
 
 export function IsFavoritesExportRunning():Promise<boolean>;
 
-export function IsMacOS():Promise<boolean>;
-
 export function IsOmarchyInstalled():Promise<boolean>;
 
 export function IsPreviewCached(arg1:string):Promise<boolean>;

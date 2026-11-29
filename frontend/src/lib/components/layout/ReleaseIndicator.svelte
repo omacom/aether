@@ -12,10 +12,7 @@
 
     type Status = 'checking' | 'current' | 'available' | 'managed' | 'error';
 
-    let {
-        isMac = false,
-        variant = 'header',
-    }: {isMac?: boolean; variant?: 'header' | 'rail'} = $props();
+    let {variant = 'header'}: {variant?: 'header' | 'rail'} = $props();
 
     let status = $state<Status>('checking');
     let release = $state<ReleaseStatus | null>(null);
@@ -92,7 +89,6 @@
         'rail'
             ? 'h-10 w-11'
             : 'h-[30px] w-[30px]'}"
-        class:mb-0.5={isMac && variant === 'header'}
         onclick={handleClick}
         aria-label={title}
         {title}

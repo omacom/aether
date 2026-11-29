@@ -35,34 +35,6 @@ aether-install-omarchy-plugins
 
 Source builds install them automatically with `make install`, or separately with `make install-omarchy-plugins`. See [Omarchy shell plugins](quickshell.md) for keybinds and controls.
 
-## macOS
-
-### Requirements
-
-- **Go** 1.25+
-- **Wails CLI** (`go install github.com/wailsapp/wails/v2/cmd/wails@latest`)
-- **Node.js** 18+
-- **Xcode Command Line Tools**: `xcode-select --install`
-
-### Build
-
-```bash
-git clone https://github.com/omacom/aether.git
-cd aether && make build
-```
-
-This builds `aether` as a macOS app in `build/bin/`.
-
-### Install
-
-```bash
-make install
-```
-
-This copies the app to `/Applications/Aether.app` or the binary to `/usr/local/bin/aether`.
-
-Aether runs in **standalone mode** on macOS — theme files are generated but not applied system-wide. See [Standalone Usage](standalone.md) for integration details.
-
 ## Build from Source
 
 ### Arch Linux

@@ -21,7 +21,7 @@ From repo root (requires Go + `wails` CLI + Node):
 - `make dev` — live-reload dev build
 - `make build` — production build (`build/bin/aether`)
 - `make test` — `go test ./internal/... ./cli/...`
-- `make install` — system install (Linux: copies to `/usr/bin/`; macOS: `/Applications/`)
+- `make install` — system install (copies to `/usr/bin/`)
 
 Inside `frontend/`:
 

@@ -16,7 +16,6 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 	wailslinux "github.com/wailsapp/wails/v2/pkg/options/linux"
-	wailsmac "github.com/wailsapp/wails/v2/pkg/options/mac"
 )
 
 //go:embed all:frontend/dist
@@ -123,15 +122,6 @@ func main() {
 			ProgramName: "Aether",
 			// A non-nil Linux options struct bypasses Wails' GPU-safe default.
 			WebviewGpuPolicy: wailslinux.WebviewGpuPolicyNever,
-		},
-		Mac: &wailsmac.Options{
-			TitleBar:             wailsmac.TitleBarHiddenInset(),
-			WebviewIsTransparent: true,
-			WindowIsTranslucent:  false,
-			About: &wailsmac.AboutInfo{
-				Title:   "Aether",
-				Message: "Desktop Theming Application",
-			},
 		},
 	})
 

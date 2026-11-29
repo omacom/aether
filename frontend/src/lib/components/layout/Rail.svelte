@@ -1,5 +1,4 @@
 <script lang="ts">
-    import {onMount} from 'svelte';
     import {
         getScreen,
         setScreen,
@@ -10,15 +9,6 @@
     import aetherLogo from '../../../assets/aether-logo.png';
 
     let screen = $derived(getScreen());
-    let isMac = $state(false);
-
-    onMount(async () => {
-        try {
-            const {IsMacOS} = await import('../../../../wailsjs/go/main/App');
-            isMac = await IsMacOS();
-        } catch {}
-    });
-
     const items: {id: Screen; label: string; icon: string}[] = [
         {
             id: 'editor',
@@ -43,9 +33,7 @@
 
 <nav
     aria-label="Main"
-    class="bg-bg-secondary border-border flex w-[68px] shrink-0 flex-col items-center gap-1 border-r pb-3.5 {isMac
-        ? 'pt-[28px]'
-        : 'pt-3.5'}"
+    class="bg-bg-secondary border-border flex w-[68px] shrink-0 flex-col items-center gap-1 border-r pb-3.5 pt-3.5"
     style="--wails-draggable:drag"
 >
     <button

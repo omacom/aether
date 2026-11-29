@@ -10,7 +10,6 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 
 	"aether/internal/base16"
@@ -54,9 +53,6 @@ type App struct {
 	focusTab     string
 	support      omarchy.Support
 }
-
-// IsMacOS returns true when running on macOS.
-func (a *App) IsMacOS() bool { return runtime.GOOS == "darwin" }
 
 // GetSupportStatus returns the result of the Omarchy version check that the
 // process made at start. The frontend shows the blocking message from it.

@@ -33,7 +33,6 @@ vi.mock('../wailsjs/go/main/App', () => ({
     ToggleFavorite: vi.fn(),
     GetFavorites: vi.fn().mockResolvedValue([]),
     GetWallpaperTags: vi.fn().mockResolvedValue({labels: [], assignments: {}}),
-    IsMacOS: vi.fn().mockResolvedValue(false),
 }));
 
 const image = {
