@@ -52,3 +52,55 @@ func TestWriteDataURLFile(t *testing.T) {
 		t.Errorf("file holds %q", b)
 	}
 }
+
+func TestWriteDataURLFileMissingFolder(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "missing", "a.png")
+	if err := WriteDataURLFile(dataURL("image/png", []byte("abc")), path); err == nil {
+		t.Fatal("want an error for a folder that does not exist")
+	}
+}
+
+func TestWriteDataURLFileRejectsNonImage(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "a.png")
+	if err := WriteDataURLFile(dataURL("text/plain", []byte("abc")), path); err == nil {
+		t.Fatal("want an error for a non-image data URL")
+	}
+	if _, err := os.Stat(path); err == nil {
+		t.Fatal("no file may exist after a rejected write")
+	}
+}
+
+func TestWriteDataURLFileReplacesSymlinkNotTarget(t *testing.T) {
+	dir := t.TempDir()
+	outside := filepath.Join(t.TempDir(), "outside.txt")
+	if err := os.WriteFile(outside, []byte("keep"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(dir, "a.png")
+	if err := os.Symlink(outside, link); err != nil {
+		t.Skip("symlinks are not available")
+	}
+	if err := WriteDataURLFile(dataURL("image/png", []byte("abc")), link); err != nil {
+		t.Fatalf("WriteDataURLFile() error = %v", err)
+	}
+	if b, _ := os.ReadFile(outside); string(b) != "keep" {
+		t.Errorf("the file behind the symlink changed to %q", b)
+	}
+	if b, _ := os.ReadFile(link); string(b) != "abc" {
+		t.Errorf("link path holds %q", b)
+	}
+}
+
+func TestWriteDataURLFileLeavesNoTempFile(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, "a.png"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteDataURLFile(dataURL("image/png", []byte("abc")), filepath.Join(dir, "a.png")); err == nil {
+		t.Fatal("want an error when the path is a folder")
+	}
+	entries, _ := os.ReadDir(dir)
+	if len(entries) != 1 {
+		t.Errorf("folder holds %d entries, want 1", len(entries))
+	}
+}

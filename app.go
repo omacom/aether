@@ -1186,6 +1186,51 @@ func (a *App) SaveDataURLToFile(dataURL string, originalPath string) (string, er
 	return outPath, nil
 }
 
+// SaveImageCopy asks the user for a path in a native save dialog and writes
+// the edited image there. It returns the saved path, or an empty path when the
+// user cancels. It writes only to the path that the dialog returns, and it
+// changes no app state.
+func (a *App) SaveImageCopy(dataURL string, originalPath string) (string, error) {
+	// Check the data first, so a bad payload does not open a dialog.
+	if _, err := wallpaper.DecodeDataURL(dataURL, wallpaper.MaxDataURLBytes); err != nil {
+		return "", err
+	}
+	path, err := a.saveFileDialog(wailsrt.SaveDialogOptions{
+		Title:            "Save a copy",
+		DefaultDirectory: filepath.Dir(originalPath),
+		DefaultFilename:  imageCopyName(dataURL, originalPath),
+		Filters: []wailsrt.FileFilter{
+			{DisplayName: "Images", Pattern: "*.jpg;*.jpeg;*.png"},
+		},
+	})
+	if err != nil {
+		return "", err
+	}
+	return a.writeImageCopy(dataURL, path)
+}
+
+// writeImageCopy writes the data URL to the path that the user chose. An empty
+// path is a cancel and writes nothing.
+func (a *App) writeImageCopy(dataURL, path string) (string, error) {
+	if path == "" {
+		return "", nil
+	}
+	if err := wallpaper.WriteDataURLFile(dataURL, path); err != nil {
+		return "", fmt.Errorf("could not save the copy: %w", err)
+	}
+	return path, nil
+}
+
+// imageCopyName gives the default file name, as SaveDataURLToFile names it.
+func imageCopyName(dataURL, originalPath string) string {
+	ext := ".jpg"
+	if strings.HasPrefix(dataURL, "data:image/png") {
+		ext = ".png"
+	}
+	base := strings.TrimSuffix(filepath.Base(originalPath), filepath.Ext(originalPath))
+	return base + "_filtered" + ext
+}
+
 // OpenFileDialog opens a native file dialog for selecting an image.
 // Returns the selected file path or empty string if cancelled.
 func (a *App) OpenFileDialog() (string, error) {

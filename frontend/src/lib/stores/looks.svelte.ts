@@ -201,6 +201,25 @@ export function importCustomLooksJson(text: string): number {
 }
 
 /**
+ * A channel curve of a look. A look from main has none, and keeps the current
+ * curve. A value that is not a list of [x, y] numbers is ignored.
+ */
+function channelCurve(
+    value: unknown,
+    current: [number, number][]
+): [number, number][] {
+    if (!Array.isArray(value)) return current;
+    const valid = value.every(
+        p =>
+            Array.isArray(p) &&
+            p.length === 2 &&
+            Number.isFinite(p[0]) &&
+            Number.isFinite(p[1])
+    );
+    return valid ? (value as [number, number][]) : current;
+}
+
+/**
  * The filters after a look applies. A look that leaves out the crop, the
  * transform, the strength or the curve keeps the current value of each.
  */
@@ -219,6 +238,9 @@ export function applyLook(current: Filters, look: Look): Filters {
         flipH: v.flipH ?? current.flipH,
         flipV: v.flipV ?? current.flipV,
         curvePoints: v.curvePoints ?? current.curvePoints,
+        curvePointsR: channelCurve(v.curvePointsR, current.curvePointsR),
+        curvePointsG: channelCurve(v.curvePointsG, current.curvePointsG),
+        curvePointsB: channelCurve(v.curvePointsB, current.curvePointsB),
         strength: v.strength ?? current.strength,
     };
 }

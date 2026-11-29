@@ -73,3 +73,23 @@ func TestParsePortalResponseRejectsMalformedBody(t *testing.T) {
 		t.Fatal("expected error for non-file uri")
 	}
 }
+
+func TestSaveFileOptionsAreSet(t *testing.T) {
+	options := map[string]dbus.Variant{}
+	applyChooserOptions(options, "/home/me/Pictures", []FileFilter{{Name: "Images", Patterns: []string{"*.jpg;*.png"}}})
+	if got := options["current_folder"].Value().([]byte); string(got) != "/home/me/Pictures\x00" {
+		t.Errorf("current_folder = %q", got)
+	}
+	if _, ok := options["filters"]; !ok {
+		t.Error("filters are missing")
+	}
+	if _, ok := options["directory"]; ok {
+		t.Error("SaveFile options must not hold directory")
+	}
+}
+
+func TestSaveFileMethodName(t *testing.T) {
+	if portalSaveFile != "org.freedesktop.portal.FileChooser.SaveFile" {
+		t.Errorf("portalSaveFile = %q", portalSaveFile)
+	}
+}

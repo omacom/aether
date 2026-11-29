@@ -1051,3 +1051,9 @@ export const PALETTE_TEMPLATE_VARIABLES: readonly (readonly string[])[] = [
     ['bright_cyan'],
     ['bright_white'],
 ];
+
+/** Fixed data colors of the R, G and B tone curves. The curve plot uses them. */
+export const CURVE_CHANNEL_COLORS = {
+    dark: {r: '#e0607e', g: '#8fcf9a', b: '#7aa2f7'},
+    light: {r: '#b4304f', g: '#2a7439', b: '#1d4ed8'},
+} as const;

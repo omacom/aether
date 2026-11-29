@@ -5,6 +5,7 @@
     import CropRatioRow from './CropRatioRow.svelte';
     import CropOverlay from './CropOverlay.svelte';
     import LooksPanel from './LooksPanel.svelte';
+    import PaletteImpact from './PaletteImpact.svelte';
     import ZoomControl from './ZoomControl.svelte';
     import ContextMenu from '$lib/components/shared/ContextMenu.svelte';
     import KbdInverse from '$lib/components/shared/KbdInverse.svelte';
@@ -30,6 +31,7 @@
         computeHistogram,
         DEFAULT_FILTERS,
         type Filters,
+        type CurveChannel,
     } from '$lib/utils/canvas-filters';
     import {
         ZOOM_MAX,
@@ -46,6 +48,8 @@
 
     let filters = $state<Filters>({...DEFAULT_FILTERS});
     let isProcessing = $state(false);
+    let isSavingCopy = $state(false);
+    let isMac = $state(false);
     let view = $state<View>('edited');
     let viewBeforeOriginal: View = 'edited';
     // True while the user holds the \ key or the mouse button on the image.
@@ -54,6 +58,8 @@
     let imgReady = $state(false);
     let imgEl = $state<HTMLImageElement | null>(null);
     let tab = $state<Tab>('adjust');
+    // The curve channel. Each open of the page starts on RGB.
+    let curveChannel = $state<CurveChannel>('rgb');
     let cropMode = $state(false);
     let cropAspectRatio = $state(0);
     let displayImgEl = $state<HTMLImageElement | null>(null);
@@ -188,6 +194,7 @@
             imgEl = null;
             thumbSource = null;
             tab = 'adjust';
+            curveChannel = 'rgb';
             cropMode = false;
             cropAspectRatio = 0;
             zoom = null;
@@ -392,12 +399,38 @@
         buildThumbSource(img);
     }
 
+    // Write the edit at full size to a path that the user picks in a native
+    // dialog. The wallpaper and the page do not change.
+    async function handleSaveCopy() {
+        if (!imgEl || !imgReady || !hasChanges) return;
+        if (isProcessing || isSavingCopy) return;
+        isSavingCopy = true;
+        try {
+            const fullResDataUrl = applyFilters(imgEl, filters);
+            const {SaveImageCopy} = await import(
+                '../../../../wailsjs/go/main/App'
+            );
+            const savedPath = await SaveImageCopy(
+                fullResDataUrl,
+                getWallpaperPath()
+            );
+            // An empty path is a cancel. It shows nothing.
+            if (savedPath) showToast('Saved a copy to ' + savedPath);
+        } catch (e: any) {
+            console.error('Save as copy failed:', e);
+            const cause = typeof e === 'string' ? e : e?.message || '';
+            showToast('Failed to save the copy: ' + cause);
+        } finally {
+            isSavingCopy = false;
+        }
+    }
+
     async function handleApply() {
         if (!imgEl || !imgReady || !hasChanges) {
             onclose();
             return;
         }
-        if (isProcessing) return;
+        if (isProcessing || isSavingCopy) return;
         isProcessing = true;
         let saved = false;
         try {
@@ -417,8 +450,7 @@
             saved = true;
         } catch (e: any) {
             console.error('Apply failed:', e);
-            const cause = e?.message || (typeof e === 'string' ? e : '');
-            showToast('Failed to apply: ' + cause);
+            showToast('Failed to apply: ' + (e?.message || ''));
         } finally {
             isProcessing = false;
         }
@@ -548,6 +580,20 @@
         });
     }
 
+    // The window buttons of macOS sit at the top left. The rail leaves room
+    // for them, and so does this top bar.
+    $effect(() => {
+        if (!open) return;
+        (async () => {
+            try {
+                const {IsMacOS} = await import(
+                    '../../../../wailsjs/go/main/App'
+                );
+                isMac = await IsMacOS();
+            } catch {}
+        })();
+    });
+
     // Focus the page when it opens. Give the focus back when it closes.
     $effect(() => {
         if (!open || !modalEl) return;
@@ -596,7 +642,9 @@
         onfocusout={keepFocus}
     >
         <header
-            class="bg-bg-secondary border-border flex min-h-[56px] shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b py-2 pl-4 pr-4"
+            class="bg-bg-secondary border-border flex min-h-[56px] shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b pb-2 pl-4 pr-4 {isMac
+                ? 'pt-[28px]'
+                : 'pt-2'}"
             style="--wails-draggable:drag"
         >
             <div
@@ -721,6 +769,14 @@
                 >
                 <button
                     type="button"
+                    class="{textButton} max-[1099px]:hidden"
+                    onclick={handleSaveCopy}
+                    disabled={!hasChanges || isProcessing || isSavingCopy}
+                    title="Save the edited image as a new file. The wallpaper does not change."
+                    >{isSavingCopy ? 'Saving…' : 'Save as copy'}</button
+                >
+                <button
+                    type="button"
                     class="{iconButton} min-[1100px]:hidden"
                     onclick={openMoreMenu}
                     aria-label="More"
@@ -731,7 +787,7 @@
                     type="button"
                     class="bg-accent text-accent-fg hover:bg-accent-hover inline-flex h-[34px] items-center gap-2.5 px-3.5 text-[12px] font-semibold transition-colors disabled:opacity-50"
                     onclick={handleApply}
-                    disabled={isProcessing || !hasChanges}
+                    disabled={isProcessing || isSavingCopy || !hasChanges}
                     title="Apply and re-extract (Ctrl+Enter)"
                 >
                     <span
@@ -901,6 +957,15 @@
                         />
                     </div>
                 {/if}
+
+                <div class="shrink-0 p-3">
+                    <PaletteImpact
+                        path={wallpaperPath}
+                        img={imgReady ? imgEl : null}
+                        {filters}
+                        {hasChanges}
+                    />
+                </div>
             </div>
 
             <aside
@@ -940,7 +1005,12 @@
                     aria-labelledby="edit-image-tab-{tab}"
                 >
                     {#if tab === 'adjust'}
-                        <AdjustPanel bind:filters {histogram} {imgEl} />
+                        <AdjustPanel
+                            bind:filters
+                            bind:channel={curveChannel}
+                            {histogram}
+                            {imgEl}
+                        />
                     {:else}
                         <CropPanel
                             bind:filters
@@ -966,6 +1036,12 @@
                     label: 'Reset all',
                     onSelect: resetFilters,
                     kbd: 'R',
+                },
+                {
+                    kind: 'item',
+                    label: 'Save as copy',
+                    onSelect: handleSaveCopy,
+                    disabled: !hasChanges || isProcessing || isSavingCopy,
                 },
             ]}
             onclose={() => (moreMenu = null)}

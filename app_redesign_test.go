@@ -174,3 +174,48 @@ func TestListBase16PresetsWritesNoFile(t *testing.T) {
 		t.Fatalf("listing wrote %d entries", len(entries))
 	}
 }
+
+func TestImageCopyName(t *testing.T) {
+	if got := imageCopyName("data:image/png;base64,AAAA", "/a/b/sky.jpg"); got != "sky_filtered.png" {
+		t.Errorf("png name = %q", got)
+	}
+	if got := imageCopyName("data:image/jpeg;base64,AAAA", "/a/b/sky.png"); got != "sky_filtered.jpg" {
+		t.Errorf("jpeg name = %q", got)
+	}
+}
+
+func TestWriteImageCopy(t *testing.T) {
+	dir := t.TempDir()
+	url := "data:image/png;base64," + base64.StdEncoding.EncodeToString([]byte("abc"))
+	a := &App{}
+
+	got, err := a.writeImageCopy(url, "")
+	if err != nil || got != "" {
+		t.Fatalf("cancel returned %q, %v", got, err)
+	}
+	if entries, _ := os.ReadDir(dir); len(entries) != 0 {
+		t.Fatal("a cancel wrote a file")
+	}
+
+	path := filepath.Join(dir, "out.png")
+	if got, err = a.writeImageCopy(url, path); err != nil || got != path {
+		t.Fatalf("write returned %q, %v", got, err)
+	}
+	if b, _ := os.ReadFile(path); string(b) != "abc" {
+		t.Errorf("file holds %q", b)
+	}
+
+	if _, err = a.writeImageCopy(url, filepath.Join(dir, "missing", "x.png")); err == nil {
+		t.Error("want an error for a folder that does not exist")
+	}
+	if _, err = a.writeImageCopy("data:text/plain;base64,AAAA", filepath.Join(dir, "t.png")); err == nil {
+		t.Error("want an error for a non-image data URL")
+	}
+}
+
+func TestSaveImageCopyRejectsBadDataBeforeDialog(t *testing.T) {
+	// A nil context would fail in a dialog. A bad payload must return first.
+	if _, err := (&App{}).SaveImageCopy("not a data url", "/a/b.png"); err == nil {
+		t.Error("want an error")
+	}
+}

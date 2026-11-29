@@ -145,6 +145,8 @@ export function SaveBlueprint(arg1:main.SaveBlueprintRequest):Promise<void>;
 
 export function SaveDataURLToFile(arg1:string,arg2:string):Promise<string>;
 
+export function SaveImageCopy(arg1:string,arg2:string):Promise<string>;
+
 export function SaveSettings(arg1:Record<string, any>):Promise<void>;
 
 export function SaveWallhavenConfig(arg1:Record<string, any>):Promise<void>;

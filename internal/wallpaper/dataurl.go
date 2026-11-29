@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -45,11 +46,50 @@ func DecodeDataURL(dataURL string, maxBytes int64) ([]byte, error) {
 }
 
 // WriteDataURLFile decodes an image data URL and writes it to path. The parent
-// folder must exist.
+// folder must exist. The data goes to a temporary file in the same folder, and
+// a rename puts it at path. A symlink at path is replaced, not followed, so the
+// write never changes a file outside the chosen path.
 func WriteDataURLFile(dataURL, path string) error {
 	data, err := DecodeDataURL(dataURL, MaxDataURLBytes)
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, data, 0o644)
+	dir := filepath.Dir(path)
+	info, err := os.Stat(dir)
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() {
+		return fmt.Errorf("%q is not a folder", dir)
+	}
+	if existing, err := os.Lstat(path); err == nil && existing.IsDir() {
+		return fmt.Errorf("%q is a folder", path)
+	}
+	temp, err := os.CreateTemp(dir, ".aether-*.tmp")
+	if err != nil {
+		return err
+	}
+	tempPath := temp.Name()
+	ok := false
+	defer func() {
+		if !ok {
+			_ = os.Remove(tempPath)
+		}
+	}()
+	if _, err := temp.Write(data); err != nil {
+		_ = temp.Close()
+		return err
+	}
+	if err := temp.Chmod(0o644); err != nil {
+		_ = temp.Close()
+		return err
+	}
+	if err := temp.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tempPath, path); err != nil {
+		return err
+	}
+	ok = true
+	return nil
 }

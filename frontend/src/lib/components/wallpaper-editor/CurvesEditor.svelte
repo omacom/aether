@@ -2,6 +2,7 @@
     import {buildCurveLUT} from '$lib/utils/canvas-filters';
     import {getLightMode} from '$lib/stores/theme.svelte';
     import {isLightColor} from '$lib/utils/color';
+    import {CURVE_CHANNEL_COLORS} from '$lib/constants/colors';
 
     const W = 256;
     const PAD = 0;
@@ -13,6 +14,7 @@
         height = 192,
         label = '',
         compact = false,
+        channel = 'rgb',
     }: {
         points: [number, number][];
         histogram: number[];
@@ -24,6 +26,9 @@
         // Show the hint row only while a point is selected, and omit the
         // curve Reset button. The caller supplies its own reset.
         compact?: boolean;
+        // The channel that the curve edits. The R, G and B curves draw in
+        // their channel color. The RGB curve draws in the accent color.
+        channel?: 'rgb' | 'r' | 'g' | 'b';
     } = $props();
 
     let H = $derived(height);
@@ -45,6 +50,7 @@
         const ___ = getLightMode();
         const ____ = selected;
         const _____ = H;
+        const ______ = channel;
         draw();
     });
 
@@ -77,9 +83,13 @@
         const ink = (alpha: number) =>
             light ? `rgba(0,0,0,${alpha})` : `rgba(255,255,255,${alpha})`;
         const rootStyle = getComputedStyle(document.documentElement);
-        const accent =
+        const accentToken =
             rootStyle.getPropertyValue('--color-accent').trim() ||
             (light ? '#2563eb' : '#7aa2f7');
+        const accent =
+            channel === 'rgb'
+                ? accentToken
+                : CURVE_CHANNEL_COLORS[light ? 'light' : 'dark'][channel];
         const knobFill =
             rootStyle.getPropertyValue('--color-bg-secondary').trim() ||
             (light ? '#ececef' : '#16161b');

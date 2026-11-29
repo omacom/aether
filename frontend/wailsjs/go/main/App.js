@@ -266,6 +266,10 @@ export function SaveDataURLToFile(arg1, arg2) {
   return window['go']['main']['App']['SaveDataURLToFile'](arg1, arg2);
 }
 
+export function SaveImageCopy(arg1, arg2) {
+  return window['go']['main']['App']['SaveImageCopy'](arg1, arg2);
+}
+
 export function SaveSettings(arg1) {
   return window['go']['main']['App']['SaveSettings'](arg1);
 }

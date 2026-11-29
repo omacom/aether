@@ -175,8 +175,10 @@ test('AC-I.8: a failed extraction keeps the new wallpaper and the old palette, a
     );
 });
 
-test('a failed save keeps the page open with the edits and shows the cause', async () => {
-    vi.mocked(SaveDataURLToFile).mockRejectedValue('permission denied');
+test('F-7: a failed save keeps the page open with the edits and shows the main toast', async () => {
+    vi.mocked(SaveDataURLToFile).mockRejectedValue(
+        new Error('permission denied')
+    );
     const {target, page, onclose} = await openPage();
     setSlider(target, 'Exposure', 20);
 
@@ -187,6 +189,17 @@ test('a failed save keeps the page open with the edits and shows the cause', asy
     expect(theme.getWallpaperPath()).toBe(ORIGINAL);
     expect(ExtractColors).not.toHaveBeenCalled();
     expect(ui.getToastMessage()).toBe('Failed to apply: permission denied');
+});
+
+test('F-7: a plain string error gives the main toast text, with no cause', async () => {
+    vi.mocked(SaveDataURLToFile).mockRejectedValue('permission denied');
+    const {target, page} = await openPage();
+    setSlider(target, 'Exposure', 20);
+
+    pressKey(page, {key: 'Enter', ctrlKey: true});
+    await settle();
+
+    expect(ui.getToastMessage()).toBe('Failed to apply: ');
 });
 
 test('AC-I.19: each look thumbnail renders 1 time from 1 copy of 240 px or less', async () => {

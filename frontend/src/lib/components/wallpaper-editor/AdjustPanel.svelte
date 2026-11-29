@@ -11,6 +11,7 @@
         autoWhiteBalance,
         computeChannelHistograms,
         type Filters,
+        type CurveChannel,
     } from '$lib/utils/canvas-filters';
     import {getPalette} from '$lib/stores/theme.svelte';
     import {isLightColor} from '$lib/utils/color';
@@ -29,11 +30,23 @@
         filters = $bindable(),
         histogram = [] as number[],
         imgEl = null as HTMLImageElement | null,
+        channel = $bindable<CurveChannel>('rgb'),
     }: {
         filters: Filters;
         histogram?: number[];
         imgEl?: HTMLImageElement | null;
+        channel?: CurveChannel;
     } = $props();
+
+    const CHANNELS: {id: CurveChannel; label: string; key: keyof Filters}[] = [
+        {id: 'rgb', label: 'RGB', key: 'curvePoints'},
+        {id: 'r', label: 'R', key: 'curvePointsR'},
+        {id: 'g', label: 'G', key: 'curvePointsG'},
+        {id: 'b', label: 'B', key: 'curvePointsB'},
+    ];
+    let curveKey = $derived(
+        CHANNELS.find(c => c.id === channel)?.key ?? 'curvePoints'
+    ) as 'curvePoints' | 'curvePointsR' | 'curvePointsG' | 'curvePointsB';
 
     const defaults = DEFAULT_FILTERS as unknown as Record<string, number>;
     const values = () => filters as unknown as Record<string, number>;
@@ -258,13 +271,33 @@
                 class="text-fg-secondary text-[10px] font-semibold uppercase tracking-[0.14em]"
                 >Curve</span
             >
+            <div
+                class="border-border flex gap-[2px] border p-[2px]"
+                role="group"
+                aria-label="Curve channel"
+            >
+                {#each CHANNELS as item (item.id)}
+                    <button
+                        type="button"
+                        class="chan-btn chan-{item.id} h-[22px] min-w-[28px] px-1.5 font-mono text-[11px] font-semibold transition-colors {channel ===
+                        item.id
+                            ? 'bg-bg-elevated'
+                            : 'hover:bg-bg-hover'}"
+                        aria-pressed={channel === item.id}
+                        onclick={() => (channel = item.id)}>{item.label}</button
+                    >
+                {/each}
+            </div>
         </div>
-        <CurvesEditor
-            bind:points={filters.curvePoints}
-            {histogram}
-            onchange={() => {}}
-            height={120}
-        />
+        {#key channel}
+            <CurvesEditor
+                bind:points={filters[curveKey]}
+                {histogram}
+                {channel}
+                onchange={() => {}}
+                height={120}
+            />
+        {/key}
     </section>
 
     {#each GROUPS as group (group.id)}
@@ -398,3 +431,33 @@
         </div>
     </ExpandableSection>
 </div>
+
+<style>
+    /* The fixed data colors of CURVE_CHANNEL_COLORS. The selected letter
+       uses the primary text color, as the design says. */
+    .chan-rgb {
+        color: var(--color-fg-secondary);
+    }
+    .chan-r {
+        color: #e0607e;
+    }
+    .chan-g {
+        color: #8fcf9a;
+    }
+    .chan-b {
+        color: #7aa2f7;
+    }
+    :global(:root.light-mode) .chan-r {
+        color: #b4304f;
+    }
+    :global(:root.light-mode) .chan-g {
+        color: #2a7439;
+    }
+    :global(:root.light-mode) .chan-b {
+        color: #1d4ed8;
+    }
+    /* Doubled class: beats the light-mode letter colors. */
+    .chan-btn.chan-btn[aria-pressed='true'] {
+        color: var(--color-fg-primary);
+    }
+</style>
