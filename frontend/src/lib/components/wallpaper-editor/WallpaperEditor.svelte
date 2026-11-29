@@ -203,7 +203,7 @@
             setWallpaperPath(savedPath);
             setCachedImage(savedPath, fullResDataUrl);
 
-            showToast('Filters applied — click Extract to generate palette');
+            showToast('Filters applied — click Re-extract from wallpaper');
             onclose();
         } catch (e: any) {
             console.error('Apply failed:', e);

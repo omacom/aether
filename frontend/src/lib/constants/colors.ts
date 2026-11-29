@@ -17,6 +17,71 @@ export const ANSI_COLOR_NAMES = [
     'Bright White (15)',
 ];
 
+// Short code printed on each palette swatch, in slot order.
+export const SWATCH_SHORT_CODES = [
+    'BG',
+    'RD',
+    'GR',
+    'YL',
+    'BL',
+    'MG',
+    'CY',
+    'FG',
+    'DIM',
+    'RD+',
+    'GR+',
+    'YL+',
+    'BL+',
+    'MG+',
+    'CY+',
+    'FG+',
+] as const;
+
+// Column names above the palette grid. Row 1 holds slots 0 to 7 and row 2
+// holds slots 8 to 15.
+export const PALETTE_COLUMN_NAMES = [
+    'Background',
+    'Red',
+    'Green',
+    'Yellow',
+    'Blue',
+    'Magenta',
+    'Cyan',
+    'Foreground',
+] as const;
+
+// Names for the swatch `aria-label`, in slot order.
+export const SWATCH_NAMES = [
+    'Background',
+    'Red',
+    'Green',
+    'Yellow',
+    'Blue',
+    'Magenta',
+    'Cyan',
+    'Foreground',
+    'Bright black',
+    'Bright red',
+    'Bright green',
+    'Bright yellow',
+    'Bright blue',
+    'Bright magenta',
+    'Bright cyan',
+    'Bright white',
+] as const;
+
+// The 8 modes that show as cards in the Extract tab, in display order.
+export const EXTRACTION_MODE_CARDS = [
+    'normal',
+    'pastel',
+    'muted',
+    'bright',
+    'monochromatic',
+    'analogous',
+    'material',
+    'colorful',
+] as const;
+
 // The role each ANSI slot conventionally fills in this app's mapping
 // (see `buildColorRoles` in stores/theme.svelte.ts). Slot 0 is the
 // theme background; slot 7 is the foreground/main text. Slots 1–6 +

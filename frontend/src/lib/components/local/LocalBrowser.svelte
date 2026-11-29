@@ -184,7 +184,7 @@
     function selectWallpaper(path: string) {
         setWallpaperPath(path);
         setActiveTab('editor');
-        showToast('Wallpaper selected — click Extract to generate palette');
+        showToast('Wallpaper selected — click Re-extract from wallpaper');
     }
 
     async function handleBrowse() {

@@ -242,7 +242,7 @@
             const path = await HandleDroppedFiles(paths);
             setActiveTab('editor');
             setWallpaperPath(path);
-            showToast('Wallpaper changed — click Extract to generate palette');
+            showToast('Wallpaper changed — click Re-extract from wallpaper');
         } catch {
             showToast('Drop an image file to use as wallpaper');
         }

@@ -1,7 +1,6 @@
 <script lang="ts">
     import {onDestroy} from 'svelte';
     import AdjustmentSlider from './AdjustmentSlider.svelte';
-    import ExpandableSection from '$lib/components/shared/ExpandableSection.svelte';
     import CurvesEditor from '$lib/components/wallpaper-editor/CurvesEditor.svelte';
     import {
         getAdjustments,
@@ -24,7 +23,7 @@
     import {hexToRgb} from '$lib/utils/color';
 
     let adj = $derived(getAdjustments());
-    let expanded = $state(true);
+    let fineTuneOpen = $state(false);
     let curvePoints = $state<[number, number][]>([]);
 
     // Sync store → local on external changes (undo/redo)
@@ -59,15 +58,18 @@
         endEdit();
     }
 
-    const sliderDefs = [
+    const mainSliderDefs = [
         {key: 'vibrance', label: 'Vibrance'},
-        {key: 'saturation', label: 'Saturation'},
+        {key: 'temperature', label: 'Temperature'},
+        {key: 'hueShift', label: 'Hue shift'},
         {key: 'contrast', label: 'Contrast'},
+    ] as const;
+
+    const fineSliderDefs = [
+        {key: 'saturation', label: 'Saturation'},
         {key: 'brightness', label: 'Brightness'},
         {key: 'shadows', label: 'Shadows'},
         {key: 'highlights', label: 'Highlights'},
-        {key: 'hueShift', label: 'Hue shift'},
-        {key: 'temperature', label: 'Temperature'},
         {key: 'tint', label: 'Tint'},
         {key: 'blackPoint', label: 'Black point'},
         {key: 'whitePoint', label: 'White point'},
@@ -111,7 +113,9 @@
         setAdjustedExtendedColors(getBaseExtendedColors());
     }
 
-    type AdjustmentKey = (typeof sliderDefs)[number]['key'];
+    type AdjustmentKey =
+        | (typeof mainSliderDefs)[number]['key']
+        | (typeof fineSliderDefs)[number]['key'];
 
     function nudge(key: AdjustmentKey, delta: number) {
         const current = getAdjustments();
@@ -133,113 +137,150 @@
         endEdit.cancel();
     });
 
-    const VARIANTS: {
+    type Nudge = {
         label: string;
         title: string;
         key: AdjustmentKey;
         delta: number;
-    }[] = [
-        {label: '−H', title: 'Shift hue −15°', key: 'hueShift', delta: -15},
-        {label: '+H', title: 'Shift hue +15°', key: 'hueShift', delta: 15},
-        {label: '−S', title: 'Desaturate 15%', key: 'saturation', delta: -15},
-        {label: '+S', title: 'Saturate 15%', key: 'saturation', delta: 15},
+    };
+
+    // The main row keeps the `main` nudges `Warm`, `Cool` and `+S`.
+    const MAIN_NUDGES: Nudge[] = [
         {
-            label: 'Cool',
+            label: 'Warmer',
+            title: 'Warmer (temperature +15)',
+            key: 'temperature',
+            delta: 15,
+        },
+        {
+            label: 'Cooler',
             title: 'Cooler (temperature −15)',
             key: 'temperature',
             delta: -15,
         },
         {
-            label: 'Warm',
-            title: 'Warmer (temperature +15)',
-            key: 'temperature',
+            label: 'More vivid',
+            title: 'Saturate 15%',
+            key: 'saturation',
             delta: 15,
         },
     ];
 
-    // The first six sliders are always visible. The other sliders show when
-    // the user expands the list or when their value is not the default, so
-    // a nudge never changes a hidden slider.
-    const PRIMARY_SLIDER_COUNT = 6;
-    let showAllSliders = $state(false);
+    const FINE_NUDGES: Nudge[] = [
+        {label: '−H', title: 'Shift hue −15°', key: 'hueShift', delta: -15},
+        {label: '+H', title: 'Shift hue +15°', key: 'hueShift', delta: 15},
+        {label: '−S', title: 'Desaturate 15%', key: 'saturation', delta: -15},
+    ];
+
     function isChanged(key: AdjustmentKey): boolean {
         return adj[key] !== ADJUSTMENT_LIMITS[key].default;
     }
-    let visibleSliders = $derived(
-        sliderDefs.filter(
-            (def, i) =>
-                showAllSliders || i < PRIMARY_SLIDER_COUNT || isChanged(def.key)
-        )
-    );
-    let changedCount = $derived(
-        sliderDefs.filter(def => isChanged(def.key)).length +
+    let fineChangedCount = $derived(
+        fineSliderDefs.filter(def => isChanged(def.key)).length +
             (curvePoints.length > 0 ? 1 : 0)
     );
 </script>
 
-<ExpandableSection
-    title="Color adjustments"
-    suffix={changedCount > 0 ? `${changedCount} changed` : ''}
-    suffixAccent
-    bind:expanded
->
-    <div class="flex flex-col gap-3.5">
-        <CurvesEditor
-            bind:points={curvePoints}
-            histogram={paletteHistogram}
-            onchange={handleCurveChange}
-            height={124}
-            label="Curve"
-            compact
-        />
+{#snippet slider(def: {key: AdjustmentKey; label: string})}
+    <AdjustmentSlider
+        label={def.label}
+        value={adj[def.key]}
+        min={ADJUSTMENT_LIMITS[def.key].min}
+        max={ADJUSTMENT_LIMITS[def.key].max}
+        step={ADJUSTMENT_LIMITS[def.key].step}
+        defaultValue={ADJUSTMENT_LIMITS[def.key].default}
+        oninput={v => handleSliderInput(def.key, v)}
+        oncommit={handleSliderCommit}
+    />
+{/snippet}
 
-        <div class="flex items-center gap-1">
-            {#each VARIANTS as v}
-                <button
-                    type="button"
-                    class="border-border text-fg-secondary hover:border-border-focus hover:text-fg-primary h-6 border px-[7px] font-mono text-[10.5px] font-medium transition-colors"
-                    onclick={() => nudge(v.key, v.delta)}
-                    title={v.title}
-                    aria-label={v.title}>{v.label}</button
-                >
-            {/each}
-            <span class="flex-1"></span>
-            <button
-                type="button"
-                class="text-fg-dimmed hover:text-fg-primary text-[11px] transition-colors"
-                onclick={resetAll}
-                title="Reset all adjustments and the curve"
-            >
-                Reset
-            </button>
-        </div>
+{#snippet nudgeButton(v: Nudge)}
+    <button
+        type="button"
+        class="border-border text-fg-secondary hover:border-border-focus hover:text-fg-primary h-7 border px-2.5 text-[12px] transition-colors"
+        onclick={() => nudge(v.key, v.delta)}
+        title={v.title}
+        aria-label={v.title}>{v.label}</button
+    >
+{/snippet}
 
-        <div class="flex flex-col gap-2.5">
-            {#each visibleSliders as def (def.key)}
-                <AdjustmentSlider
-                    label={def.label}
-                    value={adj[def.key]}
-                    min={ADJUSTMENT_LIMITS[def.key].min}
-                    max={ADJUSTMENT_LIMITS[def.key].max}
-                    step={ADJUSTMENT_LIMITS[def.key].step}
-                    defaultValue={ADJUSTMENT_LIMITS[def.key].default}
-                    oninput={v => handleSliderInput(def.key, v)}
-                    oncommit={handleSliderCommit}
-                />
-            {/each}
-        </div>
-
-        {#if showAllSliders || visibleSliders.length < sliderDefs.length}
-            <button
-                type="button"
-                class="text-accent hover:text-accent-hover self-start text-[11.5px] transition-colors"
-                onclick={() => (showAllSliders = !showAllSliders)}
-                aria-expanded={showAllSliders}
-            >
-                {showAllSliders
-                    ? 'Show fewer'
-                    : `Show all ${sliderDefs.length} sliders`}
-            </button>
-        {/if}
+<section class="border-border flex flex-col gap-[18px] border-b px-4 py-[18px]">
+    <div class="flex flex-wrap items-center gap-1.5">
+        {#each MAIN_NUDGES as v}
+            {@render nudgeButton(v)}
+        {/each}
+        <button
+            type="button"
+            class="text-fg-secondary hover:text-fg-primary h-7 px-2.5 text-[12px] transition-colors"
+            onclick={resetAll}
+            title="Reset all adjustments and the curve"
+        >
+            Reset
+        </button>
     </div>
-</ExpandableSection>
+
+    <div class="flex flex-col gap-3">
+        {#each mainSliderDefs as def (def.key)}
+            {@render slider(def)}
+        {/each}
+    </div>
+
+    <div class="flex flex-col">
+        <button
+            type="button"
+            class="text-fg-primary flex w-full items-center gap-2 text-left text-[12.5px] font-medium"
+            aria-expanded={fineTuneOpen}
+            aria-controls="fine-tune-content"
+            onclick={() => (fineTuneOpen = !fineTuneOpen)}
+        >
+            <svg
+                class="text-fg-secondary h-3 w-3 shrink-0 transition-transform duration-150 {fineTuneOpen
+                    ? 'rotate-90'
+                    : ''}"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg
+            >
+            <span class="flex-1">Fine-tune</span>
+            {#if fineChangedCount > 0}
+                <span class="text-accent text-[11px] font-normal"
+                    >{fineChangedCount} changed</span
+                >
+            {/if}
+        </button>
+        <!-- The content stays mounted while closed, so the curve keeps its state. -->
+        <div
+            id="fine-tune-content"
+            class="flex flex-col gap-3.5 pt-3.5"
+            hidden={!fineTuneOpen}
+        >
+            <div class="flex flex-col gap-3">
+                {#each fineSliderDefs as def (def.key)}
+                    {@render slider(def)}
+                {/each}
+            </div>
+            <CurvesEditor
+                bind:points={curvePoints}
+                histogram={paletteHistogram}
+                onchange={handleCurveChange}
+                height={120}
+                label="Curve"
+                compact
+            />
+            <div class="flex flex-wrap items-center gap-1.5">
+                {#each FINE_NUDGES as v}
+                    {@render nudgeButton(v)}
+                {/each}
+            </div>
+        </div>
+    </div>
+
+    <p class="text-fg-secondary text-[12px] leading-normal">
+        Shadows, highlights, gamma and 5 more live under Fine-tune. Changes
+        apply to all 16 colors. Locked colors are kept.
+    </p>
+</section>

@@ -137,7 +137,7 @@
         if (!current || revision !== getWallpaperRevision()) return;
         setWallpaperPath(localPath);
         setActiveTab('editor');
-        showToast('Wallpaper selected — click Extract to generate palette');
+        showToast('Wallpaper selected — click Re-extract from wallpaper');
     }
 
     async function handleRemove(fav: Favorite) {

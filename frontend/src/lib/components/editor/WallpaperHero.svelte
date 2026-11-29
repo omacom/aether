@@ -2,7 +2,6 @@
     import {
         getWallpaperPath,
         getIsExtracting,
-        setWallpaperPath,
         setColor,
         setExtendedColor,
         setAppOverride,
@@ -22,6 +21,7 @@
         getColorPickerExtKey,
         getColorPickerOverrideApp,
         getColorPickerOverrideRole,
+        setScreen,
     } from '$lib/stores/ui.svelte';
     import {
         getCachedFullImage,
@@ -40,22 +40,16 @@
     let displayPath = $derived(blurredPath || wallpaperPath);
     let wallpaperImage = $derived(getCachedFullImage(displayPath) || '');
     let wallpaperName = $derived(wallpaperPath.split('/').pop() || '');
-    // Show the folder with the home directory as `~`.
-    let wallpaperFolder = $derived(
-        wallpaperPath
-            .slice(0, wallpaperPath.lastIndexOf('/'))
-            .replace(/^\/(?:home|Users)\/[^/]+/, '~')
-    );
     let naturalSize = $state('');
     let wallpaperMeta = $derived(
-        [naturalSize, wallpaperFolder].filter(Boolean).join(' · ')
+        [naturalSize, 'used for extraction'].filter(Boolean).join(' · ')
     );
     let loading = $derived(isPending(displayPath));
     let blurred = $derived(getWallpaperBlur());
     let isBlurring = $state(false);
     let previewOpen = $state(false);
     let eyedropperActive = $derived(getEyedropperActive());
-    let containerHeight = $derived(expanded ? 'h-[70vh]' : 'h-[380px]');
+    let containerHeight = $derived(expanded ? 'h-[70vh]' : 'h-[232px]');
     let objectFit = $derived(expanded ? 'object-contain' : 'object-cover');
     let extraCount = $derived(getAdditionalImages().length);
     let extracting = $derived(getIsExtracting());
@@ -239,31 +233,15 @@
         }
     }
 
-    function handleExtractColors() {
-        void extractColors();
-    }
-
     function handleExtractAll() {
         void extractColors({
             allImages: true,
         });
     }
 
-    async function handleChange() {
-        try {
-            const {OpenFileDialog} = await import(
-                '../../../../wailsjs/go/main/App'
-            );
-            const path = await OpenFileDialog();
-            if (path) {
-                setWallpaperPath(path);
-                showToast(
-                    'Wallpaper changed — click Extract to generate palette'
-                );
-            }
-        } catch {
-            showToast('Failed to change wallpaper');
-        }
+    // `Change` opens the Wallpapers screen. The screen keeps its last source.
+    function handleChange() {
+        setScreen('wallpapers');
     }
 
     function handleToggleBlur() {
@@ -318,8 +296,8 @@
     <button
         class="flex h-8 w-8 items-center justify-center transition-colors disabled:cursor-default disabled:opacity-50
             {active
-            ? 'bg-white/22 text-white'
-            : 'text-white/82 hover:bg-white/14 hover:text-white'}"
+            ? 'text-overlay-fg bg-white/25'
+            : 'text-overlay-fg hover:bg-white/15'}"
         {onclick}
         {title}
         aria-label={label}
@@ -407,47 +385,31 @@
                 {/if}
             </div>
 
-            <div class="pointer-events-auto flex shrink-0 items-center gap-2">
-                <div
-                    class="border-white/12 flex border bg-[rgba(10,10,14,0.55)] backdrop-blur-[10px]"
-                >
-                    {#if wallpaperImage}
+            <div class="pointer-events-auto flex shrink-0 items-center gap-1">
+                {#if wallpaperImage}
+                    <div class="bg-overlay flex backdrop-blur-[10px]">
                         {@render toolButton(
                             'View full-size',
                             'View full-size',
                             'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
                             () => (previewOpen = true)
                         )}
-                    {/if}
-                    {#if onedit}
                         {@render toolButton(
-                            'Edit wallpaper',
-                            'Edit: crop, adjust, filters',
-                            'M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z',
-                            onedit
+                            blurred ? 'Remove blur' : 'Heavy blur wallpaper',
+                            blurred
+                                ? 'Use the original image without blur'
+                                : 'Apply a blurred copy. Extract colors from the original image.',
+                            'M12 2.7s6.5 7 6.5 11.3a6.5 6.5 0 1 1-13 0C5.5 9.7 12 2.7 12 2.7z',
+                            handleToggleBlur,
+                            blurred,
+                            isBlurring
                         )}
-                    {/if}
-                    {@render toolButton(
-                        blurred ? 'Remove blur' : 'Heavy blur wallpaper',
-                        blurred
-                            ? 'Use the original image without blur'
-                            : 'Apply a blurred copy. Extract colors from the original image.',
-                        'M12 2.7s6.5 7 6.5 11.3a6.5 6.5 0 1 1-13 0C5.5 9.7 12 2.7 12 2.7z',
-                        handleToggleBlur,
-                        blurred,
-                        isBlurring
-                    )}
-                    {@render toolButton(
-                        'Change wallpaper',
-                        'Change wallpaper',
-                        'M21 12a9 9 0 1 1-3-6.7L21 8 M21 3v5h-5',
-                        handleChange
-                    )}
-                </div>
+                    </div>
+                {/if}
 
                 {#if extraCount > 0}
                     <button
-                        class="border-white/12 hover:bg-white/16 h-8 shrink-0 whitespace-nowrap border bg-[rgba(10,10,14,0.55)] px-3 text-[12px] font-medium text-white backdrop-blur-[10px] transition-colors disabled:opacity-50"
+                        class="bg-overlay text-overlay-fg h-[30px] shrink-0 whitespace-nowrap px-3 text-[12px] backdrop-blur-[10px] transition-colors hover:bg-black/80 disabled:opacity-50"
                         onclick={handleExtractAll}
                         disabled={extracting}
                         title="Blend palette from main + {extraCount} additional image{extraCount ===
@@ -456,16 +418,50 @@
                             : 's'}"
                     >
                         Extract all
-                        <span class="text-white/55">· {1 + extraCount}</span>
+                        <span class="opacity-70">· {1 + extraCount}</span>
+                    </button>
+                {/if}
+                {#if onedit}
+                    <button
+                        class="bg-overlay text-overlay-fg flex h-[30px] shrink-0 items-center gap-1.5 whitespace-nowrap px-[11px] text-[12px] backdrop-blur-[10px] transition-colors hover:bg-black/80"
+                        onclick={onedit}
+                        title="Edit: crop, adjust, filters"
+                    >
+                        <svg
+                            class="h-[13px] w-[13px]"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            ><path
+                                d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"
+                            ></path></svg
+                        >
+                        Edit image
                     </button>
                 {/if}
                 <button
-                    class="bg-accent hover:bg-accent-hover text-accent-fg h-8 shrink-0 whitespace-nowrap px-4 text-[12px] font-semibold transition-colors disabled:opacity-50"
-                    onclick={handleExtractColors}
-                    disabled={extracting}
-                    title="Extract a 16-color palette from this wallpaper"
+                    class="bg-overlay text-overlay-fg flex h-[30px] shrink-0 items-center gap-1.5 whitespace-nowrap px-[11px] text-[12px] backdrop-blur-[10px] transition-colors hover:bg-black/80"
+                    onclick={handleChange}
+                    title="Choose another wallpaper"
                 >
-                    Extract
+                    <svg
+                        class="h-[13px] w-[13px]"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                        ><rect x="3" y="4" width="18" height="16"></rect><path
+                            d="m21 16-5-5-9 9"
+                        ></path></svg
+                    >
+                    Change
                 </button>
             </div>
         </div>

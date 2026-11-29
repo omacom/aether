@@ -28,7 +28,7 @@
             if (path) {
                 setWallpaperPath(path);
                 showToast(
-                    'Wallpaper selected — click Extract to generate palette'
+                    'Wallpaper selected — click Re-extract from wallpaper'
                 );
             }
         } catch (e: any) {

@@ -43,7 +43,7 @@
             const localPath = await DownloadWallpaper(wallpaper.path);
             setWallpaperPath(localPath);
             setActiveTab('editor');
-            showToast('Wallpaper selected — click Extract to generate palette');
+            showToast('Wallpaper selected — click Re-extract from wallpaper');
         } catch (e: any) {
             showToast('Failed to download wallpaper');
         } finally {

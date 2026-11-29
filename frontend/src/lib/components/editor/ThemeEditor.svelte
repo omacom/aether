@@ -6,7 +6,7 @@
     import SemanticColors from './SemanticColors.svelte';
     import AppColorOverrides from './AppColorOverrides.svelte';
     import AdditionalImages from './AdditionalImages.svelte';
-    import SettingsSidebar from '../sidebar/SettingsSidebar.svelte';
+    import LeftPanel from '../sidebar/LeftPanel.svelte';
     import ColorPickerDialog from '../color-picker/ColorPickerDialog.svelte';
     import WallpaperEditor from '../wallpaper-editor/WallpaperEditor.svelte';
     import ColorDragGhost from './ColorDragGhost.svelte';
@@ -26,54 +26,71 @@
     );
     let sidebarVisible = $derived(getSidebarVisible());
     let colorPickerOpen = $derived(getColorPickerOpen());
+    let bodyHeight = $state(0);
 </script>
 
-<div class="flex h-full">
-    {#if sidebarVisible}
-        <aside
-            class="bg-bg-secondary border-border w-[284px] shrink-0 border-r"
-        >
-            <SettingsSidebar />
-        </aside>
-    {/if}
+<!--
+    From 1190 px: left panel, center and right column, and each one scrolls.
+    Under 1190 px: the left panel stays beside the center, the right column
+    moves below, and the body scrolls as 1 area.
+-->
+<div
+    class="h-full min-h-0 overflow-y-auto min-[1190px]:overflow-hidden"
+    bind:clientHeight={bodyHeight}
+>
+    <div
+        class="grid min-[1190px]:h-full {sidebarVisible
+            ? 'grid-cols-[280px_minmax(0,1fr)] min-[1190px]:grid-cols-[300px_minmax(0,1fr)_auto]'
+            : 'grid-cols-[minmax(0,1fr)] min-[1190px]:grid-cols-[minmax(0,1fr)_auto]'}"
+    >
+        {#if sidebarVisible}
+            <aside
+                class="bg-bg-secondary border-border sticky top-0 flex flex-col self-start border-r min-[1190px]:self-stretch"
+                style:max-height={bodyHeight ? `${bodyHeight}px` : undefined}
+                aria-label="Theme settings"
+            >
+                <LeftPanel />
+            </aside>
+        {/if}
 
-    <div class="min-w-0 flex-1 overflow-y-auto">
-        {#if hasContent}
-            <div class="flex max-w-[1280px] flex-col gap-7 px-6 pb-8 pt-5">
-                {#if wallpaper}
-                    <WallpaperHero
-                        expanded={colorPickerOpen}
-                        onedit={() => setImageEditorOpen(true)}
-                    />
-                {:else}
-                    <WallpaperPicker />
-                {/if}
-
-                <ColorPaletteGrid />
-                <SemanticColors />
+        <div class="min-w-0 min-[1190px]:overflow-y-auto">
+            {#if hasContent}
                 <div
-                    class="grid grid-cols-1 items-start gap-2.5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]"
+                    class="flex max-w-[1280px] flex-col gap-[22px] px-6 pb-7 pt-5"
                 >
+                    {#if wallpaper}
+                        <WallpaperHero
+                            expanded={colorPickerOpen}
+                            onedit={() => setImageEditorOpen(true)}
+                        />
+                    {:else}
+                        <WallpaperPicker />
+                    {/if}
+
+                    <ColorPaletteGrid />
+                    <SemanticColors />
                     <AppColorOverrides />
                     <AdditionalImages />
                 </div>
-            </div>
-        {:else}
-            <HeroEmptyState />
+            {:else}
+                <HeroEmptyState />
+            {/if}
+        </div>
+
+        {#if colorPickerOpen}
+            <aside
+                class="bg-bg-secondary border-border flex min-h-0 flex-col border-t min-[1190px]:w-[304px] min-[1190px]:border-l min-[1190px]:border-t-0 {sidebarVisible
+                    ? 'col-span-2'
+                    : ''} min-[1190px]:col-span-1"
+            >
+                <ColorPickerDialog />
+            </aside>
         {/if}
     </div>
-
-    {#if colorPickerOpen}
-        <aside
-            class="bg-bg-secondary border-border flex min-h-0 w-[304px] shrink-0 flex-col border-l"
-        >
-            <ColorPickerDialog />
-        </aside>
-    {/if}
-
-    <WallpaperEditor
-        open={getImageEditorOpen()}
-        onclose={() => setImageEditorOpen(false)}
-    />
-    <ColorDragGhost />
 </div>
+
+<WallpaperEditor
+    open={getImageEditorOpen()}
+    onclose={() => setImageEditorOpen(false)}
+/>
+<ColorDragGhost />
