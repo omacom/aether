@@ -3,6 +3,7 @@
         getWallpaperPath,
         getIsExtracting,
         setColor,
+        getLockedColors,
         setExtendedColor,
         setAppOverride,
         getAdditionalImages,
@@ -89,7 +90,8 @@
         }
     });
 
-    function applySampledColor(hex: string) {
+    // Returns false when the target color is locked and nothing changed.
+    function applySampledColor(hex: string): boolean {
         const overrideApp = getColorPickerOverrideApp();
         const overrideRole = getColorPickerOverrideRole();
         const extKey = getColorPickerExtKey();
@@ -98,8 +100,10 @@
         } else if (extKey) {
             setExtendedColor(extKey, hex);
         } else {
+            if (getLockedColors()[getColorPickerIndex()]) return false;
             setColor(getColorPickerIndex(), hex);
         }
+        return true;
     }
 
     type SourceCoords = {
@@ -233,8 +237,9 @@
             const hex =
                 '#' +
                 [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
-            applySampledColor(hex);
-            showToast(`Picked ${hex}`);
+            showToast(
+                applySampledColor(hex) ? `Picked ${hex}` : 'Color is locked'
+            );
         } catch {
             showToast('Failed to sample pixel');
         } finally {
@@ -382,13 +387,13 @@
                 class="pointer-events-auto flex min-w-0 flex-col gap-0.5 text-white"
             >
                 <span
-                    class="text-white/92 truncate font-mono text-[12px] font-medium"
+                    class="truncate font-mono text-[12px] font-medium text-white"
                     title={wallpaperPath}
                 >
                     {wallpaperName}
                 </span>
                 {#if wallpaperMeta}
-                    <span class="text-white/62 truncate text-[11px]"
+                    <span class="truncate text-[11px] text-white"
                         >{wallpaperMeta}</span
                     >
                 {/if}

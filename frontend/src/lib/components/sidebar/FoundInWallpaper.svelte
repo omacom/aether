@@ -1,4 +1,5 @@
 <script lang="ts">
+    import {untrack} from 'svelte';
     import {getWallpaperPath} from '$lib/stores/theme.svelte';
     import {
         requestPreview,
@@ -19,15 +20,19 @@
         const path = wallpaper;
         const k = key;
         if (!path) return;
-        requestPreview(
-            k,
-            async () => {
-                const {GetDominantColors} = await import(
-                    '../../../../wailsjs/go/main/App'
-                );
-                return GetDominantColors(path);
-            },
-            {priority: 'high'}
+        // `requestPreview` reads the result record. An untracked call keeps
+        // the effect from running again after each preview result.
+        untrack(() =>
+            requestPreview(
+                k,
+                async () => {
+                    const {GetDominantColors} = await import(
+                        '../../../../wailsjs/go/main/App'
+                    );
+                    return GetDominantColors(path);
+                },
+                {priority: 'high'}
+            )
         );
         return () => cancelPreview(k);
     });

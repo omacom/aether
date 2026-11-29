@@ -7,10 +7,12 @@ import * as github from '../src/lib/stores/github.svelte';
 import * as wallpapers from '../src/lib/stores/wallpapers.svelte';
 import * as theme from '../src/lib/stores/theme.svelte';
 import * as ui from '../src/lib/stores/ui.svelte';
+import {setCachedImage} from '../src/lib/stores/imagecache.svelte';
 import {resetPreviews} from '../src/lib/stores/previews.svelte';
 import {HUES, matchesHue} from '../src/lib/utils/hue-filter';
 import {
     GetDominantColors,
+    GetGitHubThumbnail,
     ListGitHubImages,
     PreviewExtractColors,
     ScanLocalWallpapers,
@@ -251,4 +253,57 @@ test('AC-W.6: the GitHub source shows 6 hue swatches and hides folders while a h
     expect(
         target.querySelector('[aria-label="Open directory sub"]')
     ).toBeNull();
+});
+
+test('H-1: on GitHub a hue scans only the images with a loaded thumbnail and downloads nothing', async () => {
+    const base = 'https://raw.githubusercontent.com/owner/repo/main/';
+    github.setURL('https://github.com/owner/repo');
+    vi.mocked(ListGitHubImages).mockResolvedValue({
+        items: ['seen-red.png', 'seen-blue.png', 'unseen.png'].map(name => ({
+            name,
+            path: name,
+            type: 'file',
+            size: 1,
+            url: base + name,
+        })),
+    } as never);
+    await github.fetchImages();
+    // 2 cards loaded their thumbnail in this session. The third did not.
+    setCachedImage('thumb:' + base + 'seen-red.png', 'data:image/png;base64,R');
+    setCachedImage(
+        'thumb:' + base + 'seen-blue.png',
+        'data:image/png;base64,B'
+    );
+    vi.mocked(GetGitHubThumbnail).mockReset();
+    vi.mocked(GetDominantColors).mockImplementation((async (source: string) => [
+        {hex: source.endsWith('R') ? '#e0607e' : '#7aa2f7', weight: 60},
+    ]) as never);
+
+    const {target} = render(GitHubBrowser, {});
+    await settle();
+    button(target, 'Filter red').click();
+    await settle();
+
+    // 1 read for each loaded thumbnail, from the data URL. No full image.
+    expect(GetDominantColors).toHaveBeenCalledTimes(2);
+    for (const [source] of vi.mocked(GetDominantColors).mock.calls)
+        expect(source).toMatch(/^data:image\/png/);
+    expect(GetGitHubThumbnail).not.toHaveBeenCalled();
+    expect(wallpapers.getVisibleItems().map(i => i.name)).toEqual([
+        'seen-red.png',
+    ]);
+
+    // A blue hue never shows the unseen image, and it never downloads it.
+    button(target, 'Filter blue').click();
+    await settle();
+    expect(wallpapers.getVisibleItems().map(i => i.name)).toEqual([
+        'seen-blue.png',
+    ]);
+    expect(GetGitHubThumbnail).not.toHaveBeenCalled();
+    expect(GetDominantColors).toHaveBeenCalledTimes(2);
+
+    // With the hue off, the unseen image shows again.
+    button(target, 'Filter blue').click();
+    await settle();
+    expect(wallpapers.getVisibleItems()).toHaveLength(3);
 });

@@ -7,7 +7,18 @@ import {DEFAULT_FILTERS, type Filters} from '$lib/utils/canvas-filters';
 
 export type Look = {name: string; values: Partial<Filters>};
 
+/**
+ * The look with no filter values. A click on it equals `Reset all`. It is a
+ * built-in look, and it is the first one in the list.
+ */
+export const ORIGINAL_LOOK: Look = {name: 'Original', values: {}};
+
+export function isOriginalLook(look: Look): boolean {
+    return look === ORIGINAL_LOOK;
+}
+
 export const BUILT_IN_LOOKS: readonly Look[] = [
+    ORIGINAL_LOOK,
     {
         name: 'Muted',
         values: {brightness: 95, contrast: 85, saturation: 60, exposure: -10},
@@ -224,6 +235,7 @@ function channelCurve(
  * transform, the strength or the curve keeps the current value of each.
  */
 export function applyLook(current: Filters, look: Look): Filters {
+    if (isOriginalLook(look)) return {...DEFAULT_FILTERS};
     const v = look.values;
     return {
         ...DEFAULT_FILTERS,

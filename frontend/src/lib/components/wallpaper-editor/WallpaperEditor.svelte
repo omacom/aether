@@ -20,6 +20,7 @@
     import {
         applyLook,
         countAdjustments,
+        isOriginalLook,
         reloadCustomLooks,
         type Look,
     } from '$lib/stores/looks.svelte';
@@ -348,6 +349,12 @@
     }
 
     function applyLookToImage(look: Look) {
+        if (isOriginalLook(look)) {
+            // Same result as `Reset all`, with no look name in the subtitle.
+            resetFilters();
+            appliedLook = null;
+            return;
+        }
         const next = applyLook(filters, look);
         filters = next;
         appliedLook = {name: look.name, key: JSON.stringify(next)};

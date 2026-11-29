@@ -63,11 +63,11 @@ Add a color cast to your image:
 2. Or pick a custom color
 3. Adjust intensity with the slider
 
-## Quick Presets
+## Looks
 
-12 one-click presets for instant looks:
+Select a look in the `Looks` panel to apply a set of filters in 1 click. `Original` removes all filters. This table describes 12 of the built-in looks:
 
-| Preset | Effect |
+| Look | Effect |
 |--------|--------|
 | Muted | Reduced saturation, slight blur |
 | Dramatic | High contrast, deep shadows |
@@ -85,7 +85,8 @@ Add a color cast to your image:
 ## Preview
 
 - **Real-time preview**: See changes as you adjust
-- **Click and hold**: View original image temporarily
+- **Original and Split**: Select `Original` in the top bar to see the unedited image. Select `Split` to see the original and the edit side by side.
+- **Hold the backslash key**: Hold `\` to see the original image. B or Space switches between the original and the edit.
 - **Debounced updates**: 75ms delay for smooth performance
 
 ## Workflow
@@ -99,7 +100,7 @@ Add a color cast to your image:
 
 ## Tips
 
-- Start with a preset, then fine-tune
+- Start with a look, then fine-tune
 - Use vignette to draw focus to center
 - Grain adds texture to flat images
 - Desaturate busy wallpapers for cleaner palettes

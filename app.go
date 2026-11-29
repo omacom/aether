@@ -1191,8 +1191,9 @@ func (a *App) SaveDataURLToFile(dataURL string, originalPath string) (string, er
 // user cancels. It writes only to the path that the dialog returns, and it
 // changes no app state.
 func (a *App) SaveImageCopy(dataURL string, originalPath string) (string, error) {
-	// Check the data first, so a bad payload does not open a dialog.
-	if _, err := wallpaper.DecodeDataURL(dataURL, wallpaper.MaxDataURLBytes); err != nil {
+	// Check the data first, so a bad payload does not open a dialog. A full-size
+	// edit can pass 16 MiB, so the limit is the one of an imported image.
+	if _, err := wallpaper.DecodeDataURL(dataURL, wallpaper.MaxImageBytes); err != nil {
 		return "", err
 	}
 	path, err := a.saveFileDialog(wailsrt.SaveDialogOptions{
@@ -1215,7 +1216,7 @@ func (a *App) writeImageCopy(dataURL, path string) (string, error) {
 	if path == "" {
 		return "", nil
 	}
-	if err := wallpaper.WriteDataURLFile(dataURL, path); err != nil {
+	if err := wallpaper.WriteDataURLFile(dataURL, path, wallpaper.MaxImageBytes); err != nil {
 		return "", fmt.Errorf("could not save the copy: %w", err)
 	}
 	return path, nil

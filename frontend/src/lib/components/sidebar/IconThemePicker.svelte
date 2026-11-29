@@ -29,9 +29,6 @@
     let info = $derived(iconThemeSummary(selection, themes, loaded));
     let summary = $derived(info.summary);
     let missing = $derived(info.missing);
-    // The picker button shows the theme name and a dimmed detail.
-    let summaryName = $derived(info.name);
-    let summaryDetail = $derived(info.detail);
     let filteredThemes = $derived.by(() => {
         const needle = query.trim().toLocaleLowerCase();
         if (!needle) return themes;
@@ -107,16 +104,12 @@
             ? 'Choose an installed desktop icon theme'
             : 'Enable Icons to choose a theme'}
     >
-        <span class="text-fg-primary min-w-0 flex-1 truncate"
-            >{summaryName}</span
+        <!-- The status bar shows the same text after `Icons: `. -->
+        <span
+            class="min-w-0 flex-1 truncate"
+            class:text-warning={missing}
+            class:text-fg-primary={!missing}>{summary}</span
         >
-        {#if summaryDetail}
-            <span
-                class="shrink-0 truncate text-[11px]"
-                class:text-warning={missing}
-                class:text-fg-dimmed={!missing}>{summaryDetail}</span
-            >
-        {/if}
         <svg
             class="text-fg-dimmed h-3 w-3 shrink-0"
             viewBox="0 0 24 24"

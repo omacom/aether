@@ -10,10 +10,15 @@
     } from '$lib/stores/theme.svelte';
     import {
         cancelPreview,
+        clearFailedPreview,
         getPreview,
         requestPreview,
     } from '$lib/stores/previews.svelte';
-    import {loadPalette, paletteKey} from '$lib/utils/preview-inputs';
+    import {
+        dominantKey,
+        loadPalette,
+        paletteKey,
+    } from '$lib/utils/preview-inputs';
     import {observeIntersection} from '$lib/utils/intersection';
     import {isFavorite} from '$lib/stores/favorites.svelte';
     import {
@@ -87,6 +92,19 @@
         return () => cancelPreview(k);
     });
 
+    // A retry loads the thumbnail again. The strip and the hue scan need a
+    // new run too, because the queue keeps a failed result for the session.
+    async function retryPreview() {
+        if (item.thumb.kind !== 'github') return;
+        await loadGitHubThumbnail(item.thumb.url);
+        clearFailedPreview(paletteKey(item, light, mode));
+        clearFailedPreview(dominantKey(item));
+        const current = item;
+        const l = light;
+        const m = mode;
+        requestPreview(key, () => loadPalette(current, l, m));
+    }
+
     let previewFailed = $derived(
         item.thumb.kind === 'github' && hasThumbnailFailed(item.thumb.url)
     );
@@ -139,9 +157,7 @@
         <button
             type="button"
             class="bg-overlay text-overlay-fg absolute bottom-[70px] left-2 z-[1] h-[26px] px-2 text-[11px] font-medium"
-            onclick={() =>
-                item.thumb.kind === 'github' &&
-                void loadGitHubThumbnail(item.thumb.url)}>Retry preview</button
+            onclick={() => void retryPreview()}>Retry preview</button
         >
     {/if}
 

@@ -10,8 +10,6 @@ export function iconThemeSummary(
     loaded: boolean
 ): {
     summary: string;
-    name: string;
-    detail: string;
     missing: boolean;
 } {
     const selected =
@@ -27,19 +25,5 @@ export function iconThemeSummary(
               : missing
                 ? `${selection.id} · Missing`
                 : selection.id;
-    const name =
-        selection.mode === 'automatic'
-            ? 'Automatic'
-            : (selected?.name ?? selection.id);
-    const detail =
-        selection.mode === 'automatic'
-            ? 'Yaru, palette-matched'
-            : missing
-              ? 'Missing'
-              : selected
-                ? selected.origin === 'user'
-                    ? 'User'
-                    : 'System'
-                : '';
-    return {summary, name, detail, missing};
+    return {summary, missing};
 }

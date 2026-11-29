@@ -58,6 +58,7 @@
         setNativeColors,
         setIconTheme,
         setColor,
+        getLockedColors,
         setExtendedColor,
         setAppOverride,
         applyBackendState,
@@ -381,6 +382,10 @@
                 } else if (extKey) {
                     setExtendedColor(extKey, hex);
                 } else {
+                    if (getLockedColors()[getColorPickerIndex()]) {
+                        showToast('Color is locked');
+                        return;
+                    }
                     setColor(getColorPickerIndex(), hex);
                 }
                 showToast(`Pasted ${hex}`);

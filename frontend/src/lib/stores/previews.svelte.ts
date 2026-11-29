@@ -14,7 +14,8 @@ interface Job {
 const RECHECK_MS = 150;
 
 // undefined: not done. null: failed.
-let results = $state<Record<string, unknown>>({});
+// The store assigns a new object for each result, so the record is not deep.
+let results = $state.raw<Record<string, unknown>>({});
 let queue: Job[] = [];
 // The keys in `queue`. A set keeps the check fast when a hue scan adds 1000s of jobs.
 let queued = new Set<string>();
@@ -99,6 +100,14 @@ export function cancelPreviews(keys: Iterable<string>): void {
         queued.delete(key);
         interest.delete(key);
     }
+}
+
+// Removes a failed result, so the next request runs the job again. A result
+// that holds a value stays.
+export function clearFailedPreview(key: string): void {
+    if (results[key] !== null || !(key in results)) return;
+    const {[key]: _removed, ...rest} = results;
+    results = rest;
 }
 
 export function getPreview<T>(key: string): T | null | undefined {

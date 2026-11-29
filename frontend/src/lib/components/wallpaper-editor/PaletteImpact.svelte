@@ -1,4 +1,5 @@
 <script lang="ts">
+    import {untrack} from 'svelte';
     import {getExtractionMode, getLightMode} from '$lib/stores/theme.svelte';
     import {
         cancelPreview,
@@ -42,22 +43,27 @@
         const isLight = light;
         const extractionMode = mode;
         if (!file) return;
-        requestPreview(
-            key,
-            async () => {
-                const {PreviewExtractColors} = await import(
-                    '../../../../wailsjs/go/main/App'
-                );
-                return [
-                    ...(await PreviewExtractColors(
-                        file,
-                        isLight,
-                        extractionMode
-                    )),
-                ];
-            },
-            {priority: 'high'}
+        // An untracked call keeps the effect from running again after each
+        // preview result. The cleanup drops the job when the page closes.
+        untrack(() =>
+            requestPreview(
+                key,
+                async () => {
+                    const {PreviewExtractColors} = await import(
+                        '../../../../wailsjs/go/main/App'
+                    );
+                    return [
+                        ...(await PreviewExtractColors(
+                            file,
+                            isLight,
+                            extractionMode
+                        )),
+                    ];
+                },
+                {priority: 'high'}
+            )
         );
+        return () => cancelPreview(key);
     });
 
     function hash(text: string): string {

@@ -9,10 +9,6 @@ export function getTemplateColors(): Record<string, string[]> {
     return colors;
 }
 
-export function isTemplateColorsLoaded(): boolean {
-    return loaded;
-}
-
 // Returns the cached result. A failed call is not cached, so the next caller
 // tries again.
 export function loadTemplateColors(): Promise<Record<string, string[]>> {
@@ -33,10 +29,4 @@ export function loadTemplateColors(): Promise<Record<string, string[]>> {
         return colors;
     })();
     return pending;
-}
-
-export function resetTemplateColors(): void {
-    colors = {};
-    loaded = false;
-    pending = null;
 }

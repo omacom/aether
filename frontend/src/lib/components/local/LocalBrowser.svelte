@@ -42,6 +42,7 @@
     } from '$lib/stores/cardsize.svelte';
     import {getSettings} from '$lib/stores/settings.svelte';
     import {fromLocal} from '$lib/utils/wallpaper-items';
+    import {computeGridWindow} from '$lib/utils/grid-window';
 
     let wallpapers = $derived(getLocalWallpapers());
     let isLoading = $derived(getLocalIsLoading());
@@ -130,6 +131,7 @@
             return wps;
         })()
     );
+    let selectedKey = $derived(getSelectedKey());
     let hue = $derived(getHue());
     let filtered = $derived(
         hue ? beforeHue.filter(wp => matchesActiveHue(wp.path)) : beforeHue
@@ -150,45 +152,26 @@
         return () => setVisibleItems([]);
     });
 
-    // Available width is the container minus the horizontal padding.
-    let innerWidth = $derived(Math.max(0, containerWidth - GRID_PADDING * 2));
     let minCardWidth = $derived(WALLPAPER_CARD_MIN_WIDTH[getCardSize()]);
-    let columns = $derived(
-        Math.max(
-            1,
-            Math.floor((innerWidth + CARD_GAP) / (minCardWidth + CARD_GAP))
-        )
+    let gridWindow = $derived(
+        computeGridWindow({
+            containerWidth,
+            containerHeight,
+            scrollTop,
+            itemCount: items.length,
+            minCardWidth,
+            gap: CARD_GAP,
+            padding: GRID_PADDING,
+            metaRowHeight: META_ROW_HEIGHT,
+            cardBorder: CARD_BORDER,
+            bufferRows: BUFFER_ROWS,
+        })
     );
-    let cardWidth = $derived(
-        columns > 0
-            ? (innerWidth - (columns - 1) * CARD_GAP) / columns
-            : minCardWidth
+    let visibleSlice = $derived(
+        items.slice(gridWindow.visibleStart, gridWindow.visibleEnd)
     );
-    // One row's pitch: the 16:10 image inside the border, the 2 text lines,
-    // the top and bottom border, and the gap below.
-    let rowHeight = $derived(
-        Math.round(((cardWidth - CARD_BORDER * 2) * 10) / 16) +
-            META_ROW_HEIGHT +
-            CARD_BORDER * 2 +
-            CARD_GAP
-    );
-    let totalRows = $derived(Math.ceil(items.length / columns));
-    let firstVisibleRow = $derived(
-        Math.max(0, Math.floor(scrollTop / rowHeight) - BUFFER_ROWS)
-    );
-    let lastVisibleRow = $derived(
-        Math.min(
-            totalRows,
-            Math.ceil((scrollTop + containerHeight) / rowHeight) + BUFFER_ROWS
-        )
-    );
-    let visibleStart = $derived(firstVisibleRow * columns);
-    let visibleEnd = $derived(Math.min(items.length, lastVisibleRow * columns));
-    let visibleSlice = $derived(items.slice(visibleStart, visibleEnd));
-    let topSpacer = $derived(firstVisibleRow * rowHeight);
-    let bottomSpacer = $derived(
-        Math.max(0, (totalRows - lastVisibleRow) * rowHeight)
-    );
+    let topSpacer = $derived(gridWindow.topSpacer);
+    let bottomSpacer = $derived(gridWindow.bottomSpacer);
 
     function selectWallpaper(path: string) {
         setWallpaperPath(path);
@@ -432,7 +415,7 @@
                 {#each visibleSlice as item (item.key)}
                     <WallpaperCard
                         {item}
-                        selected={getSelectedKey() === item.key}
+                        selected={selectedKey === item.key}
                         onselect={() => selectItem(item.key)}
                     />
                 {/each}

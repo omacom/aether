@@ -53,6 +53,27 @@ test('the inspector shows color 4 and swatch 4 has the ring at the start', async
     expect(hex.value.toLowerCase()).toBe(palette[4].toLowerCase());
 });
 
+test('AC-E.42: the inspector name equals the swatch name, with colorN below', async () => {
+    const grid = render(ColorPaletteGrid, {});
+    const inspector = render(ColorPickerDialog, {});
+    await settle();
+    for (const [idx, name] of [
+        [4, 'Blue'],
+        [0, 'Background'],
+        [7, 'Foreground'],
+    ] as const) {
+        ui.openColorPicker(idx);
+        await settle();
+        const swatchName = swatchEl(grid.target, idx).getAttribute(
+            'aria-label'
+        );
+        expect(swatchName).toContain(name);
+        const text = inspector.target.textContent!.replace(/\s+/g, ' ');
+        expect(text).toContain(`${name} color${idx}`);
+        expect(text).not.toContain(`(${idx})`);
+    }
+});
+
 test('a swatch click moves the inspector target', async () => {
     const grid = render(ColorPaletteGrid, {});
     const inspector = render(ColorPickerDialog, {});

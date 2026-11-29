@@ -92,9 +92,15 @@
 
 <div class="flex h-full min-w-0 flex-1 flex-col">
     <TopBar title="Wallpapers">
-        {#snippet subtitle()}{shownText}{/snippet}
-        <SourceSwitch />
+        {#snippet badge()}
+            <p
+                class="text-fg-secondary shrink-0 whitespace-nowrap font-mono text-[12px]"
+            >
+                {shownText}
+            </p>
+        {/snippet}
         {#snippet actions()}
+            <SourceSwitch />
             {#if field}
                 <form onsubmit={onSubmit} role="search">
                     <label

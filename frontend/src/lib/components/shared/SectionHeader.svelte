@@ -4,8 +4,7 @@
     // Header row for an always-open content section in the editor (Palette,
     // Semantic colors, Additional images). Keeps the title typography
     // identical across sections. `suffix` is a dimmed note after the title.
-    // The optional `children` snippet holds right-aligned actions. Distinct
-    // from `SectionLabel`, the uppercase group label in the sidebar.
+    // The optional `children` snippet holds right-aligned actions.
     let {
         title,
         suffix = '',

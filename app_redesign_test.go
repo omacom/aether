@@ -219,3 +219,16 @@ func TestSaveImageCopyRejectsBadDataBeforeDialog(t *testing.T) {
 		t.Error("want an error")
 	}
 }
+
+func TestWriteImageCopyAccepts17MiB(t *testing.T) {
+	data := make([]byte, 17<<20)
+	url := "data:image/png;base64," + base64.StdEncoding.EncodeToString(data)
+	path := filepath.Join(t.TempDir(), "big.png")
+	a := &App{}
+	if got, err := a.writeImageCopy(url, path); err != nil || got != path {
+		t.Fatalf("write returned %q, %v", got, err)
+	}
+	if info, err := os.Stat(path); err != nil || info.Size() != int64(len(data)) {
+		t.Errorf("file size = %v, %v", info, err)
+	}
+}

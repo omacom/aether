@@ -89,10 +89,9 @@ wails build -tags webkit2_41 -ldflags "-X 'aether/internal/update.packageUpdateC
 
 ### Basic Usage
 
-1. Select a wallpaper in the **Wallpapers** screen, or drag and drop a file. The sources are Wallhaven, GitHub, Local and Favorites.
-2. Click **Re-extract from wallpaper** in the `Extract` tab of the left panel of the **Editor** screen to generate a color palette
-3. Adjust colors as needed
-4. Click **Apply theme** in the top bar
+1. Open the **Wallpapers** screen, select a wallpaper, and click **Use and extract palette**. The sources are Wallhaven, GitHub, Local and Favorites. To use an image file, drag and drop it onto the **Editor** screen, then click **Re-extract from wallpaper** in the `Extract` tab.
+2. Adjust colors as needed
+3. Click **Apply theme** in the top bar
 
 ### Desktop Icon Themes
 

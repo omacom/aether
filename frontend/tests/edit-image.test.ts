@@ -105,6 +105,27 @@ async function openPage() {
     };
 }
 
+// The view switch in the top bar. A look named Original also has this text.
+function viewButton(target: HTMLElement, label: string) {
+    const found = [
+        ...target.querySelectorAll<HTMLButtonElement>(
+            'button:not(section[aria-label="Looks"] button)'
+        ),
+    ].find(el => el.textContent?.trim() === label);
+    if (!found) throw new Error(`Missing view button: ${label}`);
+    return found;
+}
+
+function lookButton(target: HTMLElement, label: string) {
+    const found = [
+        ...target.querySelectorAll<HTMLButtonElement>(
+            'section[aria-label="Looks"] button[aria-pressed]'
+        ),
+    ].find(el => el.getAttribute('title') === label);
+    if (!found) throw new Error(`Missing look: ${label}`);
+    return found;
+}
+
 function setSlider(target: HTMLElement, name: string, value: number) {
     const slider = target.querySelector<HTMLInputElement>(
         `input[aria-label="${name}"]`
@@ -208,7 +229,7 @@ test('AC-I.19: each look thumbnail renders 1 time from 1 copy of 240 px or less'
         vi
             .mocked(renderToCanvas)
             .mock.calls.filter(([source]) => source instanceof FakeImage);
-    expect(thumbCalls()).toHaveLength(18);
+    expect(thumbCalls()).toHaveLength(19);
     const sources = new Set(thumbCalls().map(([source]) => source));
     expect(sources.size).toBe(1);
     const copy = [...sources][0] as unknown as FakeImage;
@@ -221,7 +242,7 @@ test('AC-I.19: each look thumbnail renders 1 time from 1 copy of 240 px or less'
     }
     await settle();
 
-    expect(thumbCalls()).toHaveLength(18);
+    expect(thumbCalls()).toHaveLength(19);
 });
 
 test('AC-I.23: the Crop tab shows Match my monitor, and a click sets the ratio of the screen', async () => {
@@ -285,11 +306,11 @@ test('the Crop tab turns crop mode on, and Escape turns it off before it closes 
 
 test('Split and Original are disabled with 0 changes', async () => {
     const {target} = await openPage();
-    expect(button(target, 'Split').disabled).toBe(true);
-    expect(button(target, 'Original').disabled).toBe(true);
+    expect(viewButton(target, 'Split').disabled).toBe(true);
+    expect(viewButton(target, 'Original').disabled).toBe(true);
     setSlider(target, 'Exposure', 20);
-    expect(button(target, 'Split').disabled).toBe(false);
-    expect(button(target, 'Original').disabled).toBe(false);
+    expect(viewButton(target, 'Split').disabled).toBe(false);
+    expect(viewButton(target, 'Original').disabled).toBe(false);
 });
 
 test('holding \\ shows the original and the release shows the edit again', async () => {
@@ -301,7 +322,9 @@ test('holding \\ shows the original and the release shows the edit again', async
 
     pressKey(page, {key: '\\'});
     expect(canvas().classList.contains('hidden')).toBe(true);
-    expect(button(target, 'Edited').getAttribute('aria-pressed')).toBe('true');
+    expect(viewButton(target, 'Edited').getAttribute('aria-pressed')).toBe(
+        'true'
+    );
 
     pressKey(page, {key: '\\'}, 'keyup');
     expect(canvas().classList.contains('hidden')).toBe(false);
@@ -310,15 +333,17 @@ test('holding \\ shows the original and the release shows the edit again', async
 test('B and Space toggle Original, and return to the view before', async () => {
     const {target, page} = await openPage();
     setSlider(target, 'Exposure', 20);
-    button(target, 'Split').click();
+    viewButton(target, 'Split').click();
     flushSync();
 
     pressKey(page, {key: 'b'});
-    expect(button(target, 'Original').getAttribute('aria-pressed')).toBe(
+    expect(viewButton(target, 'Original').getAttribute('aria-pressed')).toBe(
         'true'
     );
     pressKey(page, {key: ' '});
-    expect(button(target, 'Split').getAttribute('aria-pressed')).toBe('true');
+    expect(viewButton(target, 'Split').getAttribute('aria-pressed')).toBe(
+        'true'
+    );
 });
 
 test('AC-I.2: the subtitle counts the adjustments and names the look', async () => {
@@ -339,6 +364,83 @@ test('AC-I.2: the subtitle counts the adjustments and names the look', async () 
     expect(subtitle()).toBe('aether-dark.jpg · 1920 × 1200 · 6 adjustments');
 });
 
+test('AC-I.30: Original is the first look, Poster stays, and the count reads 19', async () => {
+    const {target} = await openPage();
+    const names = [
+        ...target.querySelectorAll<HTMLButtonElement>(
+            'section[aria-label="Looks"] button[aria-pressed]'
+        ),
+    ].map(b => b.getAttribute('title'));
+    expect(names[0]).toBe('Original');
+    expect(names).toContain('Poster');
+    expect(names).toHaveLength(19);
+    expect(
+        target.querySelector('section[aria-label="Looks"] h2')?.textContent
+    ).toMatch(/Looks\s+19/);
+    // With 0 changes, Original is selected, and the subtitle ends with no changes.
+    expect(lookButton(target, 'Original').getAttribute('aria-pressed')).toBe(
+        'true'
+    );
+    expect(lookButton(target, 'Original').className).toContain('border-accent');
+    expect(target.querySelector('header p')!.textContent).toMatch(
+        /no changes$/
+    );
+});
+
+test('AC-I.30: a click on Original equals Reset all, and Ctrl+Z restores the change', async () => {
+    const {target, page} = await openPage();
+    setSlider(target, 'Exposure', 20);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(target.querySelector('header p')!.textContent).toMatch(
+        /1 adjustment$/
+    );
+    expect(lookButton(target, 'Original').getAttribute('aria-pressed')).toBe(
+        'false'
+    );
+
+    lookButton(target, 'Original').click();
+    await vi.advanceTimersByTimeAsync(500);
+    flushSync();
+    expect(target.querySelector('header p')!.textContent).toBe(
+        'aether-dark.jpg · 1920 × 1200 · no changes'
+    );
+    expect(
+        target.querySelector<HTMLInputElement>('input[aria-label="Exposure"]')!
+            .value
+    ).toBe('0');
+
+    pressKey(page, {key: 'z', ctrlKey: true});
+    await vi.advanceTimersByTimeAsync(500);
+    flushSync();
+    expect(
+        target.querySelector<HTMLInputElement>('input[aria-label="Exposure"]')!
+            .value
+    ).toBe('20');
+});
+
+test('AC-I.31: the save prompt, the import toast and the delete title say look', async () => {
+    const prompt = vi.fn(() => 'Mine');
+    vi.stubGlobal('prompt', prompt);
+    const {target} = await openPage();
+    setSlider(target, 'Exposure', 20);
+    button(target, 'Looks menu').click();
+    await settle();
+    const item = [
+        ...document.querySelectorAll<HTMLElement>('[role="menuitem"]'),
+    ].find(el => el.textContent?.trim() === 'Save current look')!;
+    item.click();
+    await settle();
+    expect(prompt).toHaveBeenCalledWith('Look name:', 'My look');
+    expect(lookButton(target, 'Mine')).toBeTruthy();
+    expect(
+        target
+            .querySelector(
+                'section[aria-label="Looks"] [aria-label="Delete Mine"]'
+            )
+            ?.getAttribute('title')
+    ).toBe('Delete look');
+});
+
 test('a custom look from main loads and applies', async () => {
     localStorage.setItem(
         'aether.customPresets',
@@ -349,7 +451,7 @@ test('a custom look from main loads and applies', async () => {
     const {target} = await openPage();
     expect(
         target.querySelector('section[aria-label="Looks"] h2')?.textContent
-    ).toMatch(/Looks\s+19/);
+    ).toMatch(/Looks\s+20/);
     button(target, 'Old Custom').click();
     flushSync();
     expect(target.querySelector('header p')!.textContent).toBe(

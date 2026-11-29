@@ -75,6 +75,7 @@
         {
             kind: 'item' as const,
             label: 'Pick from wallpaper',
+            disabled: locked,
             onSelect: () => {
                 onclick();
                 setEyedropperActive(true);

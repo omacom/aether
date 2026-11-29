@@ -18,6 +18,7 @@
 
     let {wallpapers}: {wallpapers: Wallpaper[]} = $props();
     let previewIndex = $state(-1);
+    let selectedKey = $derived(getSelectedKey());
     let items = $derived(wallpapers.map(fromWallhaven));
 
     function getPreviewSrc(wp: Wallpaper): string {
@@ -42,7 +43,7 @@
     {#each items as item (item.key)}
         <WallpaperCard
             {item}
-            selected={getSelectedKey() === item.key}
+            selected={selectedKey === item.key}
             onselect={() => selectItem(item.key)}
         />
     {/each}

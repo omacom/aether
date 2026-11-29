@@ -171,7 +171,7 @@
 <section class="bg-bg-secondary border-border border">
     <div class="border-border flex items-center gap-2 border-b px-3.5 py-3">
         <h3 class="text-fg-primary text-[13px] font-semibold">
-            Template overrides
+            App color overrides
         </h3>
         {#if totalOverrideCount > 0}
             <span

@@ -45,7 +45,7 @@ func TestDecodeDataURLRejectsOversize(t *testing.T) {
 
 func TestWriteDataURLFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "a.png")
-	if err := WriteDataURLFile(dataURL("image/png", []byte("abc")), path); err != nil {
+	if err := WriteDataURLFile(dataURL("image/png", []byte("abc")), path, MaxDataURLBytes); err != nil {
 		t.Fatalf("WriteDataURLFile() error = %v", err)
 	}
 	if b, _ := os.ReadFile(path); string(b) != "abc" {
@@ -53,16 +53,35 @@ func TestWriteDataURLFile(t *testing.T) {
 	}
 }
 
+func TestWriteDataURLFileRejectsPayloadOverLimit(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "a.png")
+	big := dataURL("image/png", []byte(strings.Repeat("x", 2048)))
+	if err := WriteDataURLFile(big, path, 1024); err == nil {
+		t.Fatal("want an error for a payload over the limit")
+	}
+	if _, err := os.Stat(path); err == nil {
+		t.Error("the file exists after a rejected write")
+	}
+	entries, _ := os.ReadDir(filepath.Dir(path))
+	if len(entries) != 0 {
+		t.Errorf("the folder holds %d entries after a rejected write", len(entries))
+	}
+	// The same payload passes under a limit that is large enough.
+	if err := WriteDataURLFile(big, path, 4096); err != nil {
+		t.Fatalf("WriteDataURLFile() error = %v", err)
+	}
+}
+
 func TestWriteDataURLFileMissingFolder(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "missing", "a.png")
-	if err := WriteDataURLFile(dataURL("image/png", []byte("abc")), path); err == nil {
+	if err := WriteDataURLFile(dataURL("image/png", []byte("abc")), path, MaxDataURLBytes); err == nil {
 		t.Fatal("want an error for a folder that does not exist")
 	}
 }
 
 func TestWriteDataURLFileRejectsNonImage(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "a.png")
-	if err := WriteDataURLFile(dataURL("text/plain", []byte("abc")), path); err == nil {
+	if err := WriteDataURLFile(dataURL("text/plain", []byte("abc")), path, MaxDataURLBytes); err == nil {
 		t.Fatal("want an error for a non-image data URL")
 	}
 	if _, err := os.Stat(path); err == nil {
@@ -80,7 +99,7 @@ func TestWriteDataURLFileReplacesSymlinkNotTarget(t *testing.T) {
 	if err := os.Symlink(outside, link); err != nil {
 		t.Skip("symlinks are not available")
 	}
-	if err := WriteDataURLFile(dataURL("image/png", []byte("abc")), link); err != nil {
+	if err := WriteDataURLFile(dataURL("image/png", []byte("abc")), link, MaxDataURLBytes); err != nil {
 		t.Fatalf("WriteDataURLFile() error = %v", err)
 	}
 	if b, _ := os.ReadFile(outside); string(b) != "keep" {
@@ -96,7 +115,7 @@ func TestWriteDataURLFileLeavesNoTempFile(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(dir, "a.png"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := WriteDataURLFile(dataURL("image/png", []byte("abc")), filepath.Join(dir, "a.png")); err == nil {
+	if err := WriteDataURLFile(dataURL("image/png", []byte("abc")), filepath.Join(dir, "a.png"), MaxDataURLBytes); err == nil {
 		t.Fatal("want an error when the path is a folder")
 	}
 	entries, _ := os.ReadDir(dir)

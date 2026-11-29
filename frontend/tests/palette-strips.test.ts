@@ -1,4 +1,5 @@
 import {beforeEach, expect, test, vi} from 'vitest';
+import WallpaperCard from '../src/lib/components/wallpapers/WallpaperCard.svelte';
 import LocalBrowser from '../src/lib/components/local/LocalBrowser.svelte';
 import * as hue from '../src/lib/stores/huefilter.svelte';
 import * as local from '../src/lib/stores/local.svelte';
@@ -6,8 +7,11 @@ import * as theme from '../src/lib/stores/theme.svelte';
 import * as ui from '../src/lib/stores/ui.svelte';
 import * as wallpapers from '../src/lib/stores/wallpapers.svelte';
 import {resetPreviews} from '../src/lib/stores/previews.svelte';
+import {fromGitHub} from '../src/lib/utils/wallpaper-items';
 import {
+    GetGitHubThumbnail,
     PreviewExtractColors,
+    PreviewExtractColorsFromData,
     ScanLocalWallpapers,
 } from '../wailsjs/go/main/App';
 import {render, settle as settleOnce} from './setup';
@@ -18,6 +22,8 @@ async function settle() {
 
 vi.mock('../wailsjs/go/main/App', () => ({
     PreviewExtractColors: vi.fn(),
+    PreviewExtractColorsFromData: vi.fn(),
+    GetGitHubThumbnail: vi.fn(),
     ScanLocalWallpapers: vi.fn(),
     GetFavorites: vi.fn().mockResolvedValue([]),
     GetWallpaperTags: vi.fn().mockResolvedValue({labels: [], assignments: {}}),
@@ -102,6 +108,8 @@ beforeEach(async () => {
     local.setLocalQuery('');
     wallpapers.clearSelection();
     vi.mocked(PreviewExtractColors).mockReset();
+    vi.mocked(PreviewExtractColorsFromData).mockReset();
+    vi.mocked(GetGitHubThumbnail).mockReset();
     vi.mocked(ScanLocalWallpapers)
         .mockReset()
         .mockResolvedValue(
@@ -236,4 +244,42 @@ test('a main extraction holds the strips', async () => {
     await vi.waitFor(() =>
         expect(PreviewExtractColors).toHaveBeenCalledTimes(1)
     );
+});
+
+test('T-7: Retry preview on a GitHub card with a failed thumbnail loads the thumbnail again and shows the strip', async () => {
+    const url = 'https://raw.githubusercontent.com/o/r/main/retry.png';
+    vi.mocked(GetGitHubThumbnail)
+        .mockRejectedValueOnce(new Error('network'))
+        .mockResolvedValue({
+            dataURL: 'data:image/png;base64,AA==',
+            width: 10,
+            height: 10,
+        } as never);
+    vi.mocked(PreviewExtractColorsFromData).mockResolvedValue(
+        palette(3) as never
+    );
+    const item = fromGitHub({
+        name: 'retry.png',
+        path: 'retry.png',
+        type: 'file',
+        size: 1,
+        url,
+    } as never);
+    const {target} = render(WallpaperCard, {item, onselect: () => {}});
+    await settle();
+    setInView(cardRoots(target)[0], true);
+    await settle();
+    // The thumbnail failed, so the palette job failed and the strip is empty.
+    const stripEl = () => target.querySelector('[data-palette-strip]')!;
+    expect(segments(stripEl())).toHaveLength(0);
+    expect(PreviewExtractColorsFromData).not.toHaveBeenCalled();
+
+    [...target.querySelectorAll('button')]
+        .find(b => b.textContent?.trim() === 'Retry preview')!
+        .click();
+    await settle();
+
+    expect(GetGitHubThumbnail).toHaveBeenCalledTimes(2);
+    expect(PreviewExtractColorsFromData).toHaveBeenCalledTimes(1);
+    expect(segments(stripEl())).toHaveLength(7);
 });

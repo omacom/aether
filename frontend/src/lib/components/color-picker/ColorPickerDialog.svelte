@@ -24,7 +24,7 @@
         removeAppOverride,
     } from '$lib/stores/theme.svelte';
     import {
-        ANSI_COLOR_NAMES,
+        SWATCH_NAMES,
         ANSI_SLOT_ROLES,
         EXTENDED_COLOR_LABELS,
     } from '$lib/constants/colors';
@@ -145,7 +145,7 @@
             ? ROLE_LABELS[overrideRole] || overrideRole
             : isExtended
               ? EXTENDED_COLOR_LABELS[extKey] || extKey
-              : ANSI_COLOR_NAMES[idx] || ''
+              : SWATCH_NAMES[idx] || ''
     );
     // The mono label under the name: `colorN` for a palette slot.
     let subtitle = $derived(
@@ -507,6 +507,7 @@
                         ? 'text-accent bg-accent-muted'
                         : 'text-fg-secondary hover:text-fg-primary hover:bg-bg-hover'}"
                     onclick={() => setEyedropperActive(!eyedropperActive)}
+                    disabled={locked}
                     aria-label="Pick color from wallpaper"
                     aria-pressed={eyedropperActive}
                     title="Pick from wallpaper"

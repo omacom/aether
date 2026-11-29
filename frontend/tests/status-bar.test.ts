@@ -1,5 +1,6 @@
 import {beforeEach, expect, test, vi} from 'vitest';
 import {flushSync} from 'svelte';
+import IconThemePicker from '../src/lib/components/sidebar/IconThemePicker.svelte';
 import StatusBar from '../src/lib/components/layout/StatusBar.svelte';
 import * as theme from '../src/lib/stores/theme.svelte';
 import * as ui from '../src/lib/stores/ui.svelte';
@@ -87,15 +88,26 @@ test('the override item uses the singular for 1 and the plural for 2, and hides 
 });
 
 test('the icon item reads the same summary as the Adjust tab control', async () => {
-    const {target} = render(StatusBar, {});
+    const bar = render(StatusBar, {});
+    const picker = render(IconThemePicker, {});
     await settle();
-    expect(text(target)).toContain('Icons: Automatic · Yaru match');
+    // The text of the control button, with no label of its own.
+    const control = () =>
+        text(
+            picker.target.querySelector<HTMLElement>(
+                'button[aria-label^="Choose icon theme"]'
+            )!
+        );
+    expect(text(bar.target)).toContain('Icons: Automatic · Yaru match');
+    expect(control()).toBe('Automatic · Yaru match');
     theme.setIconTheme({mode: 'explicit', id: 'Papirus'});
     await settle();
-    expect(text(target)).toContain('Icons: Papirus Dark');
+    expect(text(bar.target)).toContain('Icons: Papirus Dark');
+    expect(control()).toBe('Papirus Dark');
     theme.setIconTheme({mode: 'explicit', id: 'Gone'});
     await settle();
-    expect(text(target)).toContain('Icons: Gone · Missing');
+    expect(text(bar.target)).toContain('Icons: Gone · Missing');
+    expect(control()).toBe('Gone · Missing');
 });
 
 test('the targets item lists the first 5 apps that are on, in strip order, and toggles the strip', async () => {

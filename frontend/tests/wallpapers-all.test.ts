@@ -34,6 +34,17 @@ vi.mock(
     () => import('./Empty.svelte')
 );
 
+// jsdom has no layout. The scroll container is 1000 x 2000 px.
+for (const [name, value] of [
+    ['clientWidth', 1000],
+    ['clientHeight', 2000],
+] as const) {
+    Object.defineProperty(HTMLElement.prototype, name, {
+        configurable: true,
+        get: () => value,
+    });
+}
+
 const local = (name: string) => ({
     path: `/home/user/Wallpapers/${name}`,
     name,
@@ -130,6 +141,43 @@ test('AC-W.20: loaded Wallhaven items come first, and Load more appends', async 
     expect(SearchWallhaven).toHaveBeenCalledTimes(2);
 });
 
+test('T-2: 2000 Local items mount fewer than 100 cards, and a scroll to the end mounts the last item', async () => {
+    const many = Array.from({length: 2000}, (_, i) =>
+        local(`img-${String(i).padStart(4, '0')}.jpg`)
+    );
+    vi.mocked(ScanLocalWallpapers).mockResolvedValue(many as never);
+    vi.mocked(GetFavorites).mockResolvedValue([] as never);
+    await favoritesStore.refreshFavorites();
+    const {target} = render(AllSource, {});
+    await settle();
+    const mounted = () => target.querySelectorAll('span.truncate[title]');
+    expect(mounted().length).toBeGreaterThan(0);
+    expect(mounted().length).toBeLessThan(100);
+    // The grid keeps the scroll height of the full list.
+    const spacer = target.querySelector<HTMLElement>('div[aria-hidden="true"]');
+    expect(spacer).not.toBeNull();
+    // The selection reads the full list, not the mounted cards.
+    expect(wallpapers.getVisibleItems()).toHaveLength(2000);
+
+    const container = target.querySelector<HTMLElement>('div.overflow-y-auto')!;
+    // Scroll down by the height of the bottom spacer, as a user does.
+    for (let step = 0; step < 12; step++) {
+        const bottom = target.querySelector<HTMLElement>(
+            'div.grid + div[aria-hidden="true"]'
+        );
+        container.scrollTop += Math.max(
+            0,
+            parseFloat(bottom?.style.height || '0')
+        );
+        container.dispatchEvent(new Event('scroll'));
+        await settle();
+    }
+
+    expect(mounted().length).toBeLessThan(100);
+    expect(names(target)).toContain('img-1999.jpg');
+    expect(names(target)).not.toContain('img-0000.jpg');
+});
+
 test('AC-W.21: a Local scan failure keeps Favorites and shows a toast', async () => {
     vi.mocked(ScanLocalWallpapers).mockRejectedValue(new Error('denied'));
     const {target} = render(AllSource, {});
@@ -175,6 +223,15 @@ test('AC-W.2, AC-W.3, AC-W.4: title, tabs, counts and the search field on All', 
         'input[type="search"]'
     )!;
     expect(field.placeholder).toBe('Filter by name…');
+    // AC-W.32: the count is right of the h1 in the same row, and the switch
+    // is the last item before the search field.
+    const h1 = target.querySelector('header h1')!;
+    expect(h1.parentElement).toBe(
+        target.querySelector('header p')!.parentElement
+    );
+    expect(h1.nextElementSibling).toBe(target.querySelector('header p'));
+    expect(list.nextElementSibling).toBe(field.closest('form'));
+    expect(list.parentElement!.nextElementSibling).toBeNull();
 
     (tabs[3] as HTMLElement).click();
     await settle();

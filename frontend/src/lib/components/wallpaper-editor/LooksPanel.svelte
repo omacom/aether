@@ -93,7 +93,7 @@
     }
 
     function saveLook() {
-        const name = prompt('Preset name:', 'My Preset')?.trim();
+        const name = prompt('Look name:', 'My look')?.trim();
         if (!name) return;
         if (!saveCustomLook(name, filters)) {
             showToast('No adjustments to save');
@@ -123,7 +123,9 @@
             if (!file) return;
             try {
                 const count = importCustomLooksJson(await file.text());
-                showToast(`Imported ${count} preset(s)`);
+                showToast(
+                    count === 1 ? 'Imported 1 look' : `Imported ${count} looks`
+                );
             } catch (e: any) {
                 showToast('Import failed: ' + (e?.message || 'bad JSON'));
             }
@@ -170,7 +172,7 @@
                 type="button"
                 class="bg-overlay text-overlay-fg hover:text-destructive absolute right-0 top-0 flex h-6 w-6 items-center justify-center text-[11px] opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100"
                 onclick={() => deleteCustomLook(item.name)}
-                title="Delete preset"
+                title="Delete look"
                 aria-label="Delete {item.name}">✕</button
             >
         {/if}

@@ -48,9 +48,10 @@ func DecodeDataURL(dataURL string, maxBytes int64) ([]byte, error) {
 // WriteDataURLFile decodes an image data URL and writes it to path. The parent
 // folder must exist. The data goes to a temporary file in the same folder, and
 // a rename puts it at path. A symlink at path is replaced, not followed, so the
-// write never changes a file outside the chosen path.
-func WriteDataURLFile(dataURL, path string) error {
-	data, err := DecodeDataURL(dataURL, MaxDataURLBytes)
+// write never changes a file outside the chosen path. The decoded image must
+// not be larger than maxBytes.
+func WriteDataURLFile(dataURL, path string, maxBytes int64) error {
+	data, err := DecodeDataURL(dataURL, maxBytes)
 	if err != nil {
 		return err
 	}

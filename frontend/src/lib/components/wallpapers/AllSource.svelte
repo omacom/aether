@@ -12,6 +12,7 @@
         matchesActiveHue,
         setHue,
         startHueScan,
+        withLoadedThumbnails,
     } from '$lib/stores/huefilter.svelte';
     import SearchIcon from '$lib/components/shared/SearchIcon.svelte';
     import {
@@ -45,11 +46,15 @@
     } from '$lib/stores/wallpapers.svelte';
     import {showToast} from '$lib/stores/ui.svelte';
     import {filterByName, type WallpaperItem} from '$lib/utils/wallpaper-items';
-    import {observeIntersection} from '$lib/utils/intersection';
+    import {computeGridWindow} from '$lib/utils/grid-window';
 
-    // A grid of 10k Local cards freezes the renderer, so the grid mounts a
-    // slice and adds the next slice when the end of the grid scrolls in view.
-    const SLICE = 240;
+    // A grid of 10k Local cards freezes the renderer, so the grid mounts only
+    // the rows in view, as the Local grid does.
+    const CARD_GAP = 14; // matches gap-[14px]
+    const GRID_PADDING = 20; // matches p-5 on the scroll container
+    const CARD_BORDER = 1;
+    const META_ROW_HEIGHT = 64;
+    const BUFFER_ROWS = 3;
 
     let query = $derived(getAllQuery());
     let named = $derived(filterByName(getAllItems(), query));
@@ -57,20 +62,58 @@
     let items = $derived(
         hue ? named.filter(item => matchesActiveHue(item.key)) : named
     );
-    let scanItems = $derived(hue ? named : []);
+    // A GitHub image with no loaded thumbnail does not scan and does not show.
+    let scanItems = $derived(hue ? withLoadedThumbnails(named) : []);
     $effect(() => {
         if (!hue) return;
         return startHueScan(scanItems);
     });
     let isLoading = $derived(getLocalIsLoading());
-    let limit = $state(SLICE);
-    let shown = $derived(items.slice(0, limit));
+    let selectedKey = $derived(getSelectedKey());
     let previewIndex = $state(-1);
     let previewSrc = $state('');
     let current = true;
     let previewSequence = 0;
     let scrollContainer = $state<HTMLDivElement | null>(null);
-    let sentinel = $state<HTMLDivElement | null>(null);
+    let scrollTop = $state(0);
+    let containerHeight = $state(600);
+    let containerWidth = $state(800);
+
+    let minCardWidth = $derived(WALLPAPER_CARD_MIN_WIDTH[getCardSize()]);
+    let gridWindow = $derived(
+        computeGridWindow({
+            containerWidth,
+            containerHeight,
+            scrollTop,
+            itemCount: items.length,
+            minCardWidth,
+            gap: CARD_GAP,
+            padding: GRID_PADDING,
+            metaRowHeight: META_ROW_HEIGHT,
+            cardBorder: CARD_BORDER,
+            bufferRows: BUFFER_ROWS,
+        })
+    );
+    let shown = $derived(
+        items.slice(gridWindow.visibleStart, gridWindow.visibleEnd)
+    );
+
+    $effect(() => {
+        if (!scrollContainer) return;
+        const container = scrollContainer;
+        const measure = () => {
+            containerHeight = container.clientHeight;
+            containerWidth = container.clientWidth;
+        };
+        measure();
+        const ro = new ResizeObserver(measure);
+        ro.observe(container);
+        return () => ro.disconnect();
+    });
+
+    function handleScroll(e: Event) {
+        scrollTop = (e.currentTarget as HTMLDivElement).scrollTop;
+    }
 
     // The selection and the details panel read the whole filtered list.
     $effect(() => {
@@ -78,23 +121,11 @@
         return () => setVisibleItems([]);
     });
 
-    // A new search text starts at the first slice again.
+    // A new search text scrolls the grid to the top.
     $effect(() => {
         query;
-        limit = SLICE;
-    });
-
-    $effect(() => {
-        if (!sentinel || !scrollContainer) return;
-        shown.length;
-        return observeIntersection(
-            sentinel,
-            entry => {
-                if (entry.isIntersecting && limit < items.length)
-                    limit += SLICE;
-            },
-            {root: scrollContainer, rootMargin: '400px 0px'}
-        );
+        if (scrollContainer) scrollContainer.scrollTop = 0;
+        scrollTop = 0;
     });
 
     onMount(() => {
@@ -159,7 +190,11 @@
             <CardSizeToggle />
         </div>
     </ViewHeader>
-    <div class="flex-1 overflow-y-auto p-5" bind:this={scrollContainer}>
+    <div
+        class="flex-1 overflow-y-auto p-5"
+        bind:this={scrollContainer}
+        onscroll={handleScroll}
+    >
         {#if items.length === 0 && isLoading}
             <LoadingState message="Loading wallpapers…" />
         {:else if items.length === 0}
@@ -196,21 +231,31 @@
                 </EmptyState>
             {/if}
         {:else}
+            {#if gridWindow.topSpacer > 0}
+                <div
+                    aria-hidden="true"
+                    style="height: {gridWindow.topSpacer}px"
+                ></div>
+            {/if}
             <div
                 class="grid gap-[14px]"
-                style:grid-template-columns="repeat(auto-fill, minmax({WALLPAPER_CARD_MIN_WIDTH[
-                    getCardSize()
-                ]}px, 1fr))"
+                style:grid-template-columns="repeat(auto-fill, minmax({minCardWidth}px,
+                1fr))"
             >
                 {#each shown as item (item.key)}
                     <WallpaperCard
                         {item}
-                        selected={getSelectedKey() === item.key}
+                        selected={selectedKey === item.key}
                         onselect={() => selectItem(item.key)}
                     />
                 {/each}
             </div>
-            <div bind:this={sentinel} class="h-1 w-full"></div>
+            {#if gridWindow.bottomSpacer > 0}
+                <div
+                    aria-hidden="true"
+                    style="height: {gridWindow.bottomSpacer}px"
+                ></div>
+            {/if}
             {#if canLoadMore}
                 <div class="flex justify-center pb-1 pt-[22px]">
                     <button

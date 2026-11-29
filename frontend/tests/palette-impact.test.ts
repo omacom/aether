@@ -4,7 +4,7 @@ import WallpaperEditor from '../src/lib/components/wallpaper-editor/WallpaperEdi
 import * as theme from '../src/lib/stores/theme.svelte';
 import * as ui from '../src/lib/stores/ui.svelte';
 import {setCachedImage} from '../src/lib/stores/imagecache.svelte';
-import {resetPreviews} from '../src/lib/stores/previews.svelte';
+import {requestPreview, resetPreviews} from '../src/lib/stores/previews.svelte';
 import {impactLabel, meanChannelDelta} from '../src/lib/utils/palette-impact';
 import {
     PreviewExtractColors,
@@ -248,4 +248,27 @@ test('a failed preview shows the message and Try again, and no toast', async () 
     await wait(400);
     expect(strip(target, 'after')[0]).toBe('rgb(10, 10, 10)');
     expect(section(target).textContent).not.toContain('Could not preview');
+});
+
+test('T-5: closing the page drops the Before job that waits behind a running job', async () => {
+    const blocker = deferred<string[]>();
+    requestPreview('blocker', () => blocker.promise);
+    const {target, destroy} = render(WallpaperEditor, {
+        open: true,
+        onclose: vi.fn(),
+    });
+    await settle();
+    target
+        .querySelector<HTMLImageElement>('img.hidden')!
+        .dispatchEvent(new Event('load'));
+    await settle();
+    await vi.advanceTimersByTimeAsync(0);
+    await settle();
+    expect(PreviewExtractColors).not.toHaveBeenCalled();
+
+    await destroy();
+    blocker.resolve(gray(0));
+    await wait(500);
+
+    expect(PreviewExtractColors).not.toHaveBeenCalled();
 });

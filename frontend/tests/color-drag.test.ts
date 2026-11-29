@@ -172,3 +172,10 @@ test('the lock control does not start a drag', () => {
     mouse(window, 'mousemove', 40, 40);
     expect(ui.getColorDrag()).toBeNull();
 });
+
+test('AC-E.43: the section heading reads App color overrides', async () => {
+    const {target} = render(AppColorOverrides, {});
+    await settle();
+    expect(target.textContent).toContain('App color overrides');
+    expect(target.textContent).not.toContain('Template overrides');
+});

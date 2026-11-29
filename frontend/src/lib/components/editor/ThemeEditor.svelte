@@ -88,7 +88,7 @@
 
         <aside
             aria-label="Color inspector"
-            class="bg-bg-secondary border-border flex min-h-0 flex-col border-t min-[1190px]:w-[304px] min-[1190px]:border-l min-[1190px]:border-t-0"
+            class="bg-bg-secondary border-border flex min-h-0 flex-col border-t min-[1190px]:w-[300px] min-[1190px]:border-l min-[1190px]:border-t-0"
         >
             <ColorPickerDialog />
         </aside>

@@ -62,6 +62,7 @@
             ? favorites.filter(f => allAssignments[f.path] === filterTag)
             : favorites
     );
+    let selectedKey = $derived(getSelectedKey());
     let hue = $derived(getHue());
     let filtered = $derived(
         hue ? beforeHue.filter(f => matchesActiveHue(f.path)) : beforeHue
@@ -282,7 +283,7 @@
                 {#each items as item (item.key)}
                     <WallpaperCard
                         {item}
-                        selected={getSelectedKey() === item.key}
+                        selected={selectedKey === item.key}
                         onselect={() => selectItem(item.key)}
                     />
                 {/each}

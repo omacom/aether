@@ -8,6 +8,7 @@
         matchesActiveHue,
         setHue,
         startHueScan,
+        withLoadedThumbnails,
     } from '$lib/stores/huefilter.svelte';
     import {
         getCardSize,
@@ -118,8 +119,14 @@
               )
             : namedResults
     );
+    // The scan reads only the images whose thumbnail already loaded. An image
+    // that no card showed yet does not show while a hue is on.
     let scanItems = $derived(
-        hue ? namedResults.filter(i => i.type === 'file').map(fromGitHub) : []
+        hue
+            ? withLoadedThumbnails(
+                  namedResults.filter(i => i.type === 'file').map(fromGitHub)
+              )
+            : []
     );
     $effect(() => {
         if (!hue) return;
@@ -128,6 +135,7 @@
     let fileResults = $derived(filteredResults.filter(i => i.type === 'file'));
     let dirResults = $derived(filteredResults.filter(i => i.type === 'dir'));
 
+    let selectedKey = $derived(getSelectedKey());
     let canGoUp = $derived(getCanGoUp());
 
     let currentFolder = $derived(getCurrentFolder());
@@ -464,7 +472,7 @@
                         {@const wallpaperItem = fromGitHub(item)}
                         <WallpaperCard
                             item={wallpaperItem}
-                            selected={getSelectedKey() === wallpaperItem.key}
+                            selected={selectedKey === wallpaperItem.key}
                             onselect={() => selectItem(wallpaperItem.key)}
                         />
                     {/if}

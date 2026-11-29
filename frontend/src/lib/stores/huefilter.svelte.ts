@@ -9,6 +9,7 @@ import {
     type DominantColor,
     type HueId,
 } from '$lib/utils/hue-filter';
+import {getCachedThumbnail} from '$lib/stores/imagecache.svelte';
 import {dominantKey, loadDominant} from '$lib/utils/preview-inputs';
 import type {WallpaperItem} from '$lib/utils/wallpaper-items';
 
@@ -33,6 +34,18 @@ export function toggleHue(value: HueId): void {
 export function matchesActiveHue(itemKey: string): boolean {
     if (!hue) return true;
     return matchesHue(getPreview<DominantColor[]>(`dominant:${itemKey}`), hue);
+}
+
+// The items that a hue scan can read with no download. An item of the GitHub
+// source needs its thumbnail, so the scan reads only the items whose
+// thumbnail already loaded in this session. The other items have no change.
+export function withLoadedThumbnails(items: WallpaperItem[]): WallpaperItem[] {
+    return items.filter(
+        item =>
+            item.source !== 'github' ||
+            item.thumb.kind !== 'github' ||
+            getCachedThumbnail(item.thumb.url) !== undefined
+    );
 }
 
 // Asks for the dominant colors of each item with no result, 1 at a time, with

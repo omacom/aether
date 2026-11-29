@@ -166,7 +166,7 @@
         {#each PALETTE_COLUMN_NAMES as column, i}
             <div class="flex min-w-0 flex-col gap-1.5">
                 <span
-                    class="text-fg-secondary select-none truncate text-[11.5px]"
+                    class="text-fg-secondary select-none whitespace-nowrap text-[10px] min-[1100px]:text-[11.5px]"
                     title={column}>{column}</span
                 >
                 {#each [i, i + 8] as idx}
