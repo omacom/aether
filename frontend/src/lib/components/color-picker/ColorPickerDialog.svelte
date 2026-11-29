@@ -48,7 +48,6 @@
         pushRecentColor,
     } from '$lib/stores/recentColors.svelte';
     import ShadeGrid from './ShadeGrid.svelte';
-    import UsedFor from './UsedFor.svelte';
     import ChannelSlider from './ChannelSlider.svelte';
     import LockIcon from '$lib/components/shared/LockIcon.svelte';
     import ExpandableSection from '$lib/components/shared/ExpandableSection.svelte';
@@ -647,10 +646,6 @@
                 onselect={c => applyColor(c)}
             />
         </section>
-
-        {#if !isOverride}
-            <UsedFor index={idx} {extKey} />
-        {/if}
 
         <ExpandableSection
             title="More color tools"

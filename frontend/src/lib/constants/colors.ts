@@ -1029,29 +1029,6 @@ export const EXTRACTION_MODE_GROUPS: {
     {id: 'practical', label: 'Practical', defaultOpen: false},
 ];
 
-// Template variables that derive from each palette slot. The `Used for` block
-// reads this map. It comes from BuildVariables in internal/template and
-// buildColorRoles in app.go. The extended colors accent, cursor and the
-// selection colors have their own inspector target, so the map leaves them out.
-export const PALETTE_TEMPLATE_VARIABLES: readonly (readonly string[])[] = [
-    ['background', 'bg', 'black', 'dark_bg', 'darker_bg', 'lighter_bg'],
-    ['red', 'orange', 'brown'],
-    ['green'],
-    ['yellow'],
-    ['blue'],
-    ['magenta'],
-    ['cyan'],
-    ['foreground', 'fg', 'white', 'dark_fg', 'light_fg', 'bright_fg'],
-    ['bright_black', 'muted'],
-    ['bright_red'],
-    ['bright_green'],
-    ['bright_yellow'],
-    ['bright_blue'],
-    ['bright_magenta'],
-    ['bright_cyan'],
-    ['bright_white'],
-];
-
 /** Fixed data colors of the R, G and B tone curves. The curve plot uses them. */
 export const CURVE_CHANNEL_COLORS = {
     dark: {r: '#e0607e', g: '#8fcf9a', b: '#7aa2f7'},

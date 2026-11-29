@@ -1,5 +1,5 @@
-// One GetTemplateColors call for each session. The Targets strip, the status
-// bar and the `Used for` block read the same result.
+// One GetTemplateColors call for each session. The Targets strip and the
+// status bar read the same result.
 
 let colors = $state<Record<string, string[]>>({});
 let loaded = $state<boolean>(false);

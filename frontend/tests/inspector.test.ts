@@ -4,6 +4,7 @@ import ColorPickerDialog from '../src/lib/components/color-picker/ColorPickerDia
 import ColorPaletteGrid from '../src/lib/components/editor/ColorPaletteGrid.svelte';
 import * as theme from '../src/lib/stores/theme.svelte';
 import * as ui from '../src/lib/stores/ui.svelte';
+import {loadTemplateColors} from '../src/lib/stores/templateColors.svelte';
 import {render, settle} from './setup';
 
 vi.mock('../wailsjs/go/main/App', () => ({
@@ -11,6 +12,11 @@ vi.mock('../wailsjs/go/main/App', () => ({
         .fn()
         .mockResolvedValue({background: '#000000', foreground: '#ffffff'}),
     GeneratePaletteFromColor: vi.fn(),
+    GetTemplateColors: vi.fn().mockResolvedValue({
+        kitty: ['red', 'background'],
+        btop: ['red'],
+        waybar: ['background'],
+    }),
 }));
 
 // This test runs first and reads the real start value of the store.
@@ -204,4 +210,29 @@ test('Shades shows 9 steps and a click applies the step', async () => {
     shades[8].click();
     flushSync();
     expect(theme.getPalette()[4].toLowerCase()).toBe(hex.toLowerCase());
+});
+
+test('AC-O.52: the inspector lists no app for any selection', async () => {
+    // The store holds the 3 apps, so an app list would have data to show.
+    expect(Object.keys(await loadTemplateColors())).toEqual([
+        'kitty',
+        'btop',
+        'waybar',
+    ]);
+    const {target} = render(ColorPickerDialog, {});
+    await settle();
+    const selections: [() => void, string][] = [
+        [() => ui.openColorPicker(0), 'color0'],
+        [() => ui.openColorPicker(1), 'color1'],
+        [() => ui.openExtendedColorPicker('accent'), 'accent'],
+    ];
+    for (const [select, marker] of selections) {
+        select();
+        await settle();
+        const text = target.textContent!;
+        expect(text.toLowerCase()).toContain(marker);
+        for (const word of ['Used for', 'kitty', 'btop', 'waybar']) {
+            expect(text).not.toContain(word);
+        }
+    }
 });
