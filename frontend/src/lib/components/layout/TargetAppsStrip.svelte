@@ -7,12 +7,17 @@
     import {setTargetsVisible} from '$lib/stores/ui.svelte';
     import CloseIcon from '$lib/components/shared/CloseIcon.svelte';
     import {appLabel} from '$lib/constants/apps';
-    import {loadTargetApps} from '$lib/utils/targetApps';
+    import {targetAppsFrom} from '$lib/utils/targetApps';
+    import {
+        getTemplateColors,
+        loadTemplateColors,
+    } from '$lib/stores/templateColors.svelte';
 
-    let appList = $state<string[]>([]);
+    // The shared template colors give the list. They load 1 time a session.
+    let appList = $derived(targetAppsFrom(getTemplateColors()));
 
-    onMount(async () => {
-        appList = await loadTargetApps();
+    onMount(() => {
+        void loadTemplateColors();
     });
 </script>
 

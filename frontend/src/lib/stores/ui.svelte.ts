@@ -71,6 +71,9 @@ let colorPickerExtKey = $state<string>(''); // non-empty = editing an extended c
 let colorPickerOverrideApp = $state<string>(''); // non-empty = editing an app override
 let colorPickerOverrideRole = $state<string>(''); // the color role being overridden
 let eyedropperActive = $state<boolean>(false);
+// The open tab of the Editor `Preview` section. It lives for the session.
+export type PreviewTab = 'desktop' | 'terminal' | 'neovim';
+let previewTab = $state<PreviewTab>('desktop');
 let colorPickerModel = $state<ColorModel>('oklch');
 let commandPaletteOpen = $state<boolean>(false);
 let keymapOpen = $state<boolean>(false);
@@ -84,6 +87,14 @@ export function getScreen(): Screen {
 export function getWallpaperSource(): WallpaperSource {
     return wallpaperSource;
 }
+export function getPreviewTab(): PreviewTab {
+    return previewTab;
+}
+
+export function setPreviewTab(tab: PreviewTab): void {
+    previewTab = tab;
+}
+
 export function getLibraryTab(): LibraryTab {
     return libraryTab;
 }

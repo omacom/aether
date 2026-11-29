@@ -24,6 +24,28 @@ export function contrastInk(hex: string): string {
     return isLightColor(hex) ? '#111116' : '#ffffff';
 }
 
+/**
+ * Pick the ink with the higher contrast ratio against a fill: near-black or
+ * white. Used for text on the success and warning fills, which the applied
+ * theme sets at runtime.
+ */
+export function bestInk(hex: string): string {
+    const dark = '#111116';
+    const light = '#ffffff';
+    return contrastRatio(hex, dark) >= contrastRatio(hex, light) ? dark : light;
+}
+
+/** Mix color a toward color b by t in [0, 1], in sRGB. */
+export function mixColors(a: string, b: string, t: number): string {
+    const x = hexToRgb(a);
+    const y = hexToRgb(b);
+    return rgbToHex(
+        Math.round(x.r + (y.r - x.r) * t),
+        Math.round(x.g + (y.g - x.g) * t),
+        Math.round(x.b + (y.b - x.b) * t)
+    );
+}
+
 export function isValidHex(hex: string): boolean {
     return typeof hex === 'string' && /^#[0-9a-fA-F]{6}$/.test(hex);
 }

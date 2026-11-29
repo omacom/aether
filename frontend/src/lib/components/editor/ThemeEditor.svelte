@@ -2,6 +2,7 @@
     import WallpaperHero from './WallpaperHero.svelte';
     import WallpaperPicker from './WallpaperPicker.svelte';
     import ColorPaletteGrid from './ColorPaletteGrid.svelte';
+    import PreviewSection from './PreviewSection.svelte';
     import HeroEmptyState from './HeroEmptyState.svelte';
     import SemanticColors from './SemanticColors.svelte';
     import AppColorOverrides from './AppColorOverrides.svelte';
@@ -76,6 +77,7 @@
                         {/if}
 
                         <ColorPaletteGrid />
+                        <PreviewSection />
                         <SemanticColors />
                         <AppColorOverrides />
                         <AdditionalImages />

@@ -18,6 +18,7 @@
     import {appLabel} from '$lib/constants/apps';
     import {getNativeAppOverrides} from '$lib/actions/themeActions';
     import {getOmarchyAvailable} from '$lib/stores/omarchy.svelte';
+    import {loadTemplateColors} from '$lib/stores/templateColors.svelte';
 
     let selectedApp = $state('');
     let templateColors = $state<Record<string, string[]>>({});
@@ -65,18 +66,11 @@
     );
     let lastPaletteKey = $state('');
 
-    async function loadTemplateColors() {
-        try {
-            const {GetTemplateColors} = await import(
-                '../../../../wailsjs/go/main/App'
-            );
-            const result = await GetTemplateColors();
-            templateColors = result || {};
-            if (!selectedApp && Object.keys(templateColors).length > 0) {
-                selectedApp = Object.keys(templateColors).sort()[0];
-            }
-        } catch {
-            // ignore
+    async function loadTemplateColorMap() {
+        // The shared store makes 1 GetTemplateColors call for each session.
+        templateColors = await loadTemplateColors();
+        if (!selectedApp && Object.keys(templateColors).length > 0) {
+            selectedApp = Object.keys(templateColors).sort()[0];
         }
     }
 
@@ -103,7 +97,7 @@
     $effect(() => {
         if (!templatesRequested) {
             templatesRequested = true;
-            loadTemplateColors();
+            loadTemplateColorMap();
         }
         if (paletteKey !== lastPaletteKey) {
             loadComputedVars();

@@ -95,6 +95,7 @@
         isLightRgb,
         wcagAlphaForContrast,
         contrastInk,
+        bestInk,
     } from '$lib/utils/color';
     import {prefersReducedMotion} from '$lib/utils/browser';
     import {buildCommands} from '$lib/commands/commands.svelte';
@@ -512,11 +513,19 @@
                     }
                     if (colors.green) {
                         root.style.setProperty('--color-success', colors.green);
+                        root.style.setProperty(
+                            '--color-success-fg',
+                            bestInk(colors.green)
+                        );
                     }
                     if (colors.yellow) {
                         root.style.setProperty(
                             '--color-warning',
                             colors.yellow
+                        );
+                        root.style.setProperty(
+                            '--color-warning-fg',
+                            bestInk(colors.yellow)
                         );
                     }
                     // Read synchronously by index.html at first paint to

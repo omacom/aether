@@ -3,6 +3,7 @@
 import {color} from '../models';
 import {theme} from '../models';
 import {main} from '../models';
+import {extraction} from '../models';
 import {favorites} from '../models';
 import {githubsource} from '../models';
 import {icontheme} from '../models';
@@ -58,6 +59,8 @@ export function ExtractColorsFromImages(arg1:Array<string>,arg2:boolean,arg3:str
 export function GenerateGradient(arg1:string,arg2:string):Promise<any>;
 
 export function GeneratePaletteFromColor(arg1:string):Promise<any>;
+
+export function GetDominantColors(arg1:string):Promise<Array<extraction.WeightedColor>>;
 
 export function GetFavorites():Promise<Array<favorites.Favorite>>;
 

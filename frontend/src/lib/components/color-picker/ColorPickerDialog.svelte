@@ -48,6 +48,7 @@
         pushRecentColor,
     } from '$lib/stores/recentColors.svelte';
     import ShadeGrid from './ShadeGrid.svelte';
+    import UsedFor from './UsedFor.svelte';
     import ChannelSlider from './ChannelSlider.svelte';
     import LockIcon from '$lib/components/shared/LockIcon.svelte';
     import ExpandableSection from '$lib/components/shared/ExpandableSection.svelte';
@@ -317,9 +318,9 @@
     let level = $derived(contrastLevel(ratio));
 
     const LEVEL_CHIP: Record<ReturnType<typeof contrastLevel>, string> = {
-        AAA: 'bg-success text-[#111116]',
-        AA: 'bg-success text-[#111116]',
-        'AA-L': 'bg-warning text-[#111116]',
+        AAA: 'bg-success text-success-fg',
+        AA: 'bg-success text-success-fg',
+        'AA-L': 'bg-warning text-warning-fg',
         fail: 'bg-destructive text-destructive-fg',
     };
 
@@ -645,6 +646,10 @@
                 onselect={c => applyColor(c)}
             />
         </section>
+
+        {#if !isOverride}
+            <UsedFor index={idx} {extKey} />
+        {/if}
 
         <ExpandableSection
             title="More color tools"

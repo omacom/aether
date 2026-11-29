@@ -37,6 +37,25 @@ export namespace color {
 
 }
 
+export namespace extraction {
+	
+	export class WeightedColor {
+	    hex: string;
+	    weight: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new WeightedColor(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.hex = source["hex"];
+	        this.weight = source["weight"];
+	    }
+	}
+
+}
+
 export namespace favorites {
 	
 	export class Favorite {

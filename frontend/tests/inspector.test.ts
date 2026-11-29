@@ -157,6 +157,10 @@ test('Contrast shows the ratio and the level, against color 0 for slots other th
         'AAA'
     );
     expect(target.textContent).toContain('On the background color');
+    // F-4: the chip ink comes from the success-fg token, not a fixed color.
+    const chip = target.querySelector('[data-contrast-level]')!;
+    expect(chip.classList.contains('text-success-fg')).toBe(true);
+    expect(chip.className).not.toContain('#111116');
     // Slot 0 is tested against color 15.
     ui.openColorPicker(0);
     await settle();

@@ -42,6 +42,10 @@
     --color-destructive-fg: #111116;
     --color-success: #a6e3a1;
     --color-warning: #f9e2af;
+    /* Ink on the success and warning fills. Set at runtime to the ink with
+     * the higher contrast against the applied fill. */
+    --color-success-fg: #111116;
+    --color-warning-fg: #111116;
     /* Backdrop behind dialogs and the command palette. */
     --color-scrim: rgba(5, 5, 9, 0.64);
     /* Chip or button that sits on an image, and the text on it. */
@@ -160,6 +164,8 @@ main {
     --color-destructive-fg: #ffffff;
     --color-success: #16a34a;
     --color-warning: #ca8a04;
+    --color-success-fg: #111116;
+    --color-warning-fg: #111116;
     --color-scrim: rgba(20, 20, 28, 0.38);
     --color-bg-canvas: color-mix(in srgb, var(--color-bg-primary) 93%, black);
     --color-border-input: color-mix(

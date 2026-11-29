@@ -1,10 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"image"
 	"log"
 	"os"
 	"path/filepath"
@@ -201,6 +203,37 @@ func (a *App) PreviewExtractColors(path string, lightMode bool, mode string) ([1
 		return [16]string{}, fmt.Errorf("unsupported image file: %s", path)
 	}
 	return extraction.ExtractColors(path, lightMode, mode)
+}
+
+// GetDominantColors returns up to 6 dominant colors of an image with their share
+// of the sampled pixels. The source is a local image path or a base64 image data
+// URL. It writes no file, keeps no cache and changes no app state.
+func (a *App) GetDominantColors(source string) ([]extraction.WeightedColor, error) {
+	var img image.Image
+	if strings.HasPrefix(source, "data:") {
+		data, err := wallpaper.DecodeDataURL(source, wallpaper.MaxDataURLBytes)
+		if err != nil {
+			return nil, err
+		}
+		img, err = wallpaper.DecodeImage(bytes.NewReader(data))
+		if err != nil {
+			return nil, fmt.Errorf("failed to decode image: %w", err)
+		}
+	} else {
+		if !theme.IsImageFile(source) {
+			return nil, fmt.Errorf("unsupported image file: %s", source)
+		}
+		f, err := os.Open(source)
+		if err != nil {
+			return nil, fmt.Errorf("failed to open image: %w", err)
+		}
+		defer f.Close()
+		img, err = wallpaper.DecodeImage(f)
+		if err != nil {
+			return nil, fmt.Errorf("failed to decode image: %w", err)
+		}
+	}
+	return extraction.DominantColorWeights(extraction.SamplePixels(img), 6)
 }
 
 // ExtractFromImagesResult is the Wails-friendly return value for ExtractColorsFromImages.

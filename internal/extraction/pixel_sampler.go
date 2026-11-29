@@ -27,6 +27,12 @@ func LoadAndSamplePixels(imagePath string) ([]color.RGB, error) {
 		return nil, fmt.Errorf("failed to decode image: %w", err)
 	}
 
+	return SamplePixels(src), nil
+}
+
+// SamplePixels scales a decoded image to ImageScaleSize (preserving aspect ratio)
+// and samples up to MaxPixelsToSample opaque pixels from it.
+func SamplePixels(src image.Image) []color.RGB {
 	bounds := src.Bounds()
 	srcW := bounds.Dx()
 	srcH := bounds.Dy()
@@ -78,5 +84,5 @@ func LoadAndSamplePixels(imagePath string) ([]color.RGB, error) {
 		}
 	}
 
-	return colors, nil
+	return colors
 }

@@ -1,6 +1,7 @@
 <script lang="ts">
     import Segmented from '$lib/components/shared/Segmented.svelte';
     import ExtractionModeSelect from './ExtractionModeSelect.svelte';
+    import FoundInWallpaper from './FoundInWallpaper.svelte';
     import {
         getLightMode,
         setLightMode,
@@ -36,6 +37,8 @@
     </section>
 
     <ExtractionModeSelect variant="cards" />
+
+    <FoundInWallpaper />
 
     <button
         type="button"

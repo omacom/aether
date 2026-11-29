@@ -98,6 +98,10 @@ export function GeneratePaletteFromColor(arg1) {
   return window['go']['main']['App']['GeneratePaletteFromColor'](arg1);
 }
 
+export function GetDominantColors(arg1) {
+  return window['go']['main']['App']['GetDominantColors'](arg1);
+}
+
 export function GetFavorites() {
   return window['go']['main']['App']['GetFavorites']();
 }
