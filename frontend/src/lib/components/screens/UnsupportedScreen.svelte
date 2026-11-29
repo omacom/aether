@@ -18,7 +18,7 @@
     });
 </script>
 
-<div
+<main
     class="bg-bg-primary flex h-screen items-center justify-center overflow-hidden px-6"
 >
     <div class="flex max-w-[480px] flex-col gap-2 text-balance text-center">
@@ -35,4 +35,4 @@
                 >{/if}{hint.after}
         </p>
     </div>
-</div>
+</main>

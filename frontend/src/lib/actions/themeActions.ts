@@ -111,7 +111,7 @@ async function runApply(
     if (result.success) {
         markApplied(signature);
         if (options.markActive !== false) {
-            onApplySucceeded(signature, result.appCount ?? 0);
+            onApplySucceeded(signature);
         }
         document.documentElement.classList.toggle(
             'light-mode',

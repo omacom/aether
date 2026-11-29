@@ -26,7 +26,7 @@ User settings and persistent data.
 | File | Purpose |
 |------|---------|
 | `blueprints/*.json` | Saved color schemes with wallpaper reference |
-| `settings.json` | Light mode, template toggles, adjustments |
+| `settings.json` | Wallpaper folder and Neovim theme |
 | `wallhaven.json` | API key for NSFW content access |
 | `favorites.json` | List of favorited wallpaper paths/URLs |
 

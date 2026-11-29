@@ -35,11 +35,10 @@ export function formatSavedAgo(timestamp: number, now = Date.now()): string {
 export interface BlueprintMetaInput {
     timestamp: number;
     light: boolean;
-    appCount?: number;
     overrideCount: number;
 }
 
-// The meta line of a blueprint card: "Saved 2 days ago · light · 18 apps ·
+// The meta line of a blueprint card: "Saved 2 days ago · light ·
 // 2 overrides". The parts that do not apply are left out.
 export function formatBlueprintMeta(
     input: BlueprintMetaInput,
@@ -47,11 +46,6 @@ export function formatBlueprintMeta(
 ): string {
     const parts = [formatSavedAgo(input.timestamp, now)];
     if (input.light) parts.push('light');
-    if (input.appCount) {
-        parts.push(
-            `${input.appCount} ${input.appCount === 1 ? 'app' : 'apps'}`
-        );
-    }
     if (input.overrideCount) {
         parts.push(
             `${input.overrideCount} ${input.overrideCount === 1 ? 'override' : 'overrides'}`

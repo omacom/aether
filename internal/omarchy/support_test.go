@@ -119,6 +119,17 @@ func TestCheckSupportExitCodeOneIsUnreadable(t *testing.T) {
 	}
 }
 
+func TestCheckSupportUnreadableTextLeavesOutputEmpty(t *testing.T) {
+	fakeOmarchy(t, "echo 'dev (f989b43)'")
+	got := CheckSupport()
+	if got.State != SupportUnreadable {
+		t.Errorf("state = %q, want unreadable", got.State)
+	}
+	if got.Output != "" {
+		t.Errorf("output = %q, want empty", got.Output)
+	}
+}
+
 func TestCheckSupportIgnoresStderr(t *testing.T) {
 	fakeOmarchy(t, "echo warning >&2\necho 4.5.0-2")
 	if got := CheckSupport(); got.State != SupportSupported || got.Output != "4.5.0-2" {

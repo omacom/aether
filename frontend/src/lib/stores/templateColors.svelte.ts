@@ -1,4 +1,4 @@
-// One GetTemplateColors call for each session. The color inspector reads
+// One GetTemplateColors call for each session. `AppColorOverrides.svelte` reads
 // the cached result.
 
 let colors = $state<Record<string, string[]>>({});

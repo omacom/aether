@@ -4,6 +4,7 @@ import {
     noteLoaded,
     onApplySucceeded,
 } from '../src/lib/stores/activeTheme.svelte';
+import {STORAGE_KEYS} from '../src/lib/constants/storage';
 import {formatSavedAgo} from '../src/lib/utils/format';
 import {DEFAULT_PALETTE} from '../src/lib/types/theme';
 import {render, settle} from './setup';
@@ -47,7 +48,7 @@ async function meta(bp: never): Promise<string> {
 // AC-L.8
 test('the meta of a light blueprint with overrides and an apply record', async () => {
     noteLoaded({kind: 'blueprint', id: 'Dusk Ridge'}, 'sig');
-    onApplySucceeded('sig', 18);
+    onApplySucceeded('sig');
     const text = await meta(
         blueprint({
             palette: {colors: [...DEFAULT_PALETTE], mode: 'light'},
@@ -57,7 +58,7 @@ test('the meta of a light blueprint with overrides and an apply record', async (
             },
         })
     );
-    expect(text).toBe('Saved 2 days ago · light · 18 apps · 2 overrides');
+    expect(text).toBe('Saved 2 days ago · light · 2 overrides');
 });
 
 // AC-L.8
@@ -70,6 +71,23 @@ test('the meta of a dark blueprint with no overrides and no apply record', async
         })
     );
     expect(text).toBe('Saved last week');
+});
+
+// An apply record from before O-1 holds an app count. It loads and the card
+// shows no app count.
+test('an old apply record with an app count loads and the meta has no app count', async () => {
+    localStorage.setItem(
+        STORAGE_KEYS.blueprintApplies,
+        JSON.stringify({'Dusk Ridge': {appliedAt: NOW - DAY, appCount: 18}})
+    );
+    vi.resetModules();
+    const fresh = await import('../src/lib/stores/activeTheme.svelte');
+    expect(fresh.getApplyRecord('Dusk Ridge')).toEqual({appliedAt: NOW - DAY});
+    const text = await meta(
+        blueprint({appOverrides: {kitty: {background: '#101010'}}})
+    );
+    expect(text).toBe('Saved 2 days ago · 1 override');
+    expect(text).not.toMatch(/\bapps?\b/);
 });
 
 test('an override object with no keys does not count', async () => {

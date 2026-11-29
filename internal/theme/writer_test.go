@@ -966,8 +966,9 @@ func TestReplaceThemeDirRetainsBackupWhenRollbackFails(t *testing.T) {
 	}
 }
 
-// AC-L.20: the apply result counts the apps that the writer wrote.
-func TestApplyThemeReportsTheNumberOfAppsWritten(t *testing.T) {
+// The apply writes the app files that have an override and ignores an old
+// icons key in the settings.
+func TestApplyThemeWritesOnlyTheOverrideApps(t *testing.T) {
 	setupCustomAppEnv(t, false)
 	writer := NewWriter(omarchyV4TestTemplates, "testdata/v4")
 	// An old settings file can hold the icons key. The writer ignores it.
@@ -979,8 +980,8 @@ func TestApplyThemeReportsTheNumberOfAppsWritten(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ApplyTheme() error = %v", err)
 	}
-	if !result.Success || result.AppCount != 1 {
-		t.Fatalf("result = %+v, want success with AppCount 1", result)
+	if !result.Success {
+		t.Fatalf("result = %+v, want success", result)
 	}
 	if _, err := os.Stat(filepath.Join(result.ThemePath, "kitty.conf")); err != nil {
 		t.Errorf("kitty.conf was not written: %v", err)
@@ -993,28 +994,8 @@ func TestApplyThemeReportsTheNumberOfAppsWritten(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ApplyTheme() error = %v", err)
 	}
-	if result.AppCount != 0 {
-		t.Errorf("AppCount = %d with no override, want 0", result.AppCount)
-	}
-}
-
-func TestProcessOmarchyV4TemplatesReturnsTheAppsWritten(t *testing.T) {
-	setupWriterTestEnv(t)
-	themeDir := t.TempDir()
-	writer := NewWriter(omarchyV4TestTemplates, "testdata/v4")
-	written, err := writer.processOmarchyV4Templates(themeDir, map[string]string{
-		"background": "#1e1e2e",
-		"mode":       "dark",
-	}, Settings{IncludedApps: map[string]bool{"icons": true}}, map[string]map[string]string{
-		"kitty": {"background": "#000000"},
-	}, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, ok := written["colors"]; ok || len(written) != 1 {
-		t.Errorf("written = %v, want kitty only", written)
-	} else if _, ok := written["kitty"]; !ok {
-		t.Errorf("written = %v, want kitty only", written)
+	if _, err := os.Stat(filepath.Join(result.ThemePath, "kitty.conf")); !os.IsNotExist(err) {
+		t.Errorf("kitty.conf stayed after an apply with no override: %v", err)
 	}
 }
 

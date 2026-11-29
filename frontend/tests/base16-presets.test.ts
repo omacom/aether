@@ -95,7 +95,6 @@ beforeEach(async () => {
         success: true,
         isOmarchy: false,
         themePath: '/theme',
-        appCount: 7,
     });
 });
 

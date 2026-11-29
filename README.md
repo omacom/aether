@@ -32,12 +32,12 @@ A visual theming application for [Omarchy](https://omarchy.org). Extract colors 
 - 24 built-in color presets including Dracula, Nord, Gruvbox, Catppuccin, and Sakura
 - Import 250+ community Base16 color schemes
 - Save and restore complete themes as blueprint files
-- Export themes as shareable packages with selective app inclusion
+- Export themes as Omarchy theme folders
 
 ### Application Support
 - 20+ pre-configured apps: Hyprland, Waybar, Kitty, Alacritty, Ghostty, Neovim, VS Code, Zed, btop, and more
 - Template system with hex, RGB, RGBA, and stripped format modifiers
-- Per-app overrides, reload hooks, and post-apply scripts
+- Per-app color overrides and post-apply scripts
 - Add your own apps with custom templates
 
 ### Extras
@@ -78,8 +78,6 @@ wails build -tags webkit2_41 -ldflags "-X 'aether/internal/update.packageUpdateC
 1. Open the **Wallpapers** screen, select a wallpaper, and click **Use and extract palette**. The sources are Wallhaven, GitHub, Local and Favorites. To use an image file, drag and drop it onto the **Editor** screen, then click **Re-extract from wallpaper** in the `Extract` tab.
 2. Adjust colors as needed
 3. Click **Apply theme** in the top bar
-
-### Desktop icon theme
 
 Aether does not set the icon theme. Omarchy 4.5.x sets `Yaru-blue`, and Omarchy 4.6 and later set `Adwaita`.
 

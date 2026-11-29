@@ -138,7 +138,6 @@ beforeEach(async () => {
         success: true,
         isOmarchy: false,
         themePath: '/theme',
-        appCount: 7,
     });
     vi.mocked(LoadOmarchyThemes).mockReset().mockResolvedValue([]);
     vi.mocked(ApplyOmarchyThemeByName).mockReset().mockResolvedValue();
@@ -199,7 +198,6 @@ test('an apply that reports no success does not mark the card', async () => {
         success: false,
         isOmarchy: false,
         themePath: '/theme',
-        appCount: 0,
     });
     const {target} = await openLibrary();
     await applyFromCard(target, 'Dusk Ridge');
@@ -317,14 +315,14 @@ test('blueprints sort by the last apply, then by the save time', async () => {
     expect(
         JSON.parse(localStorage.getItem(STORAGE_KEYS.blueprintApplies)!)
     ).toEqual({
-        'Aether Night': {appliedAt: NOW - 2 * DAY, appCount: 7},
-        'Forest Mist': {appliedAt: NOW - HOUR, appCount: 7},
-        'Nord Snow': {appliedAt: NOW, appCount: 7},
+        'Aether Night': {appliedAt: NOW - 2 * DAY},
+        'Forest Mist': {appliedAt: NOW - HOUR},
+        'Nord Snow': {appliedAt: NOW},
     });
 });
 
 // AC-L.18, AC-L.19
-test('after a restart the order and the app count stay and no card is active', async () => {
+test('after a restart the order stays and an old app count is dropped and no card is active', async () => {
     localStorage.setItem(
         STORAGE_KEYS.blueprintApplies,
         JSON.stringify({
@@ -337,7 +335,6 @@ test('after a restart the order and the app count stay and no card is active', a
     expect(fresh.getActive()).toBeNull();
     expect(fresh.getApplyRecord('Forest Mist')).toEqual({
         appliedAt: NOW - HOUR,
-        appCount: 18,
     });
     expect(fresh.sortBlueprints(BLUEPRINTS).map(b => b.name)).toEqual([
         'Forest Mist',

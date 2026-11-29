@@ -55,7 +55,7 @@ const extraThemeDirsEnv = "AETHER_EXTRA_THEME_DIRS"
 
 // themeSearchDirs returns theme roots in overlay precedence order. Aether
 // extension roots come first, followed by Omarchy user themes, stock themes,
-// and the standalone fallback.
+// and the shared `~/.config/themes` root.
 func themeSearchDirs() []string {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -239,8 +239,7 @@ func LoadAllThemes() ([]Theme, error) {
 
 // TokyoNightDefaults loads the tokyo-night palette and its first
 // wallpaper (the "0-" file, by omarchy's naming convention) from a
-// local omarchy install. Returns ok=false on standalone systems where
-// the theme isn't present.
+// local omarchy install. Returns ok=false when the theme is not present.
 func TokyoNightDefaults() (palette [16]string, wallpaper string, ok bool) {
 	themes, err := LoadAllThemes()
 	if err != nil {

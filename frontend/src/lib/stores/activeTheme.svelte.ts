@@ -1,11 +1,11 @@
 // Which Library item is the active theme, and when each blueprint was last
 // applied. The active mark lasts for the session. At startup Aether cannot
 // tell what the desktop shows. The apply records live in localStorage, so the
-// sort order and the app count of a blueprint survive a restart.
+// sort order of a blueprint survives a restart.
 import {STORAGE_KEYS} from '$lib/constants/storage';
 
 export type LibraryItemRef = {kind: 'blueprint' | 'base16'; id: string};
-export type ApplyRecord = {appliedAt: number; appCount: number};
+export type ApplyRecord = {appliedAt: number};
 
 function loadRecords(): Record<string, ApplyRecord> {
     try {
@@ -19,11 +19,7 @@ function loadRecords(): Record<string, ApplyRecord> {
         for (const [name, value] of Object.entries(parsed)) {
             const record = value as Partial<ApplyRecord> | null;
             if (typeof record?.appliedAt !== 'number') continue;
-            records[name] = {
-                appliedAt: record.appliedAt,
-                appCount:
-                    typeof record.appCount === 'number' ? record.appCount : 0,
-            };
+            records[name] = {appliedAt: record.appliedAt};
         }
         return records;
     } catch {
@@ -53,7 +49,7 @@ export function noteLoaded(ref: LibraryItemRef, signature: string): void {
 // An apply succeeded. The last loaded item becomes active when the editor
 // state at the apply equals the state after that load. Any other apply clears
 // the mark.
-export function onApplySucceeded(signature: string, appCount: number): void {
+export function onApplySucceeded(signature: string): void {
     if (!loaded || loaded.signature !== signature) {
         active = null;
         return;
@@ -62,7 +58,7 @@ export function onApplySucceeded(signature: string, appCount: number): void {
     if (loaded.ref.kind === 'blueprint') {
         records = {
             ...records,
-            [loaded.ref.id]: {appliedAt: Date.now(), appCount},
+            [loaded.ref.id]: {appliedAt: Date.now()},
         };
         saveRecords();
     }

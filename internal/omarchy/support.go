@@ -169,7 +169,11 @@ func checkSupportNow() Support {
 		return buildSupport(SupportUnreadable, "")
 	}
 	output := strings.TrimSpace(out)
-	return buildSupport(ClassifyVersion(output), output)
+	state := ClassifyVersion(output)
+	if state == SupportUnreadable {
+		output = ""
+	}
+	return buildSupport(state, output)
 }
 
 func buildSupport(state SupportState, output string) Support {

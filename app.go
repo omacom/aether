@@ -104,7 +104,7 @@ func NewApp() *App {
 
 // newBlockedApp builds the App for a window that shows the blocking message.
 // It sets no blueprint service, because blueprint.NewService creates a folder.
-// The blocked window calls no bound method.
+// The blocked window calls only GetSupportStatus.
 func newBlockedApp(support omarchy.Support) *App {
 	wh := wallhaven.NewClient()
 	return &App{

@@ -124,7 +124,6 @@ jobs:
           wget -q "https://github.com/${GITHUB_REPO}/archive/${TAG_NAME}.tar.gz"
           SHA256=$(sha256sum "${TAG_NAME}.tar.gz" | awk '{print $1}')
           echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
-          echo "pkgver=${TAG_NAME#v}" >> "$GITHUB_OUTPUT"
 
       - name: Create Release
         uses: softprops/action-gh-release@v2

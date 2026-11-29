@@ -4,7 +4,7 @@
         getCachedThumbnail,
         loadThumbnail,
     } from '$lib/stores/imagecache.svelte';
-    import {getApplyRecord, isActive} from '$lib/stores/activeTheme.svelte';
+    import {isActive} from '$lib/stores/activeTheme.svelte';
     import {getIsApplying} from '$lib/stores/theme.svelte';
     import {formatBlueprintMeta} from '$lib/utils/format';
     import type {Blueprint} from '$lib/types/theme';
@@ -33,12 +33,10 @@
             overrides => Object.keys(overrides).length > 0
         ).length
     );
-    let record = $derived(getApplyRecord(blueprint.name));
     let meta = $derived(
         formatBlueprintMeta({
             timestamp: blueprint.timestamp,
             light: isLight,
-            appCount: record?.appCount,
             overrideCount,
         })
     );

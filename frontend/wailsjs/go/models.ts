@@ -673,7 +673,6 @@ export namespace theme {
 	    success: boolean;
 	    isOmarchy: boolean;
 	    themePath: string;
-	    appCount: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new ApplyResult(source);
@@ -684,7 +683,6 @@ export namespace theme {
 	        this.success = source["success"];
 	        this.isOmarchy = source["isOmarchy"];
 	        this.themePath = source["themePath"];
-	        this.appCount = source["appCount"];
 	    }
 	}
 	export class Settings {

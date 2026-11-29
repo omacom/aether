@@ -100,6 +100,8 @@ function paragraphs(target: HTMLElement) {
 }
 
 function expectOnlyMessage(target: HTMLElement, lines: string[]) {
+    expect(target.querySelectorAll('main')).toHaveLength(1);
+    expect(target.querySelector('main > div > h1')).not.toBeNull();
     expect(target.querySelectorAll('h1')).toHaveLength(1);
     expect(target.querySelector('h1')!.textContent!.trim()).toBe(lines[0]);
     expect(paragraphs(target)).toEqual([lines[1], lines[2]]);

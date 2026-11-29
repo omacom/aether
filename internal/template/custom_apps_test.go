@@ -311,35 +311,6 @@ func TestRenderCustomApps_ReturnsAllErrors(t *testing.T) {
 	}
 }
 
-func TestStartPostApplyHooks_TimeLimit(t *testing.T) {
-	dir := t.TempDir()
-	marker := filepath.Join(dir, "pid")
-	script := filepath.Join(dir, "slow.sh")
-	if err := os.WriteFile(script, []byte("echo $$ > "+marker+"\nexec sleep 30\n"), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := platform.RunAsyncWithTimeout(300*time.Millisecond, "bash", script); err != nil {
-		t.Fatal(err)
-	}
-	var pid string
-	deadline := time.Now().Add(2 * time.Second)
-	for pid == "" && time.Now().Before(deadline) {
-		b, _ := os.ReadFile(marker)
-		pid = strings.TrimSpace(string(b))
-		time.Sleep(10 * time.Millisecond)
-	}
-	if pid == "" {
-		t.Fatal("script did not start")
-	}
-	for time.Now().Before(deadline.Add(2 * time.Second)) {
-		if _, err := os.Stat("/proc/" + pid); os.IsNotExist(err) {
-			return
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-	t.Fatalf("script %s still runs after the time limit", pid)
-}
-
 func TestRenderCustomApps_HookAfterInstall(t *testing.T) {
 	customDir, themeDir, hookLog := setupCustomAppsTest(t)
 	destination := filepath.Join(t.TempDir(), "destination")
@@ -490,6 +461,29 @@ func TestRenderCustomApps_TemplateSubfolder(t *testing.T) {
 	apps, err := RenderCustomApps(themeDir, map[string]string{"background": "#010203"})
 	if err != nil || len(apps) != 1 {
 		t.Fatalf("apps = %v, err = %v", apps, err)
+	}
+}
+
+func TestRenderCustomApps_TemplateInSubfolderWritesNestedOutput(t *testing.T) {
+	customDir, themeDir, _ := setupCustomAppsTest(t)
+	appDir := writeCustomApp(t, customDir, "app", "", false)
+	if err := os.Mkdir(filepath.Join(appDir, "sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(appDir, "sub", "theme.ini"), []byte("bg={background}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := json.Marshal(customAppConfig{Template: "sub/theme.ini"})
+	if err := os.WriteFile(filepath.Join(appDir, "config.json"), data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	apps, err := RenderCustomApps(themeDir, map[string]string{"background": "#010203"})
+	if err != nil || len(apps) != 1 {
+		t.Fatalf("apps = %v, err = %v", apps, err)
+	}
+	got, err := os.ReadFile(filepath.Join(themeDir, "app-sub", "theme.ini"))
+	if err != nil || string(got) != "bg=#010203" {
+		t.Fatalf("nested output = %q, %v", got, err)
 	}
 }
 

@@ -102,8 +102,8 @@ All custom templates go in `~/.config/aether/custom/`.
 
 ```
 ~/.config/aether/custom/
-├── hyprlock.conf            # Override default templates
-├── waybar.css
+├── colors.v4.toml           # Override default templates
+├── kitty.conf
 ├── cava/                    # Custom app with symlinking
 │   ├── config.json
 │   ├── theme.ini
@@ -120,7 +120,7 @@ To override a default template, place your version in `~/.config/aether/custom/`
 ```bash
 mkdir -p ~/.config/aether/custom
 # Copy and edit a template
-cp /path/to/aether/templates/hyprlock.conf ~/.config/aether/custom/
+cp /path/to/aether/templates/colors.v4.toml ~/.config/aether/custom/
 ```
 
 ### Template overrides on Omarchy
@@ -161,7 +161,7 @@ Optional script. Aether starts it with `bash` after Omarchy applies the theme. I
 
 ### How It Works
 
-Aether runs the custom app folders in each apply that activates the theme on Omarchy. These are `Apply theme`, `aether --generate`, `aether --apply-blueprint` and an `aether://apply` link with `as_omarchy_theme`. The output of `Export theme`, `aether --generate --no-apply` and `omarchy theme set` of an existing theme does not run them.
+Aether runs the custom app folders in each apply of an Aether theme on Omarchy. This includes `Apply theme`, `Apply only`, `Save as new folder…`, live apply, `Apply` on a card in `My blueprints` or `Base16 presets`, the CLI and remote control commands that apply a theme, and each `aether://apply` link that applies a theme. With live apply on, Aether runs them and starts `post-apply.sh` after each change. `Export theme`, `aether --generate --no-apply` and `Apply` on a card in `System themes` do not run them.
 
 1. Aether processes the template with the color variables.
 2. Aether writes the result to `~/.config/aether/theme/{appname}-{template}`.

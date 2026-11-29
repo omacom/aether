@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"aether/internal/platform"
 )
@@ -24,9 +23,6 @@ type CustomApp struct {
 	Name     string // folder name
 	HookPath string // <folder>/post-apply.sh, empty when the file does not exist
 }
-
-// postApplyTimeout is the time limit of one post-apply.sh script.
-const postApplyTimeout = 60 * time.Second
 
 // RenderCustomApps scans ~/.config/aether/custom/ for app folders, renders each
 // template with variable substitution, writes the output to outputDir and
@@ -80,15 +76,15 @@ func RenderCustomApps(outputDir string, variables map[string]string) ([]CustomAp
 }
 
 // StartPostApplyHooks starts `bash <HookPath>` for each app that has a hook.
-// It does not wait for the scripts. Each script has a time limit. It returns
-// the joined start errors.
+// It does not wait for the scripts. It returns the joined
+// start errors.
 func StartPostApplyHooks(apps []CustomApp) error {
 	var errs []error
 	for _, app := range apps {
 		if app.HookPath == "" {
 			continue
 		}
-		if err := platform.RunAsyncWithTimeout(postApplyTimeout, "bash", app.HookPath); err != nil {
+		if err := platform.RunAsync("bash", app.HookPath); err != nil {
 			errs = append(errs, fmt.Errorf("custom app %q: start post-apply.sh: %w", app.Name, err))
 			continue
 		}
@@ -134,9 +130,6 @@ func renderCustomApp(appPath, appName, outputDir string, variables map[string]st
 	outputFileName := appName + "-" + config.Template
 	outputPath, err := filepath.Abs(filepath.Join(outputDir, outputFileName))
 	if err != nil {
-		return false, err
-	}
-	if err := platform.EnsureDir(filepath.Dir(outputPath)); err != nil {
 		return false, err
 	}
 	if err := platform.WriteText(outputPath, processed); err != nil {

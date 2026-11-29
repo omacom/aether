@@ -17,6 +17,30 @@ func writeScript(t *testing.T, body string) string {
 	return path
 }
 
+func TestRunAsyncReapsTheChild(t *testing.T) {
+	dir := t.TempDir()
+	marker := filepath.Join(dir, "pid")
+	tool := writeScript(t, "echo $$ > '"+marker+"'")
+	if err := RunAsync(tool); err != nil {
+		t.Fatal(err)
+	}
+	var pid string
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		if b, _ := os.ReadFile(marker); len(b) > 0 && b[len(b)-1] == '\n' {
+			pid = string(b[:len(b)-1])
+			if _, err := os.Stat("/proc/" + pid); os.IsNotExist(err) {
+				return
+			}
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if pid == "" {
+		t.Fatal("script did not start")
+	}
+	t.Fatalf("process %s is still in /proc: not reaped", pid)
+}
+
 func TestRunStdoutReturnsStdoutOnly(t *testing.T) {
 	tool := writeScript(t, "echo out\necho err >&2")
 	got, err := RunStdout(5*time.Second, 1024, tool)
