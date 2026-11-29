@@ -88,6 +88,11 @@
         scrollTop = (e.currentTarget as HTMLDivElement).scrollTop;
     }
 
+    async function rescan() {
+        await loadWallpapers();
+        showToast(loadError ? 'Failed to rescan' : 'Wallpapers rescanned');
+    }
+
     async function loadWallpapers() {
         isLoading = true;
         loadError = '';
@@ -332,6 +337,14 @@
 
         <div class="ml-auto flex shrink-0 items-center gap-2">
             <CardSizeToggle />
+            <button
+                class="border-border text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-8 items-center gap-1.5 border px-3 text-[12px] font-medium transition-colors disabled:opacity-60"
+                onclick={rescan}
+                disabled={isLoading}
+                title="Scan the wallpaper folder again"
+            >
+                Rescan
+            </button>
             <button
                 class="border-border text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-8 items-center gap-1.5 border px-3 text-[12px] font-medium transition-colors"
                 onclick={handleBrowse}

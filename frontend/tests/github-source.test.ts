@@ -1,7 +1,7 @@
 import {beforeEach, expect, test, vi} from 'vitest';
 import GitHubCard from '../src/lib/components/github/GitHubCard.svelte';
 import GitHubBrowser from '../src/lib/components/github/GitHubBrowser.svelte';
-import HeaderBar from '../src/lib/components/layout/HeaderBar.svelte';
+import SourceSwitch from '../src/lib/components/wallpapers/SourceSwitch.svelte';
 import * as source from '../src/lib/stores/github.svelte';
 import * as favorites from '../src/lib/stores/favorites.svelte';
 import * as theme from '../src/lib/stores/theme.svelte';
@@ -156,11 +156,11 @@ test('a late download does not replace a newer wallpaper choice', async () => {
     expect(getActiveTab()).toBe('github');
 });
 
-test('GitHub navigation remains a standard focusable button', async () => {
-    const {target} = render(HeaderBar, {});
+test('GitHub source switch remains a standard focusable button', async () => {
+    const {target} = render(SourceSwitch, {});
     await settle();
-    setActiveTab('editor');
-    const button = [...target.querySelectorAll('nav button')].find(
+    setActiveTab('local');
+    const button = [...target.querySelectorAll('button')].find(
         button => button.textContent?.trim() === 'GitHub'
     ) as HTMLButtonElement;
     button.focus();
@@ -168,7 +168,7 @@ test('GitHub navigation remains a standard focusable button', async () => {
     await settle();
     expect(document.activeElement).toBe(button);
     expect(getActiveTab()).toBe('github');
-    expect(button.getAttribute('aria-current')).toBe('page');
+    expect(button.getAttribute('aria-pressed')).toBe('true');
 });
 
 test('malformed saved repository preferences do not break the browser', () => {

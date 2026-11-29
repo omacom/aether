@@ -79,7 +79,7 @@
         const rootStyle = getComputedStyle(document.documentElement);
         const accent =
             rootStyle.getPropertyValue('--color-accent').trim() ||
-            (light ? '#2563eb' : '#89b4fa');
+            (light ? '#2563eb' : '#7aa2f7');
         const knobFill =
             rootStyle.getPropertyValue('--color-bg-secondary').trim() ||
             (light ? '#ececef' : '#16161b');

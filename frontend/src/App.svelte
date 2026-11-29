@@ -1,22 +1,15 @@
 <script lang="ts">
     import {onMount, onDestroy} from 'svelte';
     import {fade} from 'svelte/transition';
-    import HeaderBar from '$lib/components/layout/HeaderBar.svelte';
-    import ActionBar from '$lib/components/layout/ActionBar.svelte';
-    import TargetAppsStrip from '$lib/components/layout/TargetAppsStrip.svelte';
-    import ThemeEditor from '$lib/components/editor/ThemeEditor.svelte';
-    import WallhavenBrowser from '$lib/components/wallhaven/WallhavenBrowser.svelte';
-    import GitHubBrowser from '$lib/components/github/GitHubBrowser.svelte';
-    import LocalBrowser from '$lib/components/local/LocalBrowser.svelte';
-    import FavoritesView from '$lib/components/favorites/FavoritesView.svelte';
-    import BlueprintsView from '$lib/components/blueprints/BlueprintsView.svelte';
-    import OmarchyThemes from '$lib/components/blueprints/OmarchyThemes.svelte';
-    import SettingsView from '$lib/components/settings/SettingsView.svelte';
-    import AboutView from '$lib/components/layout/AboutView.svelte';
+    import Rail from '$lib/components/layout/Rail.svelte';
+    import EditorScreen from '$lib/components/screens/EditorScreen.svelte';
+    import WallpapersScreen from '$lib/components/screens/WallpapersScreen.svelte';
+    import LibraryScreen from '$lib/components/screens/LibraryScreen.svelte';
+    import SettingsScreen from '$lib/components/screens/SettingsScreen.svelte';
     import ExportProgress from '$lib/components/favorites/ExportProgress.svelte';
     import {initExportEvents} from '$lib/stores/favoritesExport.svelte';
     import {
-        getActiveTab,
+        getScreen,
         setActiveTab,
         showToast,
         closeColorPicker,
@@ -38,7 +31,6 @@
         getLiveApplySession,
         invalidateLiveApplySession,
         setLivePending,
-        getTargetsVisible,
         getApplySaveDialogOpen,
         setApplySaveDialogOpen,
         type Tab,
@@ -114,9 +106,8 @@
         initOmarchyCapabilities,
     } from '$lib/stores/omarchy.svelte';
 
-    let activeTab = $derived(getActiveTab());
+    let screen = $derived(getScreen());
     let commands = $derived(buildCommands());
-    let omarchyAvailable = $derived(getOmarchyAvailable());
 
     void initOmarchyCapabilities();
 
@@ -566,37 +557,28 @@
     });
 </script>
 
-<div class="bg-bg-primary flex h-screen flex-col">
-    <HeaderBar />
-    <main class="flex-1 overflow-hidden">
-        {#key activeTab}
-            <div class="h-full" in:fade={{duration: TAB_FADE_DURATION}}>
-                {#if activeTab === 'editor'}
-                    <ThemeEditor />
-                {:else if activeTab === 'wallhaven'}
-                    <WallhavenBrowser />
-                {:else if activeTab === 'github'}
-                    <GitHubBrowser />
-                {:else if activeTab === 'local'}
-                    <LocalBrowser />
-                {:else if activeTab === 'favorites'}
-                    <FavoritesView />
-                {:else if activeTab === 'blueprints'}
-                    <BlueprintsView />
-                {:else if activeTab === 'system'}
-                    <OmarchyThemes />
-                {:else if activeTab === 'settings'}
-                    <SettingsView />
-                {:else if activeTab === 'about'}
-                    <AboutView />
-                {/if}
-            </div>
-        {/key}
-    </main>
-    {#if activeTab === 'editor' && getTargetsVisible() && !omarchyAvailable}
-        <TargetAppsStrip />
-    {/if}
-    <ActionBar />
+<div class="bg-bg-primary h-screen">
+    <div class="flex h-full">
+        <Rail />
+        <main class="min-w-0 flex-1 overflow-hidden">
+            {#key screen}
+                <div
+                    class="flex h-full"
+                    in:fade={{duration: TAB_FADE_DURATION}}
+                >
+                    {#if screen === 'editor'}
+                        <EditorScreen />
+                    {:else if screen === 'wallpapers'}
+                        <WallpapersScreen />
+                    {:else if screen === 'library'}
+                        <LibraryScreen />
+                    {:else if screen === 'settings'}
+                        <SettingsScreen />
+                    {/if}
+                </div>
+            {/key}
+        </main>
+    </div>
     <ExportProgress />
     <Toast />
     <KeymapDialog open={getKeymapOpen()} onclose={() => setKeymapOpen(false)} />

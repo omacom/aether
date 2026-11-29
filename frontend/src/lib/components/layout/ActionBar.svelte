@@ -17,8 +17,6 @@
     import {getCanUndo, getCanRedo} from '$lib/stores/history.svelte';
     import {getSettings} from '$lib/stores/settings.svelte';
     import {
-        getActiveTab,
-        setActiveTab,
         showToast,
         getLiveApply,
         setLiveApply,
@@ -28,7 +26,6 @@
         getSidebarVisible,
         toggleSidebar,
     } from '$lib/stores/ui.svelte';
-    import {getApiKey, getTotalResults} from '$lib/stores/wallhaven.svelte';
     import {
         applyTheme,
         getNativeAppOverrides,
@@ -82,10 +79,7 @@
         if (showExportDialog) exportNameInput?.focus();
     });
 
-    let activeTab = $derived(getActiveTab());
     let wallpaperSelected = $derived(getWallpaperPath() !== '');
-    let apiKeySet = $derived(getApiKey() !== '');
-    let totalResults = $derived(getTotalResults());
 
     const exportAppGroups = [
         {
@@ -252,21 +246,6 @@
         {type: 'toml', label: 'Colors', ext: '.toml'},
         {type: 'blueprint', label: 'Blueprint', ext: '.json'},
     ] as const;
-
-    async function rescanLocal() {
-        try {
-            const {ScanLocalWallpapers} = await import(
-                '../../../../wailsjs/go/main/App'
-            );
-            await ScanLocalWallpapers();
-            showToast('Wallpapers rescanned');
-            // Force LocalBrowser to remount so it re-reads the file list
-            setActiveTab('editor');
-            setTimeout(() => setActiveTab('local'), 0);
-        } catch {
-            showToast('Failed to rescan');
-        }
-    }
 </script>
 
 <svelte:window
@@ -364,316 +343,272 @@
 <footer
     class="bg-bg-secondary border-border relative z-[5] flex h-12 shrink-0 items-center gap-1 border-t px-2.5"
 >
-    {#if activeTab === 'editor'}
-        <button
-            type="button"
-            class="text-fg-dimmed hover:text-fg-primary hover:bg-bg-hover flex h-[30px] w-[30px] items-center justify-center transition-colors"
-            onclick={toggleSidebar}
-            title={sidebarVisible
-                ? 'Hide sidebar (Ctrl+B)'
-                : 'Show sidebar (Ctrl+B)'}
-            aria-label="Toggle sidebar"
-            aria-pressed={sidebarVisible}
+    <button
+        type="button"
+        class="text-fg-dimmed hover:text-fg-primary hover:bg-bg-hover flex h-[30px] w-[30px] items-center justify-center transition-colors"
+        onclick={toggleSidebar}
+        title={sidebarVisible
+            ? 'Hide sidebar (Ctrl+B)'
+            : 'Show sidebar (Ctrl+B)'}
+        aria-label="Toggle sidebar"
+        aria-pressed={sidebarVisible}
+    >
+        <svg
+            class="h-[15px] w-[15px]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
         >
-            <svg
-                class="h-[15px] w-[15px]"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-            >
-                <rect x="3" y="3" width="18" height="18" rx="2" />
-                <line x1="9" y1="3" x2="9" y2="21" />
-            </svg>
-        </button>
-        {@render divider()}
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <line x1="9" y1="3" x2="9" y2="21" />
+        </svg>
+    </button>
+    {@render divider()}
 
-        <div class="relative">
-            <button
-                type="button"
-                class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] items-center gap-[5px] px-2.5 text-[12px] transition-colors"
-                onclick={() => {
-                    const open = !showImportMenu;
-                    closeMenus();
-                    showImportMenu = open;
-                }}
-                aria-haspopup="menu"
-                aria-expanded={showImportMenu}
-                >Import{@render chevronUp('h-[11px] w-[11px]')}</button
-            >
-            {#if showImportMenu}
-                {#snippet importItems()}
-                    {#each importOptions as option}
-                        {@render menuItem(option.label, option.ext, () =>
-                            importThemeFile(option.type)
-                        )}
-                    {/each}
-                {/snippet}
-                {@render menuPanel('left', 'min-w-[200px]', importItems)}
-            {/if}
-        </div>
+    <div class="relative">
         <button
             type="button"
-            class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary h-[30px] px-2.5 text-[12px] transition-colors"
+            class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] items-center gap-[5px] px-2.5 text-[12px] transition-colors"
             onclick={() => {
+                const open = !showImportMenu;
                 closeMenus();
-                showExportDialog = true;
-            }}>Export</button
+                showImportMenu = open;
+            }}
+            aria-haspopup="menu"
+            aria-expanded={showImportMenu}
+            >Import{@render chevronUp('h-[11px] w-[11px]')}</button
         >
-        <button
-            type="button"
-            class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary h-[30px] px-2.5 text-[12px] transition-colors"
-            onclick={() => {
-                closeMenus();
-                showSaveDialog = true;
-            }}>Save</button
+        {#if showImportMenu}
+            {#snippet importItems()}
+                {#each importOptions as option}
+                    {@render menuItem(option.label, option.ext, () =>
+                        importThemeFile(option.type)
+                    )}
+                {/each}
+            {/snippet}
+            {@render menuPanel('left', 'min-w-[200px]', importItems)}
+        {/if}
+    </div>
+    <button
+        type="button"
+        class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary h-[30px] px-2.5 text-[12px] transition-colors"
+        onclick={() => {
+            closeMenus();
+            showExportDialog = true;
+        }}>Export</button
+    >
+    <button
+        type="button"
+        class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary h-[30px] px-2.5 text-[12px] transition-colors"
+        onclick={() => {
+            closeMenus();
+            showSaveDialog = true;
+        }}>Save</button
+    >
+    {@render divider()}
+    <button
+        type="button"
+        class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary disabled:text-fg-dimmed flex h-[30px] w-[30px] items-center justify-center transition-colors disabled:cursor-default disabled:bg-transparent disabled:opacity-45"
+        onclick={undoAction}
+        disabled={!undoEnabled}
+        aria-label="Undo"
+        title="Undo (Ctrl+Z)"
+    >
+        <svg
+            class="h-[15px] w-[15px]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            ><path d="M9 14 4 9l5-5 M4 9h10.5a5.5 5.5 0 0 1 0 11H11"
+            ></path></svg
         >
-        {@render divider()}
-        <button
-            type="button"
-            class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary disabled:text-fg-dimmed flex h-[30px] w-[30px] items-center justify-center transition-colors disabled:cursor-default disabled:bg-transparent disabled:opacity-45"
-            onclick={undoAction}
-            disabled={!undoEnabled}
-            aria-label="Undo"
-            title="Undo (Ctrl+Z)"
+    </button>
+    <button
+        type="button"
+        class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary disabled:text-fg-dimmed flex h-[30px] w-[30px] items-center justify-center transition-colors disabled:cursor-default disabled:bg-transparent disabled:opacity-45"
+        onclick={redoAction}
+        disabled={!redoEnabled}
+        aria-label="Redo"
+        title="Redo (Ctrl+Shift+Z)"
+    >
+        <svg
+            class="h-[15px] w-[15px]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            ><path d="m15 14 5-5-5-5 M20 9H9.5a5.5 5.5 0 0 0 0 11H13"
+            ></path></svg
         >
-            <svg
-                class="h-[15px] w-[15px]"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-                ><path d="M9 14 4 9l5-5 M4 9h10.5a5.5 5.5 0 0 1 0 11H11"
-                ></path></svg
-            >
-        </button>
-        <button
-            type="button"
-            class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary disabled:text-fg-dimmed flex h-[30px] w-[30px] items-center justify-center transition-colors disabled:cursor-default disabled:bg-transparent disabled:opacity-45"
-            onclick={redoAction}
-            disabled={!redoEnabled}
-            aria-label="Redo"
-            title="Redo (Ctrl+Shift+Z)"
-        >
-            <svg
-                class="h-[15px] w-[15px]"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-                ><path d="m15 14 5-5-5-5 M20 9H9.5a5.5 5.5 0 0 0 0 11H13"
-                ></path></svg
-            >
-        </button>
+    </button>
 
-        <div
-            class="text-fg-dimmed flex min-w-0 flex-1 items-center justify-center gap-3.5 overflow-hidden whitespace-nowrap text-[11.5px]"
-        >
-            {#if dirty}
-                <span class="text-fg-secondary flex items-center gap-1.5">
-                    <span class="bg-warning h-1.5 w-1.5" aria-hidden="true"
-                    ></span>
-                    Unsaved changes
-                </span>
-            {/if}
-            {#if overrideCount > 0}
-                <span
-                    class="text-accent"
-                    title="Active per-app template overrides"
-                >
-                    {overrideCount} override{overrideCount === 1 ? '' : 's'}
-                </span>
-            {/if}
-            {#if !isOmarchy}
-                <button
-                    type="button"
-                    class="hover:text-fg-primary transition-colors {targetsVisible
-                        ? 'text-fg-secondary'
-                        : ''}"
-                    onclick={toggleTargetsVisible}
-                    title={targetsVisible
-                        ? 'Hide the Targets strip'
-                        : 'Show the Targets strip'}
-                    aria-pressed={targetsVisible}
-                >
-                    Targets
-                </button>
-            {/if}
-            <span title="Aether version">v{__APP_VERSION__}</span>
-        </div>
-
-        <div class="relative">
-            <button
-                type="button"
-                class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] w-[30px] items-center justify-center transition-colors"
-                onclick={() => {
-                    const open = !showMoreMenu;
-                    closeMenus();
-                    showMoreMenu = open;
-                }}
-                aria-label="More actions"
-                aria-haspopup="menu"
-                aria-expanded={showMoreMenu}
-                title="More actions"
-            >
-                <svg
-                    class="h-4 w-4"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="3"
-                    stroke-linecap="round"
-                    aria-hidden="true"
-                    ><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg
-                >
-            </button>
-            {#if showMoreMenu}
-                {#snippet moreItems()}
-                    {#each [{kind: 'revert', label: 'Revert system theme…', hint: 'Roll the desktop back to its default theme'}, {kind: 'reset', label: 'Reset editor…', hint: 'Clear palette, wallpaper and overrides'}] as const as item}
-                        <button
-                            type="button"
-                            class="hover:bg-bg-hover flex w-full flex-col gap-px px-3 py-2 text-left transition-colors"
-                            role="menuitem"
-                            onclick={() => {
-                                closeMenus();
-                                confirmKind = item.kind;
-                            }}
-                        >
-                            <span class="text-destructive text-[12px]"
-                                >{item.label}</span
-                            >
-                            <span class="text-fg-dimmed text-[11px]"
-                                >{item.hint}</span
-                            >
-                        </button>
-                    {/each}
-                {/snippet}
-                {@render menuPanel('right', 'w-[260px]', moreItems)}
-            {/if}
-        </div>
-        {@render divider()}
-
-        <Switch
-            checked={liveApply}
-            onchange={setLiveApply}
-            size="sm"
-            class="hover:bg-bg-hover h-[30px] pl-2 pr-2.5 text-[12px] transition-colors {liveApply
-                ? 'text-fg-primary'
-                : 'text-fg-dimmed'}"
-            title={!liveApply
-                ? 'Auto-apply theme on every edit (debounced)'
-                : livePending
-                  ? 'Live preview: the latest changes are syncing'
-                  : 'Live preview on. Every edit applies automatically. Press Ctrl+Z to revert.'}
-        >
-            <span class="flex items-center gap-1.5">
-                {liveApply && livePending ? 'Syncing' : 'Live'}
-                {#if liveApply && livePending}
-                    <span
-                        class="bg-accent h-1.5 w-1.5 animate-pulse"
-                        aria-hidden="true"
-                    ></span>
-                {/if}
+    <div
+        class="text-fg-dimmed flex min-w-0 flex-1 items-center justify-center gap-3.5 overflow-hidden whitespace-nowrap text-[11.5px]"
+    >
+        {#if dirty}
+            <span class="text-fg-secondary flex items-center gap-1.5">
+                <span class="bg-warning h-1.5 w-1.5" aria-hidden="true"></span>
+                Unsaved changes
             </span>
-        </Switch>
+        {/if}
+        {#if overrideCount > 0}
+            <span class="text-accent" title="Active per-app template overrides">
+                {overrideCount} override{overrideCount === 1 ? '' : 's'}
+            </span>
+        {/if}
+        {#if !isOmarchy}
+            <button
+                type="button"
+                class="hover:text-fg-primary transition-colors {targetsVisible
+                    ? 'text-fg-secondary'
+                    : ''}"
+                onclick={toggleTargetsVisible}
+                title={targetsVisible
+                    ? 'Hide the Targets strip'
+                    : 'Show the Targets strip'}
+                aria-pressed={targetsVisible}
+            >
+                Targets
+            </button>
+        {/if}
+        <span title="Aether version">v{__APP_VERSION__}</span>
+    </div>
 
-        <div class="relative ml-1 flex">
-            <button
-                type="button"
-                class="bg-accent text-accent-fg hover:bg-accent-hover flex h-8 items-center gap-2.5 px-3.5 text-[12px] font-semibold transition-colors disabled:opacity-50"
-                onclick={handleApply}
-                disabled={applying}
-                title={dirty
-                    ? 'Apply updates to the saved theme folder (Ctrl+Enter applies only)'
-                    : 'Apply theme (Ctrl+Enter applies only)'}
+    <div class="relative">
+        <button
+            type="button"
+            class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] w-[30px] items-center justify-center transition-colors"
+            onclick={() => {
+                const open = !showMoreMenu;
+                closeMenus();
+                showMoreMenu = open;
+            }}
+            aria-label="More actions"
+            aria-haspopup="menu"
+            aria-expanded={showMoreMenu}
+            title="More actions"
+        >
+            <svg
+                class="h-4 w-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3"
+                stroke-linecap="round"
+                aria-hidden="true"
+                ><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg
             >
-                <span>{applying ? 'Applying…' : 'Apply theme'}</span>
-                {#if !applying}
-                    <KbdInverse>Ctrl ↵</KbdInverse>
-                {/if}
-            </button>
-            <button
-                type="button"
-                class="bg-accent text-accent-fg hover:bg-accent-hover flex h-8 w-7 items-center justify-center shadow-[inset_1px_0_0_rgba(0,0,0,0.18)] transition-colors disabled:opacity-50"
-                onclick={() => {
-                    const open = !showApplyMenu;
-                    closeMenus();
-                    showApplyMenu = open;
-                }}
-                disabled={applying}
-                aria-label="More apply options"
-                aria-haspopup="menu"
-                aria-expanded={showApplyMenu}
-                title="More apply options"
-            >
-                {@render chevronUp('h-3 w-3')}
-            </button>
-            {#if dirty && !applying}
+        </button>
+        {#if showMoreMenu}
+            {#snippet moreItems()}
+                {#each [{kind: 'revert', label: 'Revert system theme…', hint: 'Roll the desktop back to its default theme'}, {kind: 'reset', label: 'Reset editor…', hint: 'Clear palette, wallpaper and overrides'}] as const as item}
+                    <button
+                        type="button"
+                        class="hover:bg-bg-hover flex w-full flex-col gap-px px-3 py-2 text-left transition-colors"
+                        role="menuitem"
+                        onclick={() => {
+                            closeMenus();
+                            confirmKind = item.kind;
+                        }}
+                    >
+                        <span class="text-destructive text-[12px]"
+                            >{item.label}</span
+                        >
+                        <span class="text-fg-dimmed text-[11px]"
+                            >{item.hint}</span
+                        >
+                    </button>
+                {/each}
+            {/snippet}
+            {@render menuPanel('right', 'w-[260px]', moreItems)}
+        {/if}
+    </div>
+    {@render divider()}
+
+    <Switch
+        checked={liveApply}
+        onchange={setLiveApply}
+        size="sm"
+        class="hover:bg-bg-hover h-[30px] pl-2 pr-2.5 text-[12px] transition-colors {liveApply
+            ? 'text-fg-primary'
+            : 'text-fg-dimmed'}"
+        title={!liveApply
+            ? 'Auto-apply theme on every edit (debounced)'
+            : livePending
+              ? 'Live preview: the latest changes are syncing'
+              : 'Live preview on. Every edit applies automatically. Press Ctrl+Z to revert.'}
+    >
+        <span class="flex items-center gap-1.5">
+            {liveApply && livePending ? 'Syncing' : 'Live'}
+            {#if liveApply && livePending}
                 <span
-                    class="bg-warning absolute -right-[3px] -top-[3px] h-2 w-2 shadow-[0_0_0_2px_var(--color-bg-secondary)]"
-                    aria-label="Unsaved changes"
+                    class="bg-accent h-1.5 w-1.5 animate-pulse"
+                    aria-hidden="true"
                 ></span>
             {/if}
-            {#if showApplyMenu}
-                {#snippet applyItems()}
-                    {@render menuItem(
-                        'Save as new folder…',
-                        'Ctrl J',
-                        saveThemeAsNew
-                    )}
-                    {@render menuItem('Apply only', 'Ctrl ↵', applyTheme)}
-                {/snippet}
-                {@render menuPanel('right', 'min-w-[220px]', applyItems)}
-            {/if}
-        </div>
-    {:else}
-        <div
-            class="text-fg-dimmed flex min-w-0 flex-1 items-center gap-3.5 pl-1 text-[11.5px]"
-        >
-            {#if activeTab === 'wallhaven'}
-                {#if apiKeySet}
-                    <span class="text-success">API key set</span>
-                {:else}
-                    <span>No API key. Add one under the search filters.</span>
-                {/if}
-                {#if totalResults > 0}
-                    <span>{totalResults.toLocaleString()} results</span>
-                {/if}
-            {:else if activeTab === 'github'}
-                <span>Public repositories</span>
-            {:else if activeTab === 'local'}
-                <button
-                    type="button"
-                    class="text-fg-secondary hover:text-fg-primary transition-colors"
-                    onclick={rescanLocal}>Rescan</button
-                >
-            {:else if activeTab === 'favorites'}
-                <span>Favorited wallpapers</span>
-            {:else if activeTab === 'blueprints'}
-                <span>Saved themes</span>
-            {:else if activeTab === 'system'}
-                <span>Native themes</span>
-            {:else if activeTab === 'settings'}
-                <span>App settings</span>
-            {:else if activeTab === 'about'}
-                <span>v{__APP_VERSION__}</span>
-            {/if}
-        </div>
+        </span>
+    </Switch>
+
+    <div class="relative ml-1 flex">
         <button
             type="button"
-            class="bg-accent text-accent-fg hover:bg-accent-hover h-8 px-3.5 text-[12px] font-semibold transition-colors"
-            onclick={() => setActiveTab('editor')}>Go to editor</button
+            class="bg-accent text-accent-fg hover:bg-accent-hover flex h-8 items-center gap-2.5 px-3.5 text-[12px] font-semibold transition-colors disabled:opacity-50"
+            onclick={handleApply}
+            disabled={applying}
+            title={dirty
+                ? 'Apply updates to the saved theme folder (Ctrl+Enter applies only)'
+                : 'Apply theme (Ctrl+Enter applies only)'}
         >
-    {/if}
+            <span>{applying ? 'Applying…' : 'Apply theme'}</span>
+            {#if !applying}
+                <KbdInverse>Ctrl ↵</KbdInverse>
+            {/if}
+        </button>
+        <button
+            type="button"
+            class="bg-accent text-accent-fg hover:bg-accent-hover flex h-8 w-7 items-center justify-center shadow-[inset_1px_0_0_rgba(0,0,0,0.18)] transition-colors disabled:opacity-50"
+            onclick={() => {
+                const open = !showApplyMenu;
+                closeMenus();
+                showApplyMenu = open;
+            }}
+            disabled={applying}
+            aria-label="More apply options"
+            aria-haspopup="menu"
+            aria-expanded={showApplyMenu}
+            title="More apply options"
+        >
+            {@render chevronUp('h-3 w-3')}
+        </button>
+        {#if dirty && !applying}
+            <span
+                class="bg-warning absolute -right-[3px] -top-[3px] h-2 w-2 shadow-[0_0_0_2px_var(--color-bg-secondary)]"
+                aria-label="Unsaved changes"
+            ></span>
+        {/if}
+        {#if showApplyMenu}
+            {#snippet applyItems()}
+                {@render menuItem(
+                    'Save as new folder…',
+                    'Ctrl J',
+                    saveThemeAsNew
+                )}
+                {@render menuItem('Apply only', 'Ctrl ↵', applyTheme)}
+            {/snippet}
+            {@render menuPanel('right', 'min-w-[220px]', applyItems)}
+        {/if}
+    </div>
 </footer>
 
 <Modal

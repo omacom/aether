@@ -37,7 +37,10 @@ import {
     pushRedo,
     pushUndo,
 } from '$lib/stores/history.svelte';
-import {STORAGE_KEYS} from '$lib/constants/storage';
+import {
+    readSavedThemeFolder,
+    setSavedThemeFolder,
+} from '$lib/stores/themeFolders.svelte';
 import {
     getOmarchyCapabilities,
     getOmarchyAvailable,
@@ -149,29 +152,7 @@ export async function applyTheme(): Promise<void> {
 }
 
 function getSavedThemeFolder(): string {
-    const wallpaper = getWallpaperPath();
-    if (!wallpaper) return '';
-    try {
-        const folders = JSON.parse(
-            localStorage.getItem(STORAGE_KEYS.savedThemeFolders) ?? '{}'
-        ) as Record<string, string>;
-        return folders[wallpaper] ?? '';
-    } catch {
-        return '';
-    }
-}
-
-function saveThemeFolder(name: string, wallpaper: string): void {
-    if (!wallpaper) return;
-    try {
-        const folders = JSON.parse(
-            localStorage.getItem(STORAGE_KEYS.savedThemeFolders) ?? '{}'
-        ) as Record<string, string>;
-        localStorage.setItem(
-            STORAGE_KEYS.savedThemeFolders,
-            JSON.stringify({...folders, [wallpaper]: name})
-        );
-    } catch {}
+    return readSavedThemeFolder(getWallpaperPath());
 }
 
 // The primary Apply action updates the folder saved for this wallpaper.
@@ -200,7 +181,7 @@ export async function saveAndApplyTheme(
     try {
         const result = await runApply(request, {name, updateExisting});
         if (!result?.success) return false;
-        saveThemeFolder(name, request.wallpaperPath);
+        setSavedThemeFolder(request.wallpaperPath, name);
         showToast(
             updateExisting ? `Applied: ${name}` : `Saved and applied: ${name}`
         );

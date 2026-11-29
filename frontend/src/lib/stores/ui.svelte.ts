@@ -11,13 +11,29 @@ export type Tab =
     | 'settings'
     | 'about';
 
+export type Screen = 'editor' | 'wallpapers' | 'library' | 'settings';
+export type WallpaperSource =
+    | 'all'
+    | 'wallhaven'
+    | 'github'
+    | 'local'
+    | 'favorites';
+export type LibraryTab = 'blueprints' | 'system' | 'base16';
+export type SettingsAnchor = '' | 'about';
+// getActiveTab() names the current place with a legacy tab name. It adds the
+// 2 places that have no --tab name.
+export type ActiveTabName = Tab | 'all' | 'base16';
+
 export const COLOR_MODELS = ['rgb', 'hsl', 'oklch'] as const;
 export type ColorModel = (typeof COLOR_MODELS)[number];
 
 export type ToastAction = {label: string; run: () => void};
 
 // --- Reactive state ---
-let activeTab = $state<Tab>('editor');
+let screen = $state<Screen>('editor');
+let wallpaperSource = $state<WallpaperSource>('wallhaven');
+let libraryTab = $state<LibraryTab>('blueprints');
+let settingsAnchor = $state<SettingsAnchor>('');
 let sidebarVisible = $state<boolean>(true);
 let toastMessage = $state<string>('');
 let toastVisible = $state<boolean>(false);
@@ -59,8 +75,24 @@ let imageEditorOpen = $state<boolean>(false);
 let applySaveDialogOpen = $state<boolean>(false);
 
 // --- Getters ---
-export function getActiveTab(): Tab {
-    return activeTab;
+export function getScreen(): Screen {
+    return screen;
+}
+export function getWallpaperSource(): WallpaperSource {
+    return wallpaperSource;
+}
+export function getLibraryTab(): LibraryTab {
+    return libraryTab;
+}
+export function getSettingsAnchor(): SettingsAnchor {
+    return settingsAnchor;
+}
+export function getActiveTab(): ActiveTabName {
+    if (screen === 'wallpapers') return wallpaperSource;
+    if (screen === 'library') return libraryTab;
+    if (screen === 'settings')
+        return settingsAnchor === 'about' ? 'about' : 'settings';
+    return 'editor';
 }
 export function getSidebarVisible(): boolean {
     return sidebarVisible;
@@ -97,8 +129,46 @@ export function setColorPickerModel(m: ColorModel): void {
 }
 
 // --- Actions ---
+// Opening a screen clears the Settings anchor, so a later visit to Settings
+// does not scroll to a section.
+export function setScreen(next: Screen): void {
+    screen = next;
+    if (next !== 'settings') settingsAnchor = '';
+}
+export function setWallpaperSource(source: WallpaperSource): void {
+    wallpaperSource = source;
+}
+export function setLibraryTab(tab: LibraryTab): void {
+    libraryTab = tab;
+}
+
+// The single entry point for the 9 legacy tab names. It maps each name to a
+// screen and a source, a Library tab or a Settings anchor.
 export function setActiveTab(tab: Tab): void {
-    activeTab = tab;
+    switch (tab) {
+        case 'wallhaven':
+        case 'github':
+        case 'local':
+        case 'favorites':
+            wallpaperSource = tab;
+            setScreen('wallpapers');
+            break;
+        case 'blueprints':
+        case 'system':
+            libraryTab = tab;
+            setScreen('library');
+            break;
+        case 'settings':
+            setScreen('settings');
+            settingsAnchor = '';
+            break;
+        case 'about':
+            setScreen('settings');
+            settingsAnchor = 'about';
+            break;
+        default:
+            setScreen('editor');
+    }
 }
 
 export function toggleSidebar(): void {

@@ -20,7 +20,7 @@
     --color-fg-dimmed: rgba(230, 230, 234, 0.52);
     --color-border: rgba(255, 255, 255, 0.075);
     --color-border-focus: rgba(255, 255, 255, 0.2);
-    --color-accent: #89b4fa;
+    --color-accent: #7aa2f7;
     /* Hover and muted accents derive from --color-accent, so they follow
      * the accent that App.svelte sets at runtime from the user's theme. */
     --color-accent-hover: color-mix(in oklab, var(--color-accent) 82%, white);
@@ -44,6 +44,22 @@
     --color-warning: #f9e2af;
     /* Backdrop behind dialogs and the command palette. */
     --color-scrim: rgba(5, 5, 9, 0.64);
+    /* Chip or button that sits on an image, and the text on it. */
+    --color-overlay: rgba(12, 12, 16, 0.72);
+    --color-overlay-fg: #ffffff;
+    /* Derived from the runtime tokens, so they follow the applied theme. */
+    --color-bg-canvas: color-mix(in srgb, var(--color-bg-primary) 75%, black);
+    --color-canvas-check: color-mix(
+        in srgb,
+        var(--color-bg-primary) 92%,
+        var(--color-fg-primary)
+    );
+    /* Border of a field, a switch track and a segmented track. */
+    --color-border-input: color-mix(
+        in srgb,
+        var(--color-fg-primary) 40%,
+        transparent
+    );
 
     --font-sans: 'Inter Variable', 'Inter', 'Cantarell', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono',
@@ -145,6 +161,12 @@ main {
     --color-success: #16a34a;
     --color-warning: #ca8a04;
     --color-scrim: rgba(20, 20, 28, 0.38);
+    --color-bg-canvas: color-mix(in srgb, var(--color-bg-primary) 93%, black);
+    --color-border-input: color-mix(
+        in srgb,
+        var(--color-fg-primary) 50%,
+        transparent
+    );
     --shadow-panel: 0 24px 64px rgba(0, 0, 0, 0.18),
         0 2px 8px rgba(0, 0, 0, 0.08);
 }

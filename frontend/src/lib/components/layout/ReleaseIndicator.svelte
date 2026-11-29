@@ -12,7 +12,10 @@
 
     type Status = 'checking' | 'current' | 'available' | 'managed' | 'error';
 
-    let {isMac = false}: {isMac?: boolean} = $props();
+    let {
+        isMac = false,
+        variant = 'header',
+    }: {isMac?: boolean; variant?: 'header' | 'rail'} = $props();
 
     let status = $state<Status>('checking');
     let release = $state<ReleaseStatus | null>(null);
@@ -85,8 +88,11 @@
 {#if status !== 'managed'}
     <button
         type="button"
-        class="text-fg-dimmed hover:bg-bg-hover relative flex h-[30px] w-[30px] items-center justify-center transition-colors"
-        class:mb-0.5={isMac}
+        class="text-fg-dimmed hover:bg-bg-hover relative flex items-center justify-center transition-colors {variant ===
+        'rail'
+            ? 'h-10 w-11'
+            : 'h-[30px] w-[30px]'}"
+        class:mb-0.5={isMac && variant === 'header'}
         onclick={handleClick}
         aria-label={title}
         {title}

@@ -12,7 +12,10 @@
     import ExpandableSection from '$lib/components/shared/ExpandableSection.svelte';
     import Switch from '$lib/components/shared/Switch.svelte';
 
-    let templatesOpen = $state(false);
+    // `open` starts the section expanded, as the Settings screen needs.
+    let {open = false}: {open?: boolean} = $props();
+    // svelte-ignore state_referenced_locally
+    let templatesOpen = $state(open);
     let appsOpen = $state(false);
 
     const specialToggles = [

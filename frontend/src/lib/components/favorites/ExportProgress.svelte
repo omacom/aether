@@ -25,7 +25,7 @@
       overlay, so it uses theme tokens and stays legible in light mode.
     -->
     <div
-        class="bg-bg-secondary border-border fixed bottom-12 left-0 right-0 z-[90] border-t"
+        class="bg-bg-secondary border-border fixed bottom-12 left-[68px] right-0 z-[90] border-t"
     >
         <div class="flex h-10 items-center gap-3 px-4">
             <span class="text-fg-secondary shrink-0 text-[12px]">
@@ -64,7 +64,7 @@
     </div>
 {:else if result}
     <div
-        class="bg-bg-secondary border-border fixed bottom-12 left-0 right-0 z-[90] border-t px-4 py-2 text-[12px]"
+        class="bg-bg-secondary border-border fixed bottom-12 left-[68px] right-0 z-[90] border-t px-4 py-2 text-[12px]"
     >
         <div class="flex min-h-7 items-center gap-2">
             <p class="text-fg-primary min-w-0 flex-1" role="status">

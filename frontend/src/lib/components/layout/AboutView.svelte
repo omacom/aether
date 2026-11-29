@@ -29,15 +29,17 @@
     const AUTHOR_URL = 'https://x.com/iamdothash';
 </script>
 
-<div class="flex h-full items-center justify-center overflow-y-auto p-10">
-    <div class="flex max-w-[440px] flex-col items-center gap-3.5 text-center">
+<div class="border-border bg-bg-secondary border p-6">
+    <div
+        class="mx-auto flex max-w-[440px] flex-col items-center gap-3.5 text-center"
+    >
         <img
             src={aetherLogo}
             alt="Aether"
             class="h-[72px] w-[72px] object-contain"
         />
         <div>
-            <h1 class="text-fg-primary text-[24px] font-semibold">Aether</h1>
+            <p class="text-fg-primary text-[24px] font-semibold">Aether</p>
             <p class="text-fg-dimmed mt-1 font-mono text-[12px] font-medium">
                 v{__APP_VERSION__}
             </p>

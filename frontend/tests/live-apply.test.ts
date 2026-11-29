@@ -18,47 +18,23 @@ const success = {success: true, isOmarchy: false, themePath: '/theme'};
 
 // Keep the real App effects and stores; unrelated panels and all Wails IO are mocked.
 vi.mock(
-    '../src/lib/components/layout/HeaderBar.svelte',
+    '../src/lib/components/layout/Rail.svelte',
     () => import('./Empty.svelte')
 );
 vi.mock(
-    '../src/lib/components/layout/ActionBar.svelte',
+    '../src/lib/components/screens/EditorScreen.svelte',
     () => import('./Empty.svelte')
 );
 vi.mock(
-    '../src/lib/components/layout/TargetAppsStrip.svelte',
+    '../src/lib/components/screens/WallpapersScreen.svelte',
     () => import('./Empty.svelte')
 );
 vi.mock(
-    '../src/lib/components/editor/ThemeEditor.svelte',
+    '../src/lib/components/screens/LibraryScreen.svelte',
     () => import('./Empty.svelte')
 );
 vi.mock(
-    '../src/lib/components/wallhaven/WallhavenBrowser.svelte',
-    () => import('./Empty.svelte')
-);
-vi.mock(
-    '../src/lib/components/local/LocalBrowser.svelte',
-    () => import('./Empty.svelte')
-);
-vi.mock(
-    '../src/lib/components/favorites/FavoritesView.svelte',
-    () => import('./Empty.svelte')
-);
-vi.mock(
-    '../src/lib/components/blueprints/BlueprintsView.svelte',
-    () => import('./Empty.svelte')
-);
-vi.mock(
-    '../src/lib/components/blueprints/OmarchyThemes.svelte',
-    () => import('./Empty.svelte')
-);
-vi.mock(
-    '../src/lib/components/settings/SettingsView.svelte',
-    () => import('./Empty.svelte')
-);
-vi.mock(
-    '../src/lib/components/layout/AboutView.svelte',
+    '../src/lib/components/screens/SettingsScreen.svelte',
     () => import('./Empty.svelte')
 );
 vi.mock(
