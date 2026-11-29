@@ -106,6 +106,39 @@ func RunAsync(name string, args ...string) error {
 	return cmd.Start()
 }
 
+// RunAsyncWithTimeout starts a command detached in the background, like
+// RunAsync, and returns after the start. The command runs in its own process
+// group. A background goroutine reaps the command and kills the whole group
+// when it runs longer than timeout.
+func RunAsyncWithTimeout(timeout time.Duration, name string, args ...string) error {
+	cmd := exec.Command(name, args...)
+	cmd.Env = filteredEnv()
+	cmd.Stdin = nil
+	cmd.Stdout = nil
+	cmd.Stderr = nil
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	pid := cmd.Process.Pid
+	done := make(chan struct{})
+	go func() {
+		_ = cmd.Wait()
+		close(done)
+	}()
+	go func() {
+		timer := time.NewTimer(timeout)
+		defer timer.Stop()
+		select {
+		case <-done:
+		case <-timer.C:
+			_ = syscall.Kill(-pid, syscall.SIGKILL)
+		}
+	}()
+	return nil
+}
+
 // CommandExists reports whether name resolves to an executable in PATH.
 func CommandExists(name string) bool {
 	_, err := exec.LookPath(name)

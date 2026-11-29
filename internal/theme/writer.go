@@ -2,6 +2,7 @@ package theme
 
 import (
 	"embed"
+	"errors"
 	"fmt"
 	"io/fs"
 	"log"
@@ -348,8 +349,41 @@ func (w *Writer) GenerateOmarchyV4Only(state *ThemeState, settings Settings, out
 	return err
 }
 
-// generateOmarchyTheme writes the theme and returns the number of apps that it wrote.
-func (w *Writer) generateOmarchyTheme(state *ThemeState, settings Settings, outputPath, activateName string) (int, error) {
+// omarchyGenResult is the result of generateOmarchyTheme.
+type omarchyGenResult struct {
+	appCount   int                  // number of Omarchy apps that the bundle holds
+	customApps []template.CustomApp // custom apps that rendered, set only when activateName is set
+	customErr  error                // joined render errors of the other custom apps
+}
+
+// activateNativeTheme writes the bundle, renders the custom apps, activates the
+// theme and, only after a successful activation, starts the post-apply.sh scripts.
+func (w *Writer) activateNativeTheme(state *ThemeState, settings Settings, outputPath, name string) (*ApplyResult, error) {
+	res, err := w.generateOmarchyTheme(state, settings, outputPath, name)
+	if err != nil {
+		return nil, err
+	}
+	result := &ApplyResult{Success: true, IsOmarchy: true, ThemePath: outputPath, AppCount: res.appCount}
+	hookErr := template.StartPostApplyHooks(res.customApps)
+	if errs := errors.Join(res.customErr, hookErr); errs != nil {
+		result.Success = false
+		return result, fmt.Errorf("process custom apps: %w", errs)
+	}
+	return result, nil
+}
+
+// generateOmarchyTheme writes the theme. When activateName is not empty, it
+// renders the custom apps just before the bundle replaces the old one and then
+// activates the theme. It starts no post-apply.sh script.
+func (w *Writer) generateOmarchyTheme(state *ThemeState, settings Settings, outputPath, activateName string) (omarchyGenResult, error) {
+	var res omarchyGenResult
+	count, err := w.writeOmarchyTheme(state, settings, outputPath, activateName, &res)
+	res.appCount = count
+	return res, err
+}
+
+// writeOmarchyTheme writes the theme and returns the number of apps that it wrote.
+func (w *Writer) writeOmarchyTheme(state *ThemeState, settings Settings, outputPath, activateName string, res *omarchyGenResult) (int, error) {
 	state, err := materializeWallpaper(state)
 	if err != nil {
 		return 0, err
@@ -412,6 +446,7 @@ func (w *Writer) generateOmarchyTheme(state *ThemeState, settings Settings, outp
 		wallpaperDest = filepath.Join(outputPath, "backgrounds", filepath.Base(wallpaperPath))
 	}
 	err = omarchy.ActivateThemeWithInstall(activateName, wallpaperDest, func(activate func() error) error {
+		res.customApps, res.customErr = template.RenderCustomApps(platform.ThemeDir(), variables)
 		return replaceThemeDir(staging, outputPath, activate)
 	})
 	return len(written), err
@@ -434,11 +469,11 @@ func (w *Writer) ApplyTheme(state *ThemeState, settings Settings) (*ApplyResult,
 	isOmarchy := IsOmarchyInstalled()
 	if isOmarchy {
 		themeDir := platform.OmarchyThemeDir()
-		count, err := w.generateOmarchyTheme(state, settings, themeDir, "aether")
-		if err != nil {
-			return &ApplyResult{Success: false, IsOmarchy: true, ThemePath: themeDir}, err
+		result, err := w.activateNativeTheme(state, settings, themeDir, "aether")
+		if result == nil {
+			result = &ApplyResult{Success: false, IsOmarchy: true, ThemePath: themeDir}
 		}
-		return &ApplyResult{Success: true, IsOmarchy: true, ThemePath: themeDir, AppCount: count}, nil
+		return result, err
 	}
 
 	themeDir := platform.ThemeDir()
@@ -463,7 +498,8 @@ func (w *Writer) ApplyTheme(state *ThemeState, settings Settings) (*ApplyResult,
 		return &ApplyResult{Success: false, ThemePath: themeDir}, err
 	}
 	written.merge(editors)
-	if err := template.ProcessCustomApps(themeDir, variables); err != nil {
+	apps, renderErr := template.RenderCustomApps(themeDir, variables)
+	if err := errors.Join(renderErr, template.StartPostApplyHooks(apps)); err != nil {
 		return &ApplyResult{Success: false, ThemePath: themeDir}, fmt.Errorf("process custom apps: %w", err)
 	}
 	return &ApplyResult{Success: true, ThemePath: themeDir, AppCount: len(written)}, nil

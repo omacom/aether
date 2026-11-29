@@ -1275,6 +1275,16 @@ func (a *App) ExportTheme(req ExportThemeRequest) (string, error) {
 	if err != nil || dir == "" {
 		return "", fmt.Errorf("export cancelled")
 	}
+	return a.exportThemeTo(req, dir)
+}
+
+// exportThemeTo writes the export to dir. It runs no custom app and starts no
+// post-apply.sh script.
+func (a *App) exportThemeTo(req ExportThemeRequest, dir string) (string, error) {
+	slug := omarchy.SlugifyThemeName(req.Name)
+	if slug == "" {
+		return "", fmt.Errorf("theme name must contain letters or digits")
+	}
 	isOmarchy := theme.IsOmarchyInstalled()
 	linkPath := ""
 	if req.InstallToOmarchy && isOmarchy {
