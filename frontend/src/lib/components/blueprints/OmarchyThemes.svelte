@@ -7,17 +7,21 @@
     } from '$lib/stores/imagecache.svelte';
     import type {omarchy} from '../../../../wailsjs/go/models';
     import EmptyState from '$lib/components/shared/EmptyState.svelte';
+    import SearchIcon from '$lib/components/shared/SearchIcon.svelte';
     import ThemeCard from './ThemeCard.svelte';
     import ThemeCardSkeleton from './ThemeCardSkeleton.svelte';
     import {
         LIBRARY_CARD_MIN_WIDTH,
-        getCardSize,
+        getLibraryCardSize,
     } from '$lib/stores/cardsize.svelte';
     import {
         getOmarchyCapabilities,
         refreshOmarchyCapabilities,
     } from '$lib/stores/omarchy.svelte';
     import {
+        filterByQuery,
+        getLibraryQuery,
+        setLibraryQuery,
         getSystemThemes,
         getSystemThemesLoading,
         loadSystemThemes,
@@ -27,7 +31,9 @@
 
     type Theme = omarchy.Theme;
 
-    let themes = $derived(getSystemThemes());
+    let allThemes = $derived(getSystemThemes());
+    let themes = $derived(filterByQuery(allThemes, t => t.name));
+    let query = $derived(getLibraryQuery());
     let isLoading = $derived(getSystemThemesLoading());
     let applyingName = $state('');
     let capabilities = $derived(getOmarchyCapabilities());
@@ -89,13 +95,23 @@
     <div
         class="grid gap-4"
         style:grid-template-columns="repeat(auto-fill, minmax({LIBRARY_CARD_MIN_WIDTH[
-            getCardSize()
+            getLibraryCardSize()
         ]}px, 1fr))"
     >
         {#each Array(8) as _, i (i)}
             <ThemeCardSkeleton />
         {/each}
     </div>
+{:else if allThemes.length > 0 && themes.length === 0}
+    <EmptyState
+        title={`No themes match "${query.trim()}"`}
+        actionLabel="Clear"
+        onaction={() => setLibraryQuery('')}
+    >
+        {#snippet icon()}
+            <SearchIcon size="h-[26px] w-[26px]" strokeWidth={1.5} />
+        {/snippet}
+    </EmptyState>
 {:else if themes.length === 0}
     <EmptyState
         title="No system themes found"
@@ -123,7 +139,7 @@
     <div
         class="grid gap-4"
         style:grid-template-columns="repeat(auto-fill, minmax({LIBRARY_CARD_MIN_WIDTH[
-            getCardSize()
+            getLibraryCardSize()
         ]}px, 1fr))"
     >
         {#each themes as theme, i (theme.name + '_' + i)}

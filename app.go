@@ -13,6 +13,7 @@ import (
 	"runtime"
 	"strings"
 
+	"aether/internal/base16"
 	"aether/internal/batch"
 	"aether/internal/blueprint"
 	"aether/internal/color"
@@ -1016,6 +1017,12 @@ func (a *App) SaveWallhavenConfig(config map[string]interface{}) error {
 // and returns the local path. It accepts https URLs on th.wallhaven.cc only.
 func (a *App) CacheWallhavenThumbnail(thumbURL string) (string, error) {
 	return a.wallhaven.CacheThumbnail(thumbURL)
+}
+
+// ListBase16Presets returns the bundled Base16 schemes, sorted by name. The
+// Library `Edit` and `Apply` buttons use the colors and write no file.
+func (a *App) ListBase16Presets() ([]base16.Preset, error) {
+	return base16.List()
 }
 
 // GetWallhavenTags returns the tag names of a wallhaven wallpaper by its ID.

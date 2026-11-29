@@ -141,3 +141,36 @@ func TestGetWallhavenTagsRejectsInvalidID(t *testing.T) {
 		}
 	}
 }
+
+func TestListBase16PresetsReturnsBundle(t *testing.T) {
+	app := &App{}
+	presets, err := app.ListBase16Presets()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(presets) != 374 {
+		t.Fatalf("got %d presets, want 374", len(presets))
+	}
+	for _, p := range presets {
+		if p.ID == "" || p.Name == "" || len(p.Colors) != 16 {
+			t.Fatalf("bad preset: %+v", p)
+		}
+	}
+}
+
+// Listing presets must not write a blueprint file.
+func TestListBase16PresetsWritesNoFile(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	if _, err := (&App{}).ListBase16Presets(); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := os.ReadDir(home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 0 {
+		t.Fatalf("listing wrote %d entries", len(entries))
+	}
+}

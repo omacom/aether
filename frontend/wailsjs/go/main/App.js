@@ -202,6 +202,10 @@ export function IsPreviewCached(arg1) {
   return window['go']['main']['App']['IsPreviewCached'](arg1);
 }
 
+export function ListBase16Presets() {
+  return window['go']['main']['App']['ListBase16Presets']();
+}
+
 export function ListBlueprints() {
   return window['go']['main']['App']['ListBlueprints']();
 }

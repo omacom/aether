@@ -1,7 +1,16 @@
 // The Library lists. The top bar, the tab counts, the cards and the Save
 // dialog share them, so a save or a delete shows everywhere at once.
 import type {Blueprint} from '$lib/types/theme';
-import type {omarchy} from '../../../wailsjs/go/models';
+import type {base16, omarchy} from '../../../wailsjs/go/models';
+
+// The 3 lists load together at the start of the Library. They share 1 import
+// of the bindings.
+let appModule: Promise<typeof import('../../../wailsjs/go/main/App')> | null =
+    null;
+function loadApp() {
+    appModule ??= import('../../../wailsjs/go/main/App');
+    return appModule;
+}
 
 let blueprints = $state.raw<Blueprint[]>([]);
 let blueprintsLoading = $state(true);
@@ -11,6 +20,11 @@ let systemThemes = $state.raw<omarchy.Theme[]>([]);
 let systemThemesLoading = $state(true);
 let systemThemesLoaded = false;
 let systemThemesRequest: Promise<void> | null = null;
+let base16Presets = $state.raw<base16.Preset[]>([]);
+let base16Loading = $state(true);
+let base16Loaded = false;
+let base16Request: Promise<void> | null = null;
+let query = $state('');
 let focusAfterSave = $state('');
 
 export function getBlueprints(): Blueprint[] {
@@ -32,7 +46,7 @@ export function loadBlueprints(): Promise<void> {
 async function fetchBlueprints(): Promise<void> {
     if (!blueprintsLoaded) blueprintsLoading = true;
     try {
-        const {ListBlueprints} = await import('../../../wailsjs/go/main/App');
+        const {ListBlueprints} = await loadApp();
         const result = await ListBlueprints();
         blueprints = Array.isArray(result)
             ? (result as unknown as Blueprint[])
@@ -76,9 +90,7 @@ export function loadSystemThemes(): Promise<void> {
 async function fetchSystemThemes(): Promise<void> {
     if (!systemThemesLoaded) systemThemesLoading = true;
     try {
-        const {LoadOmarchyThemes} = await import(
-            '../../../wailsjs/go/main/App'
-        );
+        const {LoadOmarchyThemes} = await loadApp();
         const result = await LoadOmarchyThemes();
         systemThemes = Array.isArray(result) ? result : [];
     } catch {
@@ -87,4 +99,51 @@ async function fetchSystemThemes(): Promise<void> {
         systemThemesLoaded = true;
         systemThemesLoading = false;
     }
+}
+
+export function getBase16Presets(): base16.Preset[] {
+    return base16Presets;
+}
+
+export function getBase16Loading(): boolean {
+    return base16Loading;
+}
+
+// The bundle does not change while the app runs, so 1 load is enough.
+export function loadBase16Presets(): Promise<void> {
+    if (base16Loaded) return Promise.resolve();
+    base16Request ??= fetchBase16Presets().finally(() => {
+        base16Request = null;
+    });
+    return base16Request;
+}
+
+async function fetchBase16Presets(): Promise<void> {
+    base16Loading = true;
+    try {
+        const {ListBase16Presets} = await loadApp();
+        const result = await ListBase16Presets();
+        base16Presets = Array.isArray(result) ? result : [];
+        base16Loaded = true;
+    } catch {
+        base16Presets = [];
+    } finally {
+        base16Loading = false;
+    }
+}
+
+// The text of `Search themes`. All 3 tabs filter by it.
+export function getLibraryQuery(): string {
+    return query;
+}
+
+export function setLibraryQuery(text: string): void {
+    query = text;
+}
+
+// A case-insensitive match of the name. An empty query matches all names.
+export function filterByQuery<T>(list: T[], nameOf: (item: T) => string): T[] {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return list;
+    return list.filter(item => nameOf(item).toLowerCase().includes(needle));
 }

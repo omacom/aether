@@ -84,6 +84,13 @@ func ImportBase16(filePath string) (*Blueprint, error) {
 		return nil, fmt.Errorf("read file: %w", err)
 	}
 
+	return ParseBase16(data, strings.TrimSuffix(filepath.Base(filePath), filepath.Ext(filePath)))
+}
+
+// ParseBase16 parses the content of a Base16 YAML file into a blueprint.
+// The blueprint takes the name of the "scheme:" line, or fallbackName when
+// the file has no such line. ImportBase16 calls it with the file stem.
+func ParseBase16(data []byte, fallbackName string) (*Blueprint, error) {
 	content := string(data)
 	base := make(map[int]string, 16)
 	var scheme, author string
@@ -149,7 +156,7 @@ func ImportBase16(filePath string) (*Blueprint, error) {
 
 	name := scheme
 	if name == "" {
-		name = strings.TrimSuffix(filepath.Base(filePath), filepath.Ext(filePath))
+		name = fallbackName
 	}
 	_ = author
 

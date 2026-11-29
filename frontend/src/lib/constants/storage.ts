@@ -16,6 +16,7 @@ export const STORAGE_KEYS = {
     recentColors: 'aether.recentColors',
     customPresets: 'aether.customPresets',
     cardSize: 'aether-card-size',
+    libraryCardSize: 'aether-library-card-size',
     savedThemeFolders: 'aether-saved-theme-folders',
     blueprintApplies: 'aether-blueprint-applies',
 } as const;

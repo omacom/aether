@@ -122,7 +122,7 @@
         </div>
     {:else}
         <div
-            class="@[340px]:flex-row @[340px]:items-center flex flex-col gap-2.5 py-3 pl-3.5 pr-3"
+            class="@[280px]:flex-row @[280px]:items-center flex flex-col gap-2.5 py-3 pl-3.5 pr-3"
         >
             <div class="min-w-0 flex-1">
                 <h2

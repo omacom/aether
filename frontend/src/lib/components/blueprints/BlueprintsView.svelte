@@ -10,13 +10,17 @@
     import {importThemeFile} from '$lib/actions/importActions';
     import type {Blueprint} from '$lib/types/theme';
     import EmptyState from '$lib/components/shared/EmptyState.svelte';
+    import SearchIcon from '$lib/components/shared/SearchIcon.svelte';
     import {
         LIBRARY_CARD_MIN_WIDTH,
-        getCardSize,
+        getLibraryCardSize,
     } from '$lib/stores/cardsize.svelte';
     import {
         getBlueprints,
         getBlueprintsLoading,
+        filterByQuery,
+        getLibraryQuery,
+        setLibraryQuery,
         getFocusAfterSave,
         setFocusAfterSave,
         loadBlueprints,
@@ -31,6 +35,8 @@
 
     let grid = $state<HTMLElement | null>(null);
     let blueprints = $derived(sortBlueprints(getBlueprints()));
+    let shown = $derived(filterByQuery(blueprints, b => b.name));
+    let query = $derived(getLibraryQuery());
     let isLoading = $derived(getBlueprintsLoading());
 
     onMount(() => {
@@ -78,7 +84,7 @@
     <div
         class="grid gap-4"
         style:grid-template-columns="repeat(auto-fill, minmax({LIBRARY_CARD_MIN_WIDTH[
-            getCardSize()
+            getLibraryCardSize()
         ]}px, 1fr))"
     >
         {#each Array(8) as _, i (i)}
@@ -110,15 +116,25 @@
             </svg>
         {/snippet}
     </EmptyState>
+{:else if shown.length === 0}
+    <EmptyState
+        title={`No themes match "${query.trim()}"`}
+        actionLabel="Clear"
+        onaction={() => setLibraryQuery('')}
+    >
+        {#snippet icon()}
+            <SearchIcon size="h-[26px] w-[26px]" strokeWidth={1.5} />
+        {/snippet}
+    </EmptyState>
 {:else}
     <div
         bind:this={grid}
         class="grid gap-4"
         style:grid-template-columns="repeat(auto-fill, minmax({LIBRARY_CARD_MIN_WIDTH[
-            getCardSize()
+            getLibraryCardSize()
         ]}px, 1fr))"
     >
-        {#each blueprints as bp (bp.filename || bp.name)}
+        {#each shown as bp (bp.filename || bp.name)}
             <BlueprintCard
                 blueprint={bp}
                 onedit={() => handleEdit(bp)}

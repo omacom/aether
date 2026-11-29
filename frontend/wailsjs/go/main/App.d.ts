@@ -9,6 +9,7 @@ import {githubsource} from '../models';
 import {icontheme} from '../models';
 import {omarchy} from '../models';
 import {ipc} from '../models';
+import {base16} from '../models';
 import {wallpaper} from '../models';
 import {wallhaven} from '../models';
 
@@ -111,6 +112,8 @@ export function IsMacOS():Promise<boolean>;
 export function IsOmarchyInstalled():Promise<boolean>;
 
 export function IsPreviewCached(arg1:string):Promise<boolean>;
+
+export function ListBase16Presets():Promise<Array<base16.Preset>>;
 
 export function ListBlueprints():Promise<Array<Record<string, any>>>;
 

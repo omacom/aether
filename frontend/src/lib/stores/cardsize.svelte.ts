@@ -1,6 +1,5 @@
-// Shared card-size preference for the wallpaper/theme grids (Wallhaven,
-// Local, Blueprints, System Themes). One remembered choice so every grid
-// renders cards at the same scale. Persisted to localStorage.
+// Card-size preferences. The Wallpapers screen has 1 choice and the Library
+// has its own. Both persist to localStorage.
 import {STORAGE_KEYS} from '$lib/constants/storage';
 
 export type CardSize = 'small' | 'medium' | 'large';
@@ -41,6 +40,31 @@ function load(): CardSize {
 }
 
 let cardSize = $state<CardSize>(load());
+
+// The Library keeps its own choice. With no stored Library value it starts
+// from the current Wallpapers value.
+function loadLibrary(): CardSize {
+    try {
+        const v = localStorage.getItem(STORAGE_KEYS.libraryCardSize);
+        if (v && (VALID as readonly string[]).includes(v)) {
+            return v as CardSize;
+        }
+    } catch {}
+    return cardSize;
+}
+
+let libraryCardSize = $state<CardSize>(loadLibrary());
+
+export function getLibraryCardSize(): CardSize {
+    return libraryCardSize;
+}
+
+export function setLibraryCardSize(size: CardSize): void {
+    libraryCardSize = size;
+    try {
+        localStorage.setItem(STORAGE_KEYS.libraryCardSize, size);
+    } catch {}
+}
 
 export function getCardSize(): CardSize {
     return cardSize;

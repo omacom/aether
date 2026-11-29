@@ -180,8 +180,9 @@ test('--tab blueprints opens Library with My blueprints', async () => {
     expect(current(target)).toEqual(['Library']);
     expect(ui.getLibraryTab()).toBe('blueprints');
     expect(
-        target.querySelector('[aria-label="Library"] [aria-pressed="true"]')
-            ?.textContent
+        target
+            .querySelector('[aria-label="Library"] [aria-selected="true"]')
+            ?.textContent?.replace(/[\d,]+$/, '')
     ).toBe('My blueprints');
 });
 
@@ -191,8 +192,9 @@ test('--tab system opens Library with System themes on Omarchy', async () => {
     expect(h1(target)).toBe('Library');
     expect(ui.getLibraryTab()).toBe('system');
     expect(
-        target.querySelector('[aria-label="Library"] [aria-pressed="true"]')
-            ?.textContent
+        target
+            .querySelector('[aria-label="Library"] [aria-selected="true"]')
+            ?.textContent?.replace(/[\d,]+$/, '')
     ).toBe('System themes');
 });
 

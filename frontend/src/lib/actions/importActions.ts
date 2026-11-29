@@ -1,5 +1,7 @@
 import {setActiveTab, showToast} from '$lib/stores/ui.svelte';
-import type {omarchy} from '../../../wailsjs/go/models';
+import {noteLoaded} from '$lib/stores/activeTheme.svelte';
+import {applyTheme} from '$lib/actions/themeActions';
+import type {base16, omarchy} from '../../../wailsjs/go/models';
 import {
     setPalette,
     setExtendedColors,
@@ -10,9 +12,33 @@ import {
     setLightMode,
     setAdditionalImages,
     setAppOverrides,
+    getThemeSignature,
 } from '$lib/stores/theme.svelte';
 
 export type ImportFileType = 'base16' | 'toml' | 'blueprint';
+
+export type ImportResultFields = {
+    colors: string[];
+    extendedColors?: Record<string, string> | null;
+    nativeColors?: Record<string, string> | null;
+    iconTheme?: {mode?: string; id?: string} | null;
+    wallpaperPath?: string;
+    wallpaperBlur?: boolean;
+    lightMode?: boolean;
+};
+
+// Puts the result of a Base16, colors or blueprint import into the editor.
+// The file import and the Base16 presets share it, so the 2 paths give the
+// same editor state for the same scheme.
+export function applyImportResult(result: ImportResultFields): void {
+    setPalette(result.colors);
+    setExtendedColors(result.extendedColors ?? {});
+    setNativeColors(result.nativeColors ?? {});
+    setIconTheme(result.iconTheme, true);
+    if (result.wallpaperPath) setWallpaperPath(result.wallpaperPath);
+    setWallpaperBlur(!!result.wallpaperBlur, true);
+    if (result.lightMode !== undefined) setLightMode(result.lightMode);
+}
 
 // Opens a file dialog and loads the chosen theme file into the editor.
 // Nothing is applied. Returns true when the editor received new colors.
@@ -26,13 +52,7 @@ export async function importThemeFile(
             showToast('Import returned no colors');
             return false;
         }
-        setPalette(result.colors);
-        setExtendedColors(result.extendedColors ?? {});
-        setNativeColors(result.nativeColors ?? {});
-        setIconTheme(result.iconTheme, true);
-        if (result.wallpaperPath) setWallpaperPath(result.wallpaperPath);
-        setWallpaperBlur(!!result.wallpaperBlur, true);
-        if (result.lightMode !== undefined) setLightMode(result.lightMode);
+        applyImportResult(result);
         showToast(`Imported: ${result.name || fileType}`);
         return true;
     } catch (e: any) {
@@ -60,4 +80,43 @@ export function loadSystemThemeIntoEditor(theme: omarchy.Theme): boolean {
     setActiveTab('editor');
     showToast(`Loaded theme: ${theme.name}`);
     return true;
+}
+
+// What the `main` Base16 file import returns for a scheme: no extended or
+// native colors, the automatic icon theme, the same wallpaper, blur off and
+// light mode off. Nothing is written to a file.
+function loadBase16Preset(preset: base16.Preset): boolean {
+    if (!(preset.colors?.length >= 16)) return false;
+    applyImportResult({
+        colors: preset.colors,
+        extendedColors: {},
+        nativeColors: {},
+        iconTheme: null,
+        wallpaperPath: '',
+        wallpaperBlur: false,
+        lightMode: false,
+    });
+    noteLoaded({kind: 'base16', id: preset.id}, getThemeSignature());
+    return true;
+}
+
+// The `Edit` button of a Base16 preset card.
+export function editBase16Preset(preset: base16.Preset): boolean {
+    if (!loadBase16Preset(preset)) {
+        showToast('Import returned no colors');
+        return false;
+    }
+    setActiveTab('editor');
+    showToast(`Imported: ${preset.name}`);
+    return true;
+}
+
+// The `Apply` button of a Base16 preset card: load the colors as `Edit` does,
+// stay on the Library, then run `Apply only`.
+export async function applyBase16Preset(preset: base16.Preset): Promise<void> {
+    if (!loadBase16Preset(preset)) {
+        showToast('Import returned no colors');
+        return;
+    }
+    await applyTheme();
 }
