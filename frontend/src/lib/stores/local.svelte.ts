@@ -6,12 +6,17 @@ let wallpapers = $state.raw<wallpaper.WallpaperInfo[]>([]);
 let isLoading = $state(true);
 let loadError = $state('');
 let query = $state('');
+// True after a scan finished without an error.
+let loaded = $state(false);
 
 export function getLocalWallpapers(): wallpaper.WallpaperInfo[] {
     return wallpapers;
 }
 export function getLocalIsLoading(): boolean {
     return isLoading;
+}
+export function getLocalLoaded(): boolean {
+    return loaded;
 }
 export function getLocalError(): string {
     return loadError;
@@ -32,6 +37,7 @@ export async function loadLocalWallpapers(): Promise<void> {
         );
         const result = await ScanLocalWallpapers();
         wallpapers = Array.isArray(result) ? result : [];
+        loaded = true;
     } catch (err) {
         wallpapers = [];
         loadError =

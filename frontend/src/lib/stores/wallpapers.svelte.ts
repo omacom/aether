@@ -1,11 +1,24 @@
 // Selection of the Wallpapers screen. The source components keep their data.
 // They publish the list that the grid shows, and the details panel reads the
 // selected item from here. Decision 006.
-import type {WallpaperItem} from '$lib/utils/wallpaper-items';
+import {
+    fromFavorite,
+    fromGitHub,
+    fromLocal,
+    fromWallhaven,
+    mergeAllSources,
+    type WallpaperItem,
+} from '$lib/utils/wallpaper-items';
+import {getResults as getWallhavenResults} from '$lib/stores/wallhaven.svelte';
+import {getResults as getGitHubResults} from '$lib/stores/github.svelte';
+import {getLocalWallpapers} from '$lib/stores/local.svelte';
+import {getFavorites} from '$lib/stores/favorites.svelte';
 
 let visible = $state.raw<WallpaperItem[]>([]);
 let selectedKey = $state('');
 let busy = $state(false);
+// The search text of the `All` source.
+let allQuery = $state('');
 let previewHandler: ((item: WallpaperItem) => void) | null = null;
 
 export function setVisibleItems(items: WallpaperItem[]): void {
@@ -57,4 +70,23 @@ export function setPreviewHandler(
 
 export function previewItem(item: WallpaperItem): void {
     previewHandler?.(item);
+}
+
+export function getAllQuery(): string {
+    return allQuery;
+}
+
+export function setAllQuery(value: string): void {
+    allQuery = value;
+}
+
+// The items of the `All` source before the name filter. Wallhaven and GitHub
+// have items only after the user opened that source in this session.
+export function getAllItems(): WallpaperItem[] {
+    return mergeAllSources({
+        wallhaven: getWallhavenResults().map(fromWallhaven),
+        github: getGitHubResults().map(fromGitHub),
+        local: getLocalWallpapers().map(fromLocal),
+        favorites: getFavorites().map(fromFavorite),
+    });
 }

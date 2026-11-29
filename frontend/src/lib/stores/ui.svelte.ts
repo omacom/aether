@@ -31,7 +31,7 @@ export type ToastAction = {label: string; run: () => void};
 
 // --- Reactive state ---
 let screen = $state<Screen>('editor');
-let wallpaperSource = $state<WallpaperSource>('wallhaven');
+let wallpaperSource = $state<WallpaperSource>('all');
 let libraryTab = $state<LibraryTab>('blueprints');
 let settingsAnchor = $state<SettingsAnchor>('');
 let sidebarVisible = $state<boolean>(true);

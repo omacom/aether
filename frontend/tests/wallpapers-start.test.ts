@@ -32,6 +32,10 @@ vi.mock(
     () => import('./Empty.svelte')
 );
 vi.mock(
+    '../src/lib/components/wallpapers/AllSource.svelte',
+    () => import('./Empty.svelte')
+);
+vi.mock(
     '../src/lib/components/wallhaven/WallhavenBrowser.svelte',
     () => import('./Empty.svelte')
 );
@@ -129,16 +133,16 @@ beforeEach(() => {
 const pressed = (target: HTMLElement) =>
     [
         ...target.querySelectorAll(
-            '[aria-label="Source"] [aria-pressed="true"]'
+            '[aria-label="Source"] [aria-selected="true"]'
         ),
     ].map(el => el.textContent?.trim());
 
 // This file never calls setWallpaperSource. The store keeps its start value.
-test('the first open of Wallpapers selects Wallhaven', async () => {
+test('the first open of Wallpapers selects All', async () => {
     const {target} = render(App, {});
     await settle();
     ui.setScreen('wallpapers');
     await settle();
-    expect(pressed(target)).toEqual(['Wallhaven']);
-    expect(ui.getActiveTab()).toBe('wallhaven');
+    expect(pressed(target)).toEqual(['All']);
+    expect(ui.getActiveTab()).toBe('all');
 });

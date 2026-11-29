@@ -172,7 +172,7 @@ test('GitHub source switch remains a standard focusable button', async () => {
     await settle();
     expect(document.activeElement).toBe(button);
     expect(getActiveTab()).toBe('github');
-    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(button.getAttribute('aria-selected')).toBe('true');
 });
 
 test('malformed saved repository preferences do not break the browser', () => {

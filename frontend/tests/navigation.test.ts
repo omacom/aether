@@ -32,6 +32,10 @@ vi.mock(
     () => import('./Empty.svelte')
 );
 vi.mock(
+    '../src/lib/components/wallpapers/AllSource.svelte',
+    () => import('./Empty.svelte')
+);
+vi.mock(
     '../src/lib/components/wallhaven/WallhavenBrowser.svelte',
     () => import('./Empty.svelte')
 );
@@ -135,7 +139,7 @@ const current = (target: HTMLElement) =>
 const pressed = (target: HTMLElement) =>
     [
         ...target.querySelectorAll(
-            '[aria-label="Source"] [aria-pressed="true"]'
+            '[aria-label="Source"] [aria-selected="true"]'
         ),
     ].map(el => el.textContent?.trim());
 

@@ -5,11 +5,23 @@
     import WallhavenBrowser from '$lib/components/wallhaven/WallhavenBrowser.svelte';
     import GitHubBrowser from '$lib/components/github/GitHubBrowser.svelte';
     import LocalBrowser from '$lib/components/local/LocalBrowser.svelte';
+    import AllSource from '$lib/components/wallpapers/AllSource.svelte';
     import FavoritesView from '$lib/components/favorites/FavoritesView.svelte';
     import SearchIcon from '$lib/components/shared/SearchIcon.svelte';
     import {getWallpaperSource} from '$lib/stores/ui.svelte';
-    import {clearSelection} from '$lib/stores/wallpapers.svelte';
-    import {getQuery, setQuery, search} from '$lib/stores/wallhaven.svelte';
+    import {
+        clearSelection,
+        getAllQuery,
+        getVisibleItems,
+        setAllQuery,
+    } from '$lib/stores/wallpapers.svelte';
+    import {
+        getQuery,
+        setQuery,
+        search,
+        getResults as getWallhavenResults,
+        getTotalResults,
+    } from '$lib/stores/wallhaven.svelte';
     import {getNameFilter, setNameFilter} from '$lib/stores/github.svelte';
     import {getLocalQuery, setLocalQuery} from '$lib/stores/local.svelte';
 
@@ -23,6 +35,10 @@
 
     // The search field binds the store of the source. Favorites has no field.
     const FIELDS = {
+        all: {
+            placeholder: 'Filter by name…',
+            label: 'Filter wallpapers',
+        },
         wallhaven: {
             placeholder: 'Search Wallhaven: mountains, dusk…',
             label: 'Search wallpapers',
@@ -37,23 +53,31 @@
         },
     } as const;
 
-    let field = $derived(
-        source === 'wallhaven' || source === 'local' || source === 'github'
-            ? FIELDS[source]
-            : null
-    );
+    let field = $derived(source === 'favorites' ? null : FIELDS[source]);
     let text = $derived(
         source === 'wallhaven'
             ? getQuery()
             : source === 'local'
               ? getLocalQuery()
-              : getNameFilter()
+              : source === 'all'
+                ? getAllQuery()
+                : getNameFilter()
+    );
+
+    // N is the number of cards. T shows when Wallhaven results loaded.
+    let shownText = $derived(
+        `${getVisibleItems().length.toLocaleString()} shown` +
+            ((source === 'wallhaven' || source === 'all') &&
+            getWallhavenResults().length > 0
+                ? ` · ${getTotalResults().toLocaleString()} on Wallhaven`
+                : '')
     );
 
     function onInput(value: string) {
         if (source === 'wallhaven') setQuery(value);
         else if (source === 'local') setLocalQuery(value);
         else if (source === 'github') setNameFilter(value);
+        else if (source === 'all') setAllQuery(value);
     }
 
     // Enter starts the Wallhaven search. The other 2 sources filter as you type.
@@ -65,6 +89,7 @@
 
 <div class="flex h-full min-w-0 flex-1 flex-col">
     <TopBar title="Wallpapers">
+        {#snippet subtitle()}{shownText}{/snippet}
         <SourceSwitch />
         {#snippet actions()}
             {#if field}
@@ -95,8 +120,10 @@
                     <LocalBrowser />
                 {:else if source === 'favorites'}
                     <FavoritesView />
-                {:else}
+                {:else if source === 'wallhaven'}
                     <WallhavenBrowser />
+                {:else}
+                    <AllSource />
                 {/if}
             {/key}
         </div>
