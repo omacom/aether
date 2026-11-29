@@ -13,7 +13,7 @@ aether status
 # Load a wallpaper and extract colors into the editor
 aether extract ~/Wallpapers/forest.jpg
 
-# Adjust the palette (moves the sidebar sliders)
+# Adjust the palette (moves the sliders in the `Adjust` tab)
 aether adjust --vibrance 20 --contrast 10
 
 # Apply the current theme to the system
@@ -63,7 +63,7 @@ aether set-palette '["#0a180a","#a8ad42","#7cd480","#a0c877","#53ba97","#7cc094"
 
 ### Adjust Palette
 
-Apply adjustment sliders to the palette. Values work the same as the sidebar sliders in the GUI. Adjustments are always applied to the base palette (non-destructive), so calling `--vibrance 10` then `--vibrance 20` gives you vibrance 20, not 30.
+Apply adjustment sliders to the palette. Values work the same as the sliders in the `Adjust` tab in the GUI. Adjustments are always applied to the base palette (non-destructive), so calling `--vibrance 10` then `--vibrance 20` gives you vibrance 20, not 30.
 
 ```sh
 aether adjust --vibrance 20

@@ -105,7 +105,7 @@ Precedence: URL `mode=` (if set) wins, then the colors.toml's `mode` / `light_mo
 
 ### `edit=true` — open in the editor without applying
 
-`edit=true` loads the palette and wallpaper into the Aether editor and switches to the editor tab. Nothing is written to disk, no target apps are touched, and the Omarchy themes directory is untouched. The user reviews the palette in the confirm dialog, clicks "Open in editor", tweaks colors or adjustments, then applies manually when ready.
+`edit=true` loads the palette and wallpaper into the Aether editor and opens the **Editor** screen. Nothing is written to disk, no target apps are touched, and the Omarchy themes directory is untouched. The user reviews the palette in the confirm dialog, clicks "Open in editor", tweaks colors or adjustments, then applies manually when ready.
 
 It wins over `as_omarchy_theme`: a link with both parameters opens in the editor and does not install the named theme. Use it for "customize this theme" buttons where the published palette is a starting point rather than a finished product.
 

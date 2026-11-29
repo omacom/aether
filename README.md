@@ -89,14 +89,14 @@ wails build -tags webkit2_41 -ldflags "-X 'aether/internal/update.packageUpdateC
 
 ### Basic Usage
 
-1. Select a wallpaper (drag & drop, file picker, or wallhaven browser)
-2. Click **Extract** to generate a color palette
+1. Select a wallpaper in the **Wallpapers** screen, or drag and drop a file. The sources are Wallhaven, GitHub, Local and Favorites.
+2. Click **Re-extract from wallpaper** in the `Extract` tab of the left panel of the **Editor** screen to generate a color palette
 3. Adjust colors as needed
-4. Click **Apply Theme**
+4. Click **Apply theme** in the top bar
 
 ### Desktop Icon Themes
 
-Use the compact **Icons** control directly above **Accessibility** in the editor sidebar. Its switch enables or disables the existing Icons target, while the selection opens the installed-theme chooser. **Automatic** preserves Aether's color-matched Yaru output. An explicit choice writes the installed theme's directory ID; if that theme is later uninstalled, Aether keeps the saved ID and marks it as missing instead of silently replacing it. Disabling Icons omits `icons.theme` without erasing the choice.
+Use the compact **Icons** control directly above **Accessibility** in the `Adjust` tab of the left panel of the **Editor** screen. Its switch enables or disables the existing Icons target, while the selection opens the installed-theme chooser. **Automatic** preserves Aether's color-matched Yaru output. An explicit choice writes the installed theme's directory ID; if that theme is later uninstalled, Aether keeps the saved ID and marks it as missing instead of silently replacing it. Disabling Icons omits `icons.theme` without erasing the choice.
 
 The picker searches the standard user and system XDG icon roots and the legacy `~/.icons` root. **Refresh** rescans after you install a theme. Aether does not download or install icon themes.
 

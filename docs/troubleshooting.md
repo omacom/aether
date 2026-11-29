@@ -42,4 +42,4 @@ Reinstall missing plugins with `aether-install-omarchy-plugins`.
 
 - Try different extraction modes: `aether --generate wallpaper.jpg --extract-mode material`
 - Check if image is too dark/bright for good extraction
-- Use color adjustments in the sidebar
+- Use the color adjustments in the `Adjust` tab of the left panel of the **Editor** screen

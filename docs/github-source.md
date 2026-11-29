@@ -5,7 +5,7 @@ The browser supports public repositories and the same still-image formats as Loc
 
 ## Browse a repository
 
-1. Open the `GitHub` tab.
+1. Open the **Wallpapers** screen and select `GitHub`.
 2. Enter a repository URL.
 3. Click `Fetch`.
 4. Open a directory or select `Use` on an image.
@@ -13,7 +13,7 @@ The browser supports public repositories and the same still-image formats as Loc
 Use the name filter to narrow the current results.
 The heart saves an image in Favorites.
 The additional-image control adds it to the current theme's image set.
-On Omarchy, `Wallpaper only` changes the background and preserves the active theme.
+On Omarchy, `Set as wallpaper only` changes the background and preserves the active theme.
 
 The command palette also provides `Go to GitHub`.
 Saved repositories remain available between sessions.

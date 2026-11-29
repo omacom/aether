@@ -200,7 +200,11 @@ See [Omarchy shell plugins](quickshell.md) for installation and controls.
 
 ### Open with Tab
 
-Launch GUI with a specific tab focused:
+Launch the GUI at the screen that holds the named place.
+The names `wallhaven`, `github`, `local` and `favorites` open the **Wallpapers** screen with that source.
+The names `blueprints` and `system` open the **Library** screen with that tab.
+The names `settings` and `about` open the **Settings** screen.
+The name `editor` opens the **Editor** screen.
 
 ```bash
 aether --tab <name>
@@ -447,7 +451,7 @@ When Aether is running, you can control the editor in real time using bare subco
 aether status                      # show editor state
 aether extract ~/wallpaper.jpg     # load wallpaper into editor
 aether set-color 4 "#53ba97"       # change a palette color
-aether adjust --vibrance 20        # move sidebar sliders
+aether adjust --vibrance 20        # move the sliders in the Adjust tab
 aether set-mode pastel             # change extraction mode
 aether toggle-light-mode           # flip light/dark
 aether apply                       # apply current theme
@@ -531,7 +535,7 @@ Aether respects standard XDG directories:
 ### `AETHER_EXTRA_THEME_DIRS`
 
 Colon-separated list of additional directories to scan for themes shown
-in the **System Themes** tab. These are searched **before** the omarchy
+in the `System themes` tab of the **Library** screen. These are searched **before** the omarchy
 defaults (`~/.config/omarchy/themes`, `$OMARCHY_PATH/themes` or
 `/usr/share/omarchy/themes`,
 `~/.config/themes`), so a theme with the same name in a custom directory

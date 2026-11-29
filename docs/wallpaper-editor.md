@@ -4,9 +4,10 @@ Edit your wallpaper with professional filters before extracting colors.
 
 ## Opening the Editor
 
-1. Load a wallpaper in the Palette Editor
-2. Click the **edit icon** (pencil) next to the Extract button
-3. The full-screen editor opens
+1. Load a wallpaper in the **Editor** screen
+2. Click **Edit image** in the wallpaper preview
+3. The full-page image editor opens
+4. Click the back button or press Esc to return to the **Editor** screen
 
 ## Source-preserving blur
 
@@ -20,7 +21,7 @@ Saved theme folders contain both the original image and the blurred variant.
 
 ## Wallpaper-only changes
 
-On Omarchy, use `Wallpaper only` in Local, Wallhaven, or Favorites to change the background.
+On Omarchy, use `Set as wallpaper only` in the details panel of the **Wallpapers** screen to change the background.
 This action preserves the active theme and its colors.
 It requires Omarchy's public background command.
 
@@ -43,7 +44,7 @@ It requires Omarchy's public background command.
 | Sepia | 0-100% | Vintage brown tone |
 | Invert | 0-100% | Negative colors |
 
-### Advanced (Pro Tab)
+### Advanced
 
 | Filter | Range | Description |
 |--------|-------|-------------|
@@ -89,11 +90,12 @@ Add a color cast to your image:
 
 ## Workflow
 
-1. Adjust filters to your liking
-2. Click **Apply** to save the edited wallpaper
+1. Adjust filters to your liking in the `Adjust` tab, or select a look in `Looks`
+2. Click **Apply and re-extract** to save the edited wallpaper
 3. Edited image saves to `~/.cache/aether/`
 4. Color extraction runs on the edited version
-5. Click **Cancel** to discard changes
+5. Click the back button to discard changes
+6. Click `Save as copy` to save the edited image as a new file
 
 ## Tips
 
