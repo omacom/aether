@@ -68,9 +68,7 @@ func DetectCapabilities() Capabilities {
 	if !capabilities.Available {
 		return capabilities
 	}
-	if output, err := platform.RunSync("omarchy", "version"); err == nil {
-		capabilities.Version = strings.TrimSpace(output)
-	}
+	capabilities.Version = CheckSupport().Output
 	return capabilities
 }
 

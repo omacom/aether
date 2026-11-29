@@ -2,12 +2,16 @@ package platform
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"os"
 	"os/exec"
 	"strings"
+	"syscall"
+	"time"
 )
 
 // RunSync executes a command synchronously and returns its combined stdout.
@@ -34,6 +38,58 @@ func RunSyncEnv(extraEnv map[string]string, name string, args ...string) (string
 		return output.String(), err
 	}
 	return output.String(), nil
+}
+
+// ErrOutputTooLarge reports that a command wrote more than the allowed output.
+var ErrOutputTooLarge = errors.New("command output exceeds the limit")
+
+// limitedWriter keeps at most max bytes and fails on the first byte past it.
+type limitedWriter struct {
+	buf      bytes.Buffer
+	max      int
+	overflow bool
+}
+
+func (w *limitedWriter) Write(p []byte) (int, error) {
+	if w.buf.Len()+len(p) > w.max {
+		w.overflow = true
+		return 0, ErrOutputTooLarge
+	}
+	return w.buf.Write(p)
+}
+
+// RunStdout runs a command and returns its stdout only. It stops the command
+// and its child processes after timeout, and fails when stdout is larger than
+// maxBytes. Stdin is /dev/null and stderr is discarded.
+// LD_PRELOAD is stripped from the environment.
+func RunStdout(timeout time.Duration, maxBytes int, name string, args ...string) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+
+	cmd := exec.CommandContext(ctx, name, args...)
+	cmd.Env = filteredEnv()
+	cmd.Stdin = nil
+	cmd.Stderr = nil
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error {
+		return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+	}
+	cmd.WaitDelay = time.Second
+
+	out := &limitedWriter{max: maxBytes}
+	cmd.Stdout = out
+
+	err := cmd.Run()
+	if out.overflow {
+		return "", ErrOutputTooLarge
+	}
+	if err == nil && ctx.Err() != nil {
+		err = ctx.Err()
+	}
+	if err != nil {
+		return "", err
+	}
+	return out.buf.String(), nil
 }
 
 // RunAsync starts a command detached in the background and returns immediately.

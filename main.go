@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"aether/cli"
+	"aether/internal/omarchy"
 	"aether/internal/platform"
 	"aether/ipc"
 
@@ -21,27 +22,47 @@ import (
 //go:embed all:frontend/dist
 var assets embed.FS
 
+// ipcCommands are the bare subcommands that route to a running instance.
+var ipcCommands = map[string]bool{
+	"status": true, "extract": true, "set-color": true, "set-palette": true,
+	"adjust": true, "set-mode": true, "apply": true, "toggle-light-mode": true,
+	"load-blueprint": true, "apply-blueprint": true,
+	"list-blueprints": true, "set-wallpaper": true, "get-variables": true,
+}
+
+// isCLIArgs reports whether args (without the program name) start a CLI
+// command. A GUI flag such as --tab is not a CLI command.
+func isCLIArgs(args []string) bool {
+	if len(args) == 0 {
+		return false
+	}
+	first := args[0]
+	if strings.HasPrefix(first, "--") {
+		return first != "--tab"
+	}
+	return ipcCommands[first] || first == "upgrade"
+}
+
 func main() {
-	// GUI flags that need the full Wails runtime (not CLI-only)
-	guiFlags := map[string]bool{"--tab": true}
+	args := os.Args[1:]
 
-	// CLI mode: if first arg starts with -- and isn't a GUI flag, dispatch to CLI
-	if len(os.Args) > 1 && strings.HasPrefix(os.Args[1], "--") && !guiFlags[os.Args[1]] {
-		os.Exit(cli.Run(os.Args[1:], EmbeddedTemplates))
+	// Help and version read no system state. They run on every system.
+	if len(args) > 0 && cli.IsMetaCommand(args[0]) {
+		os.Exit(cli.Run(args, EmbeddedTemplates))
 	}
 
-	// IPC subcommand mode: bare commands like "aether status" route to running instance
-	ipcCommands := map[string]bool{
-		"status": true, "extract": true, "set-color": true, "set-palette": true,
-		"adjust": true, "set-mode": true, "apply": true, "toggle-light-mode": true,
-		"load-blueprint": true, "apply-blueprint": true,
-		"list-blueprints": true, "set-wallpaper": true, "get-variables": true,
-	}
-	if len(os.Args) > 1 && ipcCommands[os.Args[1]] {
-		os.Exit(cli.RunIPC(os.Args[1:]))
-	}
-	if len(os.Args) > 1 && os.Args[1] == "upgrade" {
-		os.Exit(cli.Run(os.Args[1:], EmbeddedTemplates))
+	// Each other command needs a supported Omarchy.
+	support := omarchy.CheckSupport()
+
+	if isCLIArgs(args) {
+		if !support.Supported() {
+			cli.PrintSupportMessage(os.Stderr, support)
+			os.Exit(1)
+		}
+		if ipcCommands[args[0]] {
+			os.Exit(cli.RunIPC(args))
+		}
+		os.Exit(cli.Run(args, EmbeddedTemplates))
 	}
 
 	if ipc.IsRunning() {
