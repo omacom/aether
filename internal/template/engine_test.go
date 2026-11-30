@@ -444,6 +444,105 @@ func TestStoredLegacySelectionOverrideStillAligns(t *testing.T) {
 	}
 }
 
+func TestExplicitSelectionOverrideIsPreserved(t *testing.T) {
+	roles := sampleRoles()
+	roles.SelectionForeground = roles.Background
+	roles.SelectionBackground = roles.Foreground
+
+	t.Run("dark blueprint pinning selection only", func(t *testing.T) {
+		vars := BuildVariables(roles, false, map[string]string{
+			"selection": "#334455",
+		})
+		if vars["selection"] != "#334455" {
+			t.Errorf("selection = %q, want #334455", vars["selection"])
+		}
+		if vars["selection_foreground"] != vars["bright_fg"] {
+			t.Errorf("selection_foreground = %q, want bright_fg %q", vars["selection_foreground"], vars["bright_fg"])
+		}
+		if vars["selection_background"] != "#334455" {
+			t.Errorf("selection_background = %q, want #334455", vars["selection_background"])
+		}
+	})
+
+	t.Run("dark theme with legacy pair and pinned selection", func(t *testing.T) {
+		vars := BuildVariables(roles, false, map[string]string{
+			"selection":            "#334455",
+			"selection_foreground": roles.Background,
+			"selection_background": roles.Foreground,
+		})
+		if vars["selection"] != "#334455" {
+			t.Errorf("selection = %q, want #334455", vars["selection"])
+		}
+		if vars["selection_foreground"] != vars["bright_fg"] {
+			t.Errorf("selection_foreground = %q, want bright_fg %q", vars["selection_foreground"], vars["bright_fg"])
+		}
+		if vars["selection_background"] != "#334455" {
+			t.Errorf("selection_background = %q, want #334455", vars["selection_background"])
+		}
+	})
+
+	t.Run("light theme with pinned selection", func(t *testing.T) {
+		vars := BuildVariables(roles, true, map[string]string{
+			"selection": "#aabbcc",
+		})
+		if vars["selection"] != "#aabbcc" {
+			t.Errorf("selection = %q, want #aabbcc", vars["selection"])
+		}
+		if vars["selection_foreground"] != roles.Background {
+			t.Errorf("selection_foreground = %q, want background %q", vars["selection_foreground"], roles.Background)
+		}
+	})
+
+	t.Run("distinct explicit selection and selection_background", func(t *testing.T) {
+		vars := BuildVariables(roles, false, map[string]string{
+			"selection":            "#334455",
+			"selection_background": "#667788",
+			"selection_foreground": "#ffffff",
+		})
+		if vars["selection"] != "#334455" {
+			t.Errorf("selection = %q, want #334455", vars["selection"])
+		}
+		if vars["selection_background"] != "#667788" {
+			t.Errorf("selection_background = %q, want #667788", vars["selection_background"])
+		}
+		if vars["selection_foreground"] != "#ffffff" {
+			t.Errorf("selection_foreground = %q, want #ffffff", vars["selection_foreground"])
+		}
+	})
+
+	t.Run("empty selection override derives fill", func(t *testing.T) {
+		vars := BuildVariables(roles, false, map[string]string{
+			"selection": "",
+		})
+		if vars["selection"] != "#353543" {
+			t.Errorf("selection = %q, want derived #353543", vars["selection"])
+		}
+	})
+
+	t.Run("RecomputeDerived aligns selection_background to explicit selection", func(t *testing.T) {
+		vars := map[string]string{
+			"background":           roles.Background,
+			"foreground":           roles.Foreground,
+			"red":                  roles.Red,
+			"bright_black":         roles.BrightBlack,
+			"selection":            "#334455",
+			"selection_foreground": roles.Background,
+			"selection_background": roles.Foreground,
+			"theme_type":           "dark",
+		}
+		RecomputeDerived(vars, map[string]string{"selection": "#334455"})
+		if vars["selection"] != "#334455" {
+			t.Errorf("selection = %q, want #334455", vars["selection"])
+		}
+		if vars["selection_foreground"] != vars["bright_fg"] {
+			t.Errorf("selection_foreground = %q, want bright_fg %q", vars["selection_foreground"], vars["bright_fg"])
+		}
+		if vars["selection_background"] != "#334455" {
+			t.Errorf("selection_background = %q, want #334455", vars["selection_background"])
+		}
+	})
+}
+
 func TestReportedDarkWallpaperSelectionStaysReadable(t *testing.T) {
 	roles := sampleRoles()
 	roles.Background = "#050603"
