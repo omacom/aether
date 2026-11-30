@@ -41,6 +41,9 @@ let toastAction = $state<ToastAction | null>(null);
 let liveApply = $state<boolean>(readBoolPref(STORAGE_KEYS.liveApply, false));
 let liveApplySession = $state(0);
 let livePending = $state<boolean>(false);
+let onboardingDismissed = $state<boolean>(
+    readBoolPref(STORAGE_KEYS.onboardingDismissed, false)
+);
 
 function readBoolPref(key: string, fallback: boolean): boolean {
     try {
@@ -276,6 +279,20 @@ export function getLivePending(): boolean {
 }
 export function setLivePending(v: boolean): void {
     livePending = v;
+}
+
+export function getOnboardingDismissed(): boolean {
+    return onboardingDismissed;
+}
+export function setOnboardingDismissed(v: boolean): void {
+    onboardingDismissed = v;
+    writeBoolPref(STORAGE_KEYS.onboardingDismissed, v);
+}
+export function dismissOnboarding(): void {
+    setOnboardingDismissed(true);
+}
+export function reloadOnboardingDismissed(): void {
+    onboardingDismissed = readBoolPref(STORAGE_KEYS.onboardingDismissed, false);
 }
 
 export function openColorPicker(index: number): void {

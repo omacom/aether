@@ -20,4 +20,5 @@ export const STORAGE_KEYS = {
     libraryCardSize: 'aether-library-card-size',
     savedThemeFolders: 'aether-saved-theme-folders',
     blueprintApplies: 'aether-blueprint-applies',
+    onboardingDismissed: 'aether-onboarding-dismissed',
 } as const;

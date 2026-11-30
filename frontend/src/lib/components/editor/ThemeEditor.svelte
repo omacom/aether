@@ -15,6 +15,8 @@
         getSidebarVisible,
         getEyedropperActive,
         setImageEditorOpen,
+        getOnboardingDismissed,
+        dismissOnboarding,
     } from '$lib/stores/ui.svelte';
     import {DEFAULT_PALETTE} from '$lib/types/theme';
 
@@ -23,8 +25,15 @@
     let hasContent = $derived(
         !!wallpaper || palette.some((c, i) => c !== DEFAULT_PALETTE[i])
     );
+    let showOnboarding = $derived(!hasContent && !getOnboardingDismissed());
     let sidebarVisible = $derived(getSidebarVisible());
     let bodyHeight = $state(0);
+
+    $effect(() => {
+        if (hasContent && !getOnboardingDismissed()) {
+            dismissOnboarding();
+        }
+    });
 </script>
 
 <!--
@@ -61,7 +70,7 @@
             {/if}
 
             <div class="min-w-0 min-[1190px]:overflow-y-auto">
-                {#if hasContent}
+                {#if !showOnboarding}
                     <div
                         class="flex max-w-[1280px] flex-col gap-[22px] px-6 pb-7 pt-5"
                     >
