@@ -18,10 +18,16 @@ type customAppConfig struct {
 	Destination string `json:"destination"`
 }
 
-// ProcessCustomApps scans ~/.config/aether/custom/ for app-specific templates,
-// processes each template with variable substitution, writes the output to
-// themeDir, creates destination symlinks, and runs any post-apply.sh scripts.
-// App failures are collected and returned; failed installs never run their hook.
+// CustomApp is a custom app folder that rendered and linked with no error.
+type CustomApp struct {
+	Name     string // folder name
+	HookPath string // <folder>/post-apply.sh, empty when the file does not exist
+}
+
+// RenderCustomApps scans ~/.config/aether/custom/ for app folders, renders each
+// template with variable substitution, writes the output to outputDir and
+// creates the destination symlinks. It starts no script. It returns the apps
+// that succeeded, in folder order, and the joined errors of the others.
 //
 // Directory structure expected:
 //
@@ -30,17 +36,18 @@ type customAppConfig struct {
 //	    config.json      -> {"template": "theme.ini", "destination": "~/.config/cava/themes/aether"}
 //	    theme.ini        -> Template file with {color} variables
 //	    post-apply.sh    -> Optional script to run after apply
-func ProcessCustomApps(themeDir string, variables map[string]string) error {
+func RenderCustomApps(outputDir string, variables map[string]string) ([]CustomApp, error) {
 	customDir := platform.CustomDir()
 
 	entries, err := os.ReadDir(customDir)
 	if os.IsNotExist(err) {
-		return nil
+		return nil, nil
 	}
 	if err != nil {
-		return err
+		return nil, err
 	}
 
+	var apps []CustomApp
 	var errs []error
 	for _, entry := range entries {
 		if !entry.IsDir() {
@@ -50,54 +57,83 @@ func ProcessCustomApps(themeDir string, variables map[string]string) error {
 		appName := entry.Name()
 		appPath := filepath.Join(customDir, appName)
 
-		if err := processCustomApp(appPath, appName, themeDir, variables); err != nil {
+		rendered, err := renderCustomApp(appPath, appName, outputDir, variables)
+		if err != nil {
 			errs = append(errs, fmt.Errorf("custom app %q: %w", appName, err))
+			continue
+		}
+		if rendered {
+			app := CustomApp{Name: appName}
+			hook := filepath.Join(appPath, "post-apply.sh")
+			if platform.FileExists(hook) {
+				app.HookPath = hook
+			}
+			apps = append(apps, app)
 		}
 	}
 
+	return apps, errors.Join(errs...)
+}
+
+// StartPostApplyHooks starts `bash <HookPath>` for each app that has a hook.
+// It does not wait for the scripts. It returns the joined
+// start errors.
+func StartPostApplyHooks(apps []CustomApp) error {
+	var errs []error
+	for _, app := range apps {
+		if app.HookPath == "" {
+			continue
+		}
+		if err := platform.RunAsync("bash", app.HookPath); err != nil {
+			errs = append(errs, fmt.Errorf("custom app %q: start post-apply.sh: %w", app.Name, err))
+			continue
+		}
+		log.Printf("[%s] Executed post-apply.sh", app.Name)
+	}
 	return errors.Join(errs...)
 }
 
-// processCustomApp handles a single custom app directory: reads config.json,
-// processes the template, writes output, creates symlink, and runs post-apply.
-func processCustomApp(appPath, appName, themeDir string, variables map[string]string) error {
+// renderCustomApp handles a single custom app directory: reads config.json,
+// processes the template, writes output and creates the symlink. It reports
+// whether the app rendered. A folder with no config.json is skipped.
+func renderCustomApp(appPath, appName, outputDir string, variables map[string]string) (bool, error) {
 	// Read config.json
 	configPath := filepath.Join(appPath, "config.json")
 	data, err := os.ReadFile(configPath)
 	if os.IsNotExist(err) {
 		log.Printf("[%s] Missing config.json, skipping", appName)
-		return nil
+		return false, nil
 	}
 	if err != nil {
-		return err
+		return false, err
 	}
 
 	var config customAppConfig
 	if err := json.Unmarshal(data, &config); err != nil {
-		return err
+		return false, err
 	}
 
 	if config.Template == "" {
-		return fmt.Errorf("config.json missing 'template' field")
+		return false, fmt.Errorf("config.json missing 'template' field")
 	}
 
 	// Read and process the template
 	templatePath := filepath.Join(appPath, config.Template)
 	content, err := platform.ReadText(templatePath)
 	if err != nil {
-		return err
+		return false, err
 	}
 
 	processed := ProcessTemplate(content, variables)
 
-	// Write processed output to theme directory
+	// Write processed output to the output directory
 	outputFileName := appName + "-" + config.Template
-	outputPath, err := filepath.Abs(filepath.Join(themeDir, outputFileName))
+	outputPath, err := filepath.Abs(filepath.Join(outputDir, outputFileName))
 	if err != nil {
-		return err
+		return false, err
 	}
 	if err := platform.WriteText(outputPath, processed); err != nil {
-		return err
+		return false, err
 	}
 	log.Printf("[%s] Processed template: %s", appName, config.Template)
 
@@ -105,21 +141,12 @@ func processCustomApp(appPath, appName, themeDir string, variables map[string]st
 	if config.Destination != "" {
 		destPath := expandHome(config.Destination)
 		if err := platform.CreateSymlink(outputPath, destPath); err != nil {
-			return fmt.Errorf("install symlink at %s: %w", destPath, err)
+			return false, fmt.Errorf("install symlink at %s: %w", destPath, err)
 		}
 		log.Printf("[%s] Symlinked -> %s", appName, destPath)
 	}
 
-	// Run post-apply.sh if it exists
-	postApplyPath := filepath.Join(appPath, "post-apply.sh")
-	if platform.FileExists(postApplyPath) {
-		if err := platform.RunAsync("bash", postApplyPath); err != nil {
-			return fmt.Errorf("start post-apply.sh: %w", err)
-		}
-		log.Printf("[%s] Executed post-apply.sh", appName)
-	}
-
-	return nil
+	return true, nil
 }
 
 // ReadCustomOverride checks if a custom override template exists for the given

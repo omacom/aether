@@ -1,6 +1,5 @@
 <script lang="ts">
     import ColorSwatch from './ColorSwatch.svelte';
-    import SectionHeader from '$lib/components/shared/SectionHeader.svelte';
     import {
         getPalette,
         getLockedColors,
@@ -10,21 +9,20 @@
         clearColorSelection,
         shufflePalette,
         setPalette,
-        getExtractionMode,
         getSelectedExtColors,
     } from '$lib/stores/theme.svelte';
     import {
         openColorPicker,
         showToast,
-        getColorPickerOpen,
         getColorPickerIndex,
         getColorPickerExtKey,
         getColorPickerOverrideApp,
     } from '$lib/stores/ui.svelte';
     import {
         ANSI_COLOR_NAMES,
-        ANSI_SLOT_ROLES,
-        EXTRACTION_MODES,
+        SWATCH_SHORT_CODES,
+        SWATCH_NAMES,
+        PALETTE_COLUMN_NAMES,
     } from '$lib/constants/colors';
     import {hslToHex, copyColor} from '$lib/utils/color';
 
@@ -36,14 +34,9 @@
             Object.values(getSelectedExtColors()).filter(Boolean).length
     );
     let hasSelect = $derived(hasAnySelection());
-    let modeLabel = $derived(
-        EXTRACTION_MODES.find(m => m.value === getExtractionMode())?.label ?? ''
-    );
-    // The palette slot that the color picker edits, or -1.
+    // The palette slot that the inspector edits, or -1.
     let activeIndex = $derived(
-        getColorPickerOpen() &&
-            !getColorPickerExtKey() &&
-            !getColorPickerOverrideApp()
+        !getColorPickerExtKey() && !getColorPickerOverrideApp()
             ? getColorPickerIndex()
             : -1
     );
@@ -88,7 +81,7 @@
 
         if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            if (!locked[idx]) openColorPicker(idx);
+            openColorPicker(idx);
         } else if (
             (e.key === 'l' || e.key === 'L') &&
             !e.ctrlKey &&
@@ -105,17 +98,6 @@
             copyColor(palette[idx]);
         }
     }
-
-    const labels = [
-        'BG',
-        'Red',
-        'Green',
-        'Yellow',
-        'Blue',
-        'Magenta',
-        'Cyan',
-        'FG',
-    ];
 
     async function randomPalette() {
         const hue = Math.random() * 360;
@@ -135,54 +117,65 @@
     }
 </script>
 
-<section>
-    <SectionHeader
-        title="Palette"
-        suffix={hasSelect
-            ? `${selectedCount} selected`
-            : `16 colors${modeLabel ? ` · ${modeLabel}` : ''}`}
-    >
-        {#if hasSelect}
-            <button
-                class="text-accent hover:text-accent-hover h-[26px] px-2 text-[11.5px] transition-colors"
-                onclick={clearColorSelection}>Clear selection</button
+<section class="flex flex-col gap-2.5" aria-labelledby="palette-heading">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <div class="flex min-w-0 flex-wrap items-baseline gap-x-2.5">
+            <h2
+                id="palette-heading"
+                class="text-fg-primary shrink-0 text-[14px] font-semibold"
             >
-        {/if}
-        <button
-            class="border-border text-fg-secondary hover:border-border-focus hover:text-fg-primary h-[26px] border px-2.5 text-[11.5px] transition-colors"
-            onclick={randomPalette}
-            title="Generate palette from a random shade (experimental)"
-            >Random</button
-        >
-        <button
-            class="border-border text-fg-secondary hover:border-border-focus hover:text-fg-primary h-[26px] border px-2.5 text-[11.5px] transition-colors"
-            onclick={shufflePalette}
-            title="Shuffle ANSI color roles (experimental)">Shuffle</button
-        >
-    </SectionHeader>
+                Palette
+            </h2>
+            <span class="text-fg-secondary text-[12px]">
+                {hasSelect
+                    ? `${selectedCount} selected`
+                    : '16 colors · click to edit · drag onto an app to override'}
+            </span>
+        </div>
+        <div class="flex shrink-0 items-center gap-1">
+            {#if hasSelect}
+                <button
+                    class="text-accent hover:text-accent-hover h-7 px-2.5 text-[12px] transition-colors"
+                    onclick={clearColorSelection}>Clear selection</button
+                >
+            {/if}
+            <button
+                class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary h-7 px-2.5 text-[12px] transition-colors"
+                onclick={shufflePalette}
+                title="Shuffle ANSI color roles (experimental)">Shuffle</button
+            >
+            <button
+                class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary h-7 px-2.5 text-[12px] transition-colors"
+                onclick={randomPalette}
+                title="Generate palette from a random shade (experimental)"
+                >Randomize</button
+            >
+        </div>
+    </div>
 
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <!-- 8 columns. Each column has a label, the normal color, and the bright color. -->
     <div
         bind:this={gridEl}
-        class="grid grid-cols-8 gap-2"
+        class="grid grid-cols-8 gap-1.5"
         role="grid"
         tabindex={-1}
         aria-label="Palette colours"
         onkeydown={handleGridKey}
     >
-        {#each Array(8) as _, i}
+        {#each PALETTE_COLUMN_NAMES as column, i}
             <div class="flex min-w-0 flex-col gap-1.5">
                 <span
-                    class="text-fg-dimmed select-none pl-px text-[11px] font-medium"
-                    >{labels[i]}</span
+                    class="text-fg-secondary select-none whitespace-nowrap text-[10px] min-[1100px]:text-[11.5px]"
+                    title={column}>{column}</span
                 >
                 {#each [i, i + 8] as idx}
                     <ColorSwatch
                         color={palette[idx]}
                         index={idx}
                         label={ANSI_COLOR_NAMES[idx]}
-                        role={ANSI_SLOT_ROLES[idx]}
+                        name={SWATCH_NAMES[idx]}
+                        role={SWATCH_SHORT_CODES[idx]}
                         contrastAgainst={palette[0]}
                         locked={locked[idx] || false}
                         selected={selected[idx] || false}
@@ -194,9 +187,4 @@
             </div>
         {/each}
     </div>
-    <p class="text-fg-dimmed mt-2.5 text-[11px]">
-        Click to edit · Shift-click to select · Ctrl-click to copy · Drag onto a
-        template override · <span class="font-mono">L</span> lock ·
-        <span class="font-mono">C</span> copy
-    </p>
 </section>

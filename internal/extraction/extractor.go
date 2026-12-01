@@ -2,6 +2,8 @@ package extraction
 
 import (
 	"fmt"
+
+	"aether/internal/color"
 )
 
 // ExtractColors extracts colors from a wallpaper image and generates a 16-color ANSI palette.
@@ -18,7 +20,28 @@ func ExtractColors(imagePath string, lightMode bool, mode string) ([16]string, e
 		}
 	}
 
-	dominantColors, counts, err := ExtractDominantColors(imagePath, DominantColorsToExtract)
+	pixels, err := LoadAndSamplePixels(imagePath)
+	if err != nil {
+		return [16]string{}, fmt.Errorf("color extraction failed: %w", err)
+	}
+	palette, err := PaletteFromPixels(pixels, lightMode, mode)
+	if err != nil {
+		return [16]string{}, err
+	}
+
+	if cacheKey != "" {
+		SavePaletteToCache(cacheKey, palette)
+	}
+	return palette, nil
+}
+
+// PaletteFromPixels builds the 16-color palette from already sampled pixels.
+// ExtractColors calls it after the pixel sample. It reads and writes no cache.
+func PaletteFromPixels(pixels []color.RGB, lightMode bool, mode string) ([16]string, error) {
+	if err := validateMode(mode); err != nil {
+		return [16]string{}, err
+	}
+	dominantColors, counts, err := ExtractDominantColorsFromPixels(pixels, DominantColorsToExtract)
 	if err != nil {
 		return [16]string{}, fmt.Errorf("color extraction failed: %w", err)
 	}
@@ -27,12 +50,7 @@ func ExtractColors(imagePath string, lightMode bool, mode string) ([16]string, e
 	}
 
 	weights := normalizeCounts(counts)
-	palette := NormalizeBrightness(GeneratePaletteByMode(dominantColors, weights, lightMode, mode))
-
-	if cacheKey != "" {
-		SavePaletteToCache(cacheKey, palette)
-	}
-	return palette, nil
+	return NormalizeBrightness(GeneratePaletteByMode(dominantColors, weights, lightMode, mode)), nil
 }
 
 func validateMode(mode string) error {

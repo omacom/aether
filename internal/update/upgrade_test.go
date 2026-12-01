@@ -56,3 +56,24 @@ func TestRegisterURLHandler(t *testing.T) {
 		t.Errorf("stdout = %q; want %q", got, want)
 	}
 }
+
+func TestInstallLinuxBinaryNeedsTheArchiveAndNeverCallsDpkg(t *testing.T) {
+	dir := t.TempDir()
+	marker := filepath.Join(dir, "dpkg-called")
+	script := "#!/bin/sh\ntouch \"" + marker + "\"\n"
+	for _, name := range []string{"dpkg-query", "dpkg", "sudo"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(script), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", dir)
+
+	var stdout, stderr bytes.Buffer
+	err := installLinuxBinary(context.Background(), Release{LatestVersion: "9.9.9"}, &stdout, &stderr)
+	if err == nil || !strings.Contains(err.Error(), "does not include aether-linux-") {
+		t.Errorf("installLinuxBinary error = %v; want a missing archive error", err)
+	}
+	if _, statErr := os.Stat(marker); statErr == nil {
+		t.Error("installLinuxBinary ran a dpkg or sudo command")
+	}
+}

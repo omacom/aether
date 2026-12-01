@@ -38,6 +38,19 @@ async function renderFilters(configPromise: Promise<Record<string, unknown>>) {
     };
 }
 
+// The select sits in the popover of the Resolution chip. Open the chip first.
+async function openResolutionChip(
+    target: HTMLElement,
+    settleFn: () => Promise<void>
+) {
+    const chip = [...target.querySelectorAll('button')].find(el =>
+        el.textContent?.trim().startsWith('Resolution')
+    );
+    if (!chip) throw new Error('Missing resolution chip');
+    chip.click();
+    await settleFn();
+}
+
 function resolutionSelect(target: HTMLElement): HTMLSelectElement {
     const select = target.querySelector<HTMLSelectElement>(
         'select[aria-label="Resolution filter"]'
@@ -135,6 +148,7 @@ test('dropdown adds a non-preset detected display resolution and selects it afte
     try {
         pendingConfig.resolve({detectedResolution: '2560x1600'});
         await view.settle();
+        await openResolutionChip(view.target, view.settle);
 
         const select = resolutionSelect(view.target);
         const options = [...select.querySelectorAll('option')].map(o => ({
@@ -166,6 +180,7 @@ test('dropdown preserves a custom saved resolution that is not a preset or curre
     );
     try {
         await view.settle();
+        await openResolutionChip(view.target, view.settle);
 
         const select = resolutionSelect(view.target);
         expect(select.value).toBe('2560x1080');

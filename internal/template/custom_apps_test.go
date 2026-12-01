@@ -12,18 +12,18 @@ import (
 	"aether/internal/platform"
 )
 
-func TestProcessCustomApps_NoDir(t *testing.T) {
+func TestRenderCustomApps_NoDir(t *testing.T) {
 	themeDir := t.TempDir()
 	// Point to a non-existent custom dir — should return nil, not error.
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(t.TempDir(), "nonexistent"))
 
-	err := ProcessCustomApps(themeDir, map[string]string{"background": "#1e1e2e"})
+	_, err := RenderCustomApps(themeDir, map[string]string{"background": "#1e1e2e"})
 	if err != nil {
 		t.Fatalf("expected nil error for missing custom dir, got: %v", err)
 	}
 }
 
-func TestProcessCustomApps_EmptyDir(t *testing.T) {
+func TestRenderCustomApps_EmptyDir(t *testing.T) {
 	xdgConfig := t.TempDir()
 	customDir := filepath.Join(xdgConfig, "aether", "custom")
 	if err := os.MkdirAll(customDir, 0755); err != nil {
@@ -32,13 +32,13 @@ func TestProcessCustomApps_EmptyDir(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", xdgConfig)
 
 	themeDir := t.TempDir()
-	err := ProcessCustomApps(themeDir, map[string]string{"background": "#1e1e2e"})
+	_, err := RenderCustomApps(themeDir, map[string]string{"background": "#1e1e2e"})
 	if err != nil {
 		t.Fatalf("expected nil error for empty custom dir, got: %v", err)
 	}
 }
 
-func TestProcessCustomApps_SkipsFiles(t *testing.T) {
+func TestRenderCustomApps_SkipsFiles(t *testing.T) {
 	xdgConfig := t.TempDir()
 	customDir := filepath.Join(xdgConfig, "aether", "custom")
 	if err := os.MkdirAll(customDir, 0755); err != nil {
@@ -51,13 +51,13 @@ func TestProcessCustomApps_SkipsFiles(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", xdgConfig)
 
 	themeDir := t.TempDir()
-	err := ProcessCustomApps(themeDir, map[string]string{})
+	_, err := RenderCustomApps(themeDir, map[string]string{})
 	if err != nil {
 		t.Fatalf("expected nil error when skipping non-dir entries, got: %v", err)
 	}
 }
 
-func TestProcessCustomApps_FullWorkflow(t *testing.T) {
+func TestRenderCustomApps_FullWorkflow(t *testing.T) {
 	xdgConfig := t.TempDir()
 	customDir := filepath.Join(xdgConfig, "aether", "custom")
 	appDir := filepath.Join(customDir, "testapp")
@@ -97,9 +97,9 @@ rgba = {blue.rgba:0.7}
 		"blue":       "#89b4fa",
 	}
 
-	err := ProcessCustomApps(themeDir, variables)
+	_, err := RenderCustomApps(themeDir, variables)
 	if err != nil {
-		t.Fatalf("ProcessCustomApps failed: %v", err)
+		t.Fatalf("RenderCustomApps failed: %v", err)
 	}
 
 	// Verify the processed file was written to themeDir
@@ -131,7 +131,7 @@ rgba = {blue.rgba:0.7}
 		t.Fatal(err)
 	}
 	variables["background"] = "#000000"
-	if err := ProcessCustomApps(themeDir, variables); err != nil {
+	if _, err := RenderCustomApps(themeDir, variables); err != nil {
 		t.Fatalf("reapplying an owned symlink failed: %v", err)
 	}
 	after, err := os.Lstat(config.Destination)
@@ -145,7 +145,7 @@ rgba = {blue.rgba:0.7}
 	assertContains(t, string(updated), "bg = #000000")
 }
 
-func TestProcessCustomApps_MissingConfigJSON(t *testing.T) {
+func TestRenderCustomApps_MissingConfigJSON(t *testing.T) {
 	xdgConfig := t.TempDir()
 	customDir := filepath.Join(xdgConfig, "aether", "custom")
 	appDir := filepath.Join(customDir, "noconfigapp")
@@ -156,13 +156,13 @@ func TestProcessCustomApps_MissingConfigJSON(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", xdgConfig)
 
 	themeDir := t.TempDir()
-	err := ProcessCustomApps(themeDir, map[string]string{})
+	_, err := RenderCustomApps(themeDir, map[string]string{})
 	if err != nil {
 		t.Fatalf("expected nil error for missing config.json, got: %v", err)
 	}
 }
 
-func TestProcessCustomApps_EmptyTemplateField(t *testing.T) {
+func TestRenderCustomApps_EmptyTemplateField(t *testing.T) {
 	xdgConfig := t.TempDir()
 	customDir := filepath.Join(xdgConfig, "aether", "custom")
 	appDir := filepath.Join(customDir, "emptytemplate")
@@ -178,13 +178,13 @@ func TestProcessCustomApps_EmptyTemplateField(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", xdgConfig)
 
 	themeDir := t.TempDir()
-	err := ProcessCustomApps(themeDir, map[string]string{})
+	_, err := RenderCustomApps(themeDir, map[string]string{})
 	if err == nil || !strings.Contains(err.Error(), "missing 'template'") {
 		t.Fatalf("expected error for empty template field, got: %v", err)
 	}
 }
 
-func TestProcessCustomApps_MissingTemplateFile(t *testing.T) {
+func TestRenderCustomApps_MissingTemplateFile(t *testing.T) {
 	xdgConfig := t.TempDir()
 	customDir := filepath.Join(xdgConfig, "aether", "custom")
 	appDir := filepath.Join(customDir, "missingfile")
@@ -200,13 +200,13 @@ func TestProcessCustomApps_MissingTemplateFile(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", xdgConfig)
 
 	themeDir := t.TempDir()
-	err := ProcessCustomApps(themeDir, map[string]string{})
+	_, err := RenderCustomApps(themeDir, map[string]string{})
 	if !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("expected error for missing template file, got: %v", err)
 	}
 }
 
-func TestProcessCustomApps_InstallFailuresSkipHooks(t *testing.T) {
+func TestRenderCustomApps_InstallFailuresSkipHooks(t *testing.T) {
 	for _, existing := range []string{"regular", "foreign symlink", "dangling symlink", "directory", "blocked parent", "blocked output"} {
 		t.Run(existing, func(t *testing.T) {
 			customDir, themeDir, hookLog := setupCustomAppsTest(t)
@@ -244,9 +244,15 @@ func TestProcessCustomApps_InstallFailuresSkipHooks(t *testing.T) {
 			}
 			before, _ := os.Lstat(destination)
 			writeCustomApp(t, customDir, "testapp", destination, true)
-			err := ProcessCustomApps(themeDir, map[string]string{"background": "#123456"})
+			apps, err := RenderCustomApps(themeDir, map[string]string{"background": "#123456"})
 			if err == nil || !strings.Contains(err.Error(), "testapp") {
 				t.Fatalf("expected a contextual install error, got %v", err)
+			}
+			if len(apps) != 0 {
+				t.Fatalf("failed app is in the result: %v", apps)
+			}
+			if err := StartPostApplyHooks(apps); err != nil {
+				t.Fatal(err)
 			}
 			if before != nil {
 				after, err := os.Lstat(destination)
@@ -279,7 +285,7 @@ func TestProcessCustomApps_InstallFailuresSkipHooks(t *testing.T) {
 	}
 }
 
-func TestProcessCustomApps_ReturnsAllErrors(t *testing.T) {
+func TestRenderCustomApps_ReturnsAllErrors(t *testing.T) {
 	customDir, themeDir, _ := setupCustomAppsTest(t)
 	invalid := writeCustomApp(t, customDir, "a-invalid", "", false)
 	if err := os.WriteFile(filepath.Join(invalid, "config.json"), []byte("{"), 0600); err != nil {
@@ -292,7 +298,7 @@ func TestProcessCustomApps_ReturnsAllErrors(t *testing.T) {
 	writeCustomApp(t, customDir, "b-conflict", destination, false)
 	writeCustomApp(t, customDir, "c-valid", "", false)
 
-	err := ProcessCustomApps(themeDir, map[string]string{"background": "#123456"})
+	_, err := RenderCustomApps(themeDir, map[string]string{"background": "#123456"})
 	var syntaxError *json.SyntaxError
 	if !errors.As(err, &syntaxError) || !errors.Is(err, os.ErrExist) {
 		t.Fatalf("expected both parse and installation errors, got %v", err)
@@ -305,7 +311,7 @@ func TestProcessCustomApps_ReturnsAllErrors(t *testing.T) {
 	}
 }
 
-func TestProcessCustomApps_HookAfterInstall(t *testing.T) {
+func TestRenderCustomApps_HookAfterInstall(t *testing.T) {
 	customDir, themeDir, hookLog := setupCustomAppsTest(t)
 	destination := filepath.Join(t.TempDir(), "destination")
 	appDir := writeCustomApp(t, customDir, "testapp", destination, true)
@@ -317,7 +323,19 @@ func TestProcessCustomApps_HookAfterInstall(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := ProcessCustomApps(relativeThemeDir, map[string]string{"background": "#123456"}); err != nil {
+	apps, err := RenderCustomApps(relativeThemeDir, map[string]string{"background": "#123456"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(apps) != 1 || apps[0].Name != "testapp" || apps[0].HookPath != filepath.Join(appDir, "post-apply.sh") {
+		t.Fatalf("apps = %+v", apps)
+	}
+	// RenderCustomApps starts no script.
+	time.Sleep(100 * time.Millisecond)
+	if _, err := os.Stat(hookLog); !os.IsNotExist(err) {
+		t.Fatalf("render started a hook: %v", err)
+	}
+	if err := StartPostApplyHooks(apps); err != nil {
 		t.Fatal(err)
 	}
 	if got, err := os.Readlink(destination); err != nil || got != filepath.Join(themeDir, "testapp-theme.conf") {
@@ -340,11 +358,15 @@ func TestProcessCustomApps_HookAfterInstall(t *testing.T) {
 	}
 }
 
-func TestProcessCustomApps_ReturnsHookStartFailure(t *testing.T) {
+func TestRenderCustomApps_ReturnsHookStartFailure(t *testing.T) {
 	customDir, themeDir, _ := setupCustomAppsTest(t)
 	t.Setenv("PATH", t.TempDir())
 	writeCustomApp(t, customDir, "testapp", "", true)
-	err := ProcessCustomApps(themeDir, map[string]string{})
+	apps, err := RenderCustomApps(themeDir, map[string]string{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = StartPostApplyHooks(apps)
 	if err == nil || !strings.Contains(err.Error(), "start post-apply.sh") {
 		t.Fatalf("expected hook start failure, got %v", err)
 	}
@@ -388,7 +410,7 @@ func writeCustomApp(t *testing.T, customDir, name, destination string, hook bool
 	return appDir
 }
 
-func TestProcessCustomApps_NoDestination(t *testing.T) {
+func TestRenderCustomApps_NoDestination(t *testing.T) {
 	xdgConfig := t.TempDir()
 	customDir := filepath.Join(xdgConfig, "aether", "custom")
 	appDir := filepath.Join(customDir, "nodest")
@@ -407,7 +429,7 @@ func TestProcessCustomApps_NoDestination(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", xdgConfig)
 
 	themeDir := t.TempDir()
-	err := ProcessCustomApps(themeDir, map[string]string{"background": "#000000"})
+	_, err := RenderCustomApps(themeDir, map[string]string{"background": "#000000"})
 	if err != nil {
 		t.Fatalf("expected nil error with no destination, got: %v", err)
 	}
@@ -423,7 +445,49 @@ func TestProcessCustomApps_NoDestination(t *testing.T) {
 	}
 }
 
-func TestProcessCustomApps_MultipleApps(t *testing.T) {
+func TestRenderCustomApps_TemplateSubfolder(t *testing.T) {
+	customDir, themeDir, _ := setupCustomAppsTest(t)
+	appDir := writeCustomApp(t, customDir, "sub", "", false)
+	if err := os.Mkdir(filepath.Join(appDir, "dir"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(appDir, "dir", "t.ini"), []byte("{background}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := json.Marshal(customAppConfig{Template: "dir/t.ini"})
+	if err := os.WriteFile(filepath.Join(appDir, "config.json"), data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	apps, err := RenderCustomApps(themeDir, map[string]string{"background": "#010203"})
+	if err != nil || len(apps) != 1 {
+		t.Fatalf("apps = %v, err = %v", apps, err)
+	}
+}
+
+func TestRenderCustomApps_TemplateInSubfolderWritesNestedOutput(t *testing.T) {
+	customDir, themeDir, _ := setupCustomAppsTest(t)
+	appDir := writeCustomApp(t, customDir, "app", "", false)
+	if err := os.Mkdir(filepath.Join(appDir, "sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(appDir, "sub", "theme.ini"), []byte("bg={background}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := json.Marshal(customAppConfig{Template: "sub/theme.ini"})
+	if err := os.WriteFile(filepath.Join(appDir, "config.json"), data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	apps, err := RenderCustomApps(themeDir, map[string]string{"background": "#010203"})
+	if err != nil || len(apps) != 1 {
+		t.Fatalf("apps = %v, err = %v", apps, err)
+	}
+	got, err := os.ReadFile(filepath.Join(themeDir, "app-sub", "theme.ini"))
+	if err != nil || string(got) != "bg=#010203" {
+		t.Fatalf("nested output = %q, %v", got, err)
+	}
+}
+
+func TestRenderCustomApps_MultipleApps(t *testing.T) {
 	xdgConfig := t.TempDir()
 	customDir := filepath.Join(xdgConfig, "aether", "custom")
 	t.Setenv("XDG_CONFIG_HOME", xdgConfig)
@@ -441,7 +505,7 @@ func TestProcessCustomApps_MultipleApps(t *testing.T) {
 	}
 
 	themeDir := t.TempDir()
-	err := ProcessCustomApps(themeDir, map[string]string{"foreground": "#ffffff"})
+	_, err := RenderCustomApps(themeDir, map[string]string{"foreground": "#ffffff"})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

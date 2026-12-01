@@ -7,6 +7,7 @@ export type Favorite = favoritesNs.Favorite;
 let favorites = $state<Favorite[]>([]);
 let pathSet = $derived(new Set(favorites.map(f => f.path)));
 let loadError = $state('');
+let loaded = $state(false);
 let refreshSequence = 0;
 let mutationRevision = 0;
 const modifiedPaths = new Map<string, number>();
@@ -33,6 +34,7 @@ export async function refreshFavorites(): Promise<void> {
             ...favorites.filter(f => changed(f.path)),
         ];
         loadError = '';
+        loaded = true;
         for (const path of modifiedPaths.keys()) {
             if (!pendingToggles.has(path)) modifiedPaths.delete(path);
         }
@@ -44,6 +46,10 @@ export async function refreshFavorites(): Promise<void> {
 
 export function getFavorites(): Favorite[] {
     return favorites;
+}
+
+export function getFavoritesLoaded(): boolean {
+    return loaded;
 }
 
 export function getFavoritesError(): string {

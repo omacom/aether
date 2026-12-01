@@ -1,0 +1,193 @@
+package omarchy
+
+import (
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+// resetSupport clears the cached result so that a test can run the check again.
+func resetSupport(t *testing.T) {
+	t.Helper()
+	supportOnce = sync.Once{}
+	supportResult = Support{}
+	t.Cleanup(func() {
+		supportOnce = sync.Once{}
+		supportResult = Support{}
+	})
+}
+
+// fakeOmarchy puts an omarchy script on a PATH that holds nothing else. The
+// script appends its arguments to the returned log, then runs body.
+func fakeOmarchy(t *testing.T, body string) (logPath string) {
+	t.Helper()
+	bin := t.TempDir()
+	logPath = filepath.Join(t.TempDir(), "log")
+	script := "#!/bin/sh\necho \"$*\" >> '" + logPath + "'\n" + body + "\n"
+	if err := os.WriteFile(filepath.Join(bin, "omarchy"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+":/usr/bin:/bin")
+	resetSupport(t)
+	return logPath
+}
+
+var versionTable = []struct {
+	output string
+	want   SupportState
+}{
+	{"4.5.0-2", SupportSupported},
+	{"4.5.0", SupportSupported},
+	{"4.5.3-1", SupportSupported},
+	{"4.10.0-1", SupportSupported},
+	{"5.0.0-1", SupportSupported},
+	{"4.4.9-1", SupportOld},
+	{"4.0.6-1", SupportOld},
+	{"4.6.0rc1-1", SupportSupported},
+	{"4.6.0rc1", SupportSupported},
+	{"5.0.0rc2-1", SupportSupported},
+	{"4.5.0rc1-1", SupportOld},
+	{"4.5.0rc3-1", SupportOld},
+	{"4.5.1rc1-1", SupportSupported},
+	{"4.0.0.r7474.g1a2b3c4-1", SupportSupported},
+	{"4.0.0.r8379.gf989b43-1", SupportSupported},
+	{"4.0.0.r8612.ge3c73b3-1", SupportSupported},
+	{"4.0.0.r10000.g1a2b3c4-1", SupportSupported},
+	{"4.0.0.r7473.g1a2b3c4-1", SupportOld},
+	{"4.0.0.r6072.g0c4a1b2-1", SupportOld},
+	{"4.6.0.r7000.g1a2b3c4-1", SupportOld},
+	{"dev (f989b43)", SupportUnreadable},
+	{"dev", SupportUnreadable},
+	{"", SupportUnreadable},
+	{"4.5", SupportUnreadable},
+	{"Omarchy 4.5.0", SupportUnreadable},
+	{"4.5.0-2\nextra", SupportUnreadable},
+	{" 4.5.0-2 \n", SupportSupported},
+	{"4.5.0-2.1", SupportSupported},
+	{"4.5.0-", SupportUnreadable},
+	{"4.5.0rc-1", SupportUnreadable},
+	{"99999999999999999999.5.0", SupportUnreadable},
+}
+
+func TestClassifyVersion(t *testing.T) {
+	for _, tt := range versionTable {
+		if got := ClassifyVersion(tt.output); got != tt.want {
+			t.Errorf("ClassifyVersion(%q) = %q, want %q", tt.output, got, tt.want)
+		}
+	}
+}
+
+func TestCheckSupportWithFakeOmarchy(t *testing.T) {
+	for _, tt := range versionTable {
+		t.Run(tt.output, func(t *testing.T) {
+			data := filepath.Join(t.TempDir(), "out")
+			if err := os.WriteFile(data, []byte(tt.output), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			fakeOmarchy(t, "cat '"+data+"'")
+			if got := CheckSupport().State; got != tt.want {
+				t.Errorf("CheckSupport().State = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestCheckSupportNotFound(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	resetSupport(t)
+	got := CheckSupport()
+	if got.State != SupportNotFound {
+		t.Fatalf("state = %q, want not-found", got.State)
+	}
+	if len(got.Lines) != 3 || got.Lines[1] != "Aether cannot find Omarchy on this system." {
+		t.Errorf("lines = %q", got.Lines)
+	}
+}
+
+func TestCheckSupportExitCodeOneIsUnreadable(t *testing.T) {
+	fakeOmarchy(t, "echo 4.5.0-2\nexit 1")
+	got := CheckSupport()
+	if got.State != SupportUnreadable {
+		t.Errorf("state = %q, want unreadable", got.State)
+	}
+	if got.Output != "" {
+		t.Errorf("output = %q, want empty", got.Output)
+	}
+}
+
+func TestCheckSupportUnreadableTextLeavesOutputEmpty(t *testing.T) {
+	fakeOmarchy(t, "echo 'dev (f989b43)'")
+	got := CheckSupport()
+	if got.State != SupportUnreadable {
+		t.Errorf("state = %q, want unreadable", got.State)
+	}
+	if got.Output != "" {
+		t.Errorf("output = %q, want empty", got.Output)
+	}
+}
+
+func TestCheckSupportIgnoresStderr(t *testing.T) {
+	fakeOmarchy(t, "echo warning >&2\necho 4.5.0-2")
+	if got := CheckSupport(); got.State != SupportSupported || got.Output != "4.5.0-2" {
+		t.Errorf("CheckSupport() = %+v", got)
+	}
+}
+
+func TestCheckSupportTimeout(t *testing.T) {
+	fakeOmarchy(t, "sleep 10")
+	start := time.Now()
+	got := CheckSupport()
+	if elapsed := time.Since(start); elapsed > 6*time.Second {
+		t.Errorf("CheckSupport() took %s, want 6s or less", elapsed)
+	}
+	if got.State != SupportUnreadable {
+		t.Errorf("state = %q, want unreadable", got.State)
+	}
+}
+
+func TestCheckSupportOutputLimit(t *testing.T) {
+	fakeOmarchy(t, "head -c 100000 /dev/zero | tr '\\0' 4")
+	if got := CheckSupport().State; got != SupportUnreadable {
+		t.Errorf("state = %q, want unreadable", got)
+	}
+}
+
+func TestCheckSupportRunsVersionOnce(t *testing.T) {
+	logPath := fakeOmarchy(t, "echo 4.5.0-2")
+	for i := 0; i < 4; i++ {
+		CheckSupport()
+	}
+	caps := DetectCapabilities()
+	data, err := os.ReadFile(logPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Split(strings.TrimSpace(string(data)), "\n"); !reflect.DeepEqual(got, []string{"version"}) {
+		t.Errorf("log = %q, want one line version", got)
+	}
+	if caps.Version != "4.5.0-2" {
+		t.Errorf("DetectCapabilities().Version = %q, want 4.5.0-2", caps.Version)
+	}
+}
+
+func TestSupportMessage(t *testing.T) {
+	old := SupportMessage(SupportOld, " 4.0.6-1\n")
+	want := []string{
+		"Aether needs Omarchy 4.5 or later",
+		"This system has Omarchy 4.0.6-1.",
+		"To update Omarchy, run omarchy-update in a terminal. Then start Aether again.",
+	}
+	if !reflect.DeepEqual(old, want) {
+		t.Errorf("old = %q", old)
+	}
+	if SupportMessage(SupportSupported, "4.5.0-2") != nil {
+		t.Error("supported state has a message")
+	}
+	if !(Support{State: SupportSupported}).Supported() || (Support{State: SupportOld}).Supported() {
+		t.Error("Supported() is wrong")
+	}
+}

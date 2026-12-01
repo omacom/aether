@@ -70,7 +70,6 @@ Usage: `{red.yaru}`
 | Variable | Description | Values |
 |----------|-------------|--------|
 | `{theme_type}` | The current theme mode | `light` or `dark` |
-| `{wallpaper}` | Path to the generated wallpaper | Absolute file path |
 
 ## Example Template
 
@@ -103,8 +102,8 @@ All custom templates go in `~/.config/aether/custom/`.
 
 ```
 ~/.config/aether/custom/
-├── hyprlock.conf            # Override default templates
-├── waybar.css
+├── colors.v4.toml           # Override default templates
+├── kitty.conf
 ├── cava/                    # Custom app with symlinking
 │   ├── config.json
 │   ├── theme.ini
@@ -116,15 +115,27 @@ All custom templates go in `~/.config/aether/custom/`.
 
 ### Template Overrides
 
-To override a default template, simply place your version in `~/.config/aether/custom/`:
+To override a default template, place your version in `~/.config/aether/custom/`:
 
 ```bash
 mkdir -p ~/.config/aether/custom
 # Copy and edit a template
-cp /path/to/aether/templates/hyprlock.conf ~/.config/aether/custom/
+cp /path/to/aether/templates/colors.v4.toml ~/.config/aether/custom/
 ```
 
-### Custom App Templates
+### Template overrides on Omarchy
+
+Aether writes the Omarchy theme bundle to `~/.config/omarchy/themes/aether/`. A custom file changes the bundle only for the names in this table.
+
+| File in `~/.config/aether/custom/` | Changes the Omarchy bundle | Note |
+|---|---|---|
+| `colors.v4.toml` | Yes, `colors.toml` | The bundle `colors.toml` comes from `colors.v4.toml`. A file named `colors.toml` changes only the output of `aether --generate --no-apply`. |
+| `alacritty.toml`, `btop.theme`, `chromium.theme`, `foot.ini`, `ghostty.conf`, `kitty.conf` | Yes, when the app has an override in the editor | Aether writes these files only for an app with an override. |
+| `neovim.lua` | Yes, when Neovim has an override in the editor | A Neovim pick with no override writes the pick, not the template. |
+| `vscode.json` | No | The bundle `vscode-theme.json` comes from the Aether VS Code theme, which reads no override. |
+| Each other name, such as `hyprland.conf` | No | Only `aether --generate --no-apply` uses it. |
+
+### Custom App Folders
 
 For apps not included in Aether, create a folder with `config.json`:
 
@@ -146,16 +157,17 @@ Each app folder must contain a `config.json`:
 
 ### post-apply.sh
 
-Optional script that runs after the symlink is created. Must be executable (`chmod +x`).
+Optional script. Aether starts it with `bash` after Omarchy applies the theme. It does not run when the Omarchy apply fails. Aether does not wait for it to end.
 
 ### How It Works
 
-Custom app templates are part of standalone mode. On Omarchy, Aether emits only files the native theme loader consumes and leaves additional application support to Omarchy hooks.
+Aether runs the custom app folders in each apply of an Aether theme on Omarchy. This includes `Apply theme`, `Apply only`, `Save as new folder…`, live apply, `Apply` on a card in `My blueprints` or `Base16 presets`, the CLI and remote control commands that apply a theme, and each `aether://apply` link that applies a theme. With live apply on, Aether runs them and starts `post-apply.sh` after each change. `Export theme`, `aether --generate --no-apply` and `Apply` on a card in `System themes` do not run them.
 
-1. Aether processes the template with color variables
-2. Writes the result to `~/.config/aether/theme/{appname}-{template}`
-3. Creates a symlink from that file to your destination
-4. Runs `post-apply.sh` if it exists
+1. Aether processes the template with the color variables.
+2. Aether writes the result to `~/.config/aether/theme/{appname}-{template}`.
+3. Aether creates a symlink from that file to your destination.
+4. Aether runs `omarchy theme set aether`.
+5. Aether starts `post-apply.sh` if it exists.
 
 ### Example: Cava Theme
 

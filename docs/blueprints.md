@@ -19,13 +19,13 @@ A blueprint stores:
 ## Saving a Blueprint
 
 1. Create your theme (wallpaper + colors)
-2. Click **Save Current** in the Blueprints tab
+2. Click **Save blueprint** in the top bar of the **Editor** screen
 3. Enter a name
 4. Blueprint appears in the list
 
 ## Loading a Blueprint
 
-1. Open the **Blueprints** tab and load a saved theme, or press **Ctrl+P** and search its name.
+1. Open the **Library** screen, select `My blueprints`, and load a saved theme, or press **Ctrl+P** and search its name.
 2. The palette, extended/native colors, wallpaper path, overrides, color locks, and light/dark mode load into the editor.
 3. Review the result, then apply it when ready. Loading a blueprint turns off Live Apply so browsing saved themes does not change your desktop.
 
@@ -76,7 +76,7 @@ Blueprints are JSON files at:
 
 ## Import an Omarchy theme
 
-Use `Import` on an Omarchy theme to load its colors, icon choice, and wallpapers into the editor.
+Use `Import` on an Omarchy theme to load its colors and wallpapers into the editor.
 Aether creates its own managed output when you save the result.
 The source theme remains available in the theme library.
 

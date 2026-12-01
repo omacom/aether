@@ -3,7 +3,6 @@ package platform
 import (
 	"os"
 	"path/filepath"
-	"runtime"
 )
 
 // ConfigDir returns ~/.config/aether.
@@ -26,17 +25,9 @@ func CacheDir() string {
 
 // DataDir returns the platform-specific data directory for Aether.
 // Linux: ~/.local/share/aether (XDG)
-// macOS: ~/Library/Application Support/aether (via os.UserConfigDir)
 func DataDir() string {
 	if xdg := os.Getenv("XDG_DATA_HOME"); xdg != "" {
 		return filepath.Join(xdg, "aether")
-	}
-	if runtime.GOOS == "darwin" {
-		// macOS: use ~/Library/Application Support
-		dir, err := os.UserConfigDir()
-		if err == nil {
-			return filepath.Join(dir, "aether", "data")
-		}
 	}
 	return filepath.Join(homeDir(), ".local", "share", "aether")
 }
@@ -49,11 +40,6 @@ func ThemeDir() string {
 // BlueprintDir returns ~/.config/aether/blueprints.
 func BlueprintDir() string {
 	return filepath.Join(ConfigDir(), "blueprints")
-}
-
-// SavedThemesDir returns ~/.config/aether/themes.
-func SavedThemesDir() string {
-	return filepath.Join(ConfigDir(), "themes")
 }
 
 // FavoritesFile returns ~/.config/aether/favorites.json.
@@ -110,7 +96,6 @@ func EnsureAllDirs() error {
 		DataDir(),
 		ThemeDir(),
 		BlueprintDir(),
-		SavedThemesDir(),
 		CustomDir(),
 		DownloadDir(),
 		ThumbnailDir(),
@@ -129,9 +114,6 @@ func EnsureAllDirs() error {
 func homeDir() string {
 	dir, err := os.UserHomeDir()
 	if err != nil {
-		if runtime.GOOS == "darwin" {
-			return filepath.Join("/Users", os.Getenv("USER"))
-		}
 		return filepath.Join("/home", os.Getenv("USER"))
 	}
 	return dir

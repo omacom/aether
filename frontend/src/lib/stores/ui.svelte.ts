@@ -11,13 +11,29 @@ export type Tab =
     | 'settings'
     | 'about';
 
+export type Screen = 'editor' | 'wallpapers' | 'library' | 'settings';
+export type WallpaperSource =
+    | 'all'
+    | 'wallhaven'
+    | 'github'
+    | 'local'
+    | 'favorites';
+export type LibraryTab = 'blueprints' | 'system' | 'base16';
+export type SettingsAnchor = '' | 'about';
+// getActiveTab() names the current place with a legacy tab name. It adds the
+// 2 places that have no --tab name.
+export type ActiveTabName = Tab | 'all' | 'base16';
+
 export const COLOR_MODELS = ['rgb', 'hsl', 'oklch'] as const;
 export type ColorModel = (typeof COLOR_MODELS)[number];
 
 export type ToastAction = {label: string; run: () => void};
 
 // --- Reactive state ---
-let activeTab = $state<Tab>('editor');
+let screen = $state<Screen>('editor');
+let wallpaperSource = $state<WallpaperSource>('all');
+let libraryTab = $state<LibraryTab>('blueprints');
+let settingsAnchor = $state<SettingsAnchor>('');
 let sidebarVisible = $state<boolean>(true);
 let toastMessage = $state<string>('');
 let toastVisible = $state<boolean>(false);
@@ -25,8 +41,8 @@ let toastAction = $state<ToastAction | null>(null);
 let liveApply = $state<boolean>(readBoolPref(STORAGE_KEYS.liveApply, false));
 let liveApplySession = $state(0);
 let livePending = $state<boolean>(false);
-let targetsVisible = $state<boolean>(
-    readBoolPref(STORAGE_KEYS.targetsVisible, true)
+let onboardingDismissed = $state<boolean>(
+    readBoolPref(STORAGE_KEYS.onboardingDismissed, false)
 );
 
 function readBoolPref(key: string, fallback: boolean): boolean {
@@ -47,11 +63,17 @@ function writeBoolPref(key: string, value: boolean): void {
 }
 let colorPickerOpen = $state<boolean>(false);
 let colorDrag = $state<{color: string; x: number; y: number} | null>(null);
-let colorPickerIndex = $state<number>(-1);
+// The inspector target. The inspector is always visible and starts on
+// palette index 4.
+const DEFAULT_INSPECTOR_INDEX = 4;
+let colorPickerIndex = $state<number>(DEFAULT_INSPECTOR_INDEX);
 let colorPickerExtKey = $state<string>(''); // non-empty = editing an extended color
 let colorPickerOverrideApp = $state<string>(''); // non-empty = editing an app override
 let colorPickerOverrideRole = $state<string>(''); // the color role being overridden
 let eyedropperActive = $state<boolean>(false);
+// The open tab of the Editor `Preview` section. It lives for the session.
+export type PreviewTab = 'desktop' | 'terminal' | 'neovim';
+let previewTab = $state<PreviewTab>('desktop');
 let colorPickerModel = $state<ColorModel>('oklch');
 let commandPaletteOpen = $state<boolean>(false);
 let keymapOpen = $state<boolean>(false);
@@ -59,8 +81,32 @@ let imageEditorOpen = $state<boolean>(false);
 let applySaveDialogOpen = $state<boolean>(false);
 
 // --- Getters ---
-export function getActiveTab(): Tab {
-    return activeTab;
+export function getScreen(): Screen {
+    return screen;
+}
+export function getWallpaperSource(): WallpaperSource {
+    return wallpaperSource;
+}
+export function getPreviewTab(): PreviewTab {
+    return previewTab;
+}
+
+export function setPreviewTab(tab: PreviewTab): void {
+    previewTab = tab;
+}
+
+export function getLibraryTab(): LibraryTab {
+    return libraryTab;
+}
+export function getSettingsAnchor(): SettingsAnchor {
+    return settingsAnchor;
+}
+export function getActiveTab(): ActiveTabName {
+    if (screen === 'wallpapers') return wallpaperSource;
+    if (screen === 'library') return libraryTab;
+    if (screen === 'settings')
+        return settingsAnchor === 'about' ? 'about' : 'settings';
+    return 'editor';
 }
 export function getSidebarVisible(): boolean {
     return sidebarVisible;
@@ -97,8 +143,46 @@ export function setColorPickerModel(m: ColorModel): void {
 }
 
 // --- Actions ---
+// Opening a screen clears the Settings anchor, so a later visit to Settings
+// does not scroll to a section.
+export function setScreen(next: Screen): void {
+    screen = next;
+    if (next !== 'settings') settingsAnchor = '';
+}
+export function setWallpaperSource(source: WallpaperSource): void {
+    wallpaperSource = source;
+}
+export function setLibraryTab(tab: LibraryTab): void {
+    libraryTab = tab;
+}
+
+// The single entry point for the 9 legacy tab names. It maps each name to a
+// screen and a source, a Library tab or a Settings anchor.
 export function setActiveTab(tab: Tab): void {
-    activeTab = tab;
+    switch (tab) {
+        case 'wallhaven':
+        case 'github':
+        case 'local':
+        case 'favorites':
+            wallpaperSource = tab;
+            setScreen('wallpapers');
+            break;
+        case 'blueprints':
+        case 'system':
+            libraryTab = tab;
+            setScreen('library');
+            break;
+        case 'settings':
+            setScreen('settings');
+            settingsAnchor = '';
+            break;
+        case 'about':
+            setScreen('settings');
+            settingsAnchor = 'about';
+            break;
+        default:
+            setScreen('editor');
+    }
 }
 
 export function toggleSidebar(): void {
@@ -197,15 +281,18 @@ export function setLivePending(v: boolean): void {
     livePending = v;
 }
 
-export function getTargetsVisible(): boolean {
-    return targetsVisible;
+export function getOnboardingDismissed(): boolean {
+    return onboardingDismissed;
 }
-export function setTargetsVisible(v: boolean): void {
-    targetsVisible = v;
-    writeBoolPref(STORAGE_KEYS.targetsVisible, v);
+export function setOnboardingDismissed(v: boolean): void {
+    onboardingDismissed = v;
+    writeBoolPref(STORAGE_KEYS.onboardingDismissed, v);
 }
-export function toggleTargetsVisible(): void {
-    setTargetsVisible(!targetsVisible);
+export function dismissOnboarding(): void {
+    setOnboardingDismissed(true);
+}
+export function reloadOnboardingDismissed(): void {
+    onboardingDismissed = readBoolPref(STORAGE_KEYS.onboardingDismissed, false);
 }
 
 export function openColorPicker(index: number): void {
@@ -234,7 +321,7 @@ export function openOverrideColorPicker(app: string, role: string): void {
 
 export function closeColorPicker(): void {
     colorPickerOpen = false;
-    colorPickerIndex = -1;
+    colorPickerIndex = DEFAULT_INSPECTOR_INDEX;
     colorPickerExtKey = '';
     colorPickerOverrideApp = '';
     colorPickerOverrideRole = '';

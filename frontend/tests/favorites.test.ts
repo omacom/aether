@@ -1,9 +1,10 @@
 import {beforeEach, expect, test, vi} from 'vitest';
-import WallpaperCard from '../src/lib/components/wallhaven/WallpaperCard.svelte';
+import WallpaperCard from '../src/lib/components/wallpapers/WallpaperCard.svelte';
 import FavoritesView from '../src/lib/components/favorites/FavoritesView.svelte';
 import LocalBrowser from '../src/lib/components/local/LocalBrowser.svelte';
 import * as favorites from '../src/lib/stores/favorites.svelte';
 import * as theme from '../src/lib/stores/theme.svelte';
+import {fromWallhaven} from '../src/lib/utils/wallpaper-items';
 import {
     GetFavorites,
     ToggleFavorite,
@@ -20,13 +21,13 @@ vi.mock('../wailsjs/go/main/App', () => ({
     ReadImageAsDataURL: vi.fn().mockResolvedValue('data:image/png;base64,AA=='),
 }));
 vi.mock('../src/lib/stores/omarchy.svelte', () => ({
-    getOmarchyAvailable: () => true,
     getOmarchyCapabilities: () => ({overrideApps: []}),
     initOmarchyCapabilities: vi.fn().mockResolvedValue(undefined),
 }));
 
 const remote = 'https://example.com/wallpaper.png';
 const wallpaper = {path: remote, id: 'sample', thumbs: {small: remote}};
+const item = fromWallhaven(wallpaper as never);
 
 beforeEach(async () => {
     vi.stubGlobal(
@@ -54,19 +55,18 @@ beforeEach(async () => {
 });
 
 test('a favorite toggle updates both cards and the Favorites view', async () => {
-    const one = render(WallpaperCard, {wallpaper, onpreview: vi.fn()});
-    const two = render(WallpaperCard, {wallpaper, onpreview: vi.fn()});
+    const one = render(WallpaperCard, {item, onselect: vi.fn()});
+    const two = render(WallpaperCard, {item, onselect: vi.fn()});
     vi.mocked(ToggleFavorite).mockResolvedValue(true);
-    one.target
-        .querySelector<HTMLButtonElement>(
-            'button[aria-label="Add to favorites"]'
-        )!
-        .click();
+    const heart = (target: HTMLElement) =>
+        target.querySelector<HTMLButtonElement>(
+            'button[aria-label="Favorite sample"]'
+        )!;
+    expect(heart(one.target).getAttribute('aria-pressed')).toBe('false');
+    heart(one.target).click();
     await settle();
     expect(ToggleFavorite).toHaveBeenCalledTimes(1);
-    expect(
-        two.target.querySelector('button[aria-label="Remove from favorites"]')
-    ).not.toBeNull();
+    expect(heart(two.target).getAttribute('aria-pressed')).toBe('true');
     vi.mocked(GetFavorites).mockResolvedValue([
         {path: remote, type: 'wallhaven', data: {id: 'sample'}},
     ]);
@@ -74,7 +74,7 @@ test('a favorite toggle updates both cards and the Favorites view', async () => 
     await settle();
     expect(
         view.target.querySelectorAll(
-            'button[aria-label="Remove from favorites"]'
+            'button[aria-label="Favorite sample"][aria-pressed="true"]'
         )
     ).toHaveLength(1);
 });
@@ -88,7 +88,7 @@ test('the local heart saves a favorite without selecting the wallpaper', async (
     await settle();
     view.target
         .querySelector<HTMLButtonElement>(
-            'button[aria-label="Add to favorites"]'
+            'button[aria-label="Favorite Local"]'
         )!
         .click();
     await settle();

@@ -24,6 +24,54 @@ export function contrastInk(hex: string): string {
     return isLightColor(hex) ? '#111116' : '#ffffff';
 }
 
+/**
+ * Pick the ink with the higher contrast ratio against a fill: near-black or
+ * white. Used for text on the success and warning fills, which the applied
+ * theme sets at runtime.
+ */
+export function bestInk(hex: string): string {
+    const dark = '#111116';
+    const light = '#ffffff';
+    return contrastRatio(hex, dark) >= contrastRatio(hex, light) ? dark : light;
+}
+
+/** Mix color a toward color b by t in [0, 1], in sRGB. */
+export function mixColors(a: string, b: string, t: number): string {
+    const x = hexToRgb(a);
+    const y = hexToRgb(b);
+    return rgbToHex(
+        Math.round(x.r + (y.r - x.r) * t),
+        Math.round(x.g + (y.g - x.g) * t),
+        Math.round(x.b + (y.b - x.b) * t)
+    );
+}
+
+/**
+ * Darken a hex color: each channel times percent / 100. Same operation order
+ * as DarkenRGB in internal/color/darken_lighten.go.
+ */
+export function darkenRGB(hex: string, percent: number): string {
+    const c = hexToRgb(hex);
+    return rgbToHex(
+        Math.round((c.r * percent) / 100),
+        Math.round((c.g * percent) / 100),
+        Math.round((c.b * percent) / 100)
+    );
+}
+
+/**
+ * Lighten a hex color: each channel moves toward 255 by percent. Same
+ * operation order as LightenRGB in internal/color/darken_lighten.go.
+ */
+export function lightenRGB(hex: string, percent: number): string {
+    const c = hexToRgb(hex);
+    return rgbToHex(
+        Math.round(c.r + ((255 - c.r) * percent) / 100),
+        Math.round(c.g + ((255 - c.g) * percent) / 100),
+        Math.round(c.b + ((255 - c.b) * percent) / 100)
+    );
+}
+
 export function isValidHex(hex: string): boolean {
     return typeof hex === 'string' && /^#[0-9a-fA-F]{6}$/.test(hex);
 }
@@ -294,4 +342,17 @@ export function contrastRatio(a: string, b: string): number {
     const hi = Math.max(la, lb);
     const lo = Math.min(la, lb);
     return (hi + 0.05) / (lo + 0.05);
+}
+
+// Count the text colors (palette slots 1 to 7) whose contrast ratio against
+// the background (slot 0) is 4.5 or more.
+export function countPassingAA(palette: string[]): number {
+    const bg = palette[0];
+    if (!bg) return 0;
+    let count = 0;
+    for (let i = 1; i <= 7; i++) {
+        const c = palette[i];
+        if (c && contrastRatio(c, bg) >= 4.5) count++;
+    }
+    return count;
 }

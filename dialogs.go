@@ -50,3 +50,25 @@ func (a *App) portalOpenFile(opts wailsrt.OpenDialogOptions, directory bool) (st
 	}
 	return path, true
 }
+
+// saveFileDialog asks the portal for a save path first, then the Wails dialog.
+// A cancel returns an empty path and no error.
+func (a *App) saveFileDialog(opts wailsrt.SaveDialogOptions) (string, error) {
+	if runtime.GOOS == "linux" {
+		filters := make([]platform.FileFilter, 0, len(opts.Filters))
+		for _, f := range opts.Filters {
+			filters = append(filters, platform.FileFilter{Name: f.DisplayName, Patterns: []string{f.Pattern}})
+		}
+		path, err := platform.PortalSaveFile(a.ctx, platform.SaveFileOptions{
+			Title:         opts.Title,
+			CurrentFolder: opts.DefaultDirectory,
+			CurrentName:   opts.DefaultFilename,
+			Filters:       filters,
+		})
+		if err == nil {
+			return path, nil
+		}
+		log.Printf("file chooser portal unavailable, using GTK dialog: %v", err)
+	}
+	return wailsrt.SaveFileDialog(a.ctx, opts)
+}

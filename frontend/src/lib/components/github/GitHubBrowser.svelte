@@ -1,7 +1,26 @@
 <script lang="ts">
-    import {onDestroy} from 'svelte';
-    import GitHubCard from './GitHubCard.svelte';
-    import {getCardSize, CARD_MIN_WIDTH} from '$lib/stores/cardsize.svelte';
+    import {onDestroy, onMount} from 'svelte';
+    import WallpaperCard from '$lib/components/wallpapers/WallpaperCard.svelte';
+    import FilterChip from '$lib/components/wallpapers/FilterChip.svelte';
+    import HueFilter from '$lib/components/wallpapers/HueFilter.svelte';
+    import {
+        getHue,
+        matchesActiveHue,
+        setHue,
+        startHueScan,
+        withLoadedThumbnails,
+    } from '$lib/stores/huefilter.svelte';
+    import {
+        getCardSize,
+        WALLPAPER_CARD_MIN_WIDTH,
+    } from '$lib/stores/cardsize.svelte';
+    import {
+        getSelectedKey,
+        selectItem,
+        setPreviewHandler,
+        setVisibleItems,
+    } from '$lib/stores/wallpapers.svelte';
+    import {fromGitHub} from '$lib/utils/wallpaper-items';
     import CardSizeToggle from '$lib/components/shared/CardSizeToggle.svelte';
     import EmptyState from '$lib/components/shared/EmptyState.svelte';
     import LoadingState from '$lib/components/shared/LoadingState.svelte';
@@ -16,6 +35,9 @@
         getIsLoading,
         getError,
         getCanGoUp,
+        getCurrentFolder,
+        getNameFilter,
+        setNameFilter,
         setURL,
         fetchImages,
         navigateToDir as storeNavigateToDir,
@@ -65,9 +87,8 @@
     onDestroy(() => previewSequence++);
     let savedRepos = $state<SavedRepo[]>(loadSavedRepos());
     let savedReposOpen = $state(false);
-    let savedReposRef = $state<HTMLDivElement | null>(null);
 
-    let nameFilter = $state('');
+    let nameFilter = $derived(getNameFilter());
     let scrollEl = $state<HTMLDivElement | null>(null);
 
     // Start every folder at the top, with no filter from the previous one.
@@ -75,38 +96,64 @@
     // scroll area, so the old offset stays unless it is reset here.
     $effect(() => {
         getURL();
-        nameFilter = '';
+        setNameFilter('');
         if (scrollEl) scrollEl.scrollTop = 0;
     });
 
     let results = $derived(getResults());
     let isLoading = $derived(getIsLoading());
     let error = $derived(getError());
-    let filteredResults = $derived(
+    let namedResults = $derived(
         nameFilter
             ? results.filter(i =>
                   i.name.toLowerCase().includes(nameFilter.toLowerCase())
               )
             : results
     );
+    // A hue shows files only. A folder has no colors.
+    let hue = $derived(getHue());
+    let filteredResults = $derived(
+        hue
+            ? namedResults.filter(
+                  i => i.type === 'file' && matchesActiveHue(i.url)
+              )
+            : namedResults
+    );
+    // The scan reads only the images whose thumbnail already loaded. An image
+    // that no card showed yet does not show while a hue is on.
+    let scanItems = $derived(
+        hue
+            ? withLoadedThumbnails(
+                  namedResults.filter(i => i.type === 'file').map(fromGitHub)
+              )
+            : []
+    );
+    $effect(() => {
+        if (!hue) return;
+        return startHueScan(scanItems);
+    });
     let fileResults = $derived(filteredResults.filter(i => i.type === 'file'));
     let dirResults = $derived(filteredResults.filter(i => i.type === 'dir'));
 
+    let selectedKey = $derived(getSelectedKey());
     let canGoUp = $derived(getCanGoUp());
 
-    let currentIsSaved = $derived(savedRepos.some(r => r.url === getURL()));
+    let currentFolder = $derived(getCurrentFolder());
 
-    // Close saved-repos dropdown on outside click
+    // The selection and the details panel read the files that the grid shows.
+    let fileItems = $derived(fileResults.map(fromGitHub));
     $effect(() => {
-        if (!savedReposOpen || !savedReposRef) return;
-        function onPointerDown(e: PointerEvent) {
-            if (savedReposRef && !savedReposRef.contains(e.target as Node)) {
-                savedReposOpen = false;
-            }
-        }
-        window.addEventListener('pointerdown', onPointerDown);
-        return () => window.removeEventListener('pointerdown', onPointerDown);
+        setVisibleItems(fileItems);
+        return () => setVisibleItems([]);
     });
+    onMount(() =>
+        setPreviewHandler(item => {
+            const index = fileResults.findIndex(f => f.url === item.key);
+            if (index >= 0) void showPreview(index);
+        })
+    );
+
+    let currentIsSaved = $derived(savedRepos.some(r => r.url === getURL()));
 
     function handleSubmit() {
         closePreview();
@@ -128,10 +175,6 @@
         closePreview();
         storeGoUp();
         urlInput = getURL();
-    }
-
-    function handlePreview(img: ImageInfo) {
-        void showPreview(fileResults.findIndex(f => f.path === img.path));
     }
 
     function closePreview() {
@@ -213,14 +256,10 @@
 
 <div class="flex h-full flex-col">
     <ViewHeader>
-        <h2 class="text-fg-primary shrink-0 text-[13.5px] font-semibold">
-            GitHub
-        </h2>
-        <span class="text-fg-dimmed mr-2 hidden shrink-0 text-[12px] xl:inline"
-            >Wallpapers from public repositories</span
-        >
+        <HueFilter items={scanItems} />
+        <span class="bg-border h-4 w-px"></span>
         <button
-            class="border-border text-fg-secondary hover:border-border-focus hover:text-fg-primary flex h-8 w-8 shrink-0 items-center justify-center border transition-colors disabled:opacity-35"
+            class="border-border text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] w-[30px] shrink-0 items-center justify-center border transition-colors disabled:opacity-35"
             onclick={handleGoUp}
             disabled={!canGoUp}
             title="Go to parent directory"
@@ -236,137 +275,113 @@
                 aria-hidden="true"><path d="m6 12 6-6 6 6M12 6v14" /></svg
             ></button
         >
-        <!-- Saved repos dropdown -->
-        <div bind:this={savedReposRef} class="relative">
-            <button
-                class="border-border hover:border-border-focus flex h-8 w-8 items-center justify-center border transition-colors {currentIsSaved
-                    ? 'text-accent'
-                    : 'text-fg-secondary hover:text-fg-primary'}"
-                onclick={() => (savedReposOpen = !savedReposOpen)}
-                title="Saved repos"
-                aria-label="Saved repositories"
-                aria-expanded={savedReposOpen}
-            >
-                <svg
-                    class="h-3.5 w-3.5"
-                    viewBox="0 0 24 24"
-                    fill={currentIsSaved ? 'currentColor' : 'none'}
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                >
-                    <polygon
-                        points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
-                    />
-                </svg>
-            </button>
-            {#if savedReposOpen}
-                <div
-                    class="bg-bg-secondary border-border shadow-(--shadow-panel) absolute left-0 top-full z-50 mt-1 min-w-[240px] border py-1"
-                >
-                    <div
-                        class="flex items-center justify-between px-3 pb-1 pt-1.5"
+        <FilterChip
+            label="Saved repos"
+            ariaLabel="Saved repositories"
+            active={currentIsSaved}
+            width={280}
+            bind:open={savedReposOpen}
+        >
+            <div class="-mx-3 -my-3 py-1">
+                <div class="flex items-center justify-between px-3 pb-1 pt-1.5">
+                    <span
+                        class="text-fg-secondary text-[10px] font-semibold uppercase tracking-[0.14em]"
+                        >Saved repos</span
                     >
-                        <span
-                            class="text-fg-dimmed text-[10px] font-semibold uppercase tracking-[0.14em]"
-                            >Saved repos</span
-                        >
-                        <button
-                            class="text-accent hover:text-accent-hover text-[11px] transition-colors"
-                            onclick={toggleSaveRepo}
-                            title={currentIsSaved
-                                ? 'Remove current from saved'
-                                : 'Save current repo'}
-                        >
-                            {currentIsSaved ? 'Remove' : '+ Save current'}
-                        </button>
-                    </div>
-                    {#if savedRepos.length === 0}
-                        <div class="text-fg-dimmed px-3 py-2.5 text-[11.5px]">
-                            No saved repos yet
-                        </div>
-                    {:else}
-                        {#each savedRepos as repo}
-                            <div
-                                class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] w-full cursor-pointer items-center gap-2 px-3 text-left text-[12px] transition-colors"
-                                role="button"
-                                tabindex="0"
-                                onclick={() => loadSavedRepo(repo.url)}
-                                onkeydown={e => {
-                                    if (
-                                        e.target === e.currentTarget &&
-                                        (e.key === 'Enter' || e.key === ' ')
-                                    ) {
-                                        e.preventDefault();
-                                        loadSavedRepo(repo.url);
-                                    }
-                                }}
-                            >
-                                <span class="min-w-0 flex-1 truncate"
-                                    >{repo.name}</span
-                                >
-                                <button
-                                    class="text-fg-dimmed hover:text-destructive flex h-5 w-5 shrink-0 items-center justify-center transition-colors"
-                                    onclick={e => removeSavedRepo(e, repo.url)}
-                                    aria-label="Remove {repo.name}"
-                                    title="Remove"
-                                    ><svg
-                                        class="h-3 w-3"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        stroke-width="2.4"
-                                        stroke-linecap="round"
-                                        aria-hidden="true"
-                                        ><path d="M18 6L6 18M6 6l12 12"
-                                        ></path></svg
-                                    ></button
-                                >
-                            </div>
-                        {/each}
-                    {/if}
+                    <button
+                        class="text-accent hover:text-accent-hover text-[11px] transition-colors"
+                        onclick={toggleSaveRepo}
+                        title={currentIsSaved
+                            ? 'Remove current from saved'
+                            : 'Save current repo'}
+                    >
+                        {currentIsSaved ? 'Remove' : '+ Save current'}
+                    </button>
                 </div>
-            {/if}
-        </div>
+                {#if savedRepos.length === 0}
+                    <div class="text-fg-secondary px-3 py-2.5 text-[11.5px]">
+                        No saved repos yet
+                    </div>
+                {:else}
+                    {#each savedRepos as repo}
+                        <div
+                            class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] w-full cursor-pointer items-center gap-2 px-3 text-left text-[12px] transition-colors"
+                            role="button"
+                            tabindex="0"
+                            onclick={() => loadSavedRepo(repo.url)}
+                            onkeydown={e => {
+                                if (
+                                    e.target === e.currentTarget &&
+                                    (e.key === 'Enter' || e.key === ' ')
+                                ) {
+                                    e.preventDefault();
+                                    loadSavedRepo(repo.url);
+                                }
+                            }}
+                        >
+                            <span class="min-w-0 flex-1 truncate"
+                                >{repo.name}</span
+                            >
+                            <button
+                                class="text-fg-secondary hover:text-destructive flex h-5 w-5 shrink-0 items-center justify-center transition-colors"
+                                onclick={e => removeSavedRepo(e, repo.url)}
+                                aria-label="Remove {repo.name}"
+                                title="Remove"
+                                ><svg
+                                    class="h-3 w-3"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2.4"
+                                    stroke-linecap="round"
+                                    aria-hidden="true"
+                                    ><path d="M18 6L6 18M6 6l12 12"></path></svg
+                                ></button
+                            >
+                        </div>
+                    {/each}
+                {/if}
+            </div>
+        </FilterChip>
         <input
             type="url"
             aria-label="GitHub repository URL"
             bind:value={urlInput}
             placeholder="https://github.com/owner/repo"
-            class="bg-bg-primary text-fg-primary border-border focus:border-accent h-8 min-w-[200px] flex-[2] border px-2.5 text-[12px] outline-none transition-colors"
+            class="bg-bg-primary text-fg-primary border-border focus:border-accent h-[30px] min-w-[200px] flex-[2] border px-2.5 text-[12px] outline-none transition-colors"
             onkeydown={handleKeydown}
         />
         <button
-            class="bg-accent hover:bg-accent-hover text-accent-fg h-8 shrink-0 px-4 text-[12px] font-semibold transition-colors disabled:opacity-50"
+            class="bg-accent hover:bg-accent-hover text-accent-fg h-[30px] shrink-0 px-4 text-[12px] font-semibold transition-colors disabled:opacity-50"
             onclick={handleSubmit}
             disabled={isLoading || !urlInput.trim()}
         >
             {isLoading ? 'Loading…' : 'Fetch'}
         </button>
-        {#if results.length > 0}
-            <input
-                type="text"
-                bind:value={nameFilter}
-                placeholder="Filter by name…"
-                aria-label="Filter repository files"
-                class="bg-bg-primary text-fg-primary border-border focus:border-accent h-8 min-w-[140px] flex-1 border px-2.5 text-[12px] outline-none transition-colors"
-            />
+        {#if currentFolder}
+            <span
+                class="border-border text-fg-secondary flex h-[30px] max-w-[240px] items-center border px-2.5 font-mono text-[11.5px]"
+                title={currentFolder}
+                ><span class="truncate">{currentFolder}/</span></span
+            >
         {/if}
         <div class="ml-auto flex shrink-0 items-center gap-3">
             {#if results.length > 0}
-                <span class="text-fg-dimmed text-[11.5px] tabular-nums"
+                <span class="text-fg-secondary text-[12px] tabular-nums"
                     >{fileResults.length} / {results.length}{dirResults.length >
                     0
                         ? `, ${dirResults.length} dir${dirResults.length === 1 ? '' : 's'}`
                         : ''}</span
                 >
             {/if}
+            <span class="text-fg-secondary text-[12px]"
+                >Palette preview on every card</span
+            >
             <CardSizeToggle />
         </div>
     </ViewHeader>
 
-    <div bind:this={scrollEl} class="flex-1 overflow-y-auto p-4">
+    <div bind:this={scrollEl} class="flex-1 overflow-y-auto p-5">
         {#if isLoading}
             <LoadingState message="Fetching from GitHub…" />
         {:else if error}
@@ -403,16 +418,19 @@
                 title="No images match filter"
                 body="Try a different name or clear the filter."
                 actionLabel="Clear filter"
-                onaction={() => (nameFilter = '')}
+                onaction={() => {
+                    setNameFilter('');
+                    setHue('');
+                }}
             />
         {:else}
             <div
-                class="grid gap-3"
-                style:grid-template-columns="repeat(auto-fill, minmax({CARD_MIN_WIDTH[
+                class="grid gap-[14px]"
+                style:grid-template-columns="repeat(auto-fill, minmax({WALLPAPER_CARD_MIN_WIDTH[
                     getCardSize()
                 ]}px, 1fr))"
             >
-                {#each filteredResults as item, i (item.path)}
+                {#each filteredResults as item (item.path)}
                     {#if item.type === 'dir'}
                         <button
                             class="bg-bg-secondary border-border hover:border-border-focus group flex cursor-pointer flex-col border text-left transition-colors duration-100"
@@ -421,7 +439,7 @@
                             aria-label="Open directory {item.name}"
                         >
                             <div
-                                class="bg-bg-primary text-fg-dimmed group-hover:text-fg-secondary flex aspect-video w-full items-center justify-center transition-colors"
+                                class="bg-bg-primary text-fg-secondary group-hover:text-fg-primary flex aspect-[16/10] w-full items-center justify-center transition-colors"
                             >
                                 <svg
                                     class="h-9 w-9"
@@ -438,21 +456,24 @@
                                 </svg>
                             </div>
                             <div
-                                class="flex h-8 w-full items-center gap-2 px-2.5 text-[11px]"
+                                class="flex h-[56px] w-full flex-col justify-center gap-0.5 px-3"
                             >
                                 <span
-                                    class="text-fg-secondary min-w-0 flex-1 truncate font-mono"
-                                    >{item.name}/</span
+                                    class="text-fg-primary truncate text-[13px] font-semibold"
+                                    title={item.name}>{item.name}/</span
                                 >
-                                <span class="text-fg-dimmed shrink-0"
+                                <span
+                                    class="text-fg-secondary font-mono text-[11px]"
                                     >Folder</span
                                 >
                             </div>
                         </button>
                     {:else}
-                        <GitHubCard
-                            image={item}
-                            onpreview={() => handlePreview(item)}
+                        {@const wallpaperItem = fromGitHub(item)}
+                        <WallpaperCard
+                            item={wallpaperItem}
+                            selected={selectedKey === wallpaperItem.key}
+                            onselect={() => selectItem(wallpaperItem.key)}
                         />
                     {/if}
                 {/each}

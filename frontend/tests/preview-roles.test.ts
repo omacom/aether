@@ -1,0 +1,87 @@
+import {expect, test} from 'vitest';
+import fixtureJson from './fixtures/preview-roles.json';
+import {previewRoles} from '../src/lib/utils/preview-roles';
+import {darkenRGB, lightenRGB, mixColors} from '../src/lib/utils/color';
+
+// The Go test app_preview_roles_test.go reads the same file and checks the
+// keys against the colors.toml that the real writer renders.
+const fixture = fixtureJson as {
+    cases: {
+        name: string;
+        palette: string[];
+        extended: Record<string, string>;
+        lightMode: boolean;
+        expected: Record<string, string>;
+    }[];
+};
+
+// colors.toml key of each role.
+const TOML_KEY: Record<string, string> = {
+    bg: 'background',
+    fg: 'foreground',
+    dark_bg: 'dark_background',
+    lighter_bg: 'lighter_background',
+    dark_fg: 'dark_foreground',
+    bright_fg: 'bright_foreground',
+};
+
+test('AC-O.54: the fixture has the 3 cases', () => {
+    expect(fixture.cases.map(c => c.name)).toEqual([
+        'P dark',
+        'P light',
+        'P with orange pinned',
+    ]);
+});
+
+for (const c of fixture.cases) {
+    test(`AC-O.54: previewRoles equals the colors.toml values for ${c.name}`, () => {
+        const roles = previewRoles(c.palette, c.extended, c.lightMode);
+        const byKey: Record<string, string> = {};
+        for (const [role, value] of Object.entries(roles)) {
+            byKey[TOML_KEY[role] ?? role] = value;
+        }
+        expect(Object.keys(c.expected).length).toBe(22);
+        for (const [key, want] of Object.entries(c.expected)) {
+            expect(byKey[key], key).toBe(want);
+        }
+    });
+}
+
+test('AC-O.54: values for palette P in dark mode', () => {
+    const [dark] = fixture.cases;
+    const r = previewRoles(dark.palette, dark.extended, false);
+    expect(r.selection).toBe('#262a3c');
+    expect(r.lighter_bg).toBe('#262a3c');
+    expect(r.dark_bg).toBe('#0b0e1d');
+    expect(r.dark_fg).toBe('#a3a7b4');
+    expect(r.bright_fg).toBe('#e3e6f4');
+    expect(r.orange).toBe('#f46f8e');
+    expect(r.cursorline).toBe('#373b4e');
+    expect(r.punct).toBe('#74788b');
+});
+
+test('AC-O.54: selection in light mode, and the pinned orange', () => {
+    const [dark, light, pinned] = fixture.cases;
+    expect(previewRoles(light.palette, light.extended, true).selection).toBe(
+        '#0c0f20'
+    );
+    expect(previewRoles(dark.palette, dark.extended, false).selection).toBe(
+        '#262a3c'
+    );
+    expect(previewRoles(pinned.palette, pinned.extended, false).orange).toBe(
+        '#ff8800'
+    );
+});
+
+test('AC-O.54: a non-default selection pair is used as it is', () => {
+    const [dark] = fixture.cases;
+    const ext = {...dark.extended, selection_background: '#123456'};
+    expect(previewRoles(dark.palette, ext, false).selection).toBe('#123456');
+    expect(previewRoles(dark.palette, ext, true).selection).toBe('#123456');
+});
+
+test('darken and lighten use the Go operation order', () => {
+    expect(darkenRGB('#0e1226', 75)).toBe('#0b0e1d');
+    expect(lightenRGB('#d9def0', 25)).toBe('#e3e6f4');
+    expect(mixColors('#0e1226', '#d9def0', 0.2)).toBe('#373b4e');
+});

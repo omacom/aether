@@ -1,16 +1,18 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"image"
 	"log"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 
+	"aether/internal/base16"
 	"aether/internal/batch"
 	"aether/internal/blueprint"
 	"aether/internal/color"
@@ -18,7 +20,6 @@ import (
 	"aether/internal/favexport"
 	"aether/internal/favorites"
 	"aether/internal/githubsource"
-	"aether/internal/icontheme"
 	"aether/internal/omarchy"
 	"aether/internal/platform"
 	"aether/internal/template"
@@ -44,15 +45,16 @@ type App struct {
 	wallhaven    *wallhaven.Client
 	githubSource *githubsource.Client
 	batch        *batch.Processor
-	iconThemes   *icontheme.Catalog
 	themeWatcher *theme.ThemeWatcher
 	ipcServer    *ipc.Server
 	pending      pendingImportState
 	focusTab     string
+	support      omarchy.Support
 }
 
-// IsMacOS returns true when running on macOS.
-func (a *App) IsMacOS() bool { return runtime.GOOS == "darwin" }
+// GetSupportStatus returns the result of the Omarchy version check that the
+// process made at start. The frontend shows the blocking message from it.
+func (a *App) GetSupportStatus() omarchy.Support { return a.support }
 
 // GetFocusTab returns the tab to focus on startup (empty = default editor).
 func (a *App) GetFocusTab() string { return a.focusTab }
@@ -95,35 +97,28 @@ func (a *App) StartUpgrade() error {
 
 // NewApp creates a new App instance.
 func NewApp() *App {
+	a := newBlockedApp(omarchy.Support{State: omarchy.SupportSupported})
+	a.blueprints = blueprint.NewService()
+	return a
+}
+
+// newBlockedApp builds the App for a window that shows the blocking message.
+// It sets no blueprint service, because blueprint.NewService creates a folder.
+// The blocked window calls only GetSupportStatus.
+func newBlockedApp(support omarchy.Support) *App {
 	wh := wallhaven.NewClient()
 	return &App{
 		state:        newSeededState(),
 		history:      theme.NewHistoryManager(),
 		writer:       theme.NewWriter(EmbeddedTemplates, "templates"),
-		blueprints:   blueprint.NewService(),
 		favorites:    favorites.NewService(),
 		favExport:    favexport.New(wh),
 		wallhaven:    wh,
 		githubSource: githubsource.NewClient(),
 		batch:        batch.NewProcessor(),
-		iconThemes:   icontheme.NewCatalog(),
 		themeWatcher: theme.NewThemeWatcher(),
+		support:      support,
 	}
-}
-
-// ListInstalledIconThemes returns the cached installed desktop icon themes.
-func (a *App) ListInstalledIconThemes() ([]icontheme.ThemeSummary, error) {
-	return a.iconThemes.List(context.Background())
-}
-
-// RefreshInstalledIconThemes rescans approved icon roots.
-func (a *App) RefreshInstalledIconThemes() ([]icontheme.ThemeSummary, error) {
-	return a.iconThemes.Refresh(context.Background())
-}
-
-// GetIconThemePreview returns safe backend-rasterized samples for a theme ID.
-func (a *App) GetIconThemePreview(themeID string) (icontheme.ThemePreview, error) {
-	return a.iconThemes.Preview(context.Background(), themeID)
 }
 
 // newSeededState builds a ThemeState with the unmodified DefaultPalette
@@ -136,6 +131,11 @@ func newSeededState() *theme.ThemeState {
 // startup is called by Wails when the application starts.
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	// A blocked system gets the message window and nothing else. No folder,
+	// handler, watcher or socket starts.
+	if !a.support.Supported() {
+		return
+	}
 	_ = platform.EnsureAllDirs()
 	if err := theme.RetireLegacyGTKStylesheets(); err != nil {
 		log.Printf("retire legacy GTK stylesheets: %v", err)
@@ -203,6 +203,51 @@ func (a *App) PreviewExtractColors(path string, lightMode bool, mode string) ([1
 	return extraction.ExtractColors(path, lightMode, mode)
 }
 
+// GetDominantColors returns up to 6 dominant colors of an image with their share
+// of the sampled pixels. The source is a local image path or a base64 image data
+// URL. It writes no file, keeps no cache and changes no app state.
+func (a *App) GetDominantColors(source string) ([]extraction.WeightedColor, error) {
+	var img image.Image
+	if strings.HasPrefix(source, "data:") {
+		data, err := wallpaper.DecodeDataURL(source, wallpaper.MaxDataURLBytes)
+		if err != nil {
+			return nil, err
+		}
+		img, err = wallpaper.DecodeImage(bytes.NewReader(data))
+		if err != nil {
+			return nil, fmt.Errorf("failed to decode image: %w", err)
+		}
+	} else {
+		if !theme.IsImageFile(source) {
+			return nil, fmt.Errorf("unsupported image file: %s", source)
+		}
+		f, err := os.Open(source)
+		if err != nil {
+			return nil, fmt.Errorf("failed to open image: %w", err)
+		}
+		defer f.Close()
+		img, err = wallpaper.DecodeImage(f)
+		if err != nil {
+			return nil, fmt.Errorf("failed to decode image: %w", err)
+		}
+	}
+	return extraction.DominantColorWeights(extraction.SamplePixels(img), 6)
+}
+
+// PreviewExtractColorsFromData returns a palette for an image data URL. It
+// writes no file, keeps no cache and changes no app state.
+func (a *App) PreviewExtractColorsFromData(dataURL string, lightMode bool, mode string) ([16]string, error) {
+	data, err := wallpaper.DecodeDataURL(dataURL, wallpaper.MaxDataURLBytes)
+	if err != nil {
+		return [16]string{}, err
+	}
+	img, err := wallpaper.DecodeImage(bytes.NewReader(data))
+	if err != nil {
+		return [16]string{}, fmt.Errorf("failed to decode image: %w", err)
+	}
+	return extraction.PaletteFromPixels(extraction.SamplePixels(img), lightMode, mode)
+}
+
 // ExtractFromImagesResult is the Wails-friendly return value for ExtractColorsFromImages.
 type ExtractFromImagesResult struct {
 	Palette [16]string `json:"palette"`
@@ -259,17 +304,12 @@ type SyncStateRequest struct {
 	NativeColors     map[string]string            `json:"nativeColors"`
 	AppOverrides     map[string]map[string]string `json:"appOverrides"`
 	AdditionalImages []string                     `json:"additionalImages"`
-	IconTheme        icontheme.Selection          `json:"iconTheme"`
 }
 
 // SyncState is called (debounced) by the frontend whenever the editor state
 // changes. Uses SetAdjustedPalette so BasePalette from the last extraction
 // is preserved as the "pristine" reference.
 func (a *App) SyncState(req SyncStateRequest) error {
-	iconTheme, err := icontheme.NormalizeSelection(req.IconTheme)
-	if err != nil {
-		return fmt.Errorf("iconTheme: %w", err)
-	}
 	if len(req.Palette) >= 16 {
 		var p [16]string
 		for i := 0; i < 16; i++ {
@@ -292,7 +332,6 @@ func (a *App) SyncState(req SyncStateRequest) error {
 	if req.AdditionalImages != nil {
 		a.state.AdditionalImages = req.AdditionalImages
 	}
-	a.state.IconTheme = iconTheme
 	return nil
 }
 
@@ -372,7 +411,6 @@ type ApplyThemeRequest struct {
 	NativeColors     map[string]string            `json:"nativeColors"`
 	Settings         theme.Settings               `json:"settings"`
 	AppOverrides     map[string]map[string]string `json:"appOverrides"`
-	IconTheme        icontheme.Selection          `json:"iconTheme"`
 }
 
 // ApplyTheme processes all templates and applies the theme to the system.
@@ -394,7 +432,6 @@ func (a *App) ApplyTheme(req ApplyThemeRequest) (*theme.ApplyResult, error) {
 		NativeColors:     req.NativeColors,
 		AdditionalImages: req.AdditionalImages,
 		AppOverrides:     appOverrides,
-		IconTheme:        req.IconTheme,
 	}
 
 	return a.writer.ApplyTheme(state, req.Settings)
@@ -414,7 +451,6 @@ type SaveAndApplyThemeRequest struct {
 	NativeColors     map[string]string            `json:"nativeColors"`
 	Settings         theme.Settings               `json:"settings"`
 	AppOverrides     map[string]map[string]string `json:"appOverrides"`
-	IconTheme        icontheme.Selection          `json:"iconTheme"`
 }
 
 // SaveAndApplyTheme writes a reusable named theme folder before applying it.
@@ -440,19 +476,14 @@ func (a *App) SaveAndApplyTheme(req SaveAndApplyThemeRequest) (*theme.ApplyResul
 		NativeColors:     req.NativeColors,
 		AdditionalImages: req.AdditionalImages,
 		AppOverrides:     req.AppOverrides,
-		IconTheme:        req.IconTheme,
 	}
 	if state.AppOverrides == nil {
 		state.AppOverrides = make(map[string]map[string]string)
 	}
 
-	isOmarchy := theme.IsOmarchyInstalled()
-	targetDir := filepath.Join(platform.SavedThemesDir(), name)
-	if isOmarchy {
-		targetDir = filepath.Join(omarchy.UserThemesDir(), name)
-		if !req.UpdateExisting && omarchy.ThemeExists(name) {
-			return nil, fmt.Errorf("Omarchy theme %q already exists", name)
-		}
+	targetDir := filepath.Join(omarchy.UserThemesDir(), name)
+	if !req.UpdateExisting && omarchy.ThemeExists(name) {
+		return nil, fmt.Errorf("Omarchy theme %q already exists", name)
 	}
 	if _, err := os.Stat(targetDir); err == nil {
 		if !req.UpdateExisting {
@@ -461,26 +492,16 @@ func (a *App) SaveAndApplyTheme(req SaveAndApplyThemeRequest) (*theme.ApplyResul
 	} else if !os.IsNotExist(err) {
 		return nil, fmt.Errorf("check theme folder: %w", err)
 	}
-	if isOmarchy {
-		return a.writer.SaveAndApplyOmarchyTheme(state, req.Settings, name)
-	}
-	if err := a.writer.GenerateOnly(state, req.Settings, targetDir); err != nil {
-		return nil, fmt.Errorf("save theme: %w", err)
-	}
-	return a.writer.ApplyTheme(state, req.Settings)
+	return a.writer.SaveAndApplyOmarchyTheme(state, req.Settings, name)
 }
 
-// ThemeFolderExists checks the output adapter's destination for a saved theme.
+// ThemeFolderExists checks the Omarchy themes folder for a saved theme.
 func (a *App) ThemeFolderExists(name string) bool {
 	name = strings.ToLower(strings.TrimSpace(name))
 	if !theme.ValidOmarchyThemeName(name) {
 		return false
 	}
-	root := platform.SavedThemesDir()
-	if omarchy.IsInstalled() {
-		root = omarchy.UserThemesDir()
-	}
-	info, err := os.Stat(filepath.Join(root, name))
+	info, err := os.Stat(filepath.Join(omarchy.UserThemesDir(), name))
 	return err == nil && info.IsDir()
 }
 
@@ -529,10 +550,6 @@ func (a *App) ListBlueprints() ([]map[string]interface{}, error) {
 	// Convert to raw maps to avoid Wails model conversion issues
 	result := make([]map[string]interface{}, len(bps))
 	for i, bp := range bps {
-		iconTheme, err := bp.IconThemeSelection()
-		if err != nil {
-			return nil, fmt.Errorf("blueprint %q icon theme: %w", bp.Name, err)
-		}
 		result[i] = map[string]interface{}{
 			"name":      bp.Name,
 			"timestamp": bp.Timestamp,
@@ -549,7 +566,6 @@ func (a *App) ListBlueprints() ([]map[string]interface{}, error) {
 			},
 			"adjustments":  bp.Adjustments,
 			"appOverrides": bp.AppOverrides,
-			"iconTheme":    iconTheme,
 		}
 	}
 	return result, nil
@@ -569,7 +585,6 @@ type SaveBlueprintRequest struct {
 	NativeColors     map[string]string            `json:"nativeColors"`
 	AppOverrides     map[string]map[string]string `json:"appOverrides"`
 	Adjustments      map[string]float64           `json:"adjustments"`
-	IconTheme        icontheme.Selection          `json:"iconTheme"`
 }
 
 func (a *App) SaveBlueprint(req SaveBlueprintRequest) error {
@@ -586,9 +601,6 @@ func (a *App) SaveBlueprint(req SaveBlueprintRequest) error {
 		},
 		Adjustments:  req.Adjustments,
 		AppOverrides: req.AppOverrides,
-	}
-	if err := bp.SetIconThemeSelection(req.IconTheme); err != nil {
-		return fmt.Errorf("iconTheme: %w", err)
 	}
 	return a.blueprints.Save(req.Name, bp)
 }
@@ -655,11 +667,6 @@ func (a *App) LoadBlueprint(name string) error {
 	}
 	a.state.Adjustments = a.adjustmentsFromBlueprint(bp)
 	a.state.AppOverrides = a.appOverridesFromBlueprint(bp)
-	iconTheme, err := bp.IconThemeSelection()
-	if err != nil {
-		return fmt.Errorf("blueprint iconTheme: %w", err)
-	}
-	a.state.IconTheme = iconTheme
 	return nil
 }
 
@@ -700,11 +707,6 @@ func (a *App) ApplyBlueprint(name string) (*theme.ApplyResult, error) {
 	}
 	a.state.Adjustments = a.adjustmentsFromBlueprint(bp)
 	a.state.AppOverrides = a.appOverridesFromBlueprint(bp)
-	iconTheme, err := bp.IconThemeSelection()
-	if err != nil {
-		return nil, fmt.Errorf("blueprint iconTheme: %w", err)
-	}
-	a.state.IconTheme = iconTheme
 
 	return a.writer.ApplyTheme(a.state, theme.DefaultApplySettings())
 }
@@ -965,6 +967,23 @@ func (a *App) SaveWallhavenConfig(config map[string]interface{}) error {
 	return writeConfigJSON("wallhaven.json", config)
 }
 
+// CacheWallhavenThumbnail downloads a wallhaven thumbnail into the cache folder
+// and returns the local path. It accepts https URLs on th.wallhaven.cc only.
+func (a *App) CacheWallhavenThumbnail(thumbURL string) (string, error) {
+	return a.wallhaven.CacheThumbnail(thumbURL)
+}
+
+// ListBase16Presets returns the bundled Base16 schemes, sorted by name. The
+// Library `Edit` and `Apply` buttons use the colors and write no file.
+func (a *App) ListBase16Presets() ([]base16.Preset, error) {
+	return base16.List()
+}
+
+// GetWallhavenTags returns the tag names of a wallhaven wallpaper by its ID.
+func (a *App) GetWallhavenTags(id string) ([]string, error) {
+	return a.wallhaven.Tags(id)
+}
+
 // SearchWallhaven searches wallhaven.cc for wallpapers.
 func (a *App) SearchWallhaven(params wallhaven.SearchParams) (*wallhaven.SearchResult, error) {
 	return a.wallhaven.SearchMultiPage(params, 2)
@@ -1026,11 +1045,6 @@ func (a *App) ApplyOmarchyThemeByName(name string) error {
 		return fmt.Errorf("Omarchy theme %q is available for editing only", name)
 	}
 	return omarchy.ActivateTheme(name, "")
-}
-
-// IsOmarchyInstalled returns true if the current system has Omarchy.
-func (a *App) IsOmarchyInstalled() bool {
-	return omarchy.IsInstalled()
 }
 
 // GetOmarchyCapabilities returns native Omarchy availability and state.
@@ -1121,6 +1135,52 @@ func (a *App) SaveDataURLToFile(dataURL string, originalPath string) (string, er
 	return outPath, nil
 }
 
+// SaveImageCopy asks the user for a path in a native save dialog and writes
+// the edited image there. It returns the saved path, or an empty path when the
+// user cancels. It writes only to the path that the dialog returns, and it
+// changes no app state.
+func (a *App) SaveImageCopy(dataURL string, originalPath string) (string, error) {
+	// Check the data first, so a bad payload does not open a dialog. A full-size
+	// edit can pass 16 MiB, so the limit is the one of an imported image.
+	if _, err := wallpaper.DecodeDataURL(dataURL, wallpaper.MaxImageBytes); err != nil {
+		return "", err
+	}
+	path, err := a.saveFileDialog(wailsrt.SaveDialogOptions{
+		Title:            "Save a copy",
+		DefaultDirectory: filepath.Dir(originalPath),
+		DefaultFilename:  imageCopyName(dataURL, originalPath),
+		Filters: []wailsrt.FileFilter{
+			{DisplayName: "Images", Pattern: "*.jpg;*.jpeg;*.png"},
+		},
+	})
+	if err != nil {
+		return "", err
+	}
+	return a.writeImageCopy(dataURL, path)
+}
+
+// writeImageCopy writes the data URL to the path that the user chose. An empty
+// path is a cancel and writes nothing.
+func (a *App) writeImageCopy(dataURL, path string) (string, error) {
+	if path == "" {
+		return "", nil
+	}
+	if err := wallpaper.WriteDataURLFile(dataURL, path, wallpaper.MaxImageBytes); err != nil {
+		return "", fmt.Errorf("could not save the copy: %w", err)
+	}
+	return path, nil
+}
+
+// imageCopyName gives the default file name, as SaveDataURLToFile names it.
+func imageCopyName(dataURL, originalPath string) string {
+	ext := ".jpg"
+	if strings.HasPrefix(dataURL, "data:image/png") {
+		ext = ".png"
+	}
+	base := strings.TrimSuffix(filepath.Base(originalPath), filepath.Ext(originalPath))
+	return base + "_filtered" + ext
+}
+
 // OpenFileDialog opens a native file dialog for selecting an image.
 // Returns the selected file path or empty string if cancelled.
 func (a *App) OpenFileDialog() (string, error) {
@@ -1158,7 +1218,6 @@ func (a *App) HandleDroppedFiles(paths []string) (string, error) {
 // ExportThemeRequest is the payload from the frontend for exporting a theme.
 type ExportThemeRequest struct {
 	Name             string                       `json:"name"`
-	IncludedApps     []string                     `json:"includedApps"`
 	Palette          []string                     `json:"palette"`
 	WallpaperPath    string                       `json:"wallpaperPath"`
 	WallpaperBlur    bool                         `json:"wallpaperBlur"`
@@ -1168,16 +1227,6 @@ type ExportThemeRequest struct {
 	NativeColors     map[string]string            `json:"nativeColors"`
 	InstallToOmarchy bool                         `json:"installToOmarchy"`
 	AppOverrides     map[string]map[string]string `json:"appOverrides"`
-	IconTheme        icontheme.Selection          `json:"iconTheme"`
-}
-
-// allExportableApps is the full set of app names that can be exported.
-var allExportableApps = map[string]bool{
-	"alacritty": true, "btop": true, "chromium": true, "colors": true,
-	"foot": true, "ghostty": true, "hyprland": true, "hyprlock": true,
-	"icons": true, "kitty": true, "mako": true, "neovim": true,
-	"swayosd": true, "vencord": true, "vscode": true, "walker": true,
-	"warp": true, "waybar": true, "wofi": true, "zed": true,
 }
 
 // ExportTheme exports the current theme to a user-chosen directory.
@@ -1197,9 +1246,18 @@ func (a *App) ExportTheme(req ExportThemeRequest) (string, error) {
 	if err != nil || dir == "" {
 		return "", fmt.Errorf("export cancelled")
 	}
-	isOmarchy := theme.IsOmarchyInstalled()
+	return a.exportThemeTo(req, dir)
+}
+
+// exportThemeTo writes the export to dir. It runs no custom app and starts no
+// post-apply.sh script.
+func (a *App) exportThemeTo(req ExportThemeRequest, dir string) (string, error) {
+	slug := omarchy.SlugifyThemeName(req.Name)
+	if slug == "" {
+		return "", fmt.Errorf("theme name must contain letters or digits")
+	}
 	linkPath := ""
-	if req.InstallToOmarchy && isOmarchy {
+	if req.InstallToOmarchy {
 		if omarchy.ThemeExists(slug) {
 			return "", fmt.Errorf("Omarchy theme %q already exists", slug)
 		}
@@ -1229,42 +1287,17 @@ func (a *App) ExportTheme(req ExportThemeRequest) (string, error) {
 		NativeColors:     req.NativeColors,
 		AdditionalImages: req.AdditionalImages,
 		AppOverrides:     exportOverrides,
-		IconTheme:        req.IconTheme,
 	}
 
-	// Build included set from the request
-	included := make(map[string]bool, len(req.IncludedApps))
-	for _, app := range req.IncludedApps {
-		included[app] = true
-	}
-
-	// Derive excluded apps: everything in allExportableApps that is NOT included
-	excluded := make(map[string]bool)
-	for app := range allExportableApps {
-		if !included[app] {
-			excluded[app] = true
-		}
-	}
-
-	settings := theme.Settings{
-		IncludeZed:    included["zed"],
-		IncludeVscode: included["vscode"],
-		IncludeNeovim: included["neovim"],
-		ExcludedApps:  excluded,
-	}
+	// An export holds every app that the bundle can carry.
+	settings := theme.DefaultApplySettings()
 
 	exportDir := filepath.Join(dir, "omarchy-"+slug+"-theme")
-	var exportErr error
-	if isOmarchy {
-		exportErr = a.writer.GenerateOmarchyV4Only(state, settings, exportDir)
-	} else {
-		exportErr = a.writer.GenerateOnly(state, settings, exportDir)
-	}
-	if exportErr != nil {
-		return "", fmt.Errorf("export failed: %w", exportErr)
+	if err := a.writer.GenerateOmarchyV4Only(state, settings, exportDir); err != nil {
+		return "", fmt.Errorf("export failed: %w", err)
 	}
 
-	if req.InstallToOmarchy && isOmarchy {
+	if req.InstallToOmarchy {
 		if err := platform.EnsureDir(filepath.Dir(linkPath)); err != nil {
 			return "", fmt.Errorf("create Omarchy themes directory: %w", err)
 		}
@@ -1279,15 +1312,14 @@ func (a *App) ExportTheme(req ExportThemeRequest) (string, error) {
 
 // ImportResult is returned by ImportFileDialog with the imported colors.
 type ImportResult struct {
-	Colors         []string            `json:"colors"`
-	ExtendedColors map[string]string   `json:"extendedColors"`
-	NativeColors   map[string]string   `json:"nativeColors"`
-	Name           string              `json:"name"`
-	Path           string              `json:"path"`
-	WallpaperPath  string              `json:"wallpaperPath"`
-	WallpaperBlur  bool                `json:"wallpaperBlur"`
-	LightMode      bool                `json:"lightMode"`
-	IconTheme      icontheme.Selection `json:"iconTheme"`
+	Colors         []string          `json:"colors"`
+	ExtendedColors map[string]string `json:"extendedColors"`
+	NativeColors   map[string]string `json:"nativeColors"`
+	Name           string            `json:"name"`
+	Path           string            `json:"path"`
+	WallpaperPath  string            `json:"wallpaperPath"`
+	WallpaperBlur  bool              `json:"wallpaperBlur"`
+	LightMode      bool              `json:"lightMode"`
 }
 
 // ImportFileDialog opens a file dialog for importing a theme file.
@@ -1374,11 +1406,6 @@ func (a *App) importFile(path, fileType string) (*ImportResult, error) {
 	a.state.WallpaperPath = a.resolveWallpaper(bp.Palette)
 	a.state.WallpaperBlur = bp.Palette.WallpaperBlur
 	a.state.LightMode = bp.Palette.LightMode
-	iconTheme, err := bp.IconThemeSelection()
-	if err != nil {
-		return nil, fmt.Errorf("iconTheme: %w", err)
-	}
-	a.state.IconTheme = iconTheme
 
 	log.Printf("[import] success: %s (%d colors)", bp.Name, len(bp.Palette.Colors))
 	return &ImportResult{
@@ -1390,7 +1417,6 @@ func (a *App) importFile(path, fileType string) (*ImportResult, error) {
 		WallpaperPath:  a.state.WallpaperPath,
 		WallpaperBlur:  a.state.WallpaperBlur,
 		LightMode:      a.state.LightMode,
-		IconTheme:      a.state.IconTheme,
 	}, nil
 }
 
@@ -1422,7 +1448,7 @@ func (a *App) GetTemplateColors() map[string][]string {
 
 	for _, f := range files {
 		appName := theme.GetAppNameFromFileName(f)
-		if omarchy.IsInstalled() && !theme.SupportsOmarchyOverride(appName) {
+		if !theme.SupportsOmarchyOverride(appName) {
 			continue
 		}
 		content, err := template.ReadTemplate(EmbeddedTemplates, "templates", f)
@@ -1546,7 +1572,6 @@ func (a *App) HandleIPC(req ipc.Request) ipc.Response {
 			NativeColors:     a.state.NativeColors,
 			Settings:         theme.DefaultApplySettings(),
 			AppOverrides:     a.state.AppOverrides,
-			IconTheme:        a.state.IconTheme,
 		})
 		if err != nil {
 			return ipc.Response{OK: false, Error: err.Error()}
@@ -1643,7 +1668,6 @@ func (a *App) emitIPCStateChanged() {
 		"appOverrides":     a.state.AppOverrides,
 		"additionalImages": a.state.AdditionalImages,
 		"adjustments":      a.state.Adjustments,
-		"iconTheme":        a.state.IconTheme,
 	})
 }
 

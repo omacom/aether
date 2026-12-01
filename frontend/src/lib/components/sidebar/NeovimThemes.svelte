@@ -8,7 +8,10 @@
     import {showToast} from '$lib/stores/ui.svelte';
     import {NEOVIM_PRESETS} from '$lib/constants/neovim-presets';
 
-    let expanded = $state(false);
+    // `open` starts the section expanded, as the Settings screen needs.
+    let {open = false}: {open?: boolean} = $props();
+    // svelte-ignore state_referenced_locally
+    let expanded = $state(open);
     let selected = $state('');
 
     $effect(() => {

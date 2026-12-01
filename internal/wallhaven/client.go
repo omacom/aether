@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -205,6 +206,68 @@ func (c *Client) DownloadFromURL(wallpaperURL string) (string, error) {
 func (c *Client) DownloadThumb(thumbURL string) (string, error) {
 	destDir := filepath.Join(platform.CacheDir(), "wallhaven-thumbs")
 	return c.download(thumbURL, destDir, maxThumbnailBytes)
+}
+
+// thumbnailHost is the only host that CacheThumbnail accepts.
+const thumbnailHost = "th.wallhaven.cc"
+
+// IsThumbnailURL reports whether raw is an https URL on the wallhaven
+// thumbnail host, with no credentials and no custom port.
+func IsThumbnailURL(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "https" || u.User != nil {
+		return false
+	}
+	if strings.ToLower(u.Hostname()) != thumbnailHost {
+		return false
+	}
+	return u.Port() == "" || u.Port() == "443"
+}
+
+// CacheThumbnail downloads a wallhaven thumbnail into the thumbnail cache dir
+// and returns the local path. The file name comes from a hash of the URL and
+// a fixed image extension, never from the remote path. A cached file skips the
+// request.
+func (c *Client) CacheThumbnail(thumbURL string) (string, error) {
+	if !IsThumbnailURL(thumbURL) {
+		return "", fmt.Errorf("thumbnail URL must be https on %s", thumbnailHost)
+	}
+	u, err := url.Parse(thumbURL)
+	if err != nil {
+		return "", fmt.Errorf("invalid URL: %w", err)
+	}
+	ext := strings.ToLower(path.Ext(u.Path))
+	switch ext {
+	case ".jpg", ".jpeg", ".png", ".webp":
+	default:
+		return "", fmt.Errorf("unsupported thumbnail type")
+	}
+	sum := sha256.Sum256([]byte(thumbURL))
+	dest := filepath.Join(platform.CacheDir(), "wallhaven-thumbs", fmt.Sprintf("t-%x%s", sum[:8], ext))
+	client := *c.http
+	if err := wallpaper.DownloadFileContext(context.Background(), &client, thumbURL, dest, maxThumbnailBytes); err != nil {
+		return "", err
+	}
+	return dest, nil
+}
+
+// Tags returns the tag names of a wallpaper, in the order of the response.
+func (c *Client) Tags(id string) ([]string, error) {
+	info, err := c.Info(id)
+	if err != nil {
+		// The request URL carries the API key, and a transport error repeats it.
+		if c.apiKey != "" {
+			err = errors.New(strings.ReplaceAll(err.Error(), url.QueryEscape(c.apiKey), "***"))
+		}
+		return nil, err
+	}
+	names := make([]string, 0, len(info.Tags))
+	for _, t := range info.Tags {
+		if t.Name != "" {
+			names = append(names, t.Name)
+		}
+	}
+	return names, nil
 }
 
 // Info fetches metadata for a single wallpaper by its wallhaven ID.

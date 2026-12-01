@@ -90,7 +90,9 @@ Renders the imported palette and wallpaper into `~/.config/omarchy/themes/<name>
 
 The confirmation dialog names the theme and explains that it will be activated. With `silent=true`, installation and activation happen immediately after validation. Existing user and built-in themes are never overwritten or shadowed by a web import. The name is restricted to `[A-Za-z0-9][A-Za-z0-9_.-]*` (max 64 chars) and normalized to lowercase. Requires the public `omarchy` command on `PATH`.
 
-Wallpaper-only `as_omarchy_theme` installs borrow the currently applied palette from `~/.config/aether/theme/colors.toml` so the rendered bundle isn't blank.
+Aether also renders the custom app folders in `~/.config/aether/custom/` and starts their `post-apply.sh` scripts after the activation. See [Custom Apps](custom-apps.md).
+
+Wallpaper-only `as_omarchy_theme` installs read the palette of the active Omarchy theme so the rendered bundle isn't blank.
 
 ### Light/dark from the colors.toml itself
 
@@ -105,7 +107,7 @@ Precedence: URL `mode=` (if set) wins, then the colors.toml's `mode` / `light_mo
 
 ### `edit=true` — open in the editor without applying
 
-`edit=true` loads the palette and wallpaper into the Aether editor and switches to the editor tab. Nothing is written to disk, no target apps are touched, and the Omarchy themes directory is untouched. The user reviews the palette in the confirm dialog, clicks "Open in editor", tweaks colors or adjustments, then applies manually when ready.
+`edit=true` loads the palette and wallpaper into the Aether editor and opens the **Editor** screen. Nothing is written to disk, no target apps are touched, and the Omarchy themes directory is untouched. The user reviews the palette in the confirm dialog, clicks "Open in editor", tweaks colors or adjustments, then applies manually when ready.
 
 It wins over `as_omarchy_theme`: a link with both parameters opens in the editor and does not install the named theme. Use it for "customize this theme" buttons where the published palette is a starting point rather than a finished product.
 

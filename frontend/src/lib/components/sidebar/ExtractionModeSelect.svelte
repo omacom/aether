@@ -9,11 +9,17 @@
     import {
         EXTRACTION_MODES,
         EXTRACTION_MODE_GROUPS,
+        EXTRACTION_MODE_CARDS,
         type ExtractionMode,
         type ExtractionModeGroup,
     } from '$lib/constants/colors';
     import ExpandableSection from '$lib/components/shared/ExpandableSection.svelte';
 
+    // `list` is the grouped list. `cards` shows 8 mode cards and an `All`
+    // button that opens the grouped list below them.
+    let {variant = 'list'}: {variant?: 'list' | 'cards'} = $props();
+
+    let showAll = $state(false);
     let expanded = $state(true);
     let selectedMode = $derived(
         getPendingExtractionMode() ?? getExtractionMode()
@@ -49,6 +55,21 @@
         return `${path}:${lm ? 'L' : 'D'}:${mode}`;
     }
 
+    let cardModes = $derived(
+        EXTRACTION_MODE_CARDS.map(v =>
+            EXTRACTION_MODES.find(m => m.value === v)
+        ).filter((m): m is ExtractionMode => !!m)
+    );
+
+    // The cards variant loads the strips of the 8 cards first.
+    function prefetchOrder(): ExtractionMode[] {
+        if (variant !== 'cards') return EXTRACTION_MODES;
+        return [
+            ...cardModes,
+            ...EXTRACTION_MODES.filter(m => !cardModes.includes(m)),
+        ];
+    }
+
     async function prefetchStrips(path: string, lm: boolean) {
         if (!path) return;
         const myToken = ++prefetchToken;
@@ -56,7 +77,7 @@
             const {PreviewExtractColors} = await import(
                 '../../../../wailsjs/go/main/App'
             );
-            for (const mode of EXTRACTION_MODES) {
+            for (const mode of prefetchOrder()) {
                 if (myToken !== prefetchToken) return;
                 const key = stripKey(path, lm, mode.value);
                 if (stripCache[key]) continue;
@@ -89,6 +110,14 @@
     function getStrip(mode: string): string[] | null {
         const key = stripKey(getWallpaperPath(), getLightMode(), mode);
         return stripCache[key] || null;
+    }
+
+    // `All` opens every group, so the full list of modes shows.
+    function toggleAll() {
+        showAll = !showAll;
+        if (showAll) {
+            for (const g of EXTRACTION_MODE_GROUPS) openGroups[g.id] = true;
+        }
     }
 
     function handleModeChange(mode: string) {
@@ -132,12 +161,7 @@
     </ul>
 {/snippet}
 
-<ExpandableSection
-    title="Extraction mode"
-    suffix={selectedLabel}
-    contentClass="px-2.5 pb-3"
-    bind:expanded
->
+{#snippet groupedList()}
     <div class="flex flex-col gap-px">
         {#if grouped.auto?.length}
             {@render modeList(grouped.auto)}
@@ -164,4 +188,69 @@
             {/if}
         {/each}
     </div>
-</ExpandableSection>
+{/snippet}
+
+{#if variant === 'cards'}
+    <section class="flex flex-col gap-2" aria-label="Extraction mode">
+        <div class="flex items-baseline justify-between">
+            <h3
+                class="text-fg-secondary text-[11px] font-semibold uppercase tracking-[0.08em]"
+            >
+                Extraction mode
+            </h3>
+            <button
+                type="button"
+                class="text-fg-secondary hover:text-fg-primary px-1 py-0.5 text-[11.5px] transition-colors"
+                aria-expanded={showAll}
+                onclick={toggleAll}
+                title="Show all {EXTRACTION_MODES.length} extraction modes"
+            >
+                All {EXTRACTION_MODES.length}
+            </button>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+            {#each cardModes as mode (mode.value)}
+                {@const isActive = selectedMode === mode.value}
+                {@const strip = getStrip(mode.value)}
+                <button
+                    type="button"
+                    onclick={() => handleModeChange(mode.value)}
+                    title={mode.description}
+                    aria-pressed={isActive}
+                    class="flex flex-col gap-[7px] border px-2 pb-[9px] pt-2 text-left text-[12px] font-medium transition-colors duration-100 {isActive
+                        ? 'border-accent bg-bg-elevated text-fg-primary'
+                        : 'border-border bg-bg-surface text-fg-secondary hover:border-border-focus hover:text-fg-primary'}"
+                >
+                    <span
+                        class="bg-bg-elevated flex h-2.5 w-full"
+                        aria-hidden="true"
+                    >
+                        {#if strip}
+                            {#each [0, 1, 2, 3, 4, 5, 6, 7] as i}
+                                <span
+                                    class="flex-1"
+                                    style:background-color={strip[i]}
+                                ></span>
+                            {/each}
+                        {/if}
+                    </span>
+                    <span>{mode.label}</span>
+                </button>
+            {/each}
+        </div>
+        {#if showAll}
+            <div class="border-border border-t pt-1">
+                {@render groupedList()}
+            </div>
+        {/if}
+    </section>
+{:else}
+    <ExpandableSection
+        title="Extraction mode"
+        suffix={selectedLabel}
+        contentClass="px-2.5 pb-3"
+        bind:expanded
+    >
+        {@render groupedList()}
+    </ExpandableSection>
+{/if}

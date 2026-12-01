@@ -4,9 +4,10 @@ Edit your wallpaper with professional filters before extracting colors.
 
 ## Opening the Editor
 
-1. Load a wallpaper in the Palette Editor
-2. Click the **edit icon** (pencil) next to the Extract button
-3. The full-screen editor opens
+1. Load a wallpaper in the **Editor** screen
+2. Click **Edit image** in the wallpaper preview
+3. The full-page image editor opens
+4. Click the back button or press Esc to return to the **Editor** screen
 
 ## Source-preserving blur
 
@@ -20,7 +21,7 @@ Saved theme folders contain both the original image and the blurred variant.
 
 ## Wallpaper-only changes
 
-On Omarchy, use `Wallpaper only` in Local, Wallhaven, or Favorites to change the background.
+On Omarchy, use `Set as wallpaper only` in the details panel of the **Wallpapers** screen to change the background.
 This action preserves the active theme and its colors.
 It requires Omarchy's public background command.
 
@@ -43,7 +44,7 @@ It requires Omarchy's public background command.
 | Sepia | 0-100% | Vintage brown tone |
 | Invert | 0-100% | Negative colors |
 
-### Advanced (Pro Tab)
+### Advanced
 
 | Filter | Range | Description |
 |--------|-------|-------------|
@@ -62,11 +63,11 @@ Add a color cast to your image:
 2. Or pick a custom color
 3. Adjust intensity with the slider
 
-## Quick Presets
+## Looks
 
-12 one-click presets for instant looks:
+Select a look in the `Looks` panel to apply a set of filters in 1 click. `Original` removes all filters. This table describes 12 of the built-in looks:
 
-| Preset | Effect |
+| Look | Effect |
 |--------|--------|
 | Muted | Reduced saturation, slight blur |
 | Dramatic | High contrast, deep shadows |
@@ -84,20 +85,22 @@ Add a color cast to your image:
 ## Preview
 
 - **Real-time preview**: See changes as you adjust
-- **Click and hold**: View original image temporarily
+- **Original and Split**: Select `Original` in the top bar to see the unedited image. Select `Split` to see the original and the edit side by side.
+- **Hold the backslash key**: Hold `\` to see the original image. B or Space switches between the original and the edit.
 - **Debounced updates**: 75ms delay for smooth performance
 
 ## Workflow
 
-1. Adjust filters to your liking
-2. Click **Apply** to save the edited wallpaper
+1. Adjust filters to your liking in the `Adjust` tab, or select a look in `Looks`
+2. Click **Apply and re-extract** to save the edited wallpaper
 3. Edited image saves to `~/.cache/aether/`
 4. Color extraction runs on the edited version
-5. Click **Cancel** to discard changes
+5. Click the back button to discard changes
+6. Click `Save as copy` to save the edited image as a new file
 
 ## Tips
 
-- Start with a preset, then fine-tune
+- Start with a look, then fine-tune
 - Use vignette to draw focus to center
 - Grain adds texture to flat images
 - Desaturate busy wallpapers for cleaner palettes

@@ -84,6 +84,13 @@ func ImportBase16(filePath string) (*Blueprint, error) {
 		return nil, fmt.Errorf("read file: %w", err)
 	}
 
+	return ParseBase16(data, strings.TrimSuffix(filepath.Base(filePath), filepath.Ext(filePath)))
+}
+
+// ParseBase16 parses the content of a Base16 YAML file into a blueprint.
+// The blueprint takes the name of the "scheme:" line, or fallbackName when
+// the file has no such line. ImportBase16 calls it with the file stem.
+func ParseBase16(data []byte, fallbackName string) (*Blueprint, error) {
 	content := string(data)
 	base := make(map[int]string, 16)
 	var scheme, author string
@@ -149,7 +156,7 @@ func ImportBase16(filePath string) (*Blueprint, error) {
 
 	name := scheme
 	if name == "" {
-		name = strings.TrimSuffix(filepath.Base(filePath), filepath.Ext(filePath))
+		name = fallbackName
 	}
 	_ = author
 
@@ -184,26 +191,14 @@ func ImportColorsTomlFromURL(url string) (*Blueprint, error) {
 	return bp, nil
 }
 
-// ImportCurrentColorsToml loads the active Omarchy palette when available,
-// falling back to Aether's standalone output.
+// ImportCurrentColorsToml loads the active Omarchy palette. It reads no other
+// file.
 func ImportCurrentColorsToml() (*Blueprint, error) {
-	var nativeErr error
-	if omarchy.IsInstalled() {
-		bp, err := ImportColorsToml(omarchy.CurrentThemeColorsPath())
-		if err == nil {
-			return bp, nil
-		}
-		nativeErr = err
+	bp, err := ImportColorsToml(omarchy.CurrentThemeColorsPath())
+	if err != nil {
+		return nil, fmt.Errorf("load active Omarchy palette: %w", err)
 	}
-
-	bp, err := ImportColorsToml(filepath.Join(platform.ThemeDir(), "colors.toml"))
-	if err == nil {
-		return bp, nil
-	}
-	if nativeErr != nil {
-		return nil, fmt.Errorf("load active Omarchy palette: %v; load standalone palette: %w", nativeErr, err)
-	}
-	return nil, err
+	return bp, nil
 }
 
 // ImportColorsToml parses a colors.toml file into a blueprint.

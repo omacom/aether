@@ -92,6 +92,24 @@
                         }
                         document.body.style.color = colors.foreground;
                     }
+                    // Ink with the higher contrast against a fill.
+                    var lum = function (hex) {
+                        var h = hex.replace('#', '');
+                        if (h.length !== 6) return 0;
+                        var c = [0, 2, 4].map(function (i) {
+                            var v = parseInt(h.slice(i, i + 2), 16) / 255;
+                            return v <= 0.03928
+                                ? v / 12.92
+                                : Math.pow((v + 0.055) / 1.055, 2.4);
+                        });
+                        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+                    };
+                    var bestInk = function (hex) {
+                        var l = lum(hex);
+                        return (l + 0.05) / (0.0058 + 0.05) >= 1.05 / (l + 0.05)
+                            ? '#111116'
+                            : '#ffffff';
+                    };
                     var accent = colors.accent || colors.blue;
                     if (accent) {
                         root.style.setProperty('--color-accent', accent);
@@ -118,11 +136,19 @@
                     }
                     if (colors.green) {
                         root.style.setProperty('--color-success', colors.green);
+                        root.style.setProperty(
+                            '--color-success-fg',
+                            bestInk(colors.green)
+                        );
                     }
                     if (colors.yellow) {
                         root.style.setProperty(
                             '--color-warning',
                             colors.yellow
+                        );
+                        root.style.setProperty(
+                            '--color-warning-fg',
+                            bestInk(colors.yellow)
                         );
                     }
                 }

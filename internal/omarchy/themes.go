@@ -1,14 +1,11 @@
 package omarchy
 
 import (
-	"io"
 	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
-
-	"aether/internal/icontheme"
 )
 
 // slugInvalid matches anything that isn't a lowercase letter, digit, hyphen,
@@ -32,24 +29,23 @@ func SlugifyThemeName(name string) string {
 
 // Theme represents a discovered Omarchy theme.
 type Theme struct {
-	Name              string              `json:"name"`
-	Path              string              `json:"path"`
-	Sources           []string            `json:"sources"`
-	Colors            []string            `json:"colors"`
-	ExtendedColors    map[string]string   `json:"extendedColors"`
-	NativeColors      map[string]string   `json:"nativeColors"`
-	IconTheme         icontheme.Selection `json:"iconTheme"`
-	Background        string              `json:"background"`
-	Foreground        string              `json:"foreground"`
-	Mode              string              `json:"mode"`
-	Preview           string              `json:"preview"`
-	Wallpapers        []string            `json:"wallpapers"`
-	IsSymlink         bool                `json:"isSymlink"`
-	IsOverlay         bool                `json:"isOverlay"`
-	IsUserTheme       bool                `json:"isUserTheme"`
-	CanApply          bool                `json:"canApply"`
-	IsCurrentTheme    bool                `json:"isCurrentTheme"`
-	IsAetherGenerated bool                `json:"isAetherGenerated"`
+	Name              string            `json:"name"`
+	Path              string            `json:"path"`
+	Sources           []string          `json:"sources"`
+	Colors            []string          `json:"colors"`
+	ExtendedColors    map[string]string `json:"extendedColors"`
+	NativeColors      map[string]string `json:"nativeColors"`
+	Background        string            `json:"background"`
+	Foreground        string            `json:"foreground"`
+	Mode              string            `json:"mode"`
+	Preview           string            `json:"preview"`
+	Wallpapers        []string          `json:"wallpapers"`
+	IsSymlink         bool              `json:"isSymlink"`
+	IsOverlay         bool              `json:"isOverlay"`
+	IsUserTheme       bool              `json:"isUserTheme"`
+	CanApply          bool              `json:"canApply"`
+	IsCurrentTheme    bool              `json:"isCurrentTheme"`
+	IsAetherGenerated bool              `json:"isAetherGenerated"`
 }
 
 // AETHER_EXTRA_THEME_DIRS is a colon-separated list of additional
@@ -59,7 +55,7 @@ const extraThemeDirsEnv = "AETHER_EXTRA_THEME_DIRS"
 
 // themeSearchDirs returns theme roots in overlay precedence order. Aether
 // extension roots come first, followed by Omarchy user themes, stock themes,
-// and the standalone fallback.
+// and the shared `~/.config/themes` root.
 func themeSearchDirs() []string {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -204,7 +200,6 @@ func LoadAllThemes() ([]Theme, error) {
 			IsUserTheme:       filepath.Clean(filepath.Dir(primary)) == userRoot,
 			IsCurrentTheme:    name == currentName,
 			IsAetherGenerated: IsManagedThemeDir(primary),
-			IconTheme:         readThemeIconSelection(sources),
 		}
 		theme.CanApply = len(sources) > 0
 		for _, source := range sources {
@@ -242,31 +237,9 @@ func LoadAllThemes() ([]Theme, error) {
 	return themes, nil
 }
 
-func readThemeIconSelection(sources []string) icontheme.Selection {
-	file, err := os.Open(firstThemeFile(sources, "icons.theme"))
-	if err != nil {
-		return icontheme.Automatic()
-	}
-	defer file.Close()
-	info, err := file.Stat()
-	if err != nil || !info.Mode().IsRegular() {
-		return icontheme.Automatic()
-	}
-	data, err := io.ReadAll(io.LimitReader(file, icontheme.MaxIDBytes+3))
-	if err != nil || len(data) > icontheme.MaxIDBytes+2 {
-		return icontheme.Automatic()
-	}
-	id := strings.TrimSpace(string(data))
-	if icontheme.ValidateID(id) != nil {
-		return icontheme.Automatic()
-	}
-	return icontheme.Selection{Mode: icontheme.SelectionExplicit, ID: id}
-}
-
 // TokyoNightDefaults loads the tokyo-night palette and its first
 // wallpaper (the "0-" file, by omarchy's naming convention) from a
-// local omarchy install. Returns ok=false on standalone systems where
-// the theme isn't present.
+// local omarchy install. Returns ok=false when the theme is not present.
 func TokyoNightDefaults() (palette [16]string, wallpaper string, ok bool) {
 	themes, err := LoadAllThemes()
 	if err != nil {

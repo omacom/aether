@@ -10,7 +10,7 @@ User settings and persistent data.
 ~/.config/aether/
 ├── blueprints/              # Saved theme blueprints
 │   └── *.json               # Individual blueprint files
-├── custom/                  # Custom app templates
+├── custom/                  # Custom app folders
 │   └── appname/             # One folder per app
 │       └── template.ext     # Template files with color variables
 ├── theme/                   # Generated theme output
@@ -26,7 +26,7 @@ User settings and persistent data.
 | File | Purpose |
 |------|---------|
 | `blueprints/*.json` | Saved color schemes with wallpaper reference |
-| `settings.json` | Light mode, template toggles, adjustments |
+| `settings.json` | Wallpaper folder and Neovim theme |
 | `wallhaven.json` | API key for NSFW content access |
 | `favorites.json` | List of favorited wallpaper paths/URLs |
 
@@ -57,7 +57,7 @@ Downloaded wallpapers are kept permanently for offline access.
 
 ## Omarchy Integration
 
-On Omarchy, Aether writes a native, managed theme instead of linking its standalone output:
+Aether writes a native, managed theme:
 
 ```text
 ~/.config/omarchy/themes/aether/

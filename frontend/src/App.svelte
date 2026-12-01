@@ -1,26 +1,20 @@
 <script lang="ts">
     import {onMount, onDestroy} from 'svelte';
     import {fade} from 'svelte/transition';
-    import HeaderBar from '$lib/components/layout/HeaderBar.svelte';
-    import ActionBar from '$lib/components/layout/ActionBar.svelte';
-    import TargetAppsStrip from '$lib/components/layout/TargetAppsStrip.svelte';
-    import ThemeEditor from '$lib/components/editor/ThemeEditor.svelte';
-    import WallhavenBrowser from '$lib/components/wallhaven/WallhavenBrowser.svelte';
-    import GitHubBrowser from '$lib/components/github/GitHubBrowser.svelte';
-    import LocalBrowser from '$lib/components/local/LocalBrowser.svelte';
-    import FavoritesView from '$lib/components/favorites/FavoritesView.svelte';
-    import BlueprintsView from '$lib/components/blueprints/BlueprintsView.svelte';
-    import OmarchyThemes from '$lib/components/blueprints/OmarchyThemes.svelte';
-    import SettingsView from '$lib/components/settings/SettingsView.svelte';
-    import AboutView from '$lib/components/layout/AboutView.svelte';
+    import Rail from '$lib/components/layout/Rail.svelte';
+    import EditorScreen from '$lib/components/screens/EditorScreen.svelte';
+    import WallpapersScreen from '$lib/components/screens/WallpapersScreen.svelte';
+    import LibraryScreen from '$lib/components/screens/LibraryScreen.svelte';
+    import SettingsScreen from '$lib/components/screens/SettingsScreen.svelte';
+    import WallpaperEditor from '$lib/components/wallpaper-editor/WallpaperEditor.svelte';
     import ExportProgress from '$lib/components/favorites/ExportProgress.svelte';
     import {initExportEvents} from '$lib/stores/favoritesExport.svelte';
     import {
-        getActiveTab,
+        getScreen,
+        getImageEditorOpen,
+        setImageEditorOpen,
         setActiveTab,
         showToast,
-        closeColorPicker,
-        getColorPickerOpen,
         getColorPickerIndex,
         getColorPickerExtKey,
         getColorPickerOverrideApp,
@@ -38,7 +32,6 @@
         getLiveApplySession,
         invalidateLiveApplySession,
         setLivePending,
-        getTargetsVisible,
         getApplySaveDialogOpen,
         setApplySaveDialogOpen,
         type Tab,
@@ -63,8 +56,8 @@
         setPalette,
         setExtendedColors,
         setNativeColors,
-        setIconTheme,
         setColor,
+        getLockedColors,
         setExtendedColor,
         setAppOverride,
         applyBackendState,
@@ -105,18 +98,15 @@
         isLightRgb,
         wcagAlphaForContrast,
         contrastInk,
+        bestInk,
     } from '$lib/utils/color';
     import {prefersReducedMotion} from '$lib/utils/browser';
     import {buildCommands} from '$lib/commands/commands.svelte';
     import type {main} from '../wailsjs/go/models';
-    import {
-        getOmarchyAvailable,
-        initOmarchyCapabilities,
-    } from '$lib/stores/omarchy.svelte';
+    import {initOmarchyCapabilities} from '$lib/stores/omarchy.svelte';
 
-    let activeTab = $derived(getActiveTab());
+    let screen = $derived(getScreen());
     let commands = $derived(buildCommands());
-    let omarchyAvailable = $derived(getOmarchyAvailable());
 
     void initOmarchyCapabilities();
 
@@ -251,7 +241,7 @@
             const path = await HandleDroppedFiles(paths);
             setActiveTab('editor');
             setWallpaperPath(path);
-            showToast('Wallpaper changed — click Extract to generate palette');
+            showToast('Wallpaper changed — click Re-extract from wallpaper');
         } catch {
             showToast('Drop an image file to use as wallpaper');
         }
@@ -306,9 +296,7 @@
             const {GetFocusTab} = await import('../wailsjs/go/main/App');
             const tab = await GetFocusTab();
             if (tab && isValidTab(tab)) {
-                setActiveTab(
-                    tab === 'system' && !getOmarchyAvailable() ? 'editor' : tab
-                );
+                setActiveTab(tab);
             }
         } catch {}
 
@@ -326,7 +314,6 @@
             if (s?.nativeColors) {
                 setNativeColors(s.nativeColors);
             }
-            setIconTheme(s?.iconTheme, true);
             if (s?.wallpaperPath) {
                 setWallpaperPath(s.wallpaperPath);
                 // Treat the restored wallpaper as already-extracted so a
@@ -349,12 +336,12 @@
 
         // Ctrl+S - Save blueprint
         registerShortcut('ctrl+s', () => {
-            showToast('Use the Blueprints tab to save');
+            showToast('Use Save blueprint to save');
         });
 
         // Shift+C - Copy hex from active color picker
         registerShortcut('shift+c', () => {
-            if (!getColorPickerOpen()) return;
+            if (getScreen() !== 'editor') return;
             // Read the hex value straight from the picker's input field
             const input = document.querySelector<HTMLInputElement>(
                 '[data-color-hex-input]'
@@ -369,7 +356,7 @@
 
         // Shift+V - Paste hex into active swatch
         registerShortcut('shift+v', () => {
-            if (!getColorPickerOpen()) return;
+            if (getScreen() !== 'editor') return;
             navigator.clipboard.readText().then(text => {
                 let hex = text.trim();
                 // Accept with or without # prefix
@@ -388,6 +375,10 @@
                 } else if (extKey) {
                     setExtendedColor(extKey, hex);
                 } else {
+                    if (getLockedColors()[getColorPickerIndex()]) {
+                        showToast('Color is locked');
+                        return;
+                    }
                     setColor(getColorPickerIndex(), hex);
                 }
                 showToast(`Pasted ${hex}`);
@@ -412,7 +403,6 @@
         registerShortcut('escape', () => {
             if (getCommandPaletteOpen()) closeCommandPalette();
             else if (getEyedropperActive()) setEyedropperActive(false);
-            else if (getColorPickerOpen()) closeColorPicker();
             else if (getKeymapOpen()) setKeymapOpen(false);
         });
 
@@ -524,11 +514,19 @@
                     }
                     if (colors.green) {
                         root.style.setProperty('--color-success', colors.green);
+                        root.style.setProperty(
+                            '--color-success-fg',
+                            bestInk(colors.green)
+                        );
                     }
                     if (colors.yellow) {
                         root.style.setProperty(
                             '--color-warning',
                             colors.yellow
+                        );
+                        root.style.setProperty(
+                            '--color-warning-fg',
+                            bestInk(colors.yellow)
                         );
                     }
                     // Read synchronously by index.html at first paint to
@@ -566,37 +564,33 @@
     });
 </script>
 
-<div class="bg-bg-primary flex h-screen flex-col">
-    <HeaderBar />
-    <main class="flex-1 overflow-hidden">
-        {#key activeTab}
-            <div class="h-full" in:fade={{duration: TAB_FADE_DURATION}}>
-                {#if activeTab === 'editor'}
-                    <ThemeEditor />
-                {:else if activeTab === 'wallhaven'}
-                    <WallhavenBrowser />
-                {:else if activeTab === 'github'}
-                    <GitHubBrowser />
-                {:else if activeTab === 'local'}
-                    <LocalBrowser />
-                {:else if activeTab === 'favorites'}
-                    <FavoritesView />
-                {:else if activeTab === 'blueprints'}
-                    <BlueprintsView />
-                {:else if activeTab === 'system'}
-                    <OmarchyThemes />
-                {:else if activeTab === 'settings'}
-                    <SettingsView />
-                {:else if activeTab === 'about'}
-                    <AboutView />
-                {/if}
-            </div>
-        {/key}
-    </main>
-    {#if activeTab === 'editor' && getTargetsVisible() && !omarchyAvailable}
-        <TargetAppsStrip />
-    {/if}
-    <ActionBar />
+<div class="bg-bg-primary h-screen">
+    <!-- The shell takes no focus and no click while Edit image shows. -->
+    <div class="flex h-full" inert={getImageEditorOpen()}>
+        <Rail />
+        <main class="min-w-0 flex-1 overflow-hidden">
+            {#key screen}
+                <div
+                    class="flex h-full"
+                    in:fade={{duration: TAB_FADE_DURATION}}
+                >
+                    {#if screen === 'editor'}
+                        <EditorScreen />
+                    {:else if screen === 'wallpapers'}
+                        <WallpapersScreen />
+                    {:else if screen === 'library'}
+                        <LibraryScreen />
+                    {:else if screen === 'settings'}
+                        <SettingsScreen />
+                    {/if}
+                </div>
+            {/key}
+        </main>
+    </div>
+    <WallpaperEditor
+        open={getImageEditorOpen()}
+        onclose={() => setImageEditorOpen(false)}
+    />
     <ExportProgress />
     <Toast />
     <KeymapDialog open={getKeymapOpen()} onclose={() => setKeymapOpen(false)} />

@@ -1,10 +1,8 @@
 <script lang="ts">
-    import ExpandableSection from '$lib/components/shared/ExpandableSection.svelte';
     import {setPalette} from '$lib/stores/theme.svelte';
     import {showToast} from '$lib/stores/ui.svelte';
     import {PRESET_THEMES} from '$lib/constants/colors';
 
-    let expanded = $state(false);
     const presetNames = Object.keys(PRESET_THEMES);
 
     function applyPreset(name: string) {
@@ -13,30 +11,29 @@
     }
 </script>
 
-<ExpandableSection
-    title="Presets"
-    suffix={String(presetNames.length)}
-    contentClass="px-4 pb-3.5"
-    bind:expanded
->
-    <div class="grid grid-cols-2 gap-1.5">
-        {#each presetNames as name}
-            <button
-                type="button"
-                class="bg-bg-surface border-border hover:border-accent flex flex-col gap-1.5 border p-[7px] text-left transition-colors duration-100"
-                onclick={() => applyPreset(name)}
-                title="Apply the {name} preset"
-            >
-                <span class="text-fg-secondary truncate text-[11px]"
-                    >{name}</span
+<section class="border-border border-b px-2 py-3" aria-label="Presets">
+    <ul class="flex flex-col">
+        {#each presetNames as name (name)}
+            <li>
+                <button
+                    type="button"
+                    class="text-fg-primary hover:bg-bg-hover flex w-full items-center gap-3 px-2 py-[7px] text-left text-[12.5px] transition-colors duration-100"
+                    onclick={() => applyPreset(name)}
+                    title="Apply the {name} preset"
+                    data-preset={name}
                 >
-                <span class="flex h-2.5 w-full" aria-hidden="true">
-                    {#each PRESET_THEMES[name].slice(0, 8) as color}
-                        <span class="flex-1" style:background-color={color}
-                        ></span>
-                    {/each}
-                </span>
-            </button>
+                    <span
+                        class="border-border flex h-[18px] w-16 shrink-0 border"
+                        aria-hidden="true"
+                    >
+                        {#each PRESET_THEMES[name].slice(0, 8) as color}
+                            <span class="flex-1" style:background-color={color}
+                            ></span>
+                        {/each}
+                    </span>
+                    <span class="min-w-0 flex-1 truncate">{name}</span>
+                </button>
+            </li>
         {/each}
-    </div>
-</ExpandableSection>
+    </ul>
+</section>

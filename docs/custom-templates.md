@@ -10,6 +10,8 @@ mkdir -p ~/.config/aether/custom
 
 Place your templates here. Aether prioritizes custom templates over defaults.
 
+The Omarchy theme bundle uses a custom file only for some names. See [Template overrides on Omarchy](custom-apps.md#template-overrides-on-omarchy).
+
 ## Template Variables
 
 | Variable | Output | Example |
@@ -52,9 +54,11 @@ For apps not included by default, create a folder:
 }
 ```
 
+Aether writes the rendered template to `~/.config/aether/theme/<app>-<template>`. The `destination` symlink points to that file.
+
 ### post-apply.sh (optional)
 
-Runs after applying. Must be executable (`chmod +x`).
+Aether starts it with `bash` after Omarchy applies the theme. It does not run when the Omarchy apply fails.
 
 ```bash
 #!/bin/bash

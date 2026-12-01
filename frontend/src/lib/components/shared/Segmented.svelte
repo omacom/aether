@@ -9,6 +9,7 @@
         mono = false,
         label,
         itemClass = '',
+        fill = false,
     }: {
         options: readonly {value: T; label: string; title?: string}[];
         value: T;
@@ -17,11 +18,15 @@
         mono?: boolean;
         label?: string;
         itemClass?: string;
+        // Equal-width options that fill the row.
+        fill?: boolean;
     } = $props();
 </script>
 
 <div
-    class="border-border flex shrink-0 gap-[2px] border p-[2px]"
+    class="border-border flex gap-[2px] border p-[2px] {fill
+        ? 'w-full'
+        : 'shrink-0'}"
     role="group"
     aria-label={label}
     title={label}
@@ -36,7 +41,9 @@
                 : 'text-[11.5px] font-medium'}
                 {value === opt.value
                 ? 'bg-bg-elevated text-fg-primary'
-                : 'text-fg-dimmed hover:text-fg-secondary'} {itemClass}"
+                : 'text-fg-dimmed hover:text-fg-secondary'} {fill
+                ? 'flex-1'
+                : ''} {itemClass}"
             aria-pressed={value === opt.value}
             title={opt.title}
             onclick={() => onchange(opt.value)}>{opt.label}</button

@@ -10,7 +10,7 @@ https://github.com/user-attachments/assets/58bb3de6-d425-4f8e-a01c-79da7a26a9f0
 
 A visual theming application for [Omarchy](https://omarchy.org). Extract colors from wallpapers and apply cohesive themes across your entire desktop.
 
-> **Not using Omarchy?** Aether works standalone on any Linux desktop. See the [Standalone Guide](docs/standalone.md) for setup.
+> **Requirement:** Aether needs Omarchy 4.5 or later. On any other system, Aether shows a blocking message and does nothing else. Update Omarchy with `omarchy-update`.
 
 ## Features
 
@@ -32,13 +32,12 @@ A visual theming application for [Omarchy](https://omarchy.org). Extract colors 
 - 24 built-in color presets including Dracula, Nord, Gruvbox, Catppuccin, and Sakura
 - Import 250+ community Base16 color schemes
 - Save and restore complete themes as blueprint files
-- Export themes as shareable packages with selective app inclusion
-- Keep the palette-matched Yaru icon default or choose an installed desktop icon theme per blueprint
+- Export themes as Omarchy theme folders
 
 ### Application Support
 - 20+ pre-configured apps: Hyprland, Waybar, Kitty, Alacritty, Ghostty, Neovim, VS Code, Zed, btop, and more
 - Template system with hex, RGB, RGBA, and stripped format modifiers
-- Per-app overrides, reload hooks, and post-apply scripts
+- Per-app color overrides and post-apply scripts
 - Add your own apps with custom templates
 
 ### Extras
@@ -55,23 +54,10 @@ A visual theming application for [Omarchy](https://omarchy.org). Extract colors 
 yay -S aether
 ```
 
-### Install (Debian / Ubuntu)
-
-Download the `.deb` from the [latest release](https://github.com/omacom/aether/releases/latest):
-
-```bash
-sudo dpkg -i aether_*.deb
-sudo apt-get install -f
-```
-
 ### Build from Source
 
 ```bash
-# Arch
 sudo pacman -S go webkit2gtk
-
-# Debian/Ubuntu
-sudo apt install golang libgtk-3-dev libwebkit2gtk-4.1-dev
 
 git clone https://github.com/omacom/aether.git
 cd aether && make build
@@ -89,16 +75,11 @@ wails build -tags webkit2_41 -ldflags "-X 'aether/internal/update.packageUpdateC
 
 ### Basic Usage
 
-1. Select a wallpaper (drag & drop, file picker, or wallhaven browser)
-2. Click **Extract** to generate a color palette
-3. Adjust colors as needed
-4. Click **Apply Theme**
+1. Open the **Wallpapers** screen, select a wallpaper, and click **Use and extract palette**. The sources are Wallhaven, GitHub, Local and Favorites. To use an image file, drag and drop it onto the **Editor** screen, then click **Re-extract from wallpaper** in the `Extract` tab.
+2. Adjust colors as needed
+3. Click **Apply theme** in the top bar
 
-### Desktop Icon Themes
-
-Use the compact **Icons** control directly above **Accessibility** in the editor sidebar. Its switch enables or disables the existing Icons target, while the selection opens the installed-theme chooser. **Automatic** preserves Aether's color-matched Yaru output. An explicit choice writes the installed theme's directory ID; if that theme is later uninstalled, Aether keeps the saved ID and marks it as missing instead of silently replacing it. Disabling Icons omits `icons.theme` without erasing the choice.
-
-The picker searches the standard user and system XDG icon roots and the legacy `~/.icons` root. **Refresh** rescans after you install a theme. Aether does not download or install icon themes.
+Aether does not set the icon theme. Omarchy 4.5.x sets `Yaru-blue`, and Omarchy 4.6 and later set `Adwaita`.
 
 ## CLI
 
@@ -153,7 +134,6 @@ From `frontend/`, run `npm ci`, `npm run check`, `npm test`, and `npm run build`
 | [Remote Control](docs/remote-control.md) | IPC commands and AI integration |
 | [Protocol Handler](docs/protocol-handler.md) | Register `aether://` links |
 | [Omarchy Shell Plugins](docs/quickshell.md) | Native wallpaper and blueprint selectors |
-| [Standalone](docs/standalone.md) | Using Aether without Omarchy |
 | [Troubleshooting](docs/troubleshooting.md) | Common issues |
 
 ## Complementary Projects

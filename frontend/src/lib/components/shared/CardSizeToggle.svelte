@@ -3,11 +3,14 @@
     import {
         getCardSize,
         setCardSize,
+        getLibraryCardSize,
+        setLibraryCardSize,
         type CardSize,
     } from '$lib/stores/cardsize.svelte';
 
-    // Shared S / M / L segmented control for the grid card size. Writes the
-    // single shared preference, so every grid tab stays in sync.
+    // S / M / L segmented control for the grid card size. The Library scope
+    // has its own stored value. Every other screen shares the Wallpapers one.
+    let {scope = 'wallpapers'}: {scope?: 'wallpapers' | 'library'} = $props();
     const sizeOptions: {value: CardSize; label: string; title: string}[] = [
         {value: 'small', label: 'S', title: 'Small cards'},
         {value: 'medium', label: 'M', title: 'Medium cards'},
@@ -17,8 +20,8 @@
 
 <Segmented
     options={sizeOptions}
-    value={getCardSize()}
-    onchange={setCardSize}
+    value={scope === 'library' ? getLibraryCardSize() : getCardSize()}
+    onchange={scope === 'library' ? setLibraryCardSize : setCardSize}
     size="sm"
     mono
     label="Card size"

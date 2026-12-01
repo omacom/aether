@@ -2,6 +2,15 @@
 
 Aether provides a full CLI for scripting, automation, and headless theme management.
 
+## Requirement
+
+Aether needs Omarchy 4.5 or later. On any other system, each command prints a 3 line message and exits with a non-zero code. The options `-h`, `--help`, `-v` and `--version` work on every system.
+
+```bash
+aether --help
+aether --version
+```
+
 ## Quick Reference
 
 ```bash
@@ -59,7 +68,6 @@ aether --generate /path/to/wallpaper.jpg
 | `--extract-mode MODE` | Color extraction algorithm (see below) |
 | `--no-apply` | Generate templates only, don't activate theme |
 | `--output PATH` | Custom output directory (use with `--no-apply`) |
-| `--icon-theme automatic\|ID` | Keep color-matched Yaru or write an explicit safe icon-theme directory ID |
 
 **Extraction Modes:**
 
@@ -86,12 +94,7 @@ aether --generate ~/wallpaper.jpg --no-apply
 
 # Generate to custom directory for use with external scripts
 aether --generate ~/wallpaper.jpg --no-apply --output ~/my-themes/generated
-
-# Generate with a specific installed icon theme (installation is not required on this machine)
-aether --generate ~/wallpaper.jpg --no-apply --icon-theme Papirus-Dark
 ```
-
-Omitting `--icon-theme`, or passing `--icon-theme automatic`, preserves Aether's existing palette-derived Yaru behavior. A safe explicit ID is written exactly even when it is not installed locally, so portable blueprints keep their intent. Excluding the Icons target still takes precedence and omits `icons.theme`.
 
 ### Import Blueprint
 
@@ -200,7 +203,11 @@ See [Omarchy shell plugins](quickshell.md) for installation and controls.
 
 ### Open with Tab
 
-Launch GUI with a specific tab focused:
+Launch the GUI at the screen that holds the named place.
+The names `wallhaven`, `github`, `local` and `favorites` open the **Wallpapers** screen with that source.
+The names `blueprints` and `system` open the **Library** screen with that tab.
+The names `settings` and `about` open the **Settings** screen.
+The name `editor` opens the **Editor** screen.
 
 ```bash
 aether --tab <name>
@@ -208,7 +215,7 @@ aether --tab <name>
 
 ## Color Utilities
 
-Standalone commands for working with colors. No running GUI needed.
+These commands work with colors. They need no running GUI.
 
 ### Color Info
 
@@ -361,7 +368,7 @@ aether --show-variables "Nord" --json
 
 ### Current Theme
 
-Show the currently applied theme colors (reads from `~/.config/aether/theme/colors.toml`):
+Show the colors of the active Omarchy theme:
 
 ```bash
 aether --current-theme
@@ -447,7 +454,7 @@ When Aether is running, you can control the editor in real time using bare subco
 aether status                      # show editor state
 aether extract ~/wallpaper.jpg     # load wallpaper into editor
 aether set-color 4 "#53ba97"       # change a palette color
-aether adjust --vibrance 20        # move sidebar sliders
+aether adjust --vibrance 20        # move the sliders in the Adjust tab
 aether set-mode pastel             # change extraction mode
 aether toggle-light-mode           # flip light/dark
 aether apply                       # apply current theme
@@ -531,7 +538,7 @@ Aether respects standard XDG directories:
 ### `AETHER_EXTRA_THEME_DIRS`
 
 Colon-separated list of additional directories to scan for themes shown
-in the **System Themes** tab. These are searched **before** the omarchy
+in the `System themes` tab of the **Library** screen. These are searched **before** the omarchy
 defaults (`~/.config/omarchy/themes`, `$OMARCHY_PATH/themes` or
 `/usr/share/omarchy/themes`,
 `~/.config/themes`), so a theme with the same name in a custom directory

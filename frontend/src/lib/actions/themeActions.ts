@@ -1,4 +1,5 @@
 import type {main} from '../../../wailsjs/go/models';
+import {THEME_APPLIED} from '$lib/constants/messages';
 import {
     showToast,
     getLiveApply,
@@ -30,6 +31,7 @@ import {
     markApplied,
 } from '$lib/stores/theme.svelte';
 import {getSettings} from '$lib/stores/settings.svelte';
+import {onApplySucceeded, clearActive} from '$lib/stores/activeTheme.svelte';
 import type {Settings} from '$lib/types/theme';
 import {
     undo as historyUndo,
@@ -37,10 +39,12 @@ import {
     pushRedo,
     pushUndo,
 } from '$lib/stores/history.svelte';
-import {STORAGE_KEYS} from '$lib/constants/storage';
+import {
+    readSavedThemeFolder,
+    setSavedThemeFolder,
+} from '$lib/stores/themeFolders.svelte';
 import {
     getOmarchyCapabilities,
-    getOmarchyAvailable,
     initOmarchyCapabilities,
 } from '$lib/stores/omarchy.svelte';
 
@@ -70,23 +74,11 @@ export function captureApplyRequest() {
 }
 
 function countTargetedApps(
-    settings: Settings,
     appOverrides: Record<string, Record<string, string>>
 ): number {
-    if (getOmarchyAvailable()) {
-        return Object.values(appOverrides).filter(
-            overrides => Object.keys(overrides).length > 0
-        ).length;
-    }
-    const targeted = new Set(
-        Object.entries(settings.includedApps ?? {})
-            .filter(([, included]) => included)
-            .map(([app]) => app)
-    );
-    for (const [app, overrides] of Object.entries(appOverrides)) {
-        if (Object.keys(overrides).length > 0) targeted.add(app);
-    }
-    return targeted.size;
+    return Object.values(appOverrides).filter(
+        overrides => Object.keys(overrides).length > 0
+    ).length;
 }
 
 async function runApply(
@@ -95,6 +87,8 @@ async function runApply(
         name?: string;
         updateExisting?: boolean;
         isCurrent?: () => boolean;
+        // A live preview is not an `Apply`. It never marks a Library item.
+        markActive?: boolean;
     } = {}
 ): Promise<{success: boolean; count: number} | null> {
     const signature = getThemeSignature(request);
@@ -103,11 +97,9 @@ async function runApply(
         '../../../wailsjs/go/main/App'
     );
     if (options.isCurrent && !options.isCurrent()) return null;
-    const appOverrides = getOmarchyAvailable()
-        ? filterNativeAppOverrides(request.appOverrides)
-        : request.appOverrides;
+    const appOverrides = filterNativeAppOverrides(request.appOverrides);
     const payload = {...request, appOverrides};
-    const count = countTargetedApps(request.settings, appOverrides);
+    const count = countTargetedApps(appOverrides);
     const result =
         options.name !== undefined
             ? await SaveAndApplyTheme({
@@ -118,6 +110,9 @@ async function runApply(
             : await ApplyTheme(payload as unknown as main.ApplyThemeRequest);
     if (result.success) {
         markApplied(signature);
+        if (options.markActive !== false) {
+            onApplySucceeded(signature);
+        }
         document.documentElement.classList.toggle(
             'light-mode',
             request.lightMode
@@ -137,7 +132,7 @@ export async function applyTheme(): Promise<void> {
             ? ` with ${result.count} app override${result.count === 1 ? '' : 's'}`
             : '';
         if (result.success) {
-            showToast(`Theme applied${suffix}`);
+            showToast(`${THEME_APPLIED}${suffix}`);
         } else {
             showToast(`Theme files generated${suffix}`);
         }
@@ -149,29 +144,7 @@ export async function applyTheme(): Promise<void> {
 }
 
 function getSavedThemeFolder(): string {
-    const wallpaper = getWallpaperPath();
-    if (!wallpaper) return '';
-    try {
-        const folders = JSON.parse(
-            localStorage.getItem(STORAGE_KEYS.savedThemeFolders) ?? '{}'
-        ) as Record<string, string>;
-        return folders[wallpaper] ?? '';
-    } catch {
-        return '';
-    }
-}
-
-function saveThemeFolder(name: string, wallpaper: string): void {
-    if (!wallpaper) return;
-    try {
-        const folders = JSON.parse(
-            localStorage.getItem(STORAGE_KEYS.savedThemeFolders) ?? '{}'
-        ) as Record<string, string>;
-        localStorage.setItem(
-            STORAGE_KEYS.savedThemeFolders,
-            JSON.stringify({...folders, [wallpaper]: name})
-        );
-    } catch {}
+    return readSavedThemeFolder(getWallpaperPath());
 }
 
 // The primary Apply action updates the folder saved for this wallpaper.
@@ -200,7 +173,7 @@ export async function saveAndApplyTheme(
     try {
         const result = await runApply(request, {name, updateExisting});
         if (!result?.success) return false;
-        saveThemeFolder(name, request.wallpaperPath);
+        setSavedThemeFolder(request.wallpaperPath, name);
         showToast(
             updateExisting ? `Applied: ${name}` : `Saved and applied: ${name}`
         );
@@ -284,8 +257,9 @@ export async function applyThemeLive(): Promise<
         !getIsExtracting();
     setIsApplying(true);
     try {
-        const result = await runApply(request, {isCurrent});
+        const result = await runApply(request, {isCurrent, markActive: false});
         if (!result) return 'canceled';
+        if (result.success) clearActive();
         if (result.success && isCurrent()) {
             const suffix = result.count
                 ? ` with ${result.count} app override${result.count === 1 ? '' : 's'}`
@@ -325,7 +299,7 @@ export async function changeWallpaper(): Promise<void> {
         const path = await OpenFileDialog();
         if (path) {
             setWallpaperPath(path);
-            showToast('Wallpaper changed — click Extract to generate palette');
+            showToast('Wallpaper changed — click Re-extract from wallpaper');
         }
     } catch {
         showToast('Couldn’t open the wallpaper picker');

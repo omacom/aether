@@ -27,7 +27,7 @@ test('managed installs hide the indicator and never start an upgrade', async () 
     expect(GetReleaseStatus).toHaveBeenCalledTimes(1);
 });
 
-test('standalone installs keep the indicator', async () => {
+test('self-updating installs keep the indicator', async () => {
     vi.mocked(GetReleaseStatus).mockResolvedValue({
         currentVersion: '4.30.0',
         latestVersion: '4.30.0',

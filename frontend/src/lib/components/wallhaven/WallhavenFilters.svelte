@@ -1,7 +1,6 @@
 <script lang="ts">
+    import {onDestroy} from 'svelte';
     import {
-        getQuery,
-        setQuery,
         getCategories,
         toggleCategory,
         getPurity,
@@ -17,13 +16,14 @@
         setColorFilter,
         getApiKey,
         setApiKey,
-        getTotalResults,
         search,
     } from '$lib/stores/wallhaven.svelte';
-    import SearchIcon from '$lib/components/shared/SearchIcon.svelte';
+    import FilterChip from '$lib/components/wallpapers/FilterChip.svelte';
+    import ViewHeader from '$lib/components/shared/ViewHeader.svelte';
+    import CardSizeToggle from '$lib/components/shared/CardSizeToggle.svelte';
     import {buildResolutionOptions} from '$lib/utils/wallhaven-resolutions';
+    import {debounce} from '$lib/utils/debounce';
 
-    let showAdvanced = $state(false);
     const resolutionOptions = $derived(
         buildResolutionOptions(
             getDetectedResolution(),
@@ -31,21 +31,30 @@
         )
     );
 
-    function handleSubmit(e: Event) {
-        e.preventDefault();
-        search();
-    }
+    // The filter bar has no Search button. A change of a filter starts the
+    // search. The delay joins quick changes, such as 2 category toggles.
+    const scheduleSearch = debounce(() => void search(), 350);
+    onDestroy(() => scheduleSearch.cancel());
 
     const categoryLabels = ['General', 'Anime', 'People'];
     const purityLabels = ['SFW', 'Sketchy', 'NSFW'];
-    // Active purity chips take the color of their content rating.
+    // Active purity buttons take the color of their content rating.
     const purityActive = [
         'text-success border-success bg-success/14',
         'text-warning border-warning bg-warning/14',
         'text-destructive border-destructive bg-destructive/14',
     ];
-    const CHIP = 'h-6 border px-[9px] text-[11.5px] transition-colors';
-    const CHIP_OFF = 'text-fg-dimmed border-border hover:text-fg-secondary';
+    const OPTION = 'h-6 border px-[9px] text-[11.5px] transition-colors';
+    const OPTION_OFF =
+        'text-fg-secondary border-border hover:text-fg-primary hover:border-border-focus';
+    const SORT_LABELS: Record<string, string> = {
+        date_added: 'Latest',
+        relevance: 'Relevance',
+        random: 'Random',
+        views: 'Views',
+        favorites: 'Favorites',
+        toplist: 'Top List',
+    };
     const colorPresets = [
         {hex: '660000', label: 'Red'},
         {hex: 'cc6633', label: 'Orange'},
@@ -57,199 +66,201 @@
         {hex: 'cccccc', label: 'Gray'},
         {hex: 'ffffff', label: 'White'},
     ];
+
+    function resolutionText(selection: string): string {
+        if (!selection) return 'Any';
+        const exact = selection.startsWith('exact:');
+        const size = (exact ? selection.slice('exact:'.length) : selection)
+            .split('x')
+            .join(' × ');
+        return `${exact ? '=' : '≥'} ${size}`;
+    }
+
+    let resolutionLabel = $derived(
+        `Resolution${getResolutionSelection() ? ' ' : ': '}${resolutionText(getResolutionSelection())}`
+    );
+    let sortLabel = $derived(
+        `Sort: ${SORT_LABELS[getSorting()] ?? getSorting()}`
+    );
+    let purityText = $derived(
+        purityLabels.filter((_, i) => getPurity()[i] === '1').join(' + ')
+    );
+    let categoryText = $derived(
+        getCategories() === '111'
+            ? 'All'
+            : categoryLabels
+                  .filter((_, i) => getCategories()[i] === '1')
+                  .join(' + ')
+    );
+
+    function pickColor(hex: string) {
+        setColorFilter(getColorFilter() === hex ? '' : hex);
+        scheduleSearch();
+    }
 </script>
 
-{#snippet chevron(size: string)}
-    <svg
-        class="text-fg-dimmed pointer-events-none absolute top-1/2 -translate-y-1/2 {size}"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2.2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg
+<ViewHeader>
+    <div class="flex items-center gap-1.5">
+        <span class="text-fg-secondary mr-1 text-[12px]">Filter by color</span>
+        {#each colorPresets as cp}
+            <button
+                type="button"
+                class="h-[22px] w-[22px] border transition-shadow
+                    {getColorFilter() === cp.hex
+                    ? 'border-fg-primary ring-accent ring-1'
+                    : 'border-border hover:border-fg-dimmed'}"
+                style:background-color="#{cp.hex}"
+                onclick={() => pickColor(cp.hex)}
+                title={cp.label}
+                aria-label="Filter {cp.label}"
+                aria-pressed={getColorFilter() === cp.hex}
+            ></button>
+        {/each}
+        {#if getColorFilter()}
+            <button
+                type="button"
+                class="text-fg-secondary hover:text-fg-primary ml-1 text-[12px] transition-colors"
+                onclick={() => {
+                    setColorFilter('');
+                    scheduleSearch();
+                }}>Clear</button
+            >
+        {/if}
+    </div>
+
+    <span class="bg-border h-4 w-px"></span>
+
+    <FilterChip
+        label={resolutionLabel}
+        active={getResolutionSelection() !== ''}
     >
-{/snippet}
-
-<form
-    class="bg-bg-secondary border-border flex shrink-0 flex-col gap-2.5 border-b px-4 py-3"
-    onsubmit={handleSubmit}
->
-    <!-- Row 1: search and sort -->
-    <div class="flex items-center gap-2">
-        <label
-            class="bg-bg-primary border-border focus-within:border-accent text-fg-dimmed flex h-[34px] min-w-[160px] flex-1 items-center gap-2 border px-2.5 transition-colors"
+        <div
+            class="text-fg-secondary mb-2 text-[12px]"
+            title="Minimum avoids upscaling, exact matches dimensions"
         >
-            <SearchIcon size="h-3.5 w-3.5" />
-            <input
-                type="text"
-                class="text-fg-primary min-w-0 flex-1 bg-transparent text-[13px] outline-none"
-                placeholder="Search wallpapers…"
-                aria-label="Search wallpapers"
-                value={getQuery()}
-                oninput={e => setQuery(e.currentTarget.value)}
-            />
-        </label>
+            Resolution
+        </div>
+        <select
+            class="!bg-bg-primary !border-border text-fg-primary focus:!border-accent h-[30px] w-full border px-2 text-[12px] outline-none"
+            value={getResolutionSelection()}
+            onchange={e => {
+                setResolution(e.currentTarget.value);
+                scheduleSearch();
+            }}
+            title="Resolution filter — minimum avoids upscaling, exact matches dimensions"
+            aria-label="Resolution filter"
+        >
+            <option value="">Any resolution</option>
+            <optgroup label="Minimum">
+                {#each resolutionOptions.minimum as opt (opt.value)}
+                    <option value={opt.value}>{opt.label}</option>
+                {/each}
+            </optgroup>
+            <optgroup label="Exact">
+                {#each resolutionOptions.exact as opt (opt.value)}
+                    <option value={opt.value}>{opt.label}</option>
+                {/each}
+            </optgroup>
+        </select>
+    </FilterChip>
 
-        <div class="relative">
+    <FilterChip
+        label={sortLabel}
+        active={getSorting() !== 'date_added' || getOrder() !== 'desc'}
+    >
+        <div class="flex items-center gap-2">
             <select
-                class="!bg-bg-primary !border-border text-fg-secondary focus:!border-accent h-[34px] min-w-[112px] border pl-2.5 pr-8 text-[12px] outline-none"
+                class="!bg-bg-primary !border-border text-fg-primary focus:!border-accent h-[30px] min-w-0 flex-1 border px-2 text-[12px] outline-none"
                 value={getSorting()}
-                onchange={e => setSorting(e.currentTarget.value)}
+                onchange={e => {
+                    setSorting(e.currentTarget.value);
+                    scheduleSearch();
+                }}
                 title="Sort order"
                 aria-label="Sort order"
             >
-                <option value="date_added">Latest</option>
-                <option value="relevance">Relevance</option>
-                <option value="random">Random</option>
-                <option value="views">Views</option>
-                <option value="favorites">Favorites</option>
-                <option value="toplist">Top List</option>
+                {#each Object.entries(SORT_LABELS) as [value, text]}
+                    <option {value}>{text}</option>
+                {/each}
             </select>
-            {@render chevron('right-2.5 h-3 w-3')}
+            <button
+                type="button"
+                class="border-border bg-bg-primary text-fg-secondary hover:border-border-focus hover:text-fg-primary flex h-[30px] w-[30px] shrink-0 items-center justify-center border text-[14px] transition-colors"
+                onclick={() => {
+                    setOrder(getOrder() === 'desc' ? 'asc' : 'desc');
+                    scheduleSearch();
+                }}
+                title={getOrder() === 'desc' ? 'Descending' : 'Ascending'}
+                aria-label="Toggle sort direction"
+            >
+                {getOrder() === 'desc' ? '↓' : '↑'}
+            </button>
         </div>
+    </FilterChip>
 
-        <button
-            type="button"
-            class="border-border bg-bg-primary text-fg-secondary hover:border-border-focus hover:text-fg-primary flex h-[34px] w-[34px] shrink-0 items-center justify-center border text-[14px] transition-colors"
-            onclick={() => setOrder(getOrder() === 'desc' ? 'asc' : 'desc')}
-            title={getOrder() === 'desc' ? 'Descending' : 'Ascending'}
-            aria-label="Toggle sort direction"
-        >
-            {getOrder() === 'desc' ? '↓' : '↑'}
-        </button>
-
-        <button
-            type="submit"
-            class="bg-accent hover:bg-accent-hover text-accent-fg h-[34px] shrink-0 px-[18px] text-[12px] font-semibold transition-colors"
-            >Search</button
-        >
-    </div>
-
-    <!-- Row 2: filter chips and result count -->
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div class="flex items-center gap-1" title="Category">
-            {#each categoryLabels as label, i}
-                <button
-                    type="button"
-                    class="{CHIP} {getCategories()[i] === '1'
-                        ? 'text-accent border-accent bg-accent-muted'
-                        : CHIP_OFF}"
-                    onclick={() => toggleCategory(i)}
-                    aria-pressed={getCategories()[i] === '1'}>{label}</button
-                >
-            {/each}
-        </div>
-
-        <span class="bg-border h-4 w-px"></span>
-
+    <FilterChip label={`Purity: ${purityText}`} active={getPurity() !== '100'}>
         <div class="flex items-center gap-1" title="Purity">
             {#each purityLabels as label, i}
                 {@const locked = i === 2 && !getApiKey()}
                 <button
                     type="button"
-                    class="{CHIP} {locked
-                        ? 'text-fg-dimmed/50 border-border cursor-not-allowed'
+                    class="{OPTION} {locked
+                        ? 'text-fg-secondary border-border cursor-not-allowed opacity-50'
                         : getPurity()[i] === '1'
                           ? purityActive[i]
-                          : CHIP_OFF}"
-                    onclick={() => togglePurity(i)}
+                          : OPTION_OFF}"
+                    onclick={() => {
+                        togglePurity(i);
+                        scheduleSearch();
+                    }}
                     aria-pressed={getPurity()[i] === '1'}
                     title={locked ? 'NSFW requires an API key' : ''}
                     >{label}</button
                 >
             {/each}
         </div>
-
-        <span class="bg-border h-4 w-px"></span>
-
-        <div class="relative">
-            <select
-                class="!border-border text-fg-secondary hover:!border-border-focus focus:!border-accent h-6 border !bg-transparent pl-2 pr-7 text-[11.5px] outline-none transition-colors"
-                value={getResolutionSelection()}
-                onchange={e => setResolution(e.currentTarget.value)}
-                title="Resolution filter — minimum avoids upscaling, exact matches dimensions"
-                aria-label="Resolution filter"
+        <label class="mt-3 flex flex-col gap-1.5">
+            <span
+                class="text-fg-secondary text-[12px]"
+                title="Required for NSFW and larger result pages"
             >
-                <option value="">Any resolution</option>
-                <optgroup label="Minimum">
-                    {#each resolutionOptions.minimum as opt (opt.value)}
-                        <option value={opt.value}>{opt.label}</option>
-                    {/each}
-                </optgroup>
-                <optgroup label="Exact">
-                    {#each resolutionOptions.exact as opt (opt.value)}
-                        <option value={opt.value}>{opt.label}</option>
-                    {/each}
-                </optgroup>
-            </select>
-            {@render chevron('right-2 h-[11px] w-[11px]')}
-        </div>
+                API key
+            </span>
+            <input
+                type="password"
+                class="bg-bg-primary border-border text-fg-primary focus:border-accent h-7 min-w-0 border px-2.5 text-[12px] outline-none transition-colors"
+                placeholder="wallhaven API key…"
+                value={getApiKey()}
+                oninput={e => setApiKey(e.currentTarget.value)}
+            />
+        </label>
+    </FilterChip>
 
-        <div class="ml-auto flex items-center gap-3">
-            {#if getTotalResults() > 0}
-                <span class="text-fg-dimmed text-[11.5px] tabular-nums"
-                    >{getTotalResults().toLocaleString()} results</span
+    <FilterChip
+        label={`Categories: ${categoryText}`}
+        active={getCategories() !== '111'}
+    >
+        <div class="flex items-center gap-1" title="Category">
+            {#each categoryLabels as label, i}
+                <button
+                    type="button"
+                    class="{OPTION} {getCategories()[i] === '1'
+                        ? 'text-accent border-accent bg-accent-muted'
+                        : OPTION_OFF}"
+                    onclick={() => {
+                        toggleCategory(i);
+                        scheduleSearch();
+                    }}
+                    aria-pressed={getCategories()[i] === '1'}>{label}</button
                 >
-            {/if}
-            <button
-                type="button"
-                class="text-accent hover:text-accent-hover text-[11.5px] transition-colors"
-                onclick={() => (showAdvanced = !showAdvanced)}
-                aria-expanded={showAdvanced}
-                >{showAdvanced ? 'Fewer filters' : 'More filters'}</button
-            >
+            {/each}
         </div>
-    </div>
+    </FilterChip>
 
-    {#if showAdvanced}
-        <div
-            class="border-border -mx-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-t px-4 pt-3"
+    <div class="ml-auto flex items-center gap-3">
+        <span class="text-fg-secondary text-[12px]"
+            >Palette preview on every card</span
         >
-            <div class="flex items-center gap-1.5">
-                <span class="text-fg-dimmed mr-1 text-[11.5px]">Color</span>
-                {#each colorPresets as cp}
-                    <button
-                        type="button"
-                        class="h-5 w-5 border transition-shadow
-                {getColorFilter() === cp.hex
-                            ? 'border-fg-primary ring-accent ring-1'
-                            : 'border-border hover:border-fg-dimmed'}"
-                        style:background-color="#{cp.hex}"
-                        onclick={() =>
-                            setColorFilter(
-                                getColorFilter() === cp.hex ? '' : cp.hex
-                            )}
-                        title={cp.label}
-                        aria-label="Filter by {cp.label}"
-                        aria-pressed={getColorFilter() === cp.hex}
-                    ></button>
-                {/each}
-                {#if getColorFilter()}
-                    <button
-                        type="button"
-                        class="text-fg-dimmed hover:text-fg-secondary ml-1 text-[11.5px] transition-colors"
-                        onclick={() => setColorFilter('')}>Clear</button
-                    >
-                {/if}
-            </div>
-
-            <label class="flex min-w-[240px] flex-1 items-center gap-2">
-                <span
-                    class="text-fg-dimmed shrink-0 text-[11.5px]"
-                    title="Required for NSFW and larger result pages"
-                >
-                    API key
-                </span>
-                <input
-                    type="password"
-                    class="bg-bg-primary border-border text-fg-primary focus:border-accent h-7 min-w-0 flex-1 border px-2.5 text-[12px] outline-none transition-colors"
-                    placeholder="wallhaven API key…"
-                    value={getApiKey()}
-                    oninput={e => setApiKey(e.currentTarget.value)}
-                />
-            </label>
-        </div>
-    {/if}
-</form>
+        <CardSizeToggle />
+    </div>
+</ViewHeader>

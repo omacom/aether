@@ -15,6 +15,7 @@ const (
 	portalBusName     = "org.freedesktop.portal.Desktop"
 	portalObjectPath  = "/org/freedesktop/portal/desktop"
 	portalOpenFile    = "org.freedesktop.portal.FileChooser.OpenFile"
+	portalSaveFile    = "org.freedesktop.portal.FileChooser.SaveFile"
 	portalRequestIfc  = "org.freedesktop.portal.Request"
 	portalResponseSig = "Response"
 
@@ -38,6 +39,12 @@ type FileChooserOptions struct {
 	Filters       []FileFilter
 }
 
+// SaveFileOptions configures PortalSaveFile.
+type SaveFileOptions struct {
+	Title, CurrentFolder, CurrentName string
+	Filters                           []FileFilter
+}
+
 // portalFilter matches the portal's a(sa(us)) filter signature.
 type portalFilter struct {
 	Name  string
@@ -57,6 +64,38 @@ var portalRequestCounter atomic.Uint64
 // and an error when no portal answers or the backend fails, so callers can
 // fall back to a toolkit dialog.
 func PortalOpenFile(ctx context.Context, opts FileChooserOptions) (string, error) {
+	options := map[string]dbus.Variant{
+		"directory": dbus.MakeVariant(opts.Directory),
+	}
+	applyChooserOptions(options, opts.CurrentFolder, opts.Filters)
+	return portalChoose(ctx, portalOpenFile, opts.Title, options)
+}
+
+// PortalSaveFile asks xdg-desktop-portal's FileChooser for a path to save a
+// file to. It returns "" with a nil error when the user cancels, and an error
+// when no portal answers or the backend fails, so callers can fall back to a
+// toolkit dialog. It writes no file.
+func PortalSaveFile(ctx context.Context, opts SaveFileOptions) (string, error) {
+	options := map[string]dbus.Variant{}
+	applyChooserOptions(options, opts.CurrentFolder, opts.Filters)
+	if opts.CurrentName != "" {
+		options["current_name"] = dbus.MakeVariant(opts.CurrentName)
+	}
+	return portalChoose(ctx, portalSaveFile, opts.Title, options)
+}
+
+// applyChooserOptions sets the options that OpenFile and SaveFile share.
+func applyChooserOptions(options map[string]dbus.Variant, currentFolder string, filters []FileFilter) {
+	if pf := toPortalFilters(filters); len(pf) > 0 {
+		options["filters"] = dbus.MakeVariant(pf)
+	}
+	if currentFolder != "" {
+		options["current_folder"] = dbus.MakeVariant(append([]byte(currentFolder), 0))
+	}
+}
+
+// portalChoose calls a FileChooser method and waits for the Response signal.
+func portalChoose(ctx context.Context, method, title string, options map[string]dbus.Variant) (string, error) {
 	conn, err := dbus.SessionBus()
 	if err != nil {
 		return "", fmt.Errorf("connect to session bus: %w", err)
@@ -65,7 +104,7 @@ func PortalOpenFile(ctx context.Context, opts FileChooserOptions) (string, error
 	token := fmt.Sprintf("aether%d", portalRequestCounter.Add(1))
 	expected := portalRequestPath(conn.Names()[0], token)
 
-	// Subscribe before calling: the portal may answer before OpenFile returns.
+	// Subscribe before calling: the portal may answer before the call returns.
 	signals := make(chan *dbus.Signal, 8)
 	conn.Signal(signals)
 	defer conn.RemoveSignal(signals)
@@ -74,25 +113,16 @@ func PortalOpenFile(ctx context.Context, opts FileChooserOptions) (string, error
 	}
 	defer removeResponseMatch(conn, expected)
 
-	options := map[string]dbus.Variant{
-		"handle_token": dbus.MakeVariant(token),
-		"modal":        dbus.MakeVariant(true),
-		"directory":    dbus.MakeVariant(opts.Directory),
-	}
-	if filters := toPortalFilters(opts.Filters); len(filters) > 0 {
-		options["filters"] = dbus.MakeVariant(filters)
-	}
-	if opts.CurrentFolder != "" {
-		options["current_folder"] = dbus.MakeVariant(append([]byte(opts.CurrentFolder), 0))
-	}
+	options["handle_token"] = dbus.MakeVariant(token)
+	options["modal"] = dbus.MakeVariant(true)
 
 	var handle dbus.ObjectPath
 	callCtx, cancel := context.WithTimeout(ctx, portalCallTimeout)
-	call := conn.Object(portalBusName, portalObjectPath).CallWithContext(callCtx, portalOpenFile, 0, "", opts.Title, options)
+	call := conn.Object(portalBusName, portalObjectPath).CallWithContext(callCtx, method, 0, "", title, options)
 	err = call.Store(&handle)
 	cancel()
 	if err != nil {
-		return "", fmt.Errorf("portal OpenFile: %w", err)
+		return "", fmt.Errorf("portal %s: %w", method[strings.LastIndex(method, ".")+1:], err)
 	}
 	// The spec lets the returned handle differ from the handle_token path.
 	if handle != expected {

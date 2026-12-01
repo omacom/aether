@@ -5,6 +5,8 @@
 
 import {hexToRgb, rgbToHex, rgbToHsl01, hslToRgb01} from './color';
 
+export type CurveChannel = 'rgb' | 'r' | 'g' | 'b';
+
 export interface Filters {
     blur: number;
     brightness: number;
@@ -28,6 +30,9 @@ export interface Filters {
     posterize: number; // 0-10 (color levels, 0=off)
     noise: number; // 0-100 (color noise, not mono)
     curvePoints: [number, number][]; // tone-curve control points in 0..1 range; empty = identity
+    curvePointsR: [number, number][]; // red channel curve, applied after curvePoints; empty = identity
+    curvePointsG: [number, number][]; // green channel curve, applied after curvePoints; empty = identity
+    curvePointsB: [number, number][]; // blue channel curve, applied after curvePoints; empty = identity
     paletteStops: string[]; // ordered hex colors forming a tone ramp (shadows→highlights); 0, 2, 3, or 4 entries
     paletteStrength: number; // 0-100 blend of palette grade over original
     cropX: number; // 0-1 percentage from left
@@ -65,6 +70,9 @@ export const DEFAULT_FILTERS: Filters = {
     posterize: 0,
     noise: 0,
     curvePoints: [],
+    curvePointsR: [],
+    curvePointsG: [],
+    curvePointsB: [],
     paletteStops: [],
     paletteStrength: 70,
     cropX: 0,
@@ -227,7 +235,41 @@ export function applyCurveToColors(
 }
 
 export function hasCurve(f: Filters): boolean {
-    return f.curvePoints.length > 0;
+    return (
+        f.curvePoints.length > 0 ||
+        f.curvePointsR.length > 0 ||
+        f.curvePointsG.length > 0 ||
+        f.curvePointsB.length > 0
+    );
+}
+
+/** The lookup tables of the 4 tone curves. A null table is the identity. */
+export interface ToneCurveLuts {
+    rgb: Uint8Array | null;
+    r: Uint8Array | null;
+    g: Uint8Array | null;
+    b: Uint8Array | null;
+}
+
+/**
+ * Apply the tone curves to 1 pixel. The RGB curve applies first. The R, G and
+ * B curves then apply to their own channel.
+ */
+export function applyToneCurves(
+    r: number,
+    g: number,
+    b: number,
+    luts: ToneCurveLuts
+): [number, number, number] {
+    if (luts.rgb) {
+        r = luts.rgb[r];
+        g = luts.rgb[g];
+        b = luts.rgb[b];
+    }
+    if (luts.r) r = luts.r[r];
+    if (luts.g) g = luts.g[g];
+    if (luts.b) b = luts.b[b];
+    return [r, g, b];
 }
 
 /**
@@ -326,6 +368,8 @@ function applyStrength(f: Filters): Filters {
     const s = f.strength / 100;
     if (s === 1) return f;
     const lerp = (v: number, def: number) => def + (v - def) * s;
+    const scaleCurve = (points: [number, number][]) =>
+        points.map(([x, y]) => [x, x + (y - x) * s] as [number, number]);
     return {
         ...f,
         brightness: lerp(f.brightness, 100),
@@ -351,9 +395,10 @@ function applyStrength(f: Filters): Filters {
         posterize: f.posterize * s,
         paletteStrength: f.paletteStrength * s,
         // Curve points scale their deviation from the y=x identity line
-        curvePoints: f.curvePoints.map(
-            ([x, y]) => [x, x + (y - x) * s] as [number, number]
-        ),
+        curvePoints: scaleCurve(f.curvePoints),
+        curvePointsR: scaleCurve(f.curvePointsR),
+        curvePointsG: scaleCurve(f.curvePointsG),
+        curvePointsB: scaleCurve(f.curvePointsB),
     };
 }
 
@@ -478,9 +523,10 @@ function renderInternal(
     }
 
     // Build LUTs once before the pixel loop
-    const curveLUT = hasCurve(filters)
-        ? buildCurveLUT(filters.curvePoints)
-        : null;
+    const curveLUT = buildCurveLUT(filters.curvePoints);
+    const curveLutR = buildCurveLUT(filters.curvePointsR);
+    const curveLutG = buildCurveLUT(filters.curvePointsG);
+    const curveLutB = buildCurveLUT(filters.curvePointsB);
     const paletteLUT = hasPaletteGrade(filters)
         ? buildPaletteLUT(filters.paletteStops)
         : null;
@@ -488,6 +534,9 @@ function renderInternal(
     // Single-pass per-pixel adjustments
     const needsPixel =
         curveLUT !== null ||
+        curveLutR !== null ||
+        curveLutG !== null ||
+        curveLutB !== null ||
         filters.brightness !== 100 ||
         filters.contrast !== 100 ||
         filters.saturation !== 100 ||
@@ -541,12 +590,16 @@ function renderInternal(
                 g = d[i + 1],
                 b = d[i + 2];
 
-            // Tone curve — applied first to establish base tonality
+            // Tone curves — applied first to establish base tonality. The
+            // RGB curve goes first, then the R, G and B curves.
             if (curveLUT) {
                 r = curveLUT[r];
                 g = curveLUT[g];
                 b = curveLUT[b];
             }
+            if (curveLutR) r = curveLutR[r];
+            if (curveLutG) g = curveLutG[g];
+            if (curveLutB) b = curveLutB[b];
 
             // Invert
             if (invertAmt > 0) {

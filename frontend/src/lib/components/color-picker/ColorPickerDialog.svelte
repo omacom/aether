@@ -24,7 +24,7 @@
         removeAppOverride,
     } from '$lib/stores/theme.svelte';
     import {
-        ANSI_COLOR_NAMES,
+        SWATCH_NAMES,
         ANSI_SLOT_ROLES,
         EXTENDED_COLOR_LABELS,
     } from '$lib/constants/colors';
@@ -41,6 +41,7 @@
         contrastRatio,
         contrastLevel,
         copyColor,
+        contrastInk,
     } from '$lib/utils/color';
     import {
         getRecentColors,
@@ -49,7 +50,7 @@
     import ShadeGrid from './ShadeGrid.svelte';
     import ChannelSlider from './ChannelSlider.svelte';
     import LockIcon from '$lib/components/shared/LockIcon.svelte';
-    import CloseIcon from '$lib/components/shared/CloseIcon.svelte';
+    import ExpandableSection from '$lib/components/shared/ExpandableSection.svelte';
     import Segmented from '$lib/components/shared/Segmented.svelte';
     import {clamp} from '$lib/utils/math';
 
@@ -143,14 +144,15 @@
             ? ROLE_LABELS[overrideRole] || overrideRole
             : isExtended
               ? EXTENDED_COLOR_LABELS[extKey] || extKey
-              : ANSI_COLOR_NAMES[idx] || ''
+              : SWATCH_NAMES[idx] || ''
     );
+    // The mono label under the name: `colorN` for a palette slot.
     let subtitle = $derived(
         isOverride
             ? `${appLabel(overrideApp)} override · ${overrideValue ? 'custom' : 'computed'}`
             : isExtended
-              ? 'Semantic color'
-              : `ANSI slot ${idx} · ${ANSI_SLOT_ROLES[idx] ?? ''}`
+              ? extKey
+              : `color${idx}`
     );
 
     let eyedropperActive = $derived(getEyedropperActive());
@@ -307,29 +309,19 @@
     let ratioBg = $derived(contrastRatio(currentColor, contrastBg));
     let ratioFg = $derived(contrastRatio(currentColor, contrastFg));
 
-    const LEVEL_TEXT: Record<ReturnType<typeof contrastLevel>, string> = {
-        AAA: 'text-success',
-        AA: 'text-accent',
-        'AA-L': 'text-warning',
-        fail: 'text-destructive',
-    };
+    // The ratio is against the background. The palette slot 0 is the
+    // background, so it is tested against the foreground.
+    let againstForeground = $derived(isAnsi && idx === 0);
+    let contrastAnchor = $derived(againstForeground ? contrastFg : contrastBg);
+    let ratio = $derived(againstForeground ? ratioFg : ratioBg);
+    let level = $derived(contrastLevel(ratio));
 
-    let contrastPills = $derived(
-        [
-            {
-                label: 'bg',
-                ratio: ratioBg,
-                anchor: contrastBg,
-                show: !(isAnsi && idx === 0),
-            },
-            {
-                label: 'fg',
-                ratio: ratioFg,
-                anchor: contrastFg,
-                show: !(isAnsi && idx === 15),
-            },
-        ].filter(p => p.show)
-    );
+    const LEVEL_CHIP: Record<ReturnType<typeof contrastLevel>, string> = {
+        AAA: 'bg-success text-success-fg',
+        AA: 'bg-success text-success-fg',
+        'AA-L': 'bg-warning text-warning-fg',
+        fail: 'bg-destructive text-destructive-fg',
+    };
 
     function toggleLock() {
         if (isAnsi) setLockedColor(idx, !locked);
@@ -412,190 +404,137 @@
     }
 
     let recents = $derived(getRecentColors());
+    let moreOpen = $state(false);
 </script>
 
 {#snippet eyebrow(text: string)}
     <span
-        class="text-fg-dimmed text-[10px] font-semibold uppercase tracking-[0.14em]"
+        class="text-fg-secondary text-[10px] font-semibold uppercase tracking-[0.14em]"
         >{text}</span
     >
 {/snippet}
 
-<div class="flex h-full min-h-0 flex-col">
-    <header
-        class="border-border flex shrink-0 items-center gap-2 border-b py-2.5 pl-4 pr-2.5"
-    >
-        <div class="min-w-0 flex-1">
-            <div class="text-fg-primary truncate text-[13px] font-semibold">
-                {title}
+<!--
+    From 1190 px the inspector is 1 column. Under 1190 px it spans the full
+    width and shows 3 columns: header, color block and Hex; OKLCH and
+    Contrast; Shades and More color tools.
+-->
+<div
+    class="grid min-h-0 grid-cols-3 gap-x-6 gap-y-5 p-4 min-[1190px]:flex min-[1190px]:h-full min-[1190px]:flex-col min-[1190px]:gap-5 min-[1190px]:overflow-y-auto min-[1190px]:px-4 min-[1190px]:py-[18px]"
+>
+    <div class="flex min-w-0 flex-col gap-5">
+        <header class="flex items-start gap-2">
+            <div class="min-w-0 flex-1">
+                <div class="text-fg-primary truncate text-[14px] font-semibold">
+                    {title}
+                </div>
+                <div class="text-fg-secondary truncate font-mono text-[11px]">
+                    {subtitle}
+                </div>
             </div>
-            <div class="text-fg-dimmed truncate text-[11px]">
-                {subtitle}
-            </div>
-        </div>
-        <div class="flex shrink-0 items-center">
-            <button
-                class="flex h-[30px] w-[30px] items-center justify-center transition-colors {eyedropperActive
-                    ? 'text-accent bg-accent-muted'
-                    : 'text-fg-dimmed hover:text-fg-primary hover:bg-bg-hover'}"
-                onclick={() => setEyedropperActive(!eyedropperActive)}
-                aria-label="Pick color from wallpaper"
-                aria-pressed={eyedropperActive}
-                title="Pick from wallpaper"
-            >
-                <svg
-                    class="h-[15px] w-[15px]"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    aria-hidden="true"
-                >
-                    <path
-                        d="M20.71 5.63l-2.34-2.34a1 1 0 0 0-1.41 0l-3.12 3.12-1.93-1.93-1.41 1.41 1.42 1.42L3 16.25V21h4.75l8.92-8.92 1.42 1.42 1.41-1.41-1.92-1.92 3.12-3.12a1 1 0 0 0 .01-1.42ZM6.92 19 5 17.08l8.06-8.06 1.92 1.92Z"
-                    />
-                </svg>
-            </button>
             {#if isAnsi}
                 <button
-                    class="flex h-[30px] w-[30px] items-center justify-center transition-colors {locked
+                    type="button"
+                    class="border-border flex h-[30px] shrink-0 items-center gap-1.5 border px-2 text-[12px] transition-colors {locked
                         ? 'text-accent bg-accent-muted'
-                        : 'text-fg-dimmed hover:text-fg-primary hover:bg-bg-hover'}"
+                        : 'text-fg-secondary hover:text-fg-primary hover:bg-bg-hover'}"
                     onclick={toggleLock}
-                    role="switch"
-                    aria-checked={locked}
+                    aria-pressed={locked}
                     title={locked ? 'Unlock color' : 'Lock color'}
                 >
-                    <LockIcon {locked} size="h-[15px] w-[15px]" />
+                    <LockIcon {locked} size="h-[13px] w-[13px]" />
+                    {locked ? 'Locked' : 'Lock'}
                 </button>
             {/if}
-            {#if isOverride && overrideValue}
+        </header>
+
+        <div
+            class="border-border relative h-24 shrink-0 border"
+            style:background-color={currentColor}
+        >
+            <span
+                class="absolute bottom-2 left-2.5 select-none text-[20px] font-semibold leading-none"
+                style:color={contrastInk(currentColor)}
+                aria-hidden="true">Aa</span
+            >
+        </div>
+
+        <section class="flex flex-col gap-2">
+            {@render eyebrow('Hex')}
+            <div class="flex gap-1">
+                <input
+                    type="text"
+                    class="text-fg-primary bg-bg-primary h-[34px] min-w-0 flex-1 border px-2.5 font-mono text-[13px] font-medium uppercase outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-50
+                      {isValid
+                        ? 'focus:border-accent border-border'
+                        : 'border-destructive'}"
+                    data-color-hex-input
+                    value={hexInput}
+                    oninput={e => handleHexInput(e.currentTarget.value)}
+                    maxlength={7}
+                    spellcheck={false}
+                    disabled={locked}
+                    aria-label="Hex value"
+                    aria-invalid={!isValid}
+                    aria-describedby={isValid ? undefined : 'hex-input-error'}
+                />
                 <button
-                    class="text-destructive hover:bg-bg-hover flex h-[30px] items-center justify-center px-2 text-[11px] transition-colors"
-                    onclick={handleResetOverride}
-                    title="Reset override to computed value"
+                    type="button"
+                    class="border-border text-fg-secondary hover:text-fg-primary hover:bg-bg-hover flex h-[34px] w-[34px] shrink-0 items-center justify-center border transition-colors"
+                    onclick={() => copyColor(currentColor)}
+                    title="Copy hex"
+                    aria-label="Copy hex"
                 >
-                    Reset
+                    <svg
+                        class="h-[14px] w-[14px]"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path
+                            d="M9 9h13v13H9z M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+                        ></path>
+                    </svg>
                 </button>
-            {/if}
-            <button
-                class="text-fg-dimmed hover:text-fg-primary hover:bg-bg-hover flex h-[30px] w-[30px] items-center justify-center transition-colors"
-                onclick={closeColorPicker}
-                aria-label="Close color picker"
-                title="Close"
-            >
-                <CloseIcon size="h-[15px] w-[15px]" />
-            </button>
-        </div>
-    </header>
-
-    <div class="flex min-h-0 flex-1 flex-col gap-[22px] overflow-y-auto p-4">
-        <div class="flex gap-3">
-            <label
-                class="relative h-[68px] w-[68px] shrink-0 overflow-hidden {locked
-                    ? 'cursor-not-allowed'
-                    : 'cursor-pointer'}"
-                title={locked
-                    ? 'Color is locked'
-                    : 'Open the system color picker'}
-            >
-                <div
-                    class="absolute inset-0 shadow-[inset_0_0_0_1px_rgba(128,128,128,0.25)]"
-                    style:background-color={currentColor}
-                ></div>
-                {#if locked}
-                    <div
-                        class="absolute inset-0 flex items-center justify-center bg-black/45 text-white"
+                <button
+                    type="button"
+                    class="border-border flex h-[34px] w-[34px] shrink-0 items-center justify-center border transition-colors {eyedropperActive
+                        ? 'text-accent bg-accent-muted'
+                        : 'text-fg-secondary hover:text-fg-primary hover:bg-bg-hover'}"
+                    onclick={() => setEyedropperActive(!eyedropperActive)}
+                    disabled={locked}
+                    aria-label="Pick color from wallpaper"
+                    aria-pressed={eyedropperActive}
+                    title="Pick from wallpaper"
+                >
+                    <svg
+                        class="h-[15px] w-[15px]"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        aria-hidden="true"
                     >
-                        <LockIcon locked={true} size="h-5 w-5" />
-                    </div>
-                {:else}
-                    <input
-                        type="color"
-                        value={currentColor}
-                        oninput={e => applyColor(e.currentTarget.value)}
-                        class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                        aria-label="Native color picker"
-                    />
-                {/if}
-            </label>
-
-            <div class="flex min-w-0 flex-1 flex-col justify-between gap-2">
-                <div class="relative">
-                    <input
-                        type="text"
-                        class="text-fg-primary bg-bg-primary h-[34px] w-full border pl-2.5 pr-[34px] font-mono text-[13px] font-medium uppercase outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-50
-                          {isValid
-                            ? 'focus:border-accent border-border'
-                            : 'border-destructive'}"
-                        data-color-hex-input
-                        value={hexInput}
-                        oninput={e => handleHexInput(e.currentTarget.value)}
-                        maxlength={7}
-                        spellcheck={false}
-                        disabled={locked}
-                        aria-label="Hex value"
-                        aria-invalid={!isValid}
-                        aria-describedby={isValid
-                            ? undefined
-                            : 'hex-input-error'}
-                    />
-                    <button
-                        type="button"
-                        class="text-fg-dimmed hover:text-fg-primary absolute right-1 top-1 flex h-[26px] w-[26px] items-center justify-center transition-colors"
-                        onclick={() => copyColor(currentColor)}
-                        title="Copy hex"
-                        aria-label="Copy hex"
-                    >
-                        <svg
-                            class="h-[13px] w-[13px]"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            aria-hidden="true"
-                        >
-                            <path
-                                d="M9 9h13v13H9z M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
-                            ></path>
-                        </svg>
-                    </button>
-                </div>
-
-                {#if !isValid}
-                    <p
-                        id="hex-input-error"
-                        class="text-destructive text-[11px]"
-                    >
-                        Enter a 6-digit hex like #1a2b3c
-                    </p>
-                {:else if contrastPills.length > 0}
-                    <div
-                        class="text-fg-dimmed flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] tabular-nums"
-                    >
-                        {#each contrastPills as pill}
-                            {@const level = contrastLevel(pill.ratio)}
-                            <span
-                                class="flex items-baseline gap-1"
-                                title="Contrast against {pill.anchor}"
-                            >
-                                <span class="text-fg-secondary font-mono"
-                                    >{pill.ratio.toFixed(1)}</span
-                                >
-                                <span class="font-semibold {LEVEL_TEXT[level]}"
-                                    >{level}</span
-                                >
-                                <span>vs {pill.label}</span>
-                            </span>
-                        {/each}
-                    </div>
-                {/if}
+                        <path
+                            d="M20.71 5.63l-2.34-2.34a1 1 0 0 0-1.41 0l-3.12 3.12-1.93-1.93-1.41 1.41 1.42 1.42L3 16.25V21h4.75l8.92-8.92 1.42 1.42 1.41-1.41-1.92-1.92 3.12-3.12a1 1 0 0 0 .01-1.42ZM6.92 19 5 17.08l8.06-8.06 1.92 1.92Z"
+                        />
+                    </svg>
+                </button>
             </div>
-        </div>
+            {#if !isValid}
+                <p id="hex-input-error" class="text-destructive text-[11px]">
+                    Enter a 6-digit hex like #1a2b3c
+                </p>
+            {/if}
+        </section>
+    </div>
 
+    <div class="flex min-w-0 flex-col gap-5">
         <section class="flex flex-col gap-2.5">
-            <div class="flex items-center justify-between">
-                {@render eyebrow('Channels')}
+            <div class="flex items-center justify-between gap-2">
+                {@render eyebrow(MODEL_LABELS[activeModel])}
                 <Segmented
                     options={MODEL_OPTIONS}
                     value={activeModel}
@@ -668,32 +607,37 @@
             {/if}
         </section>
 
-        <section class="flex flex-col gap-2">
-            {@render eyebrow('Harmony')}
-            <div class="grid grid-cols-5 gap-1">
-                {#each harmonyColors as h}
-                    <button
-                        type="button"
-                        class="border-border hover:border-border-focus flex flex-col items-stretch border transition-colors disabled:opacity-40"
-                        onclick={() => applyColor(h.hex)}
-                        disabled={locked}
-                        title="{h.title} · {h.hex}"
-                    >
-                        <span
-                            class="block h-7 w-full"
-                            style:background-color={h.hex}
-                        ></span>
-                        <span
-                            class="text-fg-dimmed py-[3px] text-center font-mono text-[9.5px] font-medium leading-none"
-                            >{h.label}</span
-                        >
-                    </button>
-                {/each}
+        <section class="flex flex-col gap-2" data-inspector-contrast>
+            {@render eyebrow('Contrast')}
+            <div
+                class="border-border flex items-center gap-3 border px-3 py-2.5"
+            >
+                <span
+                    class="flex h-9 w-12 shrink-0 items-center justify-center text-[18px] font-semibold"
+                    style:background-color={contrastAnchor}
+                    style:color={currentColor}
+                    aria-hidden="true">Aa</span
+                >
+                <span
+                    class="text-fg-primary flex-1 font-mono text-[14px] tabular-nums"
+                    data-contrast-ratio>{ratio.toFixed(1)} : 1</span
+                >
+                <span
+                    class="px-2 py-0.5 text-[11px] font-semibold {LEVEL_CHIP[
+                        level
+                    ]}"
+                    data-contrast-level>{level}</span
+                >
             </div>
+            <span class="text-fg-secondary text-[11px]"
+                >On the {againstForeground ? 'foreground' : 'background'} color</span
+            >
         </section>
+    </div>
 
+    <div class="flex min-w-0 flex-col gap-5">
         <section class="flex flex-col gap-2">
-            {@render eyebrow('Tones')}
+            {@render eyebrow('Shades')}
             <ShadeGrid
                 hue={hsl.h}
                 saturation={hsl.s}
@@ -703,23 +647,85 @@
             />
         </section>
 
-        {#if recents.length > 0}
-            <section class="flex flex-col gap-2">
-                {@render eyebrow('Recent')}
-                <div class="grid grid-cols-12 gap-[3px]">
-                    {#each recents as hex}
-                        <button
-                            type="button"
-                            class="aspect-square shadow-[inset_0_0_0_1px_rgba(128,128,128,0.2)] transition-transform hover:-translate-y-px disabled:opacity-40"
-                            style:background-color={hex}
-                            onclick={() => applyColor(hex)}
-                            disabled={locked}
-                            title={hex}
-                            aria-label="Apply {hex}"
-                        ></button>
-                    {/each}
-                </div>
-            </section>
-        {/if}
+        <ExpandableSection
+            title="More color tools"
+            variant="group"
+            bind:expanded={moreOpen}
+        >
+            <div class="flex flex-col gap-5 pt-2">
+                <section class="flex flex-col gap-2">
+                    {@render eyebrow('Harmony')}
+                    <div class="grid grid-cols-5 gap-1">
+                        {#each harmonyColors as h}
+                            <button
+                                type="button"
+                                class="border-border hover:border-border-focus flex flex-col items-stretch border transition-colors disabled:opacity-40"
+                                onclick={() => applyColor(h.hex)}
+                                disabled={locked}
+                                title="{h.title} · {h.hex}"
+                            >
+                                <span
+                                    class="block h-7 w-full"
+                                    style:background-color={h.hex}
+                                ></span>
+                                <span
+                                    class="text-fg-secondary py-[3px] text-center font-mono text-[9.5px] font-medium leading-none"
+                                    >{h.label}</span
+                                >
+                            </button>
+                        {/each}
+                    </div>
+                </section>
+
+                {#if recents.length > 0}
+                    <section class="flex flex-col gap-2">
+                        {@render eyebrow('Recent')}
+                        <div class="grid grid-cols-12 gap-[3px]">
+                            {#each recents as hex}
+                                <button
+                                    type="button"
+                                    class="aspect-square shadow-[inset_0_0_0_1px_rgba(128,128,128,0.2)] transition-transform hover:-translate-y-px disabled:opacity-40"
+                                    style:background-color={hex}
+                                    onclick={() => applyColor(hex)}
+                                    disabled={locked}
+                                    title={hex}
+                                    aria-label="Apply {hex}"
+                                ></button>
+                            {/each}
+                        </div>
+                    </section>
+                {/if}
+
+                <label
+                    class="text-fg-secondary flex items-center justify-between gap-2 text-[12px] {locked
+                        ? 'cursor-not-allowed opacity-50'
+                        : 'cursor-pointer'}"
+                    title={locked
+                        ? 'Color is locked'
+                        : 'Open the system color picker'}
+                >
+                    <span>System color picker</span>
+                    <input
+                        type="color"
+                        value={currentColor}
+                        oninput={e => applyColor(e.currentTarget.value)}
+                        disabled={locked}
+                        class="h-6 w-10 cursor-pointer border-0 bg-transparent p-0 disabled:cursor-not-allowed"
+                        aria-label="Native color picker"
+                    />
+                </label>
+
+                {#if isOverride && overrideValue}
+                    <button
+                        type="button"
+                        class="text-destructive hover:bg-bg-hover h-[30px] self-start px-2 text-[12px] transition-colors"
+                        onclick={handleResetOverride}
+                        title="Reset override to computed value"
+                    >
+                        Reset override
+                    </button>
+                {/if}
+            </div>
+        </ExpandableSection>
     </div>
 </div>

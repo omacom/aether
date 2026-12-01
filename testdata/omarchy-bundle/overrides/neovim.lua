@@ -1,0 +1,1 @@
+return { { "golden/colorscheme.nvim" } }

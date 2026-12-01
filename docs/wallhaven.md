@@ -12,9 +12,9 @@ Aether integrates with [wallhaven.cc](https://wallhaven.cc) to browse and downlo
 
 ## Setup
 
-1. Click **Find Wallpaper** tab
-2. Select **Wallhaven** sub-tab
-3. (Optional) Click the gear icon to add your API key
+1. Open the **Wallpapers** screen
+2. Select `Wallhaven`
+3. To add an API key, open the `Purity` filter and enter the key
 
 ## API Key (Optional)
 

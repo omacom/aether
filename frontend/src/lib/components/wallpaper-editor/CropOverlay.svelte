@@ -376,7 +376,7 @@
         <!-- Dimension label -->
         <div class="pointer-events-none absolute bottom-1 right-1.5">
             <span
-                class="bg-black/60 px-1.5 py-0.5 font-mono text-[9px] text-white/70"
+                class="bg-overlay text-overlay-fg px-1.5 py-0.5 font-mono text-[10px]"
             >
                 {Math.round(lw * naturalWidth)} x {Math.round(
                     lh * naturalHeight

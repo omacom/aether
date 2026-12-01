@@ -71,14 +71,9 @@ export function updateSettings(partial: Partial<Settings>): void {
     persist();
 }
 
-export function isAppIncluded(app: string): boolean {
-    if (app === 'icons') return settings.includedApps?.icons !== false;
-    return !!settings.includedApps?.[app];
-}
-
 export function setAppIncluded(app: string, enabled: boolean): void {
     const current = {...(settings.includedApps ?? {})};
-    if (enabled || app === 'icons') {
+    if (enabled) {
         current[app] = enabled;
     } else {
         delete current[app];
@@ -89,8 +84,4 @@ export function setAppIncluded(app: string, enabled: boolean): void {
         includedApps: current,
         ...(flag ? {[flag]: enabled} : {}),
     });
-}
-
-export function toggleAppInclusion(app: string): void {
-    setAppIncluded(app, !isAppIncluded(app));
 }

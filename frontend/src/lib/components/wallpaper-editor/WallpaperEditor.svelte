@@ -1,15 +1,30 @@
 <script lang="ts">
-    import FilterControls from './FilterControls.svelte';
+    import {tick} from 'svelte';
+    import AdjustPanel from './AdjustPanel.svelte';
+    import CropPanel from './CropPanel.svelte';
+    import CropRatioRow from './CropRatioRow.svelte';
     import CropOverlay from './CropOverlay.svelte';
-    import CloseIcon from '$lib/components/shared/CloseIcon.svelte';
+    import LooksPanel from './LooksPanel.svelte';
+    import PaletteImpact from './PaletteImpact.svelte';
+    import ZoomControl from './ZoomControl.svelte';
+    import ContextMenu from '$lib/components/shared/ContextMenu.svelte';
     import KbdInverse from '$lib/components/shared/KbdInverse.svelte';
     import {getWallpaperPath, setWallpaperPath} from '$lib/stores/theme.svelte';
-    import {showToast} from '$lib/stores/ui.svelte';
+    import {setScreen, showToast} from '$lib/stores/ui.svelte';
     import {
         getCachedFullImage,
         loadFullImage,
         setCachedImage,
     } from '$lib/stores/imagecache.svelte';
+    import {getDetectedResolution} from '$lib/stores/wallhaven.svelte';
+    import {
+        applyLook,
+        countAdjustments,
+        isOriginalLook,
+        reloadCustomLooks,
+        type Look,
+    } from '$lib/stores/looks.svelte';
+    import {extractColors} from '$lib/actions/themeActions';
     import {
         applyFilters,
         renderToCanvas,
@@ -17,23 +32,48 @@
         computeHistogram,
         DEFAULT_FILTERS,
         type Filters,
+        type CurveChannel,
     } from '$lib/utils/canvas-filters';
+    import {
+        ZOOM_MAX,
+        outputSize,
+        zoomInTarget,
+        zoomOutTarget,
+    } from '$lib/utils/zoom-steps';
 
     let {open = false, onclose}: {open: boolean; onclose: () => void} =
         $props();
 
+    type View = 'edited' | 'split' | 'original';
+    type Tab = 'adjust' | 'crop';
+
     let filters = $state<Filters>({...DEFAULT_FILTERS});
     let isProcessing = $state(false);
-    let showOriginal = $state(false);
+    let isSavingCopy = $state(false);
+    let view = $state<View>('edited');
+    let viewBeforeOriginal: View = 'edited';
+    // True while the user holds the \ key or the mouse button on the image.
+    let keyHeld = $state(false);
+    let mouseHeld = $state(false);
     let imgReady = $state(false);
     let imgEl = $state<HTMLImageElement | null>(null);
+    let tab = $state<Tab>('adjust');
+    // The curve channel. Each open of the page starts on RGB.
+    let curveChannel = $state<CurveChannel>('rgb');
     let cropMode = $state(false);
     let cropAspectRatio = $state(0);
     let displayImgEl = $state<HTMLImageElement | null>(null);
-    let previewAreaEl = $state<HTMLElement | null>(null);
+    let stageEl = $state<HTMLElement | null>(null);
     let previewCanvasEl = $state<HTMLCanvasElement | null>(null);
     let histogram = $state<number[]>([]);
     let modalEl = $state<HTMLElement | null>(null);
+    let thumbSource = $state<HTMLImageElement | null>(null);
+    let appliedLook = $state<{name: string; key: string} | null>(null);
+    // The zoom in percent. Null is the fit size.
+    let zoom = $state<number | null>(null);
+    let wellWidth = $state(0);
+    let wellHeight = $state(0);
+    let moreMenu = $state<{x: number; y: number} | null>(null);
 
     // Filter undo/redo — separate from the palette history. Tracks snapshots
     // of the Filters object across edits within a single editor session.
@@ -45,21 +85,100 @@
     let commitTimer: ReturnType<typeof setTimeout> | null = null;
     let suppressCommit = false; // set during undo/redo to avoid self-committing
 
-    let originalUrl = $derived(getCachedFullImage(getWallpaperPath()) || '');
+    let wallpaperPath = $derived(getWallpaperPath());
+    let originalUrl = $derived(getCachedFullImage(wallpaperPath) || '');
     let hasChanges = $derived(hasActiveFilters(filters));
     let naturalWidth = $derived(imgEl?.naturalWidth ?? 0);
     let naturalHeight = $derived(imgEl?.naturalHeight ?? 0);
     let canUndo = $derived(undoStack.length > 0);
     let canRedo = $derived(redoStack.length > 0);
 
-    // Derived: whether to show the filtered canvas or the original <img>.
-    // In crop mode we always show the original (crop coords are in source
-    // space, so rendering with filters applied would misposition the overlay).
+    let viewsLocked = $derived(!imgReady || !hasChanges || tab === 'crop');
+    let shownView = $derived<View>(
+        !cropMode && (keyHeld || mouseHeld) ? 'original' : view
+    );
+    // The canvas shows the edit. In crop mode the original shows, because
+    // the crop coordinates are in source space.
     let showCanvas = $derived(
-        !cropMode && !showOriginal && hasActiveFilters(filters)
+        !cropMode && hasChanges && shownView !== 'original'
+    );
+    let showSplit = $derived(showCanvas && shownView === 'split');
+
+    // The image as it shows, in pixels at 100 percent.
+    let fullSize = $derived.by(() => {
+        if (!naturalWidth || !naturalHeight) return {width: 0, height: 0};
+        if (!showCanvas) return {width: naturalWidth, height: naturalHeight};
+        return outputSize(filters, naturalWidth, naturalHeight);
+    });
+
+    const WELL_PADDING_PX = 24;
+    const FIT_CAP = 1;
+    let fit = $derived.by(() => {
+        if (!fullSize.width || !wellWidth || !wellHeight) return FIT_CAP;
+        const byWidth = (wellWidth - 2 * WELL_PADDING_PX) / fullSize.width;
+        const byHeight = (wellHeight - 2 * WELL_PADDING_PX) / fullSize.height;
+        return Math.max(0.01, Math.min(FIT_CAP, byWidth, byHeight));
+    });
+    let scale = $derived(zoom === null ? fit : Math.max(fit, zoom / 100));
+    let atFit = $derived(scale <= fit + 0.0001);
+    let stageWidth = $derived(Math.floor(fullSize.width * scale));
+    let stageHeight = $derived(Math.floor(fullSize.height * scale));
+    let zoomPercent = $derived(Math.round(scale * 100));
+    let canZoomIn = $derived(scale * 100 < ZOOM_MAX - 0.01);
+
+    function zoomIn() {
+        const target = zoomInTarget(scale * 100);
+        if (target !== null) zoom = target;
+    }
+
+    function zoomOut() {
+        const target = zoomOutTarget(scale * 100, fit * 100);
+        if (target === null) return;
+        zoom = Math.abs(target - fit * 100) < 0.01 ? null : target;
+    }
+
+    const FIT_RENDER_SIZE_PX = 1000;
+    const ZOOM_RENDER_CAP_PX = 4096;
+    // Above the fit size the preview renders at the displayed size.
+    let renderSize = $derived(
+        atFit
+            ? FIT_RENDER_SIZE_PX
+            : Math.min(
+                  ZOOM_RENDER_CAP_PX,
+                  Math.max(
+                      FIT_RENDER_SIZE_PX,
+                      Math.max(stageWidth, stageHeight)
+                  )
+              )
     );
 
-    // Load image when editor opens
+    let monitor = $derived.by(() => {
+        const match = /^(\d+)x(\d+)$/.exec(getDetectedResolution());
+        if (!match) return null;
+        const width = Number(match[1]);
+        const height = Number(match[2]);
+        return width > 0 && height > 0 ? {width, height} : null;
+    });
+
+    let fileName = $derived(wallpaperPath.split(/[\\/]/).pop() || '');
+    let adjustments = $derived(countAdjustments(filters));
+    let lookName = $derived(
+        appliedLook && appliedLook.key === JSON.stringify(filters)
+            ? appliedLook.name
+            : ''
+    );
+    let subtitle = $derived.by(() => {
+        if (!naturalWidth) return fileName;
+        const count =
+            adjustments === 0
+                ? 'no changes'
+                : `${adjustments} adjustment${adjustments === 1 ? '' : 's'}`;
+        return [fileName, `${naturalWidth} × ${naturalHeight}`, count, lookName]
+            .filter(Boolean)
+            .join(' · ');
+    });
+
+    // Load the image and start a fresh session each time the page opens.
     $effect(() => {
         if (open) {
             filters = {...DEFAULT_FILTERS};
@@ -67,11 +186,22 @@
             undoStack = [];
             redoStack = [];
             historyInitialized = false;
-            showOriginal = false;
+            view = 'edited';
+            viewBeforeOriginal = 'edited';
+            keyHeld = false;
+            mouseHeld = false;
             imgReady = false;
             imgEl = null;
+            thumbSource = null;
+            tab = 'adjust';
+            curveChannel = 'rgb';
             cropMode = false;
             cropAspectRatio = 0;
+            zoom = null;
+            appliedLook = null;
+            moreMenu = null;
+            lastRenderedKey = '';
+            reloadCustomLooks();
             const path = getWallpaperPath();
             if (path && !getCachedFullImage(path)) {
                 loadFullImage(path);
@@ -84,10 +214,6 @@
     // decode. This is the perf-critical path: previously each slider tick
     // round-tripped through toDataURL + <img src=> decode which leaked
     // bitmap cache and got laggier over time.
-    // Maximum dimension (px) the preview canvas is downscaled to before
-    // applying filters. Big enough to look sharp in the editor pane,
-    // small enough that slider drags repaint smoothly.
-    const PREVIEW_RENDER_SIZE_PX = 1000;
     // Slight delay so chained filter changes coalesce into one repaint.
     const PREVIEW_RENDER_DELAY_MS = 80;
     // Window after the last filter change before we commit it as a
@@ -100,20 +226,15 @@
         if (!imgEl || !imgReady || !previewCanvasEl) return;
         if (cropMode) return; // canvas hidden; don't waste work
         if (!hasActiveFilters(filters)) return; // <img> shown instead
-        renderToCanvas(imgEl, filters, previewCanvasEl, PREVIEW_RENDER_SIZE_PX);
+        renderToCanvas(imgEl, filters, previewCanvasEl, renderSize);
     }
 
-    // onpreview from FilterControls is redundant — the $effect below already
-    // re-renders on every filter change. Keep it as a no-op so child-side
-    // debounce calls don't double-trigger the canvas pipeline.
-    const noopPreview = () => {};
-
-    // Track last-rendered filter fingerprint so we don't re-render on effects
-    // that didn't actually change filter state (e.g., cropMode toggle only).
+    // Track last-rendered fingerprint so we don't re-render on effects that
+    // didn't actually change what the canvas shows.
     let lastRenderedKey = '';
 
     $effect(() => {
-        const key = JSON.stringify(filters) + ':' + cropMode;
+        const key = JSON.stringify(filters) + ':' + cropMode + ':' + renderSize;
         if (!open || !imgReady) return;
         if (key === lastRenderedKey) return;
         lastRenderedKey = key;
@@ -144,6 +265,12 @@
         }, HISTORY_COMMIT_DELAY_MS);
     });
 
+    // Split and Original need an edit to compare with. Without one, go back
+    // to Edited.
+    $effect(() => {
+        if (!hasChanges && view !== 'edited') view = 'edited';
+    });
+
     function handleUndo() {
         const prev = undoStack[undoStack.length - 1];
         if (!prev) return;
@@ -166,9 +293,16 @@
         queueMicrotask(() => (suppressCommit = false));
     }
 
+    // The crop tab and crop mode go together.
+    function setCropMode(on: boolean) {
+        cropMode = on;
+        tab = on ? 'crop' : 'adjust';
+        if (on) view = 'edited';
+    }
+
     function resetFilters() {
         filters = {...DEFAULT_FILTERS};
-        cropMode = false;
+        setCropMode(false);
         cropAspectRatio = 0;
     }
 
@@ -176,10 +310,125 @@
         filters = {...filters, cropX: x, cropY: y, cropW: w, cropH: h};
     }
 
+    function resetCrop() {
+        filters = {...filters, cropX: 0, cropY: 0, cropW: 1, cropH: 1};
+        cropAspectRatio = 0;
+    }
+
+    function applyCropRatio(ratio: number) {
+        cropAspectRatio = ratio;
+        setCropMode(true); // choosing a ratio is a crop action
+        if (ratio === 0) return;
+        if (naturalWidth === 0 || naturalHeight === 0) return;
+
+        const natAspect = naturalWidth / naturalHeight;
+        const normRatio = ratio / natAspect;
+
+        const cx = filters.cropX + filters.cropW / 2;
+        const cy = filters.cropY + filters.cropH / 2;
+
+        let w = filters.cropW;
+        let h = w / normRatio;
+
+        if (h > 1) {
+            h = 1;
+            w = h * normRatio;
+        }
+        if (w > 1) {
+            w = 1;
+            h = w / normRatio;
+        }
+
+        let x = cx - w / 2;
+        let y = cy - h / 2;
+        x = Math.max(0, Math.min(1 - w, x));
+        y = Math.max(0, Math.min(1 - h, y));
+
+        filters = {...filters, cropX: x, cropY: y, cropW: w, cropH: h};
+    }
+
+    function applyLookToImage(look: Look) {
+        if (isOriginalLook(look)) {
+            // Same result as `Reset all`, with no look name in the subtitle.
+            resetFilters();
+            appliedLook = null;
+            return;
+        }
+        const next = applyLook(filters, look);
+        filters = next;
+        appliedLook = {name: look.name, key: JSON.stringify(next)};
+    }
+
+    function toggleOriginal() {
+        if (viewsLocked) return;
+        if (view === 'original') {
+            view = viewBeforeOriginal;
+        } else {
+            viewBeforeOriginal = view;
+            view = 'original';
+        }
+    }
+
+    function selectView(next: View) {
+        if (viewsLocked || next === view) return;
+        if (next === 'original') viewBeforeOriginal = view;
+        view = next;
+    }
+
+    // One copy of the image, 240 px wide or less, for the look thumbnails.
+    const THUMB_SOURCE_WIDTH_PX = 240;
+
+    function buildThumbSource(img: HTMLImageElement) {
+        const w = Math.min(THUMB_SOURCE_WIDTH_PX, img.naturalWidth);
+        const h = Math.max(
+            1,
+            Math.round(img.naturalHeight * (w / img.naturalWidth))
+        );
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0, w, h);
+        const copy = new Image();
+        copy.onload = () => {
+            if (imgEl === img) thumbSource = copy;
+        };
+        copy.src = canvas.toDataURL('image/jpeg', 0.85);
+    }
+
     function handleImageLoad(e: Event) {
-        imgEl = e.target as HTMLImageElement;
+        const img = e.target as HTMLImageElement;
+        imgEl = img;
         imgReady = true;
-        histogram = computeHistogram(imgEl);
+        histogram = computeHistogram(img);
+        buildThumbSource(img);
+    }
+
+    // Write the edit at full size to a path that the user picks in a native
+    // dialog. The wallpaper and the page do not change.
+    async function handleSaveCopy() {
+        if (!imgEl || !imgReady || !hasChanges) return;
+        if (isProcessing || isSavingCopy) return;
+        isSavingCopy = true;
+        try {
+            const fullResDataUrl = applyFilters(imgEl, filters);
+            const {SaveImageCopy} = await import(
+                '../../../../wailsjs/go/main/App'
+            );
+            const savedPath = await SaveImageCopy(
+                fullResDataUrl,
+                getWallpaperPath()
+            );
+            // An empty path is a cancel. It shows nothing.
+            if (savedPath) showToast('Saved a copy to ' + savedPath);
+        } catch (e: any) {
+            console.error('Save as copy failed:', e);
+            const cause = typeof e === 'string' ? e : e?.message || '';
+            showToast('Failed to save the copy: ' + cause);
+        } finally {
+            isSavingCopy = false;
+        }
     }
 
     async function handleApply() {
@@ -187,7 +436,9 @@
             onclose();
             return;
         }
+        if (isProcessing || isSavingCopy) return;
         isProcessing = true;
+        let saved = false;
         try {
             // Full-res export from canvas (no maxSize limit)
             const fullResDataUrl = applyFilters(imgEl, filters);
@@ -202,15 +453,17 @@
 
             setWallpaperPath(savedPath);
             setCachedImage(savedPath, fullResDataUrl);
-
-            showToast('Filters applied — click Extract to generate palette');
-            onclose();
+            saved = true;
         } catch (e: any) {
             console.error('Apply failed:', e);
             showToast('Failed to apply: ' + (e?.message || ''));
         } finally {
             isProcessing = false;
         }
+        if (!saved) return;
+        onclose();
+        setScreen('editor');
+        await extractColors();
     }
 
     // Stop the event from reaching the document-level shortcut handler
@@ -230,6 +483,8 @@
                 target.isContentEditable);
 
         if (e.key === 'Escape') {
+            // An open menu closes first. The menu handles the key itself.
+            if (modalEl?.querySelector('[role="menu"]')) return;
             // Inside an input, Esc just blurs the input — closing the whole
             // editor while typing would be destructive.
             if (inInput) {
@@ -238,7 +493,7 @@
                 return;
             }
             if (cropMode) {
-                cropMode = false;
+                setCropMode(false);
                 consume(e);
                 return;
             }
@@ -273,7 +528,7 @@
 
         switch (e.key.toLowerCase()) {
             case 'c':
-                cropMode = !cropMode;
+                setCropMode(!cropMode);
                 consume(e);
                 break;
             case 'r':
@@ -282,7 +537,11 @@
                 break;
             case 'b':
             case ' ':
-                showOriginal = !showOriginal;
+                toggleOriginal();
+                consume(e);
+                break;
+            case '\\':
+                keyHeld = true;
                 consume(e);
                 break;
             case '[':
@@ -310,262 +569,484 @@
         }
     }
 
+    function handleKeyup(e: KeyboardEvent) {
+        if (e.key === '\\') {
+            keyHeld = false;
+            consume(e);
+        }
+    }
+
+    // A click on a control that then leaves the page (a disabled button or a
+    // closed tab) drops the focus on the body. Take it back, so that the keys
+    // of the page keep working.
+    function keepFocus() {
+        queueMicrotask(() => {
+            if (open && modalEl && document.activeElement === document.body)
+                modalEl.focus();
+        });
+    }
+
+    // Focus the page when it opens. Give the focus back when it closes.
     $effect(() => {
-        if (open && modalEl) modalEl.focus();
+        if (!open || !modalEl) return;
+        const previous = document.activeElement as HTMLElement | null;
+        modalEl.focus();
+        return () => {
+            tick().then(() => {
+                if (previous?.isConnected) previous.focus();
+            });
+        };
     });
+
+    function openMoreMenu(e: MouseEvent) {
+        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        moreMenu = {x: Math.max(8, rect.right - 200), y: rect.bottom + 4};
+    }
+
+    const VIEWS: {value: View; label: string}[] = [
+        {value: 'edited', label: 'Edited'},
+        {value: 'split', label: 'Split'},
+        {value: 'original', label: 'Original'},
+    ];
+
+    const iconButton =
+        'text-fg-secondary hover:text-fg-primary hover:bg-bg-hover flex h-[34px] w-[34px] items-center justify-center transition-colors disabled:cursor-default disabled:opacity-45 disabled:hover:bg-transparent';
+    const textButton =
+        'border-border text-fg-primary hover:bg-bg-hover hover:border-border-focus h-[34px] border px-3 text-[12px] font-medium transition-colors disabled:cursor-default disabled:opacity-45 disabled:hover:bg-transparent';
 </script>
+
+<svelte:window
+    onblur={() => {
+        keyHeld = false;
+        mouseHeld = false;
+    }}
+/>
 
 {#if open}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div
-        class="fixed inset-0 z-50 flex flex-col bg-black outline-none"
+        class="bg-bg-primary fixed inset-0 z-50 flex flex-col outline-none"
         bind:this={modalEl}
         tabindex="0"
         onkeydown={handleKeydown}
+        onkeyup={handleKeyup}
+        onfocusout={keepFocus}
     >
-        <!-- Top toolbar -->
-        <div
-            class="border-border bg-bg-secondary flex h-11 shrink-0 items-center justify-between border-b px-5"
+        <header
+            class="bg-bg-secondary border-border flex min-h-[56px] shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b pb-2 pl-4 pr-4 pt-2"
+            style="--wails-draggable:drag"
         >
-            <div class="flex items-center gap-2">
-                <span
-                    class="text-fg-primary text-[12px] font-semibold tracking-wide"
-                    >Image Editor</span
-                >
-                {#if hasChanges}
-                    <span
-                        class="bg-accent inline-block h-1.5 w-1.5 rounded-full"
-                        title="Unsaved adjustments"
-                        aria-label="Unsaved adjustments"
-                    ></span>
-                {/if}
-            </div>
-            <div class="flex items-center gap-1">
-                <!-- Undo / Redo -->
+            <div
+                class="flex min-w-0 items-center gap-3"
+                style="--wails-draggable:no-drag"
+            >
                 <button
                     type="button"
-                    class="text-fg-dimmed hover:text-fg-primary hover:bg-bg-hover flex h-7 w-7 items-center justify-center transition-colors disabled:cursor-default disabled:opacity-25"
+                    class="text-fg-secondary hover:text-fg-primary hover:bg-bg-hover flex h-[34px] items-center gap-1.5 pl-1.5 pr-2.5 text-[12px] transition-colors"
+                    onclick={onclose}
+                    title="Back to the editor (Esc)"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        class="h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg
+                    >
+                    Editor
+                </button>
+                <span
+                    class="bg-border h-[18px] w-px shrink-0"
+                    aria-hidden="true"
+                ></span>
+                <div class="min-w-0">
+                    <h1
+                        class="text-fg-primary truncate text-[14px] font-semibold leading-[1.3]"
+                    >
+                        Edit image
+                    </h1>
+                    <p
+                        class="text-fg-secondary truncate font-mono text-[11px] font-semibold leading-[1.3]"
+                    >
+                        {subtitle}
+                    </p>
+                </div>
+            </div>
+
+            <div
+                class="ml-auto flex flex-wrap items-center justify-end gap-2 max-[1099px]:order-last max-[1099px]:w-full"
+                style="--wails-draggable:no-drag"
+            >
+                <button
+                    type="button"
+                    class={iconButton}
                     onclick={handleUndo}
                     disabled={!canUndo}
                     title="Undo filter change ( Ctrl+Z )"
                     aria-label="Undo"
                 >
                     <svg
-                        viewBox="0 0 16 16"
-                        class="h-3.5 w-3.5"
+                        viewBox="0 0 24 24"
+                        class="h-[15px] w-[15px]"
                         fill="none"
                         stroke="currentColor"
-                        stroke-width="1.5"
+                        stroke-width="2"
                         stroke-linecap="round"
                         stroke-linejoin="round"
+                        aria-hidden="true"
+                        ><path
+                            d="M9 14 4 9l5-5 M4 9h10.5a5.5 5.5 0 0 1 0 11H11"
+                        /></svg
                     >
-                        <path d="M4 4v4h4" />
-                        <path d="M4 8a6 6 0 1 1 2 4.5" />
-                    </svg>
                 </button>
                 <button
                     type="button"
-                    class="text-fg-dimmed hover:text-fg-primary hover:bg-bg-hover flex h-7 w-7 items-center justify-center transition-colors disabled:cursor-default disabled:opacity-25"
+                    class={iconButton}
                     onclick={handleRedo}
                     disabled={!canRedo}
                     title="Redo filter change ( Ctrl+Shift+Z )"
                     aria-label="Redo"
                 >
                     <svg
-                        viewBox="0 0 16 16"
-                        class="h-3.5 w-3.5"
+                        viewBox="0 0 24 24"
+                        class="h-[15px] w-[15px]"
                         fill="none"
                         stroke="currentColor"
-                        stroke-width="1.5"
+                        stroke-width="2"
                         stroke-linecap="round"
                         stroke-linejoin="round"
+                        aria-hidden="true"
+                        ><path
+                            d="m15 14 5-5-5-5 M20 9H9.5a5.5 5.5 0 0 0 0 11H13"
+                        /></svg
                     >
-                        <path d="M12 4v4h-4" />
-                        <path d="M12 8a6 6 0 1 0 -2 4.5" />
-                    </svg>
                 </button>
 
-                <span class="bg-border mx-2 h-4 w-px"></span>
+                <div
+                    class="border-border flex gap-[2px] border p-[2px]"
+                    role="group"
+                    aria-label="View"
+                >
+                    {#each VIEWS as item}
+                        {@const locked = item.value !== 'edited' && viewsLocked}
+                        <button
+                            type="button"
+                            class="h-[28px] px-3 text-[12px] font-medium transition-colors disabled:cursor-default disabled:opacity-45 {view ===
+                            item.value
+                                ? 'bg-bg-elevated text-fg-primary'
+                                : 'text-fg-secondary hover:text-fg-primary'}"
+                            aria-pressed={view === item.value}
+                            disabled={locked}
+                            title={item.value === 'original'
+                                ? 'Show original for comparison ( B or Space )'
+                                : undefined}
+                            onclick={() => selectView(item.value)}
+                            >{item.label}</button
+                        >
+                    {/each}
+                </div>
 
-                <!-- Before/After toggle -->
                 <button
                     type="button"
-                    class="flex h-7 items-center gap-1.5 px-2 text-[10px] font-medium transition-colors
-                        {showOriginal
-                        ? 'text-accent bg-accent-muted'
-                        : 'text-fg-dimmed hover:text-fg-primary'}"
-                    onclick={() => (showOriginal = !showOriginal)}
-                    disabled={!hasChanges}
-                    title="Show original for comparison ( B or Space )"
-                    aria-pressed={showOriginal}
-                >
-                    <svg
-                        viewBox="0 0 16 16"
-                        class="h-3.5 w-3.5"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.4"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                    >
-                        <rect x="2" y="3" width="12" height="10" rx="1" />
-                        <path d="M8 3v10" />
-                        <path d="M4 6l2 2-2 2" />
-                        <path d="M12 10l-2-2 2-2" />
-                    </svg>
-                    Before
-                </button>
-
-                <span class="bg-border mx-2 h-4 w-px"></span>
-
-                <button
-                    class="text-fg-dimmed hover:text-fg-secondary px-2 py-1 text-[11px] transition-colors disabled:cursor-default disabled:opacity-50"
+                    class="{textButton} max-[1099px]:hidden"
                     onclick={resetFilters}
                     disabled={!hasChanges}
-                    title="Reset all adjustments (R)">Reset</button
+                    title="Reset all adjustments (R)">Reset all</button
                 >
                 <button
-                    class="bg-accent hover:bg-accent-hover text-accent-fg inline-flex items-center gap-2 px-3 py-1.5 text-[11px] font-medium transition-colors disabled:opacity-50"
+                    type="button"
+                    class="{textButton} max-[1099px]:hidden"
+                    onclick={handleSaveCopy}
+                    disabled={!hasChanges || isProcessing || isSavingCopy}
+                    title="Save the edited image as a new file. The wallpaper does not change."
+                    >{isSavingCopy ? 'Saving…' : 'Save as copy'}</button
+                >
+                <button
+                    type="button"
+                    class="{iconButton} min-[1100px]:hidden"
+                    onclick={openMoreMenu}
+                    aria-label="More"
+                    aria-haspopup="menu"
+                    title="More">⋯</button
+                >
+                <button
+                    type="button"
+                    class="bg-accent text-accent-fg hover:bg-accent-hover inline-flex h-[34px] items-center gap-2.5 px-3.5 text-[12px] font-semibold transition-colors disabled:opacity-50"
                     onclick={handleApply}
-                    disabled={isProcessing || !hasChanges}
-                    title="Apply and close (Ctrl+Enter)"
+                    disabled={isProcessing || isSavingCopy || !hasChanges}
+                    title="Apply and re-extract (Ctrl+Enter)"
                 >
-                    <span>{isProcessing ? 'Exporting…' : 'Apply'}</span>
+                    <span
+                        >{isProcessing
+                            ? 'Exporting…'
+                            : 'Apply and re-extract'}</span
+                    >
                     {#if !isProcessing}
-                        <KbdInverse>Ctrl+↵</KbdInverse>
+                        <KbdInverse>Ctrl ↵</KbdInverse>
                     {/if}
-                </button>
-                <button
-                    class="text-fg-dimmed hover:text-fg-primary hover:bg-bg-hover ml-1 flex h-7 w-7 items-center justify-center transition-colors"
-                    onclick={onclose}
-                    aria-label="Close"
-                    title="Close (Esc)"
-                >
-                    <CloseIcon />
                 </button>
             </div>
-        </div>
+        </header>
 
-        <!-- Main content -->
-        <div class="flex flex-1 overflow-hidden">
-            <div class="bg-bg-primary flex flex-1 flex-col">
-                <!-- svelte-ignore a11y_no_static_element_interactions -->
-                <div
-                    class="relative flex flex-1 items-center justify-center overflow-hidden p-6"
-                    bind:this={previewAreaEl}
-                    onmousedown={() => {
-                        if (!cropMode && hasChanges) showOriginal = true;
-                    }}
-                    onmouseup={() => (showOriginal = false)}
-                    onmouseleave={() => (showOriginal = false)}
-                >
-                    {#if originalUrl}
-                        <!-- Hidden image — decoded source used by filter canvas.
-                             Must be in the DOM so onload fires. -->
-                        <img
-                            src={originalUrl}
-                            alt=""
-                            class="hidden"
-                            onload={handleImageLoad}
-                        />
-
-                        <!-- Original <img> (before or passthrough). Always
-                             mounted so it keeps a stable layout size for the
-                             crop overlay; hidden when the canvas should show. -->
-                        <img
-                            bind:this={displayImgEl}
-                            src={originalUrl}
-                            alt="Preview"
-                            width={naturalWidth || undefined}
-                            height={naturalHeight || undefined}
-                            class="max-h-full max-w-full select-none object-contain"
-                            class:hidden={showCanvas}
-                            style="filter: drop-shadow(0 4px 24px rgba(0,0,0,0.5))"
-                            draggable="false"
-                        />
-
-                        <!-- Filtered preview canvas — written to directly by
-                             renderToCanvas, no dataURL round-trip. -->
-                        <canvas
-                            bind:this={previewCanvasEl}
-                            class="max-h-full max-w-full select-none object-contain"
-                            class:hidden={!showCanvas}
-                            style="filter: drop-shadow(0 4px 24px rgba(0,0,0,0.5))"
-                        ></canvas>
-
-                        <!-- Crop overlay -->
-                        {#if cropMode && imgReady && displayImgEl && previewAreaEl}
-                            <CropOverlay
-                                imgEl={displayImgEl}
-                                containerEl={previewAreaEl}
-                                cropX={filters.cropX}
-                                cropY={filters.cropY}
-                                cropW={filters.cropW}
-                                cropH={filters.cropH}
-                                aspectRatio={cropAspectRatio}
-                                {naturalWidth}
-                                {naturalHeight}
-                                oncrop={handleCropChange}
-                            />
-                        {/if}
-
-                        {#if !imgReady}
-                            <div
-                                class="absolute inset-0 flex items-center justify-center bg-black/40"
-                            >
-                                <span class="text-[12px] text-white/80"
-                                    >Loading image...</span
-                                >
-                            </div>
-                        {/if}
-                    {:else}
-                        <span class="text-fg-dimmed text-[12px]"
-                            >Loading image...</span
-                        >
-                    {/if}
-                </div>
-
-                <!-- Bottom bar -->
-                <div
-                    class="border-border bg-bg-secondary flex items-center justify-between gap-4 border-t px-5 py-2"
-                >
-                    <span class="text-fg-dimmed text-[10px]">
-                        {#if showOriginal}
-                            Showing Original
-                        {:else if cropMode}
-                            Drag corners to crop · Drag inside to move · Esc to
-                            exit
-                        {:else}
-                            Hold image to compare · B / Space toggle · C crop ·
-                            [ ] rotate · Ctrl+Z undo
-                        {/if}
-                    </span>
-                    {#if naturalWidth > 0}
-                        <span
-                            class="text-fg-dimmed font-mono text-[10px] tabular-nums"
-                        >
-                            {naturalWidth} × {naturalHeight}
-                        </span>
-                    {/if}
-                </div>
+        <div
+            class="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_320px] grid-rows-[auto_minmax(0,1fr)] min-[1100px]:grid-cols-[240px_minmax(0,1fr)_320px] min-[1100px]:grid-rows-[minmax(0,1fr)]"
+        >
+            <div
+                class="col-start-1 row-start-1 flex min-h-0 [&>*]:min-w-0 [&>*]:flex-1"
+            >
+                <LooksPanel
+                    {filters}
+                    source={thumbSource}
+                    onapply={applyLookToImage}
+                />
             </div>
 
             <div
-                class="border-border bg-bg-secondary flex w-72 flex-col border-l"
+                class="col-start-1 row-start-2 flex min-h-[360px] min-w-0 flex-col min-[1100px]:col-start-2 min-[1100px]:row-start-1 min-[1100px]:min-h-0"
             >
-                <FilterControls
-                    bind:filters
-                    bind:cropMode
-                    onpreview={noopPreview}
-                    {cropAspectRatio}
-                    oncropaspectratio={r => (cropAspectRatio = r)}
-                    {naturalWidth}
-                    {naturalHeight}
-                    {histogram}
-                    {imgEl}
-                />
+                <div class="relative min-h-0 flex-1">
+                    <div
+                        class="canvas-well bg-bg-canvas absolute inset-0 flex overflow-auto p-6"
+                        bind:clientWidth={wellWidth}
+                        bind:clientHeight={wellHeight}
+                    >
+                        {#if originalUrl}
+                            <!-- Hidden image — decoded source used by filter
+                                 canvas. Must be in the DOM so onload fires. -->
+                            <img
+                                src={originalUrl}
+                                alt=""
+                                class="hidden"
+                                onload={handleImageLoad}
+                            />
+
+                            <!-- svelte-ignore a11y_no_static_element_interactions -->
+                            <div
+                                bind:this={stageEl}
+                                class="shadow-(--shadow-panel) relative m-auto shrink-0"
+                                style:width="{stageWidth}px"
+                                style:height="{stageHeight}px"
+                                onmousedown={() => {
+                                    if (
+                                        !cropMode &&
+                                        hasChanges &&
+                                        view === 'edited'
+                                    )
+                                        mouseHeld = true;
+                                }}
+                                onmouseup={() => (mouseHeld = false)}
+                                onmouseleave={() => (mouseHeld = false)}
+                            >
+                                <!-- Original <img> (before or passthrough).
+                                     Always mounted so it keeps a stable layout
+                                     size for the crop overlay. -->
+                                <img
+                                    bind:this={displayImgEl}
+                                    src={originalUrl}
+                                    alt="Preview"
+                                    class="absolute inset-0 h-full w-full select-none object-contain"
+                                    class:hidden={showCanvas && !showSplit}
+                                    draggable="false"
+                                />
+
+                                <!-- Filtered preview canvas — written to
+                                     directly by renderToCanvas. -->
+                                <canvas
+                                    bind:this={previewCanvasEl}
+                                    class="absolute inset-0 h-full w-full select-none"
+                                    class:hidden={!showCanvas}
+                                    style:clip-path={showSplit
+                                        ? 'inset(0 0 0 50%)'
+                                        : undefined}
+                                ></canvas>
+
+                                {#if showSplit}
+                                    <div
+                                        class="pointer-events-none absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-white"
+                                    >
+                                        <span
+                                            class="absolute left-1/2 top-1/2 h-7 w-7 -translate-x-1/2 -translate-y-1/2 border-2 border-white bg-black/50"
+                                            aria-hidden="true"
+                                        ></span>
+                                    </div>
+                                    <span
+                                        class="bg-overlay text-overlay-fg pointer-events-none absolute left-2 top-2 px-2 py-0.5 text-[11px] font-medium"
+                                        >Before</span
+                                    >
+                                    <span
+                                        class="bg-overlay text-overlay-fg pointer-events-none absolute right-2 top-2 px-2 py-0.5 text-[11px] font-medium"
+                                        >After</span
+                                    >
+                                {/if}
+
+                                <!-- Crop overlay -->
+                                {#if cropMode && imgReady && displayImgEl && stageEl}
+                                    <CropOverlay
+                                        imgEl={displayImgEl}
+                                        containerEl={stageEl}
+                                        cropX={filters.cropX}
+                                        cropY={filters.cropY}
+                                        cropW={filters.cropW}
+                                        cropH={filters.cropH}
+                                        aspectRatio={cropAspectRatio}
+                                        {naturalWidth}
+                                        {naturalHeight}
+                                        oncrop={handleCropChange}
+                                    />
+                                {/if}
+                            </div>
+
+                            {#if !imgReady}
+                                <div
+                                    class="absolute inset-0 flex items-center justify-center bg-black/40"
+                                >
+                                    <span class="text-overlay-fg text-[12px]"
+                                        >Loading image...</span
+                                    >
+                                </div>
+                            {/if}
+                        {:else}
+                            <span class="text-fg-secondary m-auto text-[12px]"
+                                >Loading image...</span
+                            >
+                        {/if}
+                    </div>
+
+                    <div class="absolute bottom-3 left-3">
+                        <ZoomControl
+                            percent={zoomPercent}
+                            {atFit}
+                            {canZoomIn}
+                            onzoomin={zoomIn}
+                            onzoomout={zoomOut}
+                            onfit={() => (zoom = null)}
+                        />
+                    </div>
+                    <p
+                        class="bg-overlay text-overlay-fg pointer-events-none absolute bottom-3 right-3 px-2 py-1 text-[11px]"
+                    >
+                        Hold <kbd
+                            class="mx-0.5 border border-white/30 px-1.5 font-mono text-[10px]"
+                            >\</kbd
+                        > to see the original
+                    </p>
+                </div>
+
+                {#if tab === 'crop'}
+                    <div
+                        class="border-border bg-bg-secondary shrink-0 border-t px-4 py-3"
+                    >
+                        <CropRatioRow
+                            ratio={cropAspectRatio}
+                            {monitor}
+                            onselect={applyCropRatio}
+                        />
+                    </div>
+                {/if}
+
+                <div class="shrink-0 p-3">
+                    <PaletteImpact
+                        path={wallpaperPath}
+                        img={imgReady ? imgEl : null}
+                        {filters}
+                        {hasChanges}
+                    />
+                </div>
             </div>
+
+            <aside
+                class="border-border bg-bg-secondary col-start-2 row-span-2 row-start-1 flex min-h-0 flex-col border-l min-[1100px]:col-start-3 min-[1100px]:row-span-1"
+                aria-label="Adjustments"
+            >
+                <div
+                    class="border-border flex shrink-0 border-b"
+                    role="tablist"
+                >
+                    {#each [{id: 'adjust', label: 'Adjust'}, {id: 'crop', label: 'Crop'}] as item}
+                        <button
+                            type="button"
+                            role="tab"
+                            id="edit-image-tab-{item.id}"
+                            aria-selected={tab === item.id}
+                            aria-controls="edit-image-panel"
+                            class="relative h-10 flex-1 text-[12.5px] font-medium transition-colors {tab ===
+                            item.id
+                                ? 'text-fg-primary'
+                                : 'text-fg-secondary hover:text-fg-primary'}"
+                            onclick={() => setCropMode(item.id === 'crop')}
+                        >
+                            {item.label}
+                            {#if tab === item.id}
+                                <span
+                                    class="bg-accent absolute inset-x-0 bottom-0 h-0.5"
+                                ></span>
+                            {/if}
+                        </button>
+                    {/each}
+                </div>
+                <div
+                    class="min-h-0 flex-1 overflow-y-auto"
+                    role="tabpanel"
+                    id="edit-image-panel"
+                    aria-labelledby="edit-image-tab-{tab}"
+                >
+                    {#if tab === 'adjust'}
+                        <AdjustPanel
+                            bind:filters
+                            bind:channel={curveChannel}
+                            {histogram}
+                            {imgEl}
+                        />
+                    {:else}
+                        <CropPanel
+                            bind:filters
+                            ratio={cropAspectRatio}
+                            {monitor}
+                            {naturalWidth}
+                            {naturalHeight}
+                            onselectratio={applyCropRatio}
+                            onresetcrop={resetCrop}
+                        />
+                    {/if}
+                </div>
+            </aside>
         </div>
+
+        <ContextMenu
+            open={moreMenu !== null}
+            x={moreMenu?.x ?? 0}
+            y={moreMenu?.y ?? 0}
+            items={[
+                {
+                    kind: 'item',
+                    label: 'Reset all',
+                    onSelect: resetFilters,
+                    kbd: 'R',
+                },
+                {
+                    kind: 'item',
+                    label: 'Save as copy',
+                    onSelect: handleSaveCopy,
+                    disabled: !hasChanges || isProcessing || isSavingCopy,
+                },
+            ]}
+            onclose={() => (moreMenu = null)}
+        />
     </div>
 {/if}
+
+<style>
+    .canvas-well {
+        background-image: conic-gradient(
+            var(--color-canvas-check) 25%,
+            transparent 0 50%,
+            var(--color-canvas-check) 0 75%,
+            transparent 0
+        );
+        background-size: 48px 48px;
+    }
+</style>

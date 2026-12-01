@@ -24,10 +24,6 @@ export function getOmarchyCapabilities(): OmarchyCapabilities {
     return capabilities;
 }
 
-export function getOmarchyAvailable(): boolean {
-    return capabilities.available;
-}
-
 export async function refreshOmarchyCapabilities(): Promise<void> {
     try {
         const {GetOmarchyCapabilities} = await import(

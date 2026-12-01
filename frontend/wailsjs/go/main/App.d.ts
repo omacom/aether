@@ -3,11 +3,12 @@
 import {color} from '../models';
 import {theme} from '../models';
 import {main} from '../models';
+import {extraction} from '../models';
 import {favorites} from '../models';
 import {githubsource} from '../models';
-import {icontheme} from '../models';
 import {omarchy} from '../models';
 import {ipc} from '../models';
+import {base16} from '../models';
 import {wallpaper} from '../models';
 import {wallhaven} from '../models';
 
@@ -24,6 +25,8 @@ export function ApplyWallpaperOnly(arg1:string):Promise<void>;
 export function BlueprintExists(arg1:string):Promise<boolean>;
 
 export function BlurWallpaper(arg1:string):Promise<string>;
+
+export function CacheWallhavenThumbnail(arg1:string):Promise<string>;
 
 export function CancelBatchProcessing():Promise<void>;
 
@@ -59,13 +62,13 @@ export function GenerateGradient(arg1:string,arg2:string):Promise<any>;
 
 export function GeneratePaletteFromColor(arg1:string):Promise<any>;
 
+export function GetDominantColors(arg1:string):Promise<Array<extraction.WeightedColor>>;
+
 export function GetFavorites():Promise<Array<favorites.Favorite>>;
 
 export function GetFocusTab():Promise<string>;
 
 export function GetGitHubThumbnail(arg1:string):Promise<githubsource.ThumbnailResult>;
-
-export function GetIconThemePreview(arg1:string):Promise<icontheme.ThemePreview>;
 
 export function GetInitialState():Promise<theme.StateSnapshot>;
 
@@ -79,6 +82,8 @@ export function GetReleaseStatus(arg1:string):Promise<Record<string, any>>;
 
 export function GetSettings():Promise<Record<string, any>>;
 
+export function GetSupportStatus():Promise<omarchy.Support>;
+
 export function GetTemplateColors():Promise<Record<string, Array<string>>>;
 
 export function GetThemeColors():Promise<Record<string, string>>;
@@ -86,6 +91,8 @@ export function GetThemeColors():Promise<Record<string, string>>;
 export function GetThumbnail(arg1:string):Promise<string>;
 
 export function GetWallhavenConfig():Promise<Record<string, any>>;
+
+export function GetWallhavenTags(arg1:string):Promise<Array<string>>;
 
 export function GetWallpaperTags():Promise<Record<string, any>>;
 
@@ -99,17 +106,13 @@ export function IsFavorite(arg1:string):Promise<boolean>;
 
 export function IsFavoritesExportRunning():Promise<boolean>;
 
-export function IsMacOS():Promise<boolean>;
-
-export function IsOmarchyInstalled():Promise<boolean>;
-
 export function IsPreviewCached(arg1:string):Promise<boolean>;
+
+export function ListBase16Presets():Promise<Array<base16.Preset>>;
 
 export function ListBlueprints():Promise<Array<Record<string, any>>>;
 
 export function ListGitHubImages(arg1:string):Promise<githubsource.ListContentsResult>;
-
-export function ListInstalledIconThemes():Promise<Array<icontheme.ThemeSummary>>;
 
 export function LoadBlueprint(arg1:string):Promise<void>;
 
@@ -121,9 +124,9 @@ export function OpenFileDialog():Promise<string>;
 
 export function PreviewExtractColors(arg1:string,arg2:boolean,arg3:string):Promise<any>;
 
-export function ReadImageAsDataURL(arg1:string):Promise<string>;
+export function PreviewExtractColorsFromData(arg1:string,arg2:boolean,arg3:string):Promise<any>;
 
-export function RefreshInstalledIconThemes():Promise<Array<icontheme.ThemeSummary>>;
+export function ReadImageAsDataURL(arg1:string):Promise<string>;
 
 export function ResetState():Promise<void>;
 
@@ -132,6 +135,8 @@ export function SaveAndApplyTheme(arg1:main.SaveAndApplyThemeRequest):Promise<th
 export function SaveBlueprint(arg1:main.SaveBlueprintRequest):Promise<void>;
 
 export function SaveDataURLToFile(arg1:string,arg2:string):Promise<string>;
+
+export function SaveImageCopy(arg1:string,arg2:string):Promise<string>;
 
 export function SaveSettings(arg1:Record<string, any>):Promise<void>;
 

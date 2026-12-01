@@ -288,3 +288,114 @@ func TestSearchResolutionQuery(t *testing.T) {
 		})
 	}
 }
+
+const tagsBody = `{"data":{"id":"abc123","path":"https://w.wallhaven.cc/full/ab/wallhaven-abc123.jpg","tags":[` +
+	`{"id":1,"name":"mountains","alias":"","category_id":1,"category":"Nature","purity":"sfw","created_at":"2020-01-01 00:00:00"},` +
+	`{"id":2,"name":"sunset","alias":"","category_id":1,"category":"Nature","purity":"sfw","created_at":"2020-01-01 00:00:00"},` +
+	`{"id":3,"name":"purple","alias":"","category_id":1,"category":"Nature","purity":"sfw","created_at":"2020-01-01 00:00:00"}]}}`
+
+func TestTagsReturnsNamesInOrder(t *testing.T) {
+	c := NewClient()
+	c.http.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		if r.URL.String() != "https://wallhaven.cc/api/v1/w/abc123" {
+			t.Errorf("unexpected URL %s", r.URL)
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(tagsBody))}, nil
+	})
+	got, err := c.Tags("abc123")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"mountains", "sunset", "purple"}
+	if len(got) != 3 || got[0] != want[0] || got[1] != want[1] || got[2] != want[2] {
+		t.Fatalf("Tags() = %v, want %v", got, want)
+	}
+}
+
+func TestTagsRejectsInvalidID(t *testing.T) {
+	c := NewClient()
+	c.http.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		t.Errorf("no request expected, got %s", r.URL)
+		return nil, errors.New("unexpected")
+	})
+	for _, id := range []string{"", "../x", "a/b", "a b", "a?apikey=1"} {
+		if _, err := c.Tags(id); err == nil {
+			t.Errorf("Tags(%q): want an error", id)
+		}
+	}
+}
+
+func TestTagsErrorHidesAPIKey(t *testing.T) {
+	c := NewClient()
+	c.SetAPIKey("sec ret&key")
+	c.http.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		return nil, errors.New("network down")
+	})
+	_, err := c.Tags("abc123")
+	if err == nil {
+		t.Fatal("want an error")
+	}
+	if strings.Contains(err.Error(), "ret") && strings.Contains(err.Error(), "sec") {
+		t.Fatalf("error leaks the API key: %v", err)
+	}
+}
+
+func TestIsThumbnailURL(t *testing.T) {
+	for raw, want := range map[string]bool{
+		"https://th.wallhaven.cc/lg/ab/abc123.jpg":     true,
+		"https://th.wallhaven.cc:443/small/ab/abc.jpg": true,
+		"http://th.wallhaven.cc/lg/ab/abc123.jpg":      false,
+		"https://w.wallhaven.cc/full/ab/abc123.jpg":    false,
+		"https://wallhaven.cc/lg/ab/abc123.jpg":        false,
+		"https://th.wallhaven.cc.evil.com/a.jpg":       false,
+		"https://evil.com/th.wallhaven.cc/a.jpg":       false,
+		"https://user@th.wallhaven.cc/a.jpg":           false,
+		"https://th.wallhaven.cc:8443/a.jpg":           false,
+		"https://localhost/a.jpg":                      false,
+		"":                                             false,
+		"file:///etc/passwd":                           false,
+		"https://TH.wallhaven.cc/lg/ab/abc123.jpg":     true,
+	} {
+		if got := IsThumbnailURL(raw); got != want {
+			t.Errorf("IsThumbnailURL(%q) = %v, want %v", raw, got, want)
+		}
+	}
+}
+
+func TestCacheThumbnail(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	c := NewClient()
+	calls := 0
+	c.http.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		calls++
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader("thumb"))}, nil
+	})
+	const raw = "https://th.wallhaven.cc/lg/ab/abc123.jpg"
+	p, err := c.CacheThumbnail(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(platform.CacheDir(), "wallhaven-thumbs")
+	if filepath.Dir(p) != dir || strings.Contains(filepath.Base(p), "abc123") || filepath.Ext(p) != ".jpg" {
+		t.Fatalf("unexpected cache path %q", p)
+	}
+	if data, err := os.ReadFile(p); err != nil || string(data) != "thumb" {
+		t.Fatalf("contents %q, %v", data, err)
+	}
+	if again, err := c.CacheThumbnail(raw); err != nil || again != p || calls != 1 {
+		t.Fatalf("cache hit: %q %v calls %d", again, err, calls)
+	}
+	for _, bad := range []string{
+		"https://evil.com/a.jpg",
+		"https://th.wallhaven.cc/lg/ab/a.php",
+		"http://th.wallhaven.cc/lg/ab/a.jpg",
+	} {
+		if _, err := c.CacheThumbnail(bad); err == nil {
+			t.Errorf("CacheThumbnail(%q): want an error", bad)
+		}
+	}
+	if calls != 1 {
+		t.Errorf("a refused URL made a request (%d calls)", calls)
+	}
+}

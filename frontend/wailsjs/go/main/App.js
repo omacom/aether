@@ -30,6 +30,10 @@ export function BlurWallpaper(arg1) {
   return window['go']['main']['App']['BlurWallpaper'](arg1);
 }
 
+export function CacheWallhavenThumbnail(arg1) {
+  return window['go']['main']['App']['CacheWallhavenThumbnail'](arg1);
+}
+
 export function CancelBatchProcessing() {
   return window['go']['main']['App']['CancelBatchProcessing']();
 }
@@ -98,6 +102,10 @@ export function GeneratePaletteFromColor(arg1) {
   return window['go']['main']['App']['GeneratePaletteFromColor'](arg1);
 }
 
+export function GetDominantColors(arg1) {
+  return window['go']['main']['App']['GetDominantColors'](arg1);
+}
+
 export function GetFavorites() {
   return window['go']['main']['App']['GetFavorites']();
 }
@@ -108,10 +116,6 @@ export function GetFocusTab() {
 
 export function GetGitHubThumbnail(arg1) {
   return window['go']['main']['App']['GetGitHubThumbnail'](arg1);
-}
-
-export function GetIconThemePreview(arg1) {
-  return window['go']['main']['App']['GetIconThemePreview'](arg1);
 }
 
 export function GetInitialState() {
@@ -138,6 +142,10 @@ export function GetSettings() {
   return window['go']['main']['App']['GetSettings']();
 }
 
+export function GetSupportStatus() {
+  return window['go']['main']['App']['GetSupportStatus']();
+}
+
 export function GetTemplateColors() {
   return window['go']['main']['App']['GetTemplateColors']();
 }
@@ -152,6 +160,10 @@ export function GetThumbnail(arg1) {
 
 export function GetWallhavenConfig() {
   return window['go']['main']['App']['GetWallhavenConfig']();
+}
+
+export function GetWallhavenTags(arg1) {
+  return window['go']['main']['App']['GetWallhavenTags'](arg1);
 }
 
 export function GetWallpaperTags() {
@@ -178,16 +190,12 @@ export function IsFavoritesExportRunning() {
   return window['go']['main']['App']['IsFavoritesExportRunning']();
 }
 
-export function IsMacOS() {
-  return window['go']['main']['App']['IsMacOS']();
-}
-
-export function IsOmarchyInstalled() {
-  return window['go']['main']['App']['IsOmarchyInstalled']();
-}
-
 export function IsPreviewCached(arg1) {
   return window['go']['main']['App']['IsPreviewCached'](arg1);
+}
+
+export function ListBase16Presets() {
+  return window['go']['main']['App']['ListBase16Presets']();
 }
 
 export function ListBlueprints() {
@@ -196,10 +204,6 @@ export function ListBlueprints() {
 
 export function ListGitHubImages(arg1) {
   return window['go']['main']['App']['ListGitHubImages'](arg1);
-}
-
-export function ListInstalledIconThemes() {
-  return window['go']['main']['App']['ListInstalledIconThemes']();
 }
 
 export function LoadBlueprint(arg1) {
@@ -222,12 +226,12 @@ export function PreviewExtractColors(arg1, arg2, arg3) {
   return window['go']['main']['App']['PreviewExtractColors'](arg1, arg2, arg3);
 }
 
-export function ReadImageAsDataURL(arg1) {
-  return window['go']['main']['App']['ReadImageAsDataURL'](arg1);
+export function PreviewExtractColorsFromData(arg1, arg2, arg3) {
+  return window['go']['main']['App']['PreviewExtractColorsFromData'](arg1, arg2, arg3);
 }
 
-export function RefreshInstalledIconThemes() {
-  return window['go']['main']['App']['RefreshInstalledIconThemes']();
+export function ReadImageAsDataURL(arg1) {
+  return window['go']['main']['App']['ReadImageAsDataURL'](arg1);
 }
 
 export function ResetState() {
@@ -244,6 +248,10 @@ export function SaveBlueprint(arg1) {
 
 export function SaveDataURLToFile(arg1, arg2) {
   return window['go']['main']['App']['SaveDataURLToFile'](arg1, arg2);
+}
+
+export function SaveImageCopy(arg1, arg2) {
+  return window['go']['main']['App']['SaveImageCopy'](arg1, arg2);
 }
 
 export function SaveSettings(arg1) {

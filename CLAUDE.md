@@ -1,6 +1,6 @@
 # Aether — agent notes
 
-Desktop theming app. **Wails 2** (Go backend) + **Svelte 5** frontend (TypeScript, Tailwind v4). Extracts color palettes from wallpapers and applies cohesive themes across a Linux desktop (Omarchy-friendly, works standalone).
+Desktop theming app. **Wails 2** (Go backend) + **Svelte 5** frontend (TypeScript, Tailwind v4). Extracts color palettes from wallpapers and applies cohesive themes across an Omarchy desktop (Omarchy 4.5 or later only).
 
 ## Detailed project docs (outside the repo)
 
@@ -21,7 +21,7 @@ From repo root (requires Go + `wails` CLI + Node):
 - `make dev` — live-reload dev build
 - `make build` — production build (`build/bin/aether`)
 - `make test` — `go test ./internal/... ./cli/...`
-- `make install` — system install (Linux: copies to `/usr/bin/`; macOS: `/Applications/`)
+- `make install` — system install (copies to `/usr/bin/`)
 
 Inside `frontend/`:
 
