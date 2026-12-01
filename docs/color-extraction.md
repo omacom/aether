@@ -1,105 +1,71 @@
-# Color Extraction Algorithm
+# Color Extraction
 
-Aether uses a pure Go median-cut algorithm to extract 16 ANSI-compatible colors from any wallpaper.
+Aether uses a pure Go OKLab median-cut pipeline to extract a 16-color ANSI palette from any supported still image.
 
-## How It Works
+## How Extraction Works
 
-### 1. Image Sampling
+1. **Decode and resample:** Aether checks the image dimensions and scales the image with Catmull-Rom interpolation to preserve small vivid highlights. Transparent pixels with alpha below 128 are skipped.
+2. **OKLab median-cut:** Sampled pixels convert to OKLab, chromatic pixels receive a salience boost, and median-cut splits clusters along the longest axis to find dominant colors.
+3. **Palette mode:** Aether passes the dominant colors and pixel coverage weights to the selected extraction mode.
+4. **Readability pass:** `NormalizeBrightness` adjusts foreground and accent slots for legibility against the background.
+5. **Caching:** Results cache in `~/.cache/aether/color-cache/` keyed by image path, modification time, light or dark mode, and extraction mode.
 
-The image is loaded and scaled to 300x300 (preserving aspect ratio) using bilinear interpolation. Pixels are then sampled for analysis.
+## Extraction Modes
 
-### 2. Median-Cut Quantization
+The `Extract` tab in the left panel shows 8 quick cards. Click **All 23** to browse all 23 modes grouped by purpose:
 
-The sampled pixels are fed into a median-cut algorithm that recursively splits the color space along its longest axis, producing dominant color clusters. This is more accurate than histogram-based approaches for identifying perceptually distinct colors.
+| Group | Modes |
+|-------|-------|
+| Auto | `normal` |
+| Style | `pastel`, `muted`, `bright`, `colorful`, `material` |
+| Color Theory | `monochromatic`, `analogous`, `complementary`, `triadic`, `split-complementary`, `tetradic` |
+| Mood | `fire`, `ocean`, `forest`, `earthtone`, `neon`, `sunset`, `vaporwave`, `midnight`, `aurora` |
+| Practical | `high-contrast`, `duotone` |
 
-### 3. Palette Mode
+In `normal` mode, Aether detects whether the wallpaper is monochrome or chromatic and picks the matching generator automatically.
 
-The dominant colors are then processed through one of eight palette generators:
+## Base Mode and ANSI Slots
 
-- `normal` (default) - Balanced extraction
-- `monochromatic` - Single-hue variations
-- `analogous` - Adjacent colors on the color wheel
-- `pastel` - Soft, muted colors
-- `material` - Google Material-inspired
-- `colorful` - High saturation, vibrant
-- `muted` - Desaturated, subtle
-- `bright` - High brightness colors
+Select `Dark` or `Light` under **Base** in the `Extract` tab to swap light and dark anchors:
 
-### 4. ANSI Color Mapping
+| Slot | Role | Omarchy `colors.toml` Key |
+|------|------|---------------------------|
+| 0 | Background | `background` |
+| 1 to 6 | Red, Green, Yellow, Blue, Magenta, Cyan | `red` to `cyan` |
+| 7 | Foreground | `foreground` |
+| 8 | Dimmed text and comments | `muted` |
+| 9 to 14 | Bright Red to Bright Cyan | `bright_red` to `bright_cyan` |
+| 15 | Bright White | Derived `bright_foreground` is written to `colors.toml` |
 
-Colors are mapped to the 16-color ANSI palette:
+On untouched dark themes, Aether derives a surface shade for `selection` and pairs `selection_foreground` with `bright_foreground` so selected text stays readable in terminals.
 
-| Index | Role | Description |
-|-------|------|-------------|
-| 0 | Background | Darkest color (light mode: lightest) |
-| 1 | Red | Hue ~0 degrees |
-| 2 | Green | Hue ~120 degrees |
-| 3 | Yellow | Hue ~60 degrees |
-| 4 | Blue | Hue ~240 degrees |
-| 5 | Magenta | Hue ~300 degrees |
-| 6 | Cyan | Hue ~180 degrees |
-| 7 | White | Light gray |
-| 8-14 | Bright variants | Boosted lightness and saturation |
-| 15 | Bright White | Brightest color (light mode: darkest) |
+## Found in Wallpaper and Multi-Image Blending
 
-### 5. Readability Normalization
+- **Found in wallpaper:** The `Extract` tab shows up to 6 dominant colors from the active image with their real pixel coverage weights.
+- **Additional images:** Add extra images in the **Editor** or from **Wallpapers**, then click **Extract all** on the wallpaper hero to sample pixels across all selected images together.
 
-Colors are adjusted to ensure readability against the background.
+## Adjustments and Locking
 
-## Light vs Dark Mode
+Open the `Adjust` tab in the left panel to tune all 16 colors non-destructively. Primary sliders show directly, and extra controls live under **Fine-tune**:
 
-Toggle light mode to swap darkest/lightest anchors:
+| Slider | Range | Effect |
+|--------|-------|--------|
+| Vibrance | -50 to +50 | Boosts muted colors without clipping vivid ones |
+| Saturation | -100 to +100 | Scales chroma across the palette |
+| Contrast | -30 to +30 | Expands or compresses lightness contrast |
+| Brightness | -30 to +30 | Shifts overall lightness |
+| Shadows | -50 to +50 | Shifts dark tones |
+| Highlights | -50 to +50 | Shifts bright tones |
+| Gamma | 0.5 to 2.0 | Applies a non-linear tonal curve |
+| Black point | -30 to +30 | Raises or lowers the black floor |
+| White point | -30 to +30 | Raises or lowers the white ceiling |
+| Hue shift | -180 to +180 | Rotates hues around the color wheel |
+| Temperature | -50 to +50 | Shifts warm or cool |
+| Tint | -50 to +50 | Shifts green or magenta |
 
-- **Dark mode**: color0 = darkest, color15 = lightest
-- **Light mode**: color0 = lightest, color15 = darkest
+Additional editing controls:
 
-## Caching
-
-Extracted palettes are cached at `~/.cache/aether/color-cache/`:
-
-- Cache key = MD5(path + mtime + mode)
-- Instant re-extraction for unchanged images
-- Editing a wallpaper in the Wallpaper Editor bypasses cache
-
-## Color Adjustments
-
-After extraction, fine-tune with 12 adjustment sliders:
-
-### Saturation and Vibrance
-
-| Adjustment | Range | Effect |
-|------------|-------|--------|
-| **Vibrance** | -50 to +50 | Intelligently boosts muted colors without over-saturating vivid ones |
-| **Saturation** | -100 to +100 | Uniformly increases/decreases color intensity |
-
-### Tone and Exposure
-
-| Adjustment | Range | Effect |
-|------------|-------|--------|
-| **Contrast** | -30 to +30 | Difference between light and dark colors |
-| **Brightness** | -30 to +30 | Overall lightness shift |
-| **Shadows** | -50 to +50 | Dark tones only |
-| **Highlights** | -50 to +50 | Bright tones only |
-| **Gamma** | 0.5 to 2.0 | Non-linear brightness curve |
-
-### Levels
-
-| Adjustment | Range | Effect |
-|------------|-------|--------|
-| **Black Point** | -30 to +30 | Adjusts the darkest point |
-| **White Point** | -30 to +30 | Adjusts the brightest point |
-
-### Color Grading
-
-| Adjustment | Range | Effect |
-|------------|-------|--------|
-| **Hue Shift** | -180 to +180 degrees | Rotates all colors around the color wheel |
-| **Temperature** | -50 to +50 | Warm (orange/yellow) to cool (blue) shift |
-| **Tint** | -50 to +50 | Green to magenta shift |
-
-### Tips
-
-- Double-click any slider to reset it to default
-- Click on the value label to type a precise number
-- Use **Reset Adjustments** button to reset all sliders at once
-- Adjustments are saved with blueprints and restored when loading
+- Press `L` on a swatch or click **Lock** in the right inspector to keep a slot unchanged during adjustments and re-extraction.
+- Shift-click swatches to limit adjustments to selected colors only.
+- Use the **Accessibility** panel in `Adjust` and the **Contrast** card in the inspector to check WCAG AA and AAA contrast against slot 0.
+- Click **Reset adjustments** to return all sliders to defaults.

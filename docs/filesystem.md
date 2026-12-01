@@ -1,94 +1,97 @@
 # File System Layout
 
-Aether stores files in three standard XDG directories.
+Aether stores its files in standard XDG directories and writes native theme bundles into Omarchy's user themes directory.
 
 ## Configuration (`~/.config/aether/`)
 
-User settings and persistent data.
+Persistent user settings, blueprints, custom templates, and IPC state:
 
-```
+```text
 ~/.config/aether/
-├── blueprints/              # Saved theme blueprints
-│   └── *.json               # Individual blueprint files
-├── custom/                  # Custom app folders
-│   └── appname/             # One folder per app
-│       └── template.ext     # Template files with color variables
-├── theme/                   # Generated theme output
-│   ├── backgrounds/         # Wallpaper copies
-│   └── *.conf               # Processed config files
-├── favorites.json           # Favorited wallpapers list
-├── settings.json            # App preferences
-└── wallhaven.json           # Wallhaven API key and settings
+├── blueprints/              # Saved theme blueprint JSON files
+├── custom/                  # Template overrides and custom app folders
+│   ├── colors.v4.toml       # Optional template override
+│   └── appname/             # Custom app with config.json, template, post-apply.sh
+├── theme/                   # Rendered custom app outputs and --generate --no-apply output
+├── favorites.json           # Favorited wallpaper paths and URLs
+├── settings.json            # Wallpaper folder and Neovim theme
+├── tags.json                # User labels assigned to wallpapers
+├── wallhaven.json           # Wallhaven API key and search filter settings
+├── previous-omarchy-theme   # Last non-Aether Omarchy theme for Revert
+├── aether.sock              # Active GUI IPC socket, mode 0600
+└── aether.sock.pid          # PID of the running GUI instance
 ```
 
 ### Key Files
 
 | File | Purpose |
 |------|---------|
-| `blueprints/*.json` | Saved color schemes with wallpaper reference |
+| `blueprints/*.json` | Saved themes with palette, wallpaper, adjustments, and overrides |
 | `settings.json` | Wallpaper folder and Neovim theme |
-| `wallhaven.json` | API key for NSFW content access |
-| `favorites.json` | List of favorited wallpaper paths/URLs |
+| `wallhaven.json` | Wallhaven API key and filter preferences |
+| `favorites.json` | Favorited local and remote wallpapers |
+| `tags.json` | Custom wallpaper labels |
 
 ## Cache (`~/.cache/aether/`)
 
-Temporary and regeneratable files.
+Temporary and regeneratable files:
 
-```
+```text
 ~/.cache/aether/
 ├── thumbnails/              # Local wallpaper thumbnails
-├── wallhaven-thumbs/        # Wallhaven preview images
-├── color-cache/             # Extracted color palettes
-└── processed-wallpaper-*.jpg  # Edited wallpapers
+├── previews/                # 800 px previews for the shell wallpaper selector
+├── wallhaven-thumbs/        # Cached Wallhaven thumbnails
+├── color-cache/             # Cached extracted palettes
+├── blur/                    # Cached heavy-blur wallpaper variants
+├── filtered/                # Wallpapers edited in Edit image
+└── web-imports/             # Files downloaded by aether:// links and URL imports
 ```
 
-These files can be safely deleted to free disk space.
+You can delete `~/.cache/aether/` safely to free disk space.
 
 ## Data (`~/.local/share/aether/`)
 
-Permanent user data.
+Permanent user data and background rollback copies:
 
-```
+```text
 ~/.local/share/aether/
-└── wallpapers/          # Downloaded wallhaven wallpapers
+├── wallpapers/              # Downloaded Wallhaven and GitHub wallpapers
+└── background-recovery/     # Temporary snapshots used if theme activation fails
 ```
-
-Downloaded wallpapers are kept permanently for offline access.
 
 ## Omarchy Integration
 
-Aether writes a native, managed theme:
+Aether writes managed theme bundles into `~/.config/omarchy/themes/`:
 
 ```text
 ~/.config/omarchy/themes/aether/
-|-- .aether-managed
-|-- colors.toml
-|-- backgrounds/
-|-- preview.png
-`-- supported per-app overrides
+├── .aether-managed
+├── colors.toml
+├── backgrounds/
+├── preview.png
+└── supported per-app override files
 ```
 
-Theme activation runs through `omarchy theme set aether`. Omarchy remains responsible for its authoritative runtime state in `~/.local/state/omarchy/current/`, generating application configs, changing the background, reloading applications, and running hooks.
+Named themes saved with **Save as new folder…** or `aether://apply?as_omarchy_theme=<name>` use the same bundle structure at `~/.config/omarchy/themes/<name>/`.
 
-The optional shell selectors are installed in:
+Theme activation runs through `omarchy theme set`. Omarchy owns `~/.local/state/omarchy/current/`, generates app configs, switches the background, reloads apps, and runs Omarchy theme hooks.
+
+Optional shell plugins install into:
 
 ```text
 ~/.config/omarchy/plugins/aether.wallpapers/
 ~/.config/omarchy/plugins/aether.blueprints/
 ```
 
-Aether only replaces theme and plugin directories containing its ownership marker. Existing third-party directories are left untouched.
+Aether replaces only theme and plugin folders that contain its ownership marker.
 
 ## Cleaning Up
 
-**Safe to delete:**
-- `~/.cache/aether/` - Thumbnails and processed images
+- **Safe to delete:** `~/.cache/aether/`
+- **Keep:** `~/.config/aether/blueprints/`, `~/.config/aether/custom/`, and `~/.local/share/aether/wallpapers/`
 
-**Keep:**
-- `~/.config/aether/blueprints/` - Your saved themes
-- `~/.local/share/aether/wallpapers/` - Downloaded wallpapers
+To reset all Aether configuration and cache:
 
-**Reset all settings:**
 ```bash
 rm -rf ~/.config/aether ~/.cache/aether ~/.local/share/aether
 ```

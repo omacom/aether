@@ -1,29 +1,55 @@
 # Troubleshooting
 
-## App Won't Start
+## Blocking Window: Aether Needs Omarchy 4.5 or Later
+
+Aether runs `omarchy version` once at startup and requires Omarchy 4.5.0 or later, patch release candidates from 4.5.1, release candidates from 4.6, or `omarchy-dev` builds from `r7474`.
+
+1. Check what Omarchy reports:
 
 ```bash
-# Ensure webkit2gtk is installed
-sudo pacman -S webkit2gtk
-
-# Run from terminal to see errors
-./aether
+omarchy version
 ```
 
-## Wallhaven Not Loading
+2. Update Omarchy and restart Aether:
 
-- Check internet connection
-- Rate limit: 45 req/min without API key
-- Add API key in Settings for higher limits
-- Clear cache: `rm -rf ~/.cache/aether/wallhaven-*`
+```bash
+omarchy-update
+```
 
-## Theme Not Applying
+## App Does Not Start
+
+```bash
+# Confirm WebKitGTK 4.1 is installed
+sudo pacman -S webkit2gtk-4.1
+
+# Run from a terminal to inspect errors
+aether
+```
+
+If Aether reports that an instance is already running after a crash, check `~/.config/aether/aether.sock` and remove stale socket files if no `aether` process exists.
+
+## Wallhaven Does Not Load
+
+- Check your network connection.
+- Anonymous requests are limited to 45 requests per minute.
+- Add your API key in **Wallpapers** under `Wallhaven` inside the `Purity` filter chip.
+- Clear cached Wallhaven thumbnails:
+
+```bash
+rm -rf ~/.cache/aether/wallhaven-thumbs
+```
+
+## Theme Does Not Apply
 
 1. Check `~/.config/omarchy/themes/aether/` for `.aether-managed` and `colors.toml`.
-2. Check the active theme with `cat ~/.local/state/omarchy/current/theme.name`.
-3. Run `omarchy theme set aether` and inspect the reported error.
+2. Check the active Omarchy theme with `cat ~/.local/state/omarchy/current/theme.name`.
+3. Run `omarchy theme set aether` directly in a terminal and inspect any error output.
 
-## Shell Selector Not Opening
+## Custom App Symlink Error
+
+Aether refuses to replace an existing regular file at a custom app `destination` path. Move or back up the existing file at that path, then apply again so Aether can create the symlink.
+
+## Shell Selector Does Not Open
 
 ```bash
 omarchy plugin list
@@ -34,8 +60,8 @@ omarchy plugin enable aether.blueprints
 
 Reinstall missing plugins with `aether-install-omarchy-plugins`.
 
-## Colors Look Wrong
+## Extracted Colors Look Off
 
-- Try different extraction modes: `aether --generate wallpaper.jpg --extract-mode material`
-- Check if image is too dark/bright for good extraction
-- Use the color adjustments in the `Adjust` tab of the left panel of the **Editor** screen
+- Try another mode in the `Extract` tab or run `aether --generate wallpaper.jpg --extract-mode material`.
+- Switch `Base` between `Dark` and `Light` in the `Extract` tab.
+- Fine-tune the palette in the `Adjust` tab or edit individual slots in the right inspector.

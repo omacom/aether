@@ -1,5 +1,3 @@
-
-
 <p align="center">
   <img src="icon.png" alt="Aether Icon" width="256" height="256">
 </p>
@@ -8,47 +6,41 @@ https://github.com/user-attachments/assets/58bb3de6-d425-4f8e-a01c-79da7a26a9f0
 
 # Aether
 
-A visual theming application for [Omarchy](https://omarchy.org). Extract colors from wallpapers and apply cohesive themes across your entire desktop.
+Aether is a desktop theming application for [Omarchy](https://omarchy.org). Extract 16-color palettes from wallpapers, preview them on an Omarchy desktop, and apply cohesive themes across your system.
 
-> **Requirement:** Aether needs Omarchy 4.5 or later. On any other system, Aether shows a blocking message and does nothing else. Update Omarchy with `omarchy-update`.
+> **Requirement:** Aether requires Omarchy 4.5 or later. On any other system, Aether shows a blocking message and performs no action. To update Omarchy, run `omarchy-update`.
 
 ## Features
 
-### Color Extraction
-- Pure Go median-cut algorithm that generates a full 16-color ANSI palette from any wallpaper
-- 8 extraction modes: Normal, Monochromatic, Analogous, Pastel, Material, Colorful, Muted, and Bright
-- 12 fine-tuning sliders (vibrance, contrast, temperature, shadows, highlights, and more)
-- Light and dark mode toggle with automatic color anchor swapping
+### Editor and Color Extraction
 
-### Wallpaper Tools
-- Search and download wallpapers from wallhaven.cc directly in the app
-- Browse public GitHub repositories for wallpapers
-- Export favorite wallpapers as a ZIP archive with source metadata
-- Apply a blurred wallpaper variant while extraction uses the original image
-- Full wallpaper editor with blur, exposure, sharpen, vignette, grain, and color toning
-- 12 one-click image presets: Cinematic, Vintage, Film, Dramatic, and more
+- First-launch onboarding with starter wallpapers, starter presets, and a `Skip` button
+- Pure Go OKLab median-cut extraction with 23 extraction modes across Auto, Style, Color Theory, Mood, and Practical groups
+- Dark and light base modes with automatic anchor swapping and readable dark selection defaults
+- `Found in wallpaper` dominant-color strip and multi-image palette blending
+- Always-visible right color inspector with OKLCH, HSL, and RGB sliders, shade ramp, WCAG AA and AAA contrast readout, color locking, and in-image eyedropper
+- 12 non-destructive palette adjustment sliders, palette tone curve, 50-step undo and redo history, and live `Desktop`, `Terminal`, and `Neovim` previews styled after Omarchy
 
-### Theme Library
-- 24 built-in color presets including Dracula, Nord, Gruvbox, Catppuccin, and Sakura
-- Import 250+ community Base16 color schemes
-- Save and restore complete themes as blueprint files
-- Export themes as Omarchy theme folders
+### Wallpapers and Image Editor
 
-### Application Support
-- 20+ pre-configured apps: Hyprland, Waybar, Kitty, Alacritty, Ghostty, Neovim, VS Code, Zed, btop, and more
-- Template system with hex, RGB, RGBA, and stripped format modifiers
-- Per-app color overrides and post-apply scripts
-- Add your own apps with custom templates
+- Unified **Wallpapers** screen with `All`, `Wallhaven`, `GitHub`, `Local`, and `Favorites` sources
+- Shared wallpaper cards with 7-color palette strips, hue filtering, Wallhaven tags, and a right details panel with a 16-color palette preview
+- Full-page **Edit image** workspace with 19 built-in looks, custom looks, grouped sliders, RGB and per-channel tone curves, palette grading, crop ratios with `Match my monitor`, zoom controls, live `Palette impact`, and `Save as copy`
+- Heavy-blur wallpaper toggle that keeps color extraction on the original image
+- Export filtered favorites as a `.zip` archive with a `favorites.json` manifest
 
-### Extras
-- WCAG contrast ratio checker with AAA/AA accessibility grading
-- Gradient generator and single-color palette builder
-- 50-step undo/redo history
-- Headless CLI for scripting, keybinds, and automation
+### Library and Omarchy Integration
+
+- **Library** screen with `My blueprints`, `System themes`, and 374 bundled Base16 presets, plus search, direct `Apply` and `Edit`, and last-applied sorting
+- 40 built-in color presets in the `Presets` tab of the Editor
+- Native Omarchy theme bundles in `~/.config/omarchy/themes/` activated through `omarchy theme set`
+- Per-app color overrides for supported Omarchy theme files, custom template overrides in `~/.config/aether/custom/`, and custom app folders with `post-apply.sh` scripts
+- Export themes as Omarchy theme folders with optional direct install
+- Headless CLI, Unix socket IPC remote control, `aether://` web links, and native Omarchy shell plugins
 
 ## Quick Start
 
-### Install (Arch Linux)
+### Install from AUR
 
 ```bash
 yay -S aether
@@ -57,27 +49,28 @@ yay -S aether
 ### Build from Source
 
 ```bash
-sudo pacman -S go webkit2gtk
+sudo pacman -S go webkit2gtk-4.1
 
 git clone https://github.com/omacom/aether.git
 cd aether && make build
 ```
 
-### Package-managed installs
+### Package-managed Installs
 
-When pacman owns the `aether` binary, Aether does not check for releases or upgrade itself. `aether upgrade` prints the update command instead: `omarchy-update`, `yay -Syu`, `paru -Syu` or `sudo pacman -Syu`.
+When `pacman` owns the `aether` binary, Aether disables self-updates. Running `aether upgrade` prints the package manager command instead, such as `omarchy-update`, `yay -Syu`, `paru -Syu`, or `sudo pacman -Syu`.
 
-To set this behavior in other packages, give the update command at build time:
+To set a custom package update command at build time, pass it with `-ldflags`:
 
 ```bash
-wails build -tags webkit2_41 -ldflags "-X 'aether/internal/update.packageUpdateCommand=sudo dnf upgrade aether'"
+wails build -tags webkit2_41 -ldflags "-X 'aether/internal/update.packageUpdateCommand=omarchy-update'"
 ```
 
 ### Basic Usage
 
-1. Open the **Wallpapers** screen, select a wallpaper, and click **Use and extract palette**. The sources are Wallhaven, GitHub, Local and Favorites. To use an image file, drag and drop it onto the **Editor** screen, then click **Re-extract from wallpaper** in the `Extract` tab.
-2. Adjust colors as needed
-3. Click **Apply theme** in the top bar
+1. On first launch, choose a starter wallpaper or starter preset, drop an image onto the window, or click **Skip** to open the editor.
+2. To pick another wallpaper, open **Wallpapers**, select an image, and click **Use and extract palette**. To drop a file directly, drag it onto **Editor** and click **Re-extract from wallpaper** in the `Extract` tab.
+3. Refine colors in the right inspector, adjust sliders in the `Adjust` tab, and check the live **Preview**.
+4. Click **Apply theme** in the top bar or press `Ctrl+Enter`.
 
 Aether does not set the icon theme. Omarchy 4.5.x sets `Yaru-blue`, and Omarchy 4.6 and later set `Adwaita`.
 
@@ -89,7 +82,7 @@ aether --apply-blueprint "My Theme"
 aether --list-blueprints
 ```
 
-See `aether --help` for all options.
+Run `aether --help` to list all commands and flags.
 
 ## Local Development
 
@@ -97,53 +90,49 @@ See `aether --help` for all options.
 git clone https://github.com/omacom/aether.git
 cd aether
 
-# Install frontend dependencies
-cd frontend && npm install && cd ..
-
-# Run in development mode (hot reload)
-wails dev
-
-# Build production binary
-wails build
+cd frontend && npm ci && cd ..
+make dev
+make build
 ```
 
-**Prerequisites:** Go 1.25+, Node.js 22.22.2+ or 24.15+ LTS, [Wails v2](https://wails.io), webkit2gtk, gtk-layer-shell, gstreamer, gst-plugins-good
+Prerequisites: Go 1.25+, Node.js 22.22.2+ or 24.15+ LTS, [Wails v2](https://wails.io), and `webkit2gtk-4.1`.
 
 ### Verification
 
-Run `make test` for the Go package tests. With the native build dependencies installed, `go test -race -tags webkit2_41 ./...` also covers the app entry points and enables Go's race detector (omit the tag on WebKitGTK 4.0 systems).
-
-From `frontend/`, run `npm ci`, `npm run check`, `npm test`, and `npm run build`. The frontend regression suite uses mocked Wails calls, so it does not change your desktop. Use `make dev` for manual verification of native dialogs, rendering, and theme application.
+- Run `make test` for Go package tests.
+- Run `go test -race -tags webkit2_41 ./...` to include root entry-point and golden bundle tests with the race detector.
+- From `frontend/`, run `npm run check`, `npm test`, and `npm run build`. The frontend test suite uses mocked Wails calls and does not change your desktop.
 
 ## Documentation
 
 | Guide | Description |
 |-------|-------------|
-| [Installation](docs/installation.md) | Detailed setup instructions |
-| [CLI Reference](docs/cli.md) | Command-line options |
-| [Color Extraction](docs/color-extraction.md) | How the algorithm works |
-| [Base16 Schemes](docs/base16.md) | Import community color schemes |
-| [Wallpaper Editor](docs/wallpaper-editor.md) | Image filters and presets |
-| [Wallhaven](docs/wallhaven.md) | Browse online wallpapers |
-| [GitHub Source](docs/github-source.md) | Browse repository wallpapers |
-| [Favorites](docs/favorites.md) | Save wallpapers and export a collection |
-| [Blueprints](docs/blueprints.md) | Save and restore themes |
-| [Custom Templates](docs/custom-templates.md) | Add support for your apps |
-| [Custom Apps](docs/custom-apps.md) | Per-app template system |
-| [File System](docs/filesystem.md) | Where Aether stores files |
-| [Remote Control](docs/remote-control.md) | IPC commands and AI integration |
-| [Protocol Handler](docs/protocol-handler.md) | Register `aether://` links |
-| [Omarchy Shell Plugins](docs/quickshell.md) | Native wallpaper and blueprint selectors |
-| [Troubleshooting](docs/troubleshooting.md) | Common issues |
+| [Installation](docs/installation.md) | Requirements, AUR install, and building from source |
+| [CLI Reference](docs/cli.md) | Headless commands, flags, and scripting examples |
+| [Color Extraction](docs/color-extraction.md) | OKLab median-cut pipeline, 23 modes, and adjustments |
+| [Base16 Schemes](docs/base16.md) | Bundled Base16 presets, YAML format, and color mapping |
+| [Wallpaper Editor](docs/wallpaper-editor.md) | Full-page image editor, 19 looks, curves, and crop tools |
+| [Wallhaven](docs/wallhaven.md) | Wallhaven search, resolution filters, tags, and API keys |
+| [GitHub Source](docs/github-source.md) | Browse public GitHub repositories for wallpapers |
+| [Favorites](docs/favorites.md) | Favorite wallpapers across sources and `.zip` archive export |
+| [Blueprints](docs/blueprints.md) | Save, load, sort, and share full theme snapshots |
+| [Custom Templates](docs/custom-templates.md) | Template syntax, variables, and format modifiers |
+| [Custom Apps](docs/custom-apps.md) | Custom app folders, template overrides, and `post-apply.sh` |
+| [File System](docs/filesystem.md) | XDG paths, caches, and Omarchy bundle layout |
+| [Remote Control](docs/remote-control.md) | Unix socket IPC commands and AI tool integration |
+| [Protocol Handler](docs/protocol-handler.md) | Register the `aether://` URL handler |
+| [Web Handler](docs/web-handler.md) | `aether://apply` link parameters and security rules |
+| [Omarchy Shell Plugins](docs/quickshell.md) | Native Omarchy wallpaper and blueprint selectors |
+| [Troubleshooting](docs/troubleshooting.md) | Common setup and runtime fixes |
 
 ## Complementary Projects
 
-- [omarchy-theme-hook](https://github.com/OldJobobo/thpm) - A clean solution to extend your Omarchy theme to other apps.
-- [waybar-themes](https://github.com/HANCORE-linux/waybar-themes) - Waybar themes by HANCORE.
+- [omarchy-theme-hook](https://github.com/OldJobobo/thpm) extends Omarchy themes to extra applications.
+- [waybar-themes](https://github.com/HANCORE-linux/waybar-themes) provides Waybar theme collections.
 
 ## Contributing
 
-See [CLAUDE.md](CLAUDE.md) for architecture details.
+See [CLAUDE.md](CLAUDE.md) for codebase layout, conventions, and verification commands.
 
 ## License
 

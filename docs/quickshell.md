@@ -1,22 +1,22 @@
-# Omarchy shell plugins
+# Omarchy Shell Plugins
 
-Open Aether's wallpaper and blueprint selectors inside the native Omarchy shell. The plugins use Omarchy colors, lifecycle, keyboard focus, and plugin registry while the `aether` CLI supplies palettes and themes.
+Open Aether's wallpaper and blueprint selectors inside the native Omarchy 4.5 shell. The plugins inherit Omarchy colors, focus handling, and registry lifecycle while the `aether` CLI provides palettes and theme generation.
 
 ## Install
 
-Package installs include a helper:
+Package installs include the installer script:
 
 ```bash
 aether-install-omarchy-plugins
 ```
 
-For a source checkout:
+From a source checkout:
 
 ```bash
 make install-omarchy-plugins
 ```
 
-The installer validates both manifests, writes them to `~/.config/omarchy/plugins/`, and enables them when `omarchy-shell` is running. It refuses to replace a plugin directory that is not marked as Aether-managed.
+The installer validates both plugin manifests, writes them to `~/.config/omarchy/plugins/`, and enables them when `omarchy-shell` is running. It refuses to overwrite a plugin folder that lacks Aether's ownership marker.
 
 ## Open
 
@@ -25,28 +25,27 @@ omarchy-shell shell toggle aether.wallpapers '{}'
 omarchy-shell shell toggle aether.blueprints '{}'
 ```
 
-Example Hyprland keybinds:
+Example Hyprland keybinds in `~/.config/hypr/bindings.conf`:
 
 ```conf
-bind = SUPER, W, exec, omarchy-shell shell toggle aether.wallpapers '{}'
-bind = SUPER, B, exec, omarchy-shell shell toggle aether.blueprints '{}'
+bind = SUPER ALT, W, exec, omarchy-shell shell toggle aether.wallpapers '{}'
+bind = SUPER ALT, B, exec, omarchy-shell shell toggle aether.blueprints '{}'
 ```
 
 ## Wallpaper Selector
 
-Browse local wallpapers, preview a Material palette, and generate an Aether theme from the selected image.
+Browse local wallpapers, preview a Material palette, and apply a generated theme directly from the shell overlay.
 
 | Key | Action |
 | --- | --- |
-| left / right | Navigate |
-| tab / shift+tab | Navigate |
-| enter | Apply the selected wallpaper and theme |
-| ctrl+l | Toggle light extraction mode |
-| type | Filter by filename |
-| backspace | Edit the filter |
-| esc, q | Close |
+| Left, Right, Tab, Shift+Tab | Navigate wallpapers |
+| Enter | Generate and apply theme from the selected wallpaper |
+| Ctrl+L | Toggle light extraction mode |
+| Type | Filter by filename |
+| Backspace | Edit filter |
+| Esc, q | Close |
 
-The plugin calls:
+The plugin invokes:
 
 ```text
 aether --list-wallpapers --json --with-previews
@@ -56,35 +55,35 @@ aether --generate <path> --extract-mode material [--light-mode]
 
 ## Blueprint Selector
 
-Browse saved Aether blueprints and apply one without opening the editor.
+Browse saved blueprints and apply one without opening the Aether window.
 
 | Key | Action |
 | --- | --- |
-| up / down | Navigate |
-| page up / page down | Jump eight rows |
-| home / end | First / last |
-| enter | Apply the selected blueprint |
-| type | Filter by name |
-| backspace | Edit the filter |
-| esc, q | Close |
+| Up, Down | Navigate blueprints |
+| Page Up, Page Down | Jump 8 rows |
+| Home, End | First or last blueprint |
+| Enter | Apply selected blueprint |
+| Type | Filter by name |
+| Backspace | Edit filter |
+| Esc, q | Close |
 
-The plugin calls `aether --list-blueprints --json` and `aether --apply-blueprint <name>`.
+The plugin invokes `aether --list-blueprints --json` and `aether --apply-blueprint <name>`.
 
 ## Plugin Files
 
 ```text
 ~/.config/omarchy/plugins/
-|-- aether.wallpapers/
-|   |-- manifest.json
-|   |-- shell.qml
-|   `-- WallpaperSlider.qml
-`-- aether.blueprints/
-    |-- manifest.json
-    |-- shell.qml
-    `-- Blueprints.qml
+├── aether.wallpapers/
+│   ├── manifest.json
+│   ├── shell.qml
+│   └── WallpaperSlider.qml
+└── aether.blueprints/
+    ├── manifest.json
+    ├── shell.qml
+    └── Blueprints.qml
 ```
 
-Omarchy watches this directory. To force a refresh:
+To rescan and enable plugins manually:
 
 ```bash
 omarchy-shell shell rescanPlugins
@@ -94,12 +93,10 @@ omarchy plugin enable aether.blueprints
 
 ## Troubleshooting
 
-Check discovery and state:
-
 ```bash
 omarchy plugin list
 omarchy plugin validate ~/.config/omarchy/plugins/aether.wallpapers
 omarchy plugin validate ~/.config/omarchy/plugins/aether.blueprints
 ```
 
-If a selector opens but reports that an Aether command failed, verify that `aether` on `PATH` is the current build with `aether --version`.
+If a selector reports a failed command, confirm `aether --version` resolves to your installed build on `PATH`.

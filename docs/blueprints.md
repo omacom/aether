@@ -1,43 +1,47 @@
 # Blueprints
 
-Blueprints are saved theme configurations that you can restore anytime.
+Blueprints save full Aether themes so you can reopen, edit, and apply them later.
 
-## What's Saved
+## What a Blueprint Stores
 
-A blueprint stores:
+- 16-color ANSI palette
+- Extended and preserved native Omarchy colors
+- Wallpaper path or remote URL, blur toggle, and additional images
+- Adjustment slider values
+- Per-app color overrides
+- Light or dark mode setting
+- Locked color indices
 
-- **16-color palette** (hex values)
-- **Extended colors** (accent, cursor, selection)
-- **Wallpaper path** (local file or wallhaven URL)
-- **Wallpaper blur choice**, with the original source path
-- **Color adjustments** (all slider values)
-- **App overrides** (per-app color customizations)
-- **Settings** (which apps to include)
-- **Light/dark mode** setting
-- **Locked colors** (which colors to preserve during re-extraction)
+Legacy `iconTheme` fields in older blueprint files are ignored safely on load.
 
 ## Saving a Blueprint
 
-1. Create your theme (wallpaper + colors)
-2. Click **Save blueprint** in the top bar of the **Editor** screen
-3. Enter a name
-4. Blueprint appears in the list
+1. Author your theme in the **Editor** screen.
+2. Click **Save blueprint** in the top bar, or click **Save current theme** in **Library**.
+3. Enter a name and confirm.
 
-## Loading a Blueprint
+## Loading and Applying Blueprints
 
-1. Open the **Library** screen, select `My blueprints`, and load a saved theme, or press **Ctrl+P** and search its name.
-2. The palette, extended/native colors, wallpaper path, overrides, color locks, and light/dark mode load into the editor.
-3. Review the result, then apply it when ready. Loading a blueprint turns off Live Apply so browsing saved themes does not change your desktop.
+1. Open the **Library** screen and select `My blueprints`, or press `Ctrl+P` to search by name in the command palette.
+2. Click **Edit** on a card to load the blueprint into the **Editor** without changing your desktop. Loading turns off **Live apply** so browsing never alters your running theme.
+3. Click **Apply** on a card to load and apply the blueprint directly to Omarchy.
 
-The command palette shows color previews beside blueprint results. Use the arrow keys and Enter to load, or Escape to close and return focus to the previous control. Commands remain available if the blueprint library cannot be loaded.
+`My blueprints` sorts cards by most recently applied first, then by save time. Each card shows its save age, light-mode marker when set, and override count when overrides exist.
 
-Saved palettes contain the final, already-adjusted colors, not the original extraction baseline. The editor treats those colors as a fresh baseline and resets sliders and curves on load, so later adjustments do not apply the saved adjustments twice. Saved adjustment values remain in the blueprint file as metadata.
+Saved palettes store the final adjusted colors. On load, the editor treats those colors as a fresh baseline and resets sliders and curves so later edits do not double-apply past adjustments.
+
+## System Themes in Library
+
+Open the `System themes` tab in **Library** to browse installed Omarchy themes from `~/.config/omarchy/themes`, `/usr/share/omarchy/themes`, `~/.config/themes`, and `AETHER_EXTRA_THEME_DIRS`.
+
+- Click **Edit** to copy a theme's colors and wallpapers into the **Editor**. Aether never modifies foreign theme folders.
+- Click **Apply** to activate an installed Omarchy theme directly through `omarchy theme set`.
 
 ## Storage Location
 
-Blueprints are JSON files at:
+Blueprints are JSON files stored in `~/.config/aether/blueprints/`:
 
-```
+```text
 ~/.config/aether/blueprints/
 ├── my-theme.json
 ├── dark-forest.json
@@ -57,10 +61,8 @@ Blueprints are JSON files at:
     "wallpaperUrl": "https://wallhaven.cc/...",
     "lightMode": false,
     "extendedColors": {
-      "accent": "#89b4fa",
-      "cursor": "#cdd6f4",
-      "selection_foreground": "#1e1e2e",
-      "selection_background": "#cdd6f4"
+      "accent": "#7aa2f7",
+      "cursor": "#a9b1d6"
     },
     "lockedColors": [0, 15]
   },
@@ -68,24 +70,10 @@ Blueprints are JSON files at:
     "vibrance": 10,
     "contrast": 5
   },
-  "settings": {
-    "includeNeovim": true
+  "appOverrides": {
+    "kitty": {
+      "background": "#12131c"
+    }
   }
 }
 ```
-
-## Import an Omarchy theme
-
-Use `Import` on an Omarchy theme to load its colors and wallpapers into the editor.
-Aether creates its own managed output when you save the result.
-The source theme remains available in the theme library.
-
-The theme-folder dialog checks the selected name before it saves.
-An existing folder requires `Update and Apply` confirmation.
-Aether refuses to replace a theme folder that it does not manage.
-
-## Tips
-
-- Name blueprints descriptively (e.g., "Nord Dark", "Summer Vibes")
-- Delete unused blueprints to keep the list clean
-- Blueprints work across machines if wallpapers are accessible

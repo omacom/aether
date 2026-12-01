@@ -2,52 +2,72 @@
 
 ## Requirements
 
-- **Omarchy** 4.5 or later. On any other system, Aether shows a blocking message and does nothing else. To update Omarchy, run `omarchy-update`.
-- **Go** 1.25+
-- **webkit2gtk** (GUI runtime)
-- **Node.js** 18+ (build only)
+- **Omarchy** 4.5 or later. Aether checks `omarchy version` at startup and accepts releases from `4.5.0`, patch release candidates from `4.5.1`, release candidates from `4.6`, and `omarchy-dev` builds from `r7474`. On any other system, Aether shows a blocking message and performs no action. To update Omarchy, run `omarchy-update`.
+- **webkit2gtk-4.1** for the GUI runtime.
+- **Go** 1.25+, **Node.js** 22.22.2+ or 24.15+ LTS, and **Wails v2** when building from source.
 
-## Arch Linux (AUR)
+## Arch Linux AUR
 
 ```bash
 yay -S aether
-# or
+```
+
+Or with `paru`:
+
+```bash
 paru -S aether
+```
+
+## Pre-built Binary
+
+Download the Linux binary for your architecture from the [GitHub Releases](https://github.com/omacom/aether/releases) page:
+
+```bash
+wget https://github.com/omacom/aether/releases/latest/download/aether-linux-amd64
+chmod +x aether-linux-amd64
+sudo mv aether-linux-amd64 /usr/local/bin/aether
+```
+
+For `arm64`, download `aether-linux-arm64` instead.
+
+## Build from Source
+
+Install the build dependencies:
+
+```bash
+sudo pacman -S go nodejs npm webkit2gtk-4.1
+go install github.com/wailsapp/wails/v2/cmd/wails@latest
+```
+
+Clone and build Aether:
+
+```bash
+git clone https://github.com/omacom/aether.git
+cd aether
+make build
+```
+
+`make build` writes the binary to `build/bin/aether`.
+
+To install the binary, desktop entry, `aether://` URL handler, icon, and Omarchy shell plugins system-wide, run:
+
+```bash
+make install
 ```
 
 ## Omarchy Shell Selectors
 
-Install the native wallpaper and blueprint selectors after installing Aether:
+Install the native Omarchy wallpaper and blueprint selectors after installing a package:
 
 ```bash
 aether-install-omarchy-plugins
 ```
 
-Source builds install them automatically with `make install`, or separately with `make install-omarchy-plugins`. See [Omarchy shell plugins](quickshell.md) for keybinds and controls.
-
-## Build from Source
-
-```bash
-sudo pacman -S go webkit2gtk
-```
-
-### Build
-
-```bash
-git clone https://github.com/omacom/aether.git
-cd aether && make build
-```
-
-This builds `aether` to `build/bin/`.
-
-## Desktop Entry (Optional)
-
-```bash
-cp li.oever.aether.desktop ~/.local/share/applications/
-```
+Source installs run this automatically during `make install`, or you can run `make install-omarchy-plugins`. See [Omarchy Shell Plugins](quickshell.md) for keybinds and controls.
 
 ## Verify Installation
 
 ```bash
-./build/bin/aether
+aether --version
+aether
 ```

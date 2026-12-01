@@ -1,43 +1,35 @@
 # GitHub Source
 
-Use GitHub as a wallpaper source for Aether themes.
-The browser supports public repositories and the same still-image formats as Local.
+Browse public GitHub repositories for wallpapers directly from the **Wallpapers** screen. The browser supports the same still-image formats as `Local`.
 
-## Browse a repository
+## Browse a Repository
 
 1. Open the **Wallpapers** screen and select `GitHub`.
-2. Enter a repository URL.
-3. Click `Fetch`.
-4. Open a directory or select `Use` on an image.
+2. Enter a repository URL and click `Fetch`, or pick a repository from the `Saved repos` chip.
+3. Open subfolders or use the parent-directory button to navigate.
+4. Click a wallpaper card to inspect its palette preview in the right details panel.
+5. Click **Use and extract palette** to download it and open **Editor**, or click **Set as wallpaper only** to change only your Omarchy background.
 
-Use the name filter to narrow the current results.
-The heart saves an image in Favorites.
-The additional-image control adds it to the current theme's image set.
-On Omarchy, `Set as wallpaper only` changes the background and preserves the active theme.
+Additional controls:
 
-The command palette also provides `Go to GitHub`.
-Saved repositories remain available between sessions.
+- Use the search box in the top bar to filter loaded results by filename, or filter by hue on loaded thumbnails.
+- Click the heart icon to save a wallpaper in **Favorites**.
+- Click the plus icon in the details panel to add the image to additional images for blended extraction.
+- Open the command palette with `Ctrl+P` and choose `Go to GitHub` to jump straight to this source.
+- Saved repositories persist between sessions.
 
-## URL formats
+## Supported URL Formats
 
 | Source | Example |
-| --- | --- |
+|---|---|
 | Repository | `https://github.com/owner/repo` |
 | Branch | `https://github.com/owner/repo/tree/main` |
 | Directory | `https://github.com/owner/repo/tree/main/wallpapers` |
 | Image | `https://github.com/owner/repo/blob/main/image.png` |
 | Raw image | `https://raw.githubusercontent.com/owner/repo/main/image.png` |
 
-Use the source repository URL for a GitHub Pages site.
-Published Pages paths can differ from repository paths.
-Encode a slash inside a branch name as `%2F`.
+Use the source repository URL rather than a GitHub Pages URL. Encode a slash inside a branch name as `%2F`.
 
-## Downloads and previews
+## Downloads and Limits
 
-Aether loads thumbnails when their cards approach the visible area.
-Previews use the shared download and image limits.
-The metadata cache retains up to 32 responses for five minutes.
-
-GitHub limits anonymous API requests.
-If the limit is reached, wait before you retry.
-The browser lists one directory at a time.
+Aether loads thumbnails lazily as cards approach the viewport and caches metadata responses for 5 minutes up to 32 entries. GitHub limits anonymous API requests; if you hit the rate limit, wait before retrying.
