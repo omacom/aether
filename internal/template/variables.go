@@ -81,6 +81,40 @@ func rolesMap(roles ColorRoles) map[string]string {
 	}
 }
 
+// alignSelection gives an untouched dark theme a readable selection pair while
+// keeping any explicit selection fill from overrides. The legacy default paints
+// the background color onto a fill that is only slightly lighter, which Omarchy
+// keeps because selection_foreground is set. Stock themes leave that key unset
+// and use bright_foreground. Write bright_foreground and point
+// selection_background at the active fill so the panel and file agree. A custom
+// pair is left alone. Light mode already puts the light background on a much
+// darker fill.
+func alignSelection(vars map[string]string, lightMode bool, explicitSelection bool) {
+	alignSelectionWith(vars, lightMode, func(key, value string) {
+		if key == "selection" && explicitSelection {
+			return
+		}
+		vars[key] = value
+	})
+}
+
+func alignSelectionWith(vars map[string]string, lightMode bool, set func(key, value string)) {
+	derivedFill := selectionColor(vars, lightMode)
+	set("selection", derivedFill)
+	if lightMode || vars["bright_fg"] == "" {
+		return
+	}
+	if vars["selection_foreground"] == vars["background"] &&
+		vars["selection_background"] == vars["foreground"] {
+		fill := vars["selection"]
+		if fill == "" {
+			fill = derivedFill
+		}
+		set("selection_foreground", vars["bright_fg"])
+		set("selection_background", fill)
+	}
+}
+
 func selectionColor(vars map[string]string, lightMode bool) string {
 	// The legacy default is an inverted selection pair. Omarchy v4 only has a
 	// selection background token and supplies its own foreground, so derive a
@@ -149,7 +183,6 @@ func BuildVariables(roles ColorRoles, lightMode bool, overrides map[string]strin
 	orange := color.LightenRGB(vars["red"], 15)
 	vars["orange"] = orange
 	vars["brown"] = color.DarkenRGB(orange, 60)
-	vars["selection"] = selectionColor(vars, lightMode)
 
 	// Explicit overrides win over the derived defaults (last word).
 	for k, v := range overrides {
@@ -157,6 +190,11 @@ func BuildVariables(roles ColorRoles, lightMode bool, overrides map[string]strin
 			vars[k] = v
 		}
 	}
+	// The stored theme keeps the legacy selection pair as extended colors.
+	// Those land in overrides and would put the background color back on
+	// the fill, so align after they are applied. A custom pair or an explicit
+	// selection override is kept as written.
+	alignSelection(vars, lightMode, overrides["selection"] != "")
 
 	return vars
 }
@@ -184,7 +222,7 @@ func RecomputeDerived(vars map[string]string, overrides map[string]string) {
 	orange := color.LightenRGB(vars["red"], 15)
 	set("orange", orange)
 	set("brown", color.DarkenRGB(orange, 60))
-	set("selection", selectionColor(vars, vars["theme_type"] == "light"))
+	alignSelectionWith(vars, vars["theme_type"] == "light", set)
 	set("mode", vars["theme_type"])
 
 	for i, name := range semanticOrder {
