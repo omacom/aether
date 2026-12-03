@@ -326,7 +326,7 @@ func runListWallpapers(args []string) int {
 	jsonOut, args := stripJSON(args)
 	withPreviews, _ := hasFlag(args, "--with-previews")
 
-	wallpapers, err := wallpaper.ScanDefaultDirs()
+	wallpapers, err := wallpaper.ScanConfiguredDir()
 	if err != nil {
 		msg := fmt.Sprintf("Failed to scan: %v", err)
 		if jsonOut {
@@ -403,7 +403,7 @@ func buildWallpapersWithPreviews(wps []wallpaper.WallpaperInfo) []wallpaperWithP
 func runRandomWallpaper(args []string) int {
 	jsonOut, _ := stripJSON(args)
 
-	wallpapers, err := wallpaper.ScanDefaultDirs()
+	wallpapers, err := wallpaper.ScanConfiguredDir()
 	if err != nil || len(wallpapers) == 0 {
 		msg := "No wallpapers found"
 		if err != nil {

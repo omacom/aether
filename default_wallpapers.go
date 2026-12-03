@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"aether/internal/platform"
+	"aether/internal/wallpaper"
 )
 
 const defaultWallpapersDir = "assets/default-wallpapers"
@@ -19,7 +20,7 @@ var defaultWallpapers embed.FS
 // wallpaper folder without overwriting user files. A configured folder that is
 // missing is not created, so an unmounted drive does not get a stub directory.
 func installDefaultWallpapers() error {
-	folder := wallpaperFolderFromConfig(readConfigJSON("settings.json"))
+	folder := wallpaper.ConfiguredDir()
 	if folder != platform.WallpaperDir() {
 		if info, err := os.Stat(folder); err != nil || !info.IsDir() {
 			return fmt.Errorf("configured wallpaper folder %q is not a directory", folder)
