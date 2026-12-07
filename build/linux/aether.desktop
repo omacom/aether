@@ -1,8 +1,9 @@
 [Desktop Entry]
 Name=Aether
 Comment=Desktop theming application
-Exec=aether
+Exec=aether %f
 Icon=aether
 Type=Application
 Categories=Utility;Settings;
+MimeType=image/jpeg;image/png;image/webp;image/bmp;image/gif;
 Keywords=theme;wallpaper;colors;

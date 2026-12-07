@@ -556,9 +556,18 @@
                 // Listen for IPC remote control state changes. The applier
                 // skips fields that already match, so an echo of our own
                 // SyncState cannot re-arm the sync effect above.
-                EventsOn('ipc-state-changed', (state: BackendStatePayload) => {
-                    applyBackendState(state);
-                });
+                EventsOn(
+                    'ipc-state-changed',
+                    (state: BackendStatePayload & {tab?: string}) => {
+                        applyBackendState(state);
+                        if (state?.wallpaper) {
+                            setLastExtractedPath(state.wallpaper);
+                        }
+                        if (state?.tab && isValidTab(state.tab)) {
+                            setActiveTab(state.tab);
+                        }
+                    }
+                );
             } catch {}
         })();
     });

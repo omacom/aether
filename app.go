@@ -9,8 +9,11 @@ import (
 	"image"
 	"log"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"time"
 
 	"aether/internal/base16"
 	"aether/internal/batch"
@@ -49,6 +52,7 @@ type App struct {
 	ipcServer    *ipc.Server
 	pending      pendingImportState
 	focusTab     string
+	initialImage string
 	support      omarchy.Support
 }
 
@@ -159,6 +163,41 @@ func (a *App) startup(ctx context.Context) {
 	// Pick up a one-click import that was staged before the GUI started
 	// (e.g. browser clicked aether:// while Aether was closed).
 	a.loadPendingImport()
+
+	if a.initialImage != "" {
+		if err := a.openInitialImage(a.initialImage); err != nil {
+			log.Printf("open initial image %q: %v", a.initialImage, err)
+		}
+	}
+}
+
+func (a *App) openInitialImage(path string) error {
+	mode := a.state.ExtractionMode
+	if mode == "" || mode == "auto" {
+		mode = "normal"
+	}
+	_, err := a.ExtractColors(path, a.state.LightMode, mode)
+	return err
+}
+
+func (a *App) focusWindow() {
+	if a.ctx != nil {
+		wailsrt.WindowUnminimise(a.ctx)
+		wailsrt.WindowShow(a.ctx)
+	}
+	if runtime.GOOS == "linux" && os.Getenv("HYPRLAND_INSTANCE_SIGNATURE") != "" {
+		if hyprctl, err := exec.LookPath("hyprctl"); err == nil {
+			pid := os.Getpid()
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			defer cancel()
+			// Hyprland >= 0.56 uses Lua dispatch syntax; fall back to classic syntax on older versions.
+			luaExpr := fmt.Sprintf(`hl.dsp.focus({ window = "pid:%d" })`, pid)
+			out, err := exec.CommandContext(ctx, hyprctl, "dispatch", luaExpr).CombinedOutput()
+			if err != nil || strings.HasPrefix(strings.TrimSpace(string(out)), "error") {
+				_ = exec.CommandContext(ctx, hyprctl, "dispatch", "focuswindow", fmt.Sprintf("pid:%d", pid)).Run()
+			}
+		}
+	}
 }
 
 // CloseIPC shuts down the IPC server. Called on app exit.
@@ -1509,7 +1548,7 @@ func (a *App) HandleIPC(req ipc.Request) ipc.Response {
 		if mode == "" {
 			mode = a.state.ExtractionMode
 		}
-		if mode == "" {
+		if mode == "" || mode == "auto" {
 			mode = "normal"
 		}
 		lightMode := a.state.LightMode
@@ -1636,6 +1675,42 @@ func (a *App) HandleIPC(req ipc.Request) ipc.Response {
 		a.loadPendingImport()
 		return ipc.Response{OK: true}
 
+	case "open-image":
+		if req.Path == "" {
+			return ipc.Response{OK: false, Error: "open-image requires a path"}
+		}
+		info, err := os.Stat(req.Path)
+		if err != nil {
+			return ipc.Response{OK: false, Error: err.Error()}
+		}
+		if info.IsDir() {
+			return ipc.Response{OK: false, Error: "expected an image file, got directory"}
+		}
+		if !theme.IsImageFile(req.Path) {
+			return ipc.Response{OK: false, Error: "unsupported image file: " + req.Path}
+		}
+		mode := req.Mode
+		if mode == "" {
+			mode = a.state.ExtractionMode
+		}
+		if mode == "" || mode == "auto" {
+			mode = "normal"
+		}
+		lightMode := a.state.LightMode
+		if req.LightMode != nil {
+			lightMode = *req.LightMode
+		}
+		if _, err := a.ExtractColors(req.Path, lightMode, mode); err != nil {
+			return ipc.Response{OK: false, Error: err.Error()}
+		}
+		a.emitIPCStateChangedWithTab("editor")
+		a.focusWindow()
+		return a.ipcStatus()
+
+	case "focus":
+		a.focusWindow()
+		return ipc.Response{OK: true}
+
 	default:
 		return ipc.Response{OK: false, Error: fmt.Sprintf("unknown command: %s", req.Cmd)}
 	}
@@ -1654,10 +1729,14 @@ func (a *App) ipcStatus() ipc.Response {
 }
 
 func (a *App) emitIPCStateChanged() {
+	a.emitIPCStateChangedWithTab("")
+}
+
+func (a *App) emitIPCStateChangedWithTab(tab string) {
 	if a.ctx == nil {
 		return
 	}
-	wailsrt.EventsEmit(a.ctx, "ipc-state-changed", map[string]interface{}{
+	payload := map[string]interface{}{
 		"palette":          a.state.Palette[:],
 		"extendedColors":   a.state.ExtendedColors,
 		"nativeColors":     a.state.NativeColors,
@@ -1668,7 +1747,11 @@ func (a *App) emitIPCStateChanged() {
 		"appOverrides":     a.state.AppOverrides,
 		"additionalImages": a.state.AdditionalImages,
 		"adjustments":      a.state.Adjustments,
-	})
+	}
+	if tab != "" {
+		payload["tab"] = tab
+	}
+	wailsrt.EventsEmit(a.ctx, "ipc-state-changed", payload)
 }
 
 func (a *App) buildAdjustments(req ipc.Request) color.Adjustments {
