@@ -58,7 +58,7 @@
 </script>
 
 <aside
-    class="bg-bg-secondary border-border flex w-[280px] shrink-0 flex-col gap-[18px] overflow-y-auto border-l px-4 py-[18px] min-[1200px]:w-[320px]"
+    class="bg-bg-secondary border-border flex max-h-[42vh] w-full shrink-0 flex-col gap-3 overflow-y-auto border-t px-3 py-3 sm:max-h-none sm:w-[280px] sm:gap-[18px] sm:border-l sm:border-t-0 sm:px-4 sm:py-[18px] min-[1200px]:w-[320px]"
     aria-label="Wallpaper details"
 >
     {#if !item}

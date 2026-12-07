@@ -391,7 +391,7 @@
             >
                 Browse files
             </button>
-            <span class="text-fg-secondary text-[12px]"
+            <span class="text-fg-secondary hidden text-[12px] sm:inline"
                 >Palette preview on every card</span
             >
             <CardSizeToggle />
@@ -399,7 +399,7 @@
     </ViewHeader>
 
     <div
-        class="flex-1 overflow-y-auto p-5"
+        class="flex-1 overflow-y-auto p-3 sm:p-5"
         bind:this={scrollContainer}
         onscroll={handleScroll}
     >

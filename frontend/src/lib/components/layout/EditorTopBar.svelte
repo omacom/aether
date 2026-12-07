@@ -130,7 +130,9 @@
 />
 
 {#snippet divider()}
-    <span class="bg-border mx-1 h-[18px] w-px shrink-0" aria-hidden="true"
+    <span
+        class="bg-border mx-1 hidden h-[18px] w-px shrink-0 sm:inline-block"
+        aria-hidden="true"
     ></span>
 {/snippet}
 
@@ -227,7 +229,7 @@
         )}
         <button
             type="button"
-            class="bg-bg-surface border-border text-fg-secondary hover:border-border-focus flex h-[34px] min-w-0 items-center gap-2 border pl-2.5 pr-1.5 text-[12px] transition-colors xl:w-[232px]"
+            class="bg-bg-surface border-border text-fg-secondary hover:border-border-focus hidden h-[34px] min-w-0 items-center gap-2 border pl-2.5 pr-1.5 text-[12px] transition-colors sm:flex xl:w-[232px]"
             onclick={openCommandPalette}
             aria-label="Search commands"
             title="Search commands (Ctrl+P)"
@@ -243,7 +245,7 @@
             checked={liveApply}
             onchange={setLiveApply}
             size="sm"
-            class="hover:bg-bg-hover h-[34px] pl-2 pr-2.5 text-[12px] transition-colors {liveApply
+            class="hover:bg-bg-hover hidden h-[34px] pl-2 pr-2.5 text-[12px] transition-colors sm:inline-flex {liveApply
                 ? 'text-fg-primary'
                 : 'text-fg-secondary'}"
             title={!liveApply
@@ -264,7 +266,7 @@
         </Switch>
         <button
             type="button"
-            class="border-border text-fg-primary hover:bg-bg-hover hover:border-border-focus h-[34px] border px-3 text-[12px] font-medium transition-colors"
+            class="border-border text-fg-primary hover:bg-bg-hover hover:border-border-focus hidden h-[34px] border px-3 text-[12px] font-medium transition-colors sm:inline-flex sm:items-center"
             onclick={() => {
                 closeMenus();
                 showSaveDialog = true;
@@ -329,10 +331,10 @@
                 {@render menuPanel('w-[260px]', moreItems)}
             {/if}
         </div>
-        <div class="relative ml-1 flex">
+        <div class="relative ml-0.5 flex sm:ml-1">
             <button
                 type="button"
-                class="bg-accent text-accent-fg hover:bg-accent-hover flex h-[34px] items-center gap-2.5 px-3.5 text-[12px] font-semibold transition-colors disabled:opacity-50"
+                class="bg-accent text-accent-fg hover:bg-accent-hover flex h-[34px] items-center gap-2 px-2.5 text-[12px] font-semibold transition-colors disabled:opacity-50 sm:gap-2.5 sm:px-3.5"
                 onclick={requestThemeApply}
                 disabled={applying}
                 title={dirty
@@ -341,7 +343,9 @@
             >
                 <span>{applying ? 'Applying…' : 'Apply theme'}</span>
                 {#if !applying}
-                    <KbdInverse>Ctrl ↵</KbdInverse>
+                    <span class="hidden sm:inline-flex">
+                        <KbdInverse>Ctrl ↵</KbdInverse>
+                    </span>
                 {/if}
             </button>
             <button

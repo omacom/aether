@@ -106,7 +106,7 @@
     >
         <div
             bind:this={panelEl}
-            class="bg-bg-secondary border-border {panelClass} shadow-(--shadow-panel) max-w-[90vw] border focus:outline-none"
+            class="bg-bg-secondary border-border {panelClass} shadow-(--shadow-panel) max-h-[90vh] max-w-[90vw] overflow-y-auto border focus:outline-none"
             class:p-5={!bare}
             role="dialog"
             aria-modal="true"

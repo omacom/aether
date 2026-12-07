@@ -102,7 +102,7 @@
 <div class="flex h-full min-w-0 flex-1 flex-col">
     <TopBar title="Library">
         <div
-            class="flex items-center gap-1"
+            class="flex max-w-full items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             role="tablist"
             aria-label="Library"
             tabindex="-1"
@@ -115,7 +115,7 @@
                     role="tab"
                     id="library-tab-{t.id}"
                     aria-controls="library-panel"
-                    class="flex h-[34px] items-center gap-[7px] px-3 text-[12px] font-medium transition-colors
+                    class="flex h-[34px] shrink-0 items-center gap-[7px] whitespace-nowrap px-2.5 text-[12px] font-medium transition-colors sm:px-3
                         {shownTab === t.id
                         ? 'text-fg-primary shadow-[inset_0_-2px_0_var(--color-accent)]'
                         : 'text-fg-secondary hover:text-fg-primary'}"
@@ -131,7 +131,7 @@
         </div>
         {#snippet actions()}
             <label
-                class="bg-bg-primary border-border focus-within:border-accent text-fg-secondary flex h-[34px] w-[240px] items-center gap-2 border px-2.5 transition-colors"
+                class="bg-bg-primary border-border focus-within:border-accent text-fg-secondary flex h-[34px] w-full items-center gap-2 border px-2.5 transition-colors sm:w-[240px]"
             >
                 <SearchIcon size="h-3.5 w-3.5" />
                 <input
@@ -202,7 +202,7 @@
         {/snippet}
     </TopBar>
     <div
-        class="flex min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto px-5 pb-8 pt-[22px]"
+        class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 pb-6 pt-4 sm:gap-[18px] sm:px-5 sm:pb-8 sm:pt-[22px]"
     >
         <div
             class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2"

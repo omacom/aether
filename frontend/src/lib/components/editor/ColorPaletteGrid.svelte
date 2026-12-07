@@ -157,7 +157,7 @@
     <!-- 8 columns. Each column has a label, the normal color, and the bright color. -->
     <div
         bind:this={gridEl}
-        class="grid grid-cols-8 gap-1.5"
+        class="grid grid-cols-4 gap-1.5 sm:grid-cols-8"
         role="grid"
         tabindex={-1}
         aria-label="Palette colours"

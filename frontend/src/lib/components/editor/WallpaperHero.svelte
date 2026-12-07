@@ -381,7 +381,7 @@
 
     {#if !eyedropperActive}
         <div
-            class="pointer-events-none absolute inset-x-[1px] bottom-[1px] flex items-end justify-between gap-3 bg-[linear-gradient(to_top,rgba(0,0,0,0.72),rgba(0,0,0,0))] pb-3 pl-4 pr-3 pt-10"
+            class="pointer-events-none absolute inset-x-[1px] bottom-[1px] flex flex-wrap items-end justify-between gap-2 bg-[linear-gradient(to_top,rgba(0,0,0,0.72),rgba(0,0,0,0))] pb-2.5 pl-3 pr-2.5 pt-10 sm:flex-nowrap sm:gap-3 sm:pb-3 sm:pl-4 sm:pr-3"
         >
             <div
                 class="pointer-events-auto flex min-w-0 flex-col gap-0.5 text-white"
@@ -399,7 +399,9 @@
                 {/if}
             </div>
 
-            <div class="pointer-events-auto flex shrink-0 items-center gap-1">
+            <div
+                class="pointer-events-auto flex shrink-0 flex-wrap items-center gap-1"
+            >
                 {#if wallpaperImage}
                     <div class="bg-overlay flex backdrop-blur-[10px]">
                         {@render toolButton(

@@ -20,10 +20,10 @@
 </script>
 
 <header
-    class="bg-bg-secondary border-border flex min-h-[56px] shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b py-2 pl-5 pr-4"
+    class="bg-bg-secondary border-border flex min-h-[52px] shrink-0 flex-wrap items-center gap-x-2.5 gap-y-2 border-b px-3 py-2 sm:min-h-[56px] sm:gap-x-3 sm:pl-5 sm:pr-4"
     style="--wails-draggable:drag"
 >
-    <div class="min-w-[160px] shrink">
+    <div class="min-w-0 flex-1 sm:min-w-[160px] sm:flex-initial sm:shrink">
         <div class="flex min-w-0 items-center gap-2">
             <h1
                 class="text-fg-primary min-w-0 truncate text-[14px] font-semibold leading-[1.3]"
@@ -45,7 +45,7 @@
     </div>
     {#if children}
         <div
-            class="flex min-w-0 items-center gap-3"
+            class="flex max-w-full min-w-0 items-center gap-3"
             style="--wails-draggable:no-drag"
         >
             {@render children()}
@@ -53,7 +53,7 @@
     {/if}
     {#if actions}
         <div
-            class="ml-auto flex items-center gap-2"
+            class="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1.5 sm:flex-nowrap sm:gap-2"
             style="--wails-draggable:no-drag"
         >
             {@render actions()}
