@@ -224,6 +224,7 @@ func (a *App) ExtractColors(path string, lightMode bool, mode string) ([16]strin
 	a.state.NativeColors = map[string]string{}
 	if a.state.WallpaperPath != path {
 		a.state.WallpaperBlur = false
+		a.state.AppOverrides = make(map[string]map[string]string)
 	}
 	a.state.WallpaperPath = path
 	a.state.LightMode = lightMode

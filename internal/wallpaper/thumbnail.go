@@ -20,8 +20,12 @@ import (
 const thumbnailSize = 300
 const previewSize = 800
 
+// thumbnailCacheVersion invalidates pre-EXIF cached thumbnails/previews so
+// rotated camera JPEGs are regenerated upright instead of staying sideways.
+const thumbnailCacheVersion = "v2"
+
 func cachePath(imagePath, suffix string) string {
-	hash := fmt.Sprintf("%x", md5.Sum([]byte(imagePath+suffix)))
+	hash := fmt.Sprintf("%x", md5.Sum([]byte(thumbnailCacheVersion+"|"+imagePath+suffix)))
 	return filepath.Join(platform.ThumbnailDir(), hash+".png")
 }
 

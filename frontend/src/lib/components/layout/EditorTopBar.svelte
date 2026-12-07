@@ -24,6 +24,7 @@
         getLiveApply,
         setLiveApply,
         getLivePending,
+        getIsNarrowViewport,
         openCommandPalette,
     } from '$lib/stores/ui.svelte';
     import {
@@ -41,6 +42,7 @@
     let showExportDialog = $state(false);
     let showSaveDialog = $state(false);
     let confirmKind = $state<'revert' | 'reset' | null>(null);
+    let narrow = $derived(getIsNarrowViewport());
 
     const CONFIRM_CONFIG = {
         revert: {
@@ -275,7 +277,7 @@
         <div class="relative">
             <button
                 type="button"
-                class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[34px] w-[34px] items-center justify-center transition-colors"
+                class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary relative flex h-[34px] w-[34px] items-center justify-center transition-colors"
                 onclick={() => {
                     const open = !showMoreMenu;
                     closeMenus();
@@ -284,7 +286,9 @@
                 aria-label="More actions"
                 aria-haspopup="menu"
                 aria-expanded={showMoreMenu}
-                title="More actions"
+                title={narrow && liveApply
+                    ? 'More actions (Live apply is on)'
+                    : 'More actions'}
             >
                 <svg
                     class="h-4 w-4"
@@ -296,9 +300,55 @@
                     aria-hidden="true"
                     ><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg
                 >
+                {#if narrow && liveApply}
+                    <span
+                        class="bg-accent absolute right-1.5 top-1.5 h-1.5 w-1.5 {livePending
+                            ? 'animate-pulse'
+                            : ''}"
+                        aria-hidden="true"
+                    ></span>
+                {/if}
             </button>
             {#if showMoreMenu}
                 {#snippet moreItems()}
+                    {#if narrow}
+                        <button
+                            type="button"
+                            class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] w-full items-center justify-between gap-4 px-3 text-left text-[12px] transition-colors"
+                            role="menuitemcheckbox"
+                            aria-checked={liveApply}
+                            onclick={() => setLiveApply(!liveApply)}
+                        >
+                            <span class="flex items-center gap-1.5">
+                                {liveApply && livePending
+                                    ? 'Syncing'
+                                    : 'Live apply'}
+                                {#if liveApply && livePending}
+                                    <span
+                                        class="bg-accent h-1.5 w-1.5 animate-pulse"
+                                        aria-hidden="true"
+                                    ></span>
+                                {/if}
+                            </span>
+                            <span
+                                class="font-mono text-[10.5px] font-medium {liveApply
+                                    ? 'text-accent'
+                                    : 'text-fg-secondary'}"
+                            >
+                                {liveApply ? 'On' : 'Off'}
+                            </span>
+                        </button>
+                        <button
+                            type="button"
+                            class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] w-full items-center px-3 text-left text-[12px] transition-colors"
+                            role="menuitem"
+                            onclick={() => {
+                                closeMenus();
+                                showSaveDialog = true;
+                            }}>Save blueprint…</button
+                        >
+                        <div class="bg-border my-1 h-px" role="separator"></div>
+                    {/if}
                     <button
                         type="button"
                         class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] w-full items-center px-3 text-left text-[12px] transition-colors"

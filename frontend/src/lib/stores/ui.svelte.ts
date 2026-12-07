@@ -44,9 +44,9 @@ let screen = $state<Screen>('editor');
 let wallpaperSource = $state<WallpaperSource>('all');
 let libraryTab = $state<LibraryTab>('blueprints');
 let settingsAnchor = $state<SettingsAnchor>('');
-let narrowViewport = isNarrowViewport();
+let narrowViewport = $state<boolean>(isNarrowViewport());
 let desktopSidebarPref = true;
-let sidebarVisible = $state<boolean>(!narrowViewport);
+let sidebarVisible = $state<boolean>(!isNarrowViewport());
 let toastMessage = $state<string>('');
 let toastVisible = $state<boolean>(false);
 let toastAction = $state<ToastAction | null>(null);
@@ -122,6 +122,9 @@ export function getActiveTab(): ActiveTabName {
 }
 export function getSidebarVisible(): boolean {
     return sidebarVisible;
+}
+export function getIsNarrowViewport(): boolean {
+    return narrowViewport;
 }
 export function getToastMessage(): string {
     return toastMessage;

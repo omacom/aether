@@ -56,7 +56,8 @@ func CreateBlurredVariant(srcPath, destDir string) (string, error) {
 		return "", fmt.Errorf("image source is not a regular file")
 	}
 
-	key := fmt.Sprintf("v1|%s|%d|%d|%d|%g", srcPath, srcInfo.Size(),
+	// v2 invalidates pre-EXIF cached blurs so rotated camera photos regenerate upright.
+	key := fmt.Sprintf("v2|%s|%d|%d|%d|%g", srcPath, srcInfo.Size(),
 		srcInfo.ModTime().UnixNano(), blurWorkSize, blurSigma)
 	sum := sha256.Sum256([]byte(key))
 

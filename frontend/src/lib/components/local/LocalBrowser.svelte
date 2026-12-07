@@ -1,7 +1,12 @@
 <script lang="ts">
     import {onMount} from 'svelte';
     import {setWallpaperPath} from '$lib/stores/theme.svelte';
-    import {setActiveTab, setScreen, showToast} from '$lib/stores/ui.svelte';
+    import {
+        getIsNarrowViewport,
+        setActiveTab,
+        setScreen,
+        showToast,
+    } from '$lib/stores/ui.svelte';
     import {getLabels, getAssignments} from '$lib/stores/tags.svelte';
     import {
         loadFullImage,
@@ -64,7 +69,8 @@
     // and only mount the visible slice (plus a small buffer). Spacer divs at
     // top/bottom preserve scrollbar position so scrolling feels native.
     const CARD_GAP = 14; // matches gap-[14px]
-    const GRID_PADDING = 20; // matches p-5 on the scroll container
+    const GRID_PADDING_MOBILE = 12; // matches p-3 below 640px
+    const GRID_PADDING_DESKTOP = 20; // matches sm:p-5 at 640px+
     const CARD_BORDER = 1; // 1px card border on each side
     const META_ROW_HEIGHT = 64; // the palette strip, the name line and the detail line
     const BUFFER_ROWS = 3; // rows rendered above + below the viewport
@@ -79,6 +85,11 @@
     let scrollTop = $state(0);
     let containerHeight = $state(600);
     let containerWidth = $state(800);
+    let measuredPadding = $state<number | null>(null);
+    let gridPadding = $derived(
+        measuredPadding ??
+            (getIsNarrowViewport() ? GRID_PADDING_MOBILE : GRID_PADDING_DESKTOP)
+    );
 
     onMount(() => {
         void loadLocalWallpapers();
@@ -90,6 +101,8 @@
             if (!scrollContainer) return;
             containerHeight = scrollContainer.clientHeight;
             containerWidth = scrollContainer.clientWidth;
+            const pl = parseFloat(getComputedStyle(scrollContainer).paddingLeft);
+            measuredPadding = Number.isFinite(pl) && pl > 0 ? pl : null;
         };
         measure();
         const ro = new ResizeObserver(measure);
@@ -196,7 +209,7 @@
             itemCount: items.length,
             minCardWidth,
             gap: CARD_GAP,
-            padding: GRID_PADDING,
+            padding: gridPadding,
             metaRowHeight: META_ROW_HEIGHT,
             cardBorder: CARD_BORDER,
             bufferRows: BUFFER_ROWS,

@@ -122,12 +122,23 @@ func TestOpenInitialImageAndIPCOpenImage(t *testing.T) {
 		t.Fatalf("WallpaperPath = %q, want %q", app.state.WallpaperPath, first)
 	}
 
+	app.state.AppOverrides["kitty"] = map[string]string{"red": "#ff0000"}
+	if resp := app.HandleIPC(ipc.Request{Cmd: "open-image", Path: first}); !resp.OK {
+		t.Fatalf("re-opening same image failed: %s", resp.Error)
+	}
+	if app.state.AppOverrides["kitty"]["red"] != "#ff0000" {
+		t.Fatalf("re-opening same image cleared AppOverrides: %+v", app.state.AppOverrides)
+	}
+
 	resp := app.HandleIPC(ipc.Request{Cmd: "open-image", Path: second})
 	if !resp.OK {
 		t.Fatalf("open-image IPC failed: %s", resp.Error)
 	}
 	if resp.Wallpaper != second || app.state.WallpaperPath != second {
 		t.Fatalf("IPC wallpaper = %q / state = %q, want %q", resp.Wallpaper, app.state.WallpaperPath, second)
+	}
+	if len(app.state.AppOverrides) != 0 {
+		t.Fatalf("opening a different image kept stale AppOverrides: %+v", app.state.AppOverrides)
 	}
 	if len(resp.Palette) != 16 {
 		t.Fatalf("expected 16 palette colors, got %d", len(resp.Palette))
