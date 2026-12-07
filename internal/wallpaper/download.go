@@ -162,7 +162,8 @@ func ValidateImageFile(filePath string) error {
 }
 
 // DecodeImage checks the image header before allocating pixel storage, then
-// rewinds and decodes the same open source to avoid a path replacement race.
+// rewinds, decodes, and applies JPEG EXIF orientation to the same open source
+// to avoid a path replacement race.
 func DecodeImage(r io.ReadSeeker) (image.Image, error) {
 	if err := validateImageHeader(r); err != nil {
 		return nil, err
@@ -170,8 +171,18 @@ func DecodeImage(r io.ReadSeeker) (image.Image, error) {
 	if _, err := r.Seek(0, io.SeekStart); err != nil {
 		return nil, fmt.Errorf("rewind image: %w", err)
 	}
-	img, _, err := image.Decode(r)
-	return img, err
+	orient := readJPEGOrientation(r)
+	if _, err := r.Seek(0, io.SeekStart); err != nil {
+		return nil, fmt.Errorf("rewind image: %w", err)
+	}
+	img, format, err := image.Decode(r)
+	if err != nil {
+		return nil, err
+	}
+	if format == "jpeg" && orient > 1 {
+		return applyOrientation(img, orient), nil
+	}
+	return img, nil
 }
 
 func validateImageHeader(r io.Reader) error {

@@ -59,7 +59,7 @@
 </script>
 
 <div
-    class="border-border flex shrink-0 gap-[2px] border p-[2px]"
+    class="border-border flex max-w-full shrink-0 gap-[2px] overflow-x-auto border p-[2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     role="tablist"
     aria-label="Source"
     tabindex="-1"
@@ -70,7 +70,7 @@
         <button
             type="button"
             role="tab"
-            class="flex h-[28px] items-center justify-center gap-1.5 px-3 text-[12px] font-medium transition-colors duration-100
+            class="flex h-[28px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap px-2.5 text-[12px] font-medium transition-colors duration-100 sm:px-3
                 {source === opt.id
                 ? 'bg-bg-elevated text-fg-primary'
                 : 'text-fg-secondary hover:text-fg-primary'}"

@@ -201,6 +201,12 @@ main {
     border: 2px solid transparent;
     background-clip: padding-box;
 }
+@media (max-width: 639px) {
+    ::-webkit-scrollbar {
+        width: 0;
+        height: 0;
+    }
+}
 
 /* Element defaults sit in the base layer, so a utility class such as
  * `outline-none` or `bg-bg-primary` on the element can override them. */

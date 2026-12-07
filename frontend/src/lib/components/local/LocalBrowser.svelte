@@ -1,7 +1,12 @@
 <script lang="ts">
     import {onMount} from 'svelte';
     import {setWallpaperPath} from '$lib/stores/theme.svelte';
-    import {setActiveTab, setScreen, showToast} from '$lib/stores/ui.svelte';
+    import {
+        getIsNarrowViewport,
+        setActiveTab,
+        setScreen,
+        showToast,
+    } from '$lib/stores/ui.svelte';
     import {getLabels, getAssignments} from '$lib/stores/tags.svelte';
     import {
         loadFullImage,
@@ -49,6 +54,9 @@
     let loadError = $derived(getLocalError());
     let query = $derived(getLocalQuery());
     let sortBy = $state<'name' | 'date' | 'size'>('date');
+    let sourceFilter = $state<'all' | 'camera' | 'pictures' | 'wallpapers'>(
+        'all'
+    );
     let filterTag = $state<string>('');
     let previewIndex = $state(-1);
     let previewSrc = $state<string>('');
@@ -61,7 +69,8 @@
     // and only mount the visible slice (plus a small buffer). Spacer divs at
     // top/bottom preserve scrollbar position so scrolling feels native.
     const CARD_GAP = 14; // matches gap-[14px]
-    const GRID_PADDING = 20; // matches p-5 on the scroll container
+    const GRID_PADDING_MOBILE = 12; // matches p-3 below 640px
+    const GRID_PADDING_DESKTOP = 20; // matches sm:p-5 at 640px+
     const CARD_BORDER = 1; // 1px card border on each side
     const META_ROW_HEIGHT = 64; // the palette strip, the name line and the detail line
     const BUFFER_ROWS = 3; // rows rendered above + below the viewport
@@ -76,6 +85,11 @@
     let scrollTop = $state(0);
     let containerHeight = $state(600);
     let containerWidth = $state(800);
+    let measuredPadding = $state<number | null>(null);
+    let gridPadding = $derived(
+        measuredPadding ??
+            (getIsNarrowViewport() ? GRID_PADDING_MOBILE : GRID_PADDING_DESKTOP)
+    );
 
     onMount(() => {
         void loadLocalWallpapers();
@@ -87,6 +101,8 @@
             if (!scrollContainer) return;
             containerHeight = scrollContainer.clientHeight;
             containerWidth = scrollContainer.clientWidth;
+            const pl = parseFloat(getComputedStyle(scrollContainer).paddingLeft);
+            measuredPadding = Number.isFinite(pl) && pl > 0 ? pl : null;
         };
         measure();
         const ro = new ResizeObserver(measure);
@@ -108,10 +124,42 @@
     let allLabels = $derived(getLabels());
     let allAssignments = $derived(getAssignments());
 
+    function sourceOf(wp: {name: string}): 'camera' | 'pictures' | 'wallpapers' {
+        const normalized = wp.name.replace(/\\/g, '/');
+        if (normalized.startsWith('Camera/')) return 'camera';
+        if (normalized.startsWith('Pictures/')) return 'pictures';
+        return 'wallpapers';
+    }
+
+    let sourceCounts = $derived.by(() => {
+        let camera = 0;
+        let pictures = 0;
+        let wallpapersCount = 0;
+        for (const wp of wallpapers) {
+            const src = sourceOf(wp);
+            if (src === 'camera') camera++;
+            else if (src === 'pictures') pictures++;
+            else wallpapersCount++;
+        }
+        return {camera, pictures, wallpapers: wallpapersCount};
+    });
+
+    let hasMultipleSources = $derived(
+        [
+            sourceCounts.camera > 0,
+            sourceCounts.pictures > 0,
+            sourceCounts.wallpapers > 0,
+        ].filter(Boolean).length > 1
+    );
+
     // The files before the hue filter. The hue scan reads these.
     let beforeHue = $derived(
         (() => {
             let wps = [...wallpapers];
+
+            if (sourceFilter !== 'all') {
+                wps = wps.filter(wp => sourceOf(wp) === sourceFilter);
+            }
 
             if (filterTag) {
                 wps = wps.filter(wp => allAssignments[wp.path] === filterTag);
@@ -161,7 +209,7 @@
             itemCount: items.length,
             minCardWidth,
             gap: CARD_GAP,
-            padding: GRID_PADDING,
+            padding: gridPadding,
             metaRowHeight: META_ROW_HEIGHT,
             cardBorder: CARD_BORDER,
             bufferRows: BUFFER_ROWS,
@@ -242,7 +290,10 @@
         <span
             class="text-fg-secondary mr-2 min-w-0 max-w-[280px] truncate text-[12px]"
             title={wallpaperFolder}
-            >{wallpaperFolder} · {filterTag || query || hue
+            >{wallpaperFolder} · {sourceFilter !== 'all' ||
+            filterTag ||
+            query ||
+            hue
                 ? `${filtered.length.toLocaleString()} of ${wallpapers.length.toLocaleString()}`
                 : wallpapers.length.toLocaleString()} images</span
         >
@@ -286,6 +337,41 @@
             </div>
         </FilterChip>
 
+        {#if hasMultipleSources}
+            <span class="bg-border h-4 w-px"></span>
+            <div
+                class="flex flex-wrap items-center gap-1"
+                role="group"
+                aria-label="Filter by folder"
+            >
+                {@render chip(sourceFilter === 'all', 'All', '', () => (sourceFilter = 'all'))}
+                {#if sourceCounts.camera > 0}
+                    {@render chip(
+                        sourceFilter === 'camera',
+                        `Camera (${sourceCounts.camera})`,
+                        '',
+                        () => (sourceFilter = 'camera')
+                    )}
+                {/if}
+                {#if sourceCounts.pictures > 0}
+                    {@render chip(
+                        sourceFilter === 'pictures',
+                        `Pictures (${sourceCounts.pictures})`,
+                        '',
+                        () => (sourceFilter = 'pictures')
+                    )}
+                {/if}
+                {#if sourceCounts.wallpapers > 0}
+                    {@render chip(
+                        sourceFilter === 'wallpapers',
+                        `Wallpapers (${sourceCounts.wallpapers})`,
+                        '',
+                        () => (sourceFilter = 'wallpapers')
+                    )}
+                {/if}
+            </div>
+        {/if}
+
         {#if allLabels.length > 0}
             <span class="bg-border h-4 w-px"></span>
             <div class="flex flex-wrap items-center gap-1">
@@ -318,7 +404,7 @@
             >
                 Browse files
             </button>
-            <span class="text-fg-secondary text-[12px]"
+            <span class="text-fg-secondary hidden text-[12px] sm:inline"
                 >Palette preview on every card</span
             >
             <CardSizeToggle />
@@ -326,7 +412,7 @@
     </ViewHeader>
 
     <div
-        class="flex-1 overflow-y-auto p-5"
+        class="flex-1 overflow-y-auto p-3 sm:p-5"
         bind:this={scrollContainer}
         onscroll={handleScroll}
     >
@@ -357,17 +443,20 @@
                 {/snippet}
             </EmptyState>
         {:else if filtered.length === 0}
-            {#if query || filterTag || hue}
+            {#if query || filterTag || hue || sourceFilter !== 'all'}
                 <EmptyState
                     title={query
                         ? `No matches for "${query}"`
                         : filterTag
                           ? 'No wallpapers with this label'
-                          : 'No wallpapers with this color'}
+                          : hue
+                            ? 'No wallpapers with this color'
+                            : 'No images in this folder'}
                     body="Adjust your search or filters to see more wallpapers."
                     actionLabel="Clear filters"
                     onaction={() => {
                         setLocalQuery('');
+                        sourceFilter = 'all';
                         filterTag = '';
                         setHue('');
                     }}

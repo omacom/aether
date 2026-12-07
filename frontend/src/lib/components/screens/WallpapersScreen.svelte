@@ -102,9 +102,9 @@
         {#snippet actions()}
             <SourceSwitch />
             {#if field}
-                <form onsubmit={onSubmit} role="search">
+                <form onsubmit={onSubmit} role="search" class="w-full sm:w-auto">
                     <label
-                        class="bg-bg-primary border-border focus-within:border-accent text-fg-secondary flex h-[34px] w-[240px] items-center gap-2 border px-2.5 transition-colors"
+                        class="bg-bg-primary border-border focus-within:border-accent text-fg-secondary flex h-[34px] w-full items-center gap-2 border px-2.5 transition-colors sm:w-[240px]"
                     >
                         <SearchIcon size="h-3.5 w-3.5" />
                         <input
@@ -120,8 +120,8 @@
             {/if}
         {/snippet}
     </TopBar>
-    <div class="flex min-h-0 flex-1">
-        <div class="min-w-0 flex-1">
+    <div class="flex min-h-0 flex-1 flex-col sm:flex-row">
+        <div class="min-h-0 min-w-0 flex-1">
             {#key source}
                 {#if source === 'github'}
                     <GitHubBrowser />

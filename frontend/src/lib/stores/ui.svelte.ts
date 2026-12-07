@@ -29,12 +29,24 @@ export type ColorModel = (typeof COLOR_MODELS)[number];
 
 export type ToastAction = {label: string; run: () => void};
 
+function isNarrowViewport(): boolean {
+    if (
+        typeof window === 'undefined' ||
+        typeof window.matchMedia !== 'function'
+    ) {
+        return false;
+    }
+    return window.matchMedia('(max-width: 639px)').matches;
+}
+
 // --- Reactive state ---
 let screen = $state<Screen>('editor');
 let wallpaperSource = $state<WallpaperSource>('all');
 let libraryTab = $state<LibraryTab>('blueprints');
 let settingsAnchor = $state<SettingsAnchor>('');
-let sidebarVisible = $state<boolean>(true);
+let narrowViewport = $state<boolean>(isNarrowViewport());
+let desktopSidebarPref = true;
+let sidebarVisible = $state<boolean>(!isNarrowViewport());
 let toastMessage = $state<string>('');
 let toastVisible = $state<boolean>(false);
 let toastAction = $state<ToastAction | null>(null);
@@ -110,6 +122,9 @@ export function getActiveTab(): ActiveTabName {
 }
 export function getSidebarVisible(): boolean {
     return sidebarVisible;
+}
+export function getIsNarrowViewport(): boolean {
+    return narrowViewport;
 }
 export function getToastMessage(): string {
     return toastMessage;
@@ -187,6 +202,30 @@ export function setActiveTab(tab: Tab): void {
 
 export function toggleSidebar(): void {
     sidebarVisible = !sidebarVisible;
+    if (!narrowViewport) {
+        desktopSidebarPref = sidebarVisible;
+    }
+}
+
+export function setSidebarVisible(visible: boolean): void {
+    sidebarVisible = visible;
+    if (!narrowViewport) {
+        desktopSidebarPref = visible;
+    }
+}
+
+// Collapse the editor sidebar automatically when entering a narrow (< 640px)
+// viewport (e.g. a tiling compositor resizing Wails from desktop to phone width)
+// and restore the user's desktop preference on return to wide screens.
+export function syncViewportSidebar(narrow: boolean): void {
+    if (narrow === narrowViewport) return;
+    narrowViewport = narrow;
+    if (narrow) {
+        desktopSidebarPref = sidebarVisible;
+        sidebarVisible = false;
+    } else {
+        sidebarVisible = desktopSidebarPref;
+    }
 }
 
 type ToastEntry = {

@@ -33,12 +33,12 @@
 
 <nav
     aria-label="Main"
-    class="bg-bg-secondary border-border flex w-[68px] shrink-0 flex-col items-center gap-1 border-r pb-3.5 pt-3.5"
+    class="bg-bg-secondary border-border order-last flex h-14 w-full shrink-0 flex-row items-center justify-around gap-1 border-t px-1 py-1 sm:order-first sm:h-auto sm:w-[68px] sm:flex-col sm:justify-start sm:border-r sm:border-t-0 sm:px-0 sm:pb-3.5 sm:pt-3.5"
     style="--wails-draggable:drag"
 >
     <button
         type="button"
-        class="mb-3.5 flex h-[30px] w-[30px] items-center justify-center"
+        class="mb-3.5 hidden h-[30px] w-[30px] items-center justify-center sm:flex"
         style="--wails-draggable:no-drag"
         onclick={() => setScreen('editor')}
         aria-label="Aether"
@@ -51,7 +51,7 @@
         {@const current = screen === item.id}
         <button
             type="button"
-            class="relative flex h-[52px] w-[60px] flex-col items-center justify-center gap-1 transition-colors duration-100
+            class="relative flex h-12 flex-1 flex-col items-center justify-center gap-0.5 transition-colors duration-100 sm:h-[52px] sm:w-[60px] sm:flex-initial sm:gap-1
                 {current
                 ? 'bg-accent-muted text-fg-primary'
                 : 'text-fg-secondary hover:bg-bg-hover hover:text-fg-primary'}"
@@ -61,7 +61,7 @@
         >
             {#if current}
                 <span
-                    class="bg-accent absolute inset-y-0 left-0 w-0.5"
+                    class="bg-accent absolute inset-x-0 top-0 h-0.5 sm:inset-y-0 sm:left-0 sm:right-auto sm:h-auto sm:w-0.5"
                     aria-hidden="true"
                 ></span>
             {/if}
@@ -85,16 +85,18 @@
         </button>
     {/each}
 
-    <div class="min-h-4 flex-1"></div>
+    <div class="hidden min-h-4 flex-1 sm:block"></div>
 
     <div
-        class="flex flex-col items-center gap-1"
+        class="flex flex-row items-center gap-1 sm:flex-col"
         style="--wails-draggable:no-drag"
     >
-        <ReleaseIndicator variant="rail" />
+        <div class="hidden sm:block">
+            <ReleaseIndicator variant="rail" />
+        </div>
         <button
             type="button"
-            class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-10 w-11 items-center justify-center transition-colors"
+            class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary hidden h-10 w-11 items-center justify-center transition-colors sm:flex"
             onclick={toggleKeymap}
             aria-label="Keyboard shortcuts"
             title="Keyboard shortcuts (Ctrl+K or ?)"
@@ -105,7 +107,7 @@
         </button>
         <button
             type="button"
-            class="relative flex h-10 w-11 items-center justify-center transition-colors
+            class="relative flex h-12 min-w-[60px] flex-col items-center justify-center gap-0.5 transition-colors sm:h-10 sm:w-11 sm:min-w-0
                 {screen === 'settings'
                 ? 'bg-accent-muted text-fg-primary'
                 : 'text-fg-secondary hover:bg-bg-hover hover:text-fg-primary'}"
@@ -116,7 +118,7 @@
         >
             {#if screen === 'settings'}
                 <span
-                    class="bg-accent absolute inset-y-0 left-0 w-0.5"
+                    class="bg-accent absolute inset-x-0 top-0 h-0.5 sm:inset-y-0 sm:left-0 sm:right-auto sm:h-auto sm:w-0.5"
                     aria-hidden="true"
                 ></span>
             {/if}
@@ -133,6 +135,12 @@
                 <path d="M12 2l8.66 5v10L12 22l-8.66-5V7z"></path>
                 <circle cx="12" cy="12" r="3"></circle>
             </svg>
+            <span
+                class="text-[10.5px] leading-[1.3] tracking-tight sm:hidden {screen ===
+                'settings'
+                    ? 'font-semibold'
+                    : 'font-medium'}">Settings</span
+            >
         </button>
     </div>
 </nav>

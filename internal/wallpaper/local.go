@@ -2,6 +2,7 @@ package wallpaper
 
 import (
 	"io/fs"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -72,11 +73,66 @@ func ScanDirectory(dir string) ([]WallpaperInfo, error) {
 	return results, nil
 }
 
-// ScanDefaultDirs scans ~/Wallpapers (recursively), creating it if missing.
+// ScanDefaultDirs scans ~/Wallpapers (creating it if missing) alongside
+// ~/Pictures/Camera and ~/Pictures when present, deduplicating overlapping
+// paths so Camera shots appear cleanly under the "Camera/" prefix.
 func ScanDefaultDirs() ([]WallpaperInfo, error) {
 	dir := platform.WallpaperDir()
 	if err := platform.EnsureDir(dir); err != nil {
 		return nil, err
 	}
-	return ScanDirectory(dir)
+
+	seen := make(map[string]struct{})
+	canonical := func(p string) string {
+		if resolved, err := filepath.EvalSymlinks(p); err == nil {
+			return filepath.Clean(resolved)
+		}
+		return filepath.Clean(p)
+	}
+
+	var combined []WallpaperInfo
+	appendDir := func(root, prefix string, required bool) error {
+		info, err := os.Stat(root)
+		if err != nil {
+			if !required {
+				return nil
+			}
+			return err
+		}
+		if !info.IsDir() {
+			return nil
+		}
+		items, err := ScanDirectory(root)
+		if err != nil {
+			if !required {
+				return nil
+			}
+			return err
+		}
+		for _, item := range items {
+			key := canonical(item.Path)
+			if _, dup := seen[key]; dup {
+				continue
+			}
+			seen[key] = struct{}{}
+			if prefix != "" {
+				item.Name = filepath.Join(prefix, item.Name)
+			}
+			combined = append(combined, item)
+		}
+		return nil
+	}
+
+	// Scan Camera first so ~/Pictures/Camera shots keep their Camera/ prefix
+	// before the broader ~/Pictures walk sees them.
+	_ = appendDir(platform.CameraPicturesDir(), "Camera", false)
+	_ = appendDir(platform.PicturesDir(), "Pictures", false)
+	if err := appendDir(dir, "", true); err != nil {
+		return nil, err
+	}
+
+	if combined == nil {
+		return make([]WallpaperInfo, 0), nil
+	}
+	return combined, nil
 }

@@ -17,6 +17,7 @@
         getColorPickerIndex,
         getColorPickerExtKey,
         getColorPickerOverrideApp,
+        getIsNarrowViewport,
     } from '$lib/stores/ui.svelte';
     import {
         ANSI_COLOR_NAMES,
@@ -44,16 +45,54 @@
     let gridEl = $state<HTMLDivElement | null>(null);
     let focusedIndex = $state(0);
 
-    // 8 cols × 2 rows; top row 0..7, bottom row 8..15.
+    // Visual row tables matching the rendered CSS grid:
+    // - 8 cols (sm:grid-cols-8): 2 visual rows (normal 0..7, bright 8..15).
+    // - 4 cols (grid-cols-4): two stacked 4-col bands because each grid cell
+    //   holds a vertical [normal, bright] column pair.
+    const VISUAL_ROWS_8 = [
+        [0, 1, 2, 3, 4, 5, 6, 7],
+        [8, 9, 10, 11, 12, 13, 14, 15],
+    ];
+    const VISUAL_ROWS_4 = [
+        [0, 1, 2, 3],
+        [8, 9, 10, 11],
+        [4, 5, 6, 7],
+        [12, 13, 14, 15],
+    ];
+
+    function visualRows(): number[][] {
+        if (gridEl && typeof getComputedStyle === 'function') {
+            const cols = getComputedStyle(gridEl)
+                .gridTemplateColumns.trim()
+                .split(/\s+/)
+                .filter(Boolean).length;
+            if (cols === 4) return VISUAL_ROWS_4;
+            if (cols === 8) return VISUAL_ROWS_8;
+        }
+        return getIsNarrowViewport() ? VISUAL_ROWS_4 : VISUAL_ROWS_8;
+    }
+
     function nextIndex(idx: number, key: string): number | null {
-        if (key === 'ArrowRight')
-            return idx === 7 ? 0 : idx === 15 ? 8 : idx + 1;
-        if (key === 'ArrowLeft')
-            return idx === 0 ? 7 : idx === 8 ? 15 : idx - 1;
-        if (key === 'ArrowDown') return idx < 8 ? idx + 8 : idx - 8;
-        if (key === 'ArrowUp') return idx >= 8 ? idx - 8 : idx + 8;
-        if (key === 'Home') return idx < 8 ? 0 : 8;
-        if (key === 'End') return idx < 8 ? 7 : 15;
+        const rows = visualRows();
+        let r = -1;
+        let c = -1;
+        for (let row = 0; row < rows.length; row++) {
+            const col = rows[row].indexOf(idx);
+            if (col !== -1) {
+                r = row;
+                c = col;
+                break;
+            }
+        }
+        if (r === -1) return null;
+        const rowLen = rows[r].length;
+        if (key === 'ArrowRight') return rows[r][(c + 1) % rowLen];
+        if (key === 'ArrowLeft') return rows[r][(c - 1 + rowLen) % rowLen];
+        if (key === 'ArrowDown') return rows[(r + 1) % rows.length][c];
+        if (key === 'ArrowUp')
+            return rows[(r - 1 + rows.length) % rows.length][c];
+        if (key === 'Home') return rows[r][0];
+        if (key === 'End') return rows[r][rowLen - 1];
         return null;
     }
 
@@ -157,7 +196,7 @@
     <!-- 8 columns. Each column has a label, the normal color, and the bright color. -->
     <div
         bind:this={gridEl}
-        class="grid grid-cols-8 gap-1.5"
+        class="grid grid-cols-4 gap-1.5 sm:grid-cols-8"
         role="grid"
         tabindex={-1}
         aria-label="Palette colours"

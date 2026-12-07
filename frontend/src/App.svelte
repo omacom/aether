@@ -28,6 +28,7 @@
         setKeymapOpen,
         toggleKeymap,
         toggleSidebar,
+        syncViewportSidebar,
         getLiveApply,
         getLiveApplySession,
         invalidateLiveApplySession,
@@ -224,6 +225,7 @@
     });
 
     onDestroy(() => {
+        cleanupViewportMedia?.();
         cleanupFileDrop?.();
         invalidateLiveApplySession();
         debouncedLiveApply.cancel();
@@ -234,6 +236,7 @@
     // Dropped files arrive from Wails as absolute paths. HandleDroppedFiles
     // picks the first supported image and rejects everything else.
     let cleanupFileDrop: (() => void) | null = null;
+    let cleanupViewportMedia: (() => void) | null = null;
 
     async function handleWallpaperDrop(paths: string[]): Promise<void> {
         try {
@@ -248,6 +251,19 @@
     }
 
     onMount(async () => {
+        if (
+            typeof window !== 'undefined' &&
+            typeof window.matchMedia === 'function'
+        ) {
+            const mq = window.matchMedia('(max-width: 639px)');
+            syncViewportSidebar(mq.matches);
+            const onViewportChange = (event: MediaQueryListEvent) =>
+                syncViewportSidebar(event.matches);
+            mq.addEventListener?.('change', onViewportChange);
+            cleanupViewportMedia = () =>
+                mq.removeEventListener?.('change', onViewportChange);
+        }
+
         // Register file drops before showing the window. The runtime installs
         // preventDefault handlers for file drags, which stops WebKit from
         // navigating to the dropped file instead of keeping the UI.
@@ -556,9 +572,18 @@
                 // Listen for IPC remote control state changes. The applier
                 // skips fields that already match, so an echo of our own
                 // SyncState cannot re-arm the sync effect above.
-                EventsOn('ipc-state-changed', (state: BackendStatePayload) => {
-                    applyBackendState(state);
-                });
+                EventsOn(
+                    'ipc-state-changed',
+                    (state: BackendStatePayload & {tab?: string}) => {
+                        applyBackendState(state);
+                        if (state?.wallpaper) {
+                            setLastExtractedPath(state.wallpaper);
+                        }
+                        if (state?.tab && isValidTab(state.tab)) {
+                            setActiveTab(state.tab);
+                        }
+                    }
+                );
             } catch {}
         })();
     });
@@ -566,9 +591,12 @@
 
 <div class="bg-bg-primary h-screen">
     <!-- The shell takes no focus and no click while Edit image shows. -->
-    <div class="flex h-full" inert={getImageEditorOpen()}>
+    <div
+        class="flex h-full flex-col sm:flex-row"
+        inert={getImageEditorOpen()}
+    >
         <Rail />
-        <main class="min-w-0 flex-1 overflow-hidden">
+        <main class="min-h-0 min-w-0 flex-1 overflow-hidden">
             {#key screen}
                 <div
                     class="flex h-full"

@@ -67,6 +67,21 @@ func WallpaperDir() string {
 	return filepath.Join(homeDir(), "Wallpapers")
 }
 
+// PicturesDir returns ~/Pictures, scanned alongside ~/Wallpapers when present.
+func PicturesDir() string {
+	return filepath.Join(homeDir(), "Pictures")
+}
+
+// CameraPicturesDir returns ~/Pictures/Camera (or OMARCHY_CAMERA_PICTURES_DIR
+// when configured), scanned alongside ~/Wallpapers so camera photos are
+// directly browsable inside Aether.
+func CameraPicturesDir() string {
+	if custom := os.Getenv("OMARCHY_CAMERA_PICTURES_DIR"); custom != "" {
+		return custom
+	}
+	return filepath.Join(PicturesDir(), "Camera")
+}
+
 // DownloadDir returns ~/.local/share/aether/wallpapers.
 func DownloadDir() string {
 	return filepath.Join(DataDir(), "wallpapers")

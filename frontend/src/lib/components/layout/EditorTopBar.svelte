@@ -24,6 +24,7 @@
         getLiveApply,
         setLiveApply,
         getLivePending,
+        getIsNarrowViewport,
         openCommandPalette,
     } from '$lib/stores/ui.svelte';
     import {
@@ -41,6 +42,7 @@
     let showExportDialog = $state(false);
     let showSaveDialog = $state(false);
     let confirmKind = $state<'revert' | 'reset' | null>(null);
+    let narrow = $derived(getIsNarrowViewport());
 
     const CONFIRM_CONFIG = {
         revert: {
@@ -130,7 +132,9 @@
 />
 
 {#snippet divider()}
-    <span class="bg-border mx-1 h-[18px] w-px shrink-0" aria-hidden="true"
+    <span
+        class="bg-border mx-1 hidden h-[18px] w-px shrink-0 sm:inline-block"
+        aria-hidden="true"
     ></span>
 {/snippet}
 
@@ -227,7 +231,7 @@
         )}
         <button
             type="button"
-            class="bg-bg-surface border-border text-fg-secondary hover:border-border-focus flex h-[34px] min-w-0 items-center gap-2 border pl-2.5 pr-1.5 text-[12px] transition-colors xl:w-[232px]"
+            class="bg-bg-surface border-border text-fg-secondary hover:border-border-focus hidden h-[34px] min-w-0 items-center gap-2 border pl-2.5 pr-1.5 text-[12px] transition-colors sm:flex xl:w-[232px]"
             onclick={openCommandPalette}
             aria-label="Search commands"
             title="Search commands (Ctrl+P)"
@@ -243,7 +247,7 @@
             checked={liveApply}
             onchange={setLiveApply}
             size="sm"
-            class="hover:bg-bg-hover h-[34px] pl-2 pr-2.5 text-[12px] transition-colors {liveApply
+            class="hover:bg-bg-hover hidden h-[34px] pl-2 pr-2.5 text-[12px] transition-colors sm:inline-flex {liveApply
                 ? 'text-fg-primary'
                 : 'text-fg-secondary'}"
             title={!liveApply
@@ -264,7 +268,7 @@
         </Switch>
         <button
             type="button"
-            class="border-border text-fg-primary hover:bg-bg-hover hover:border-border-focus h-[34px] border px-3 text-[12px] font-medium transition-colors"
+            class="border-border text-fg-primary hover:bg-bg-hover hover:border-border-focus hidden h-[34px] border px-3 text-[12px] font-medium transition-colors sm:inline-flex sm:items-center"
             onclick={() => {
                 closeMenus();
                 showSaveDialog = true;
@@ -273,7 +277,7 @@
         <div class="relative">
             <button
                 type="button"
-                class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[34px] w-[34px] items-center justify-center transition-colors"
+                class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary relative flex h-[34px] w-[34px] items-center justify-center transition-colors"
                 onclick={() => {
                     const open = !showMoreMenu;
                     closeMenus();
@@ -282,7 +286,9 @@
                 aria-label="More actions"
                 aria-haspopup="menu"
                 aria-expanded={showMoreMenu}
-                title="More actions"
+                title={narrow && liveApply
+                    ? 'More actions (Live apply is on)'
+                    : 'More actions'}
             >
                 <svg
                     class="h-4 w-4"
@@ -294,9 +300,55 @@
                     aria-hidden="true"
                     ><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg
                 >
+                {#if narrow && liveApply}
+                    <span
+                        class="bg-accent absolute right-1.5 top-1.5 h-1.5 w-1.5 {livePending
+                            ? 'animate-pulse'
+                            : ''}"
+                        aria-hidden="true"
+                    ></span>
+                {/if}
             </button>
             {#if showMoreMenu}
                 {#snippet moreItems()}
+                    {#if narrow}
+                        <button
+                            type="button"
+                            class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] w-full items-center justify-between gap-4 px-3 text-left text-[12px] transition-colors"
+                            role="menuitemcheckbox"
+                            aria-checked={liveApply}
+                            onclick={() => setLiveApply(!liveApply)}
+                        >
+                            <span class="flex items-center gap-1.5">
+                                {liveApply && livePending
+                                    ? 'Syncing'
+                                    : 'Live apply'}
+                                {#if liveApply && livePending}
+                                    <span
+                                        class="bg-accent h-1.5 w-1.5 animate-pulse"
+                                        aria-hidden="true"
+                                    ></span>
+                                {/if}
+                            </span>
+                            <span
+                                class="font-mono text-[10.5px] font-medium {liveApply
+                                    ? 'text-accent'
+                                    : 'text-fg-secondary'}"
+                            >
+                                {liveApply ? 'On' : 'Off'}
+                            </span>
+                        </button>
+                        <button
+                            type="button"
+                            class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] w-full items-center px-3 text-left text-[12px] transition-colors"
+                            role="menuitem"
+                            onclick={() => {
+                                closeMenus();
+                                showSaveDialog = true;
+                            }}>Save blueprint…</button
+                        >
+                        <div class="bg-border my-1 h-px" role="separator"></div>
+                    {/if}
                     <button
                         type="button"
                         class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] w-full items-center px-3 text-left text-[12px] transition-colors"
@@ -329,10 +381,10 @@
                 {@render menuPanel('w-[260px]', moreItems)}
             {/if}
         </div>
-        <div class="relative ml-1 flex">
+        <div class="relative ml-0.5 flex sm:ml-1">
             <button
                 type="button"
-                class="bg-accent text-accent-fg hover:bg-accent-hover flex h-[34px] items-center gap-2.5 px-3.5 text-[12px] font-semibold transition-colors disabled:opacity-50"
+                class="bg-accent text-accent-fg hover:bg-accent-hover flex h-[34px] items-center gap-2 px-2.5 text-[12px] font-semibold transition-colors disabled:opacity-50 sm:gap-2.5 sm:px-3.5"
                 onclick={requestThemeApply}
                 disabled={applying}
                 title={dirty
@@ -341,7 +393,9 @@
             >
                 <span>{applying ? 'Applying…' : 'Apply theme'}</span>
                 {#if !applying}
-                    <KbdInverse>Ctrl ↵</KbdInverse>
+                    <span class="hidden sm:inline-flex">
+                        <KbdInverse>Ctrl ↵</KbdInverse>
+                    </span>
                 {/if}
             </button>
             <button
