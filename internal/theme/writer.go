@@ -334,10 +334,6 @@ func (w *Writer) generateOmarchyTheme(state *ThemeState, settings Settings, outp
 
 // writeOmarchyTheme writes the theme.
 func (w *Writer) writeOmarchyTheme(state *ThemeState, settings Settings, outputPath, activateName string, res *omarchyGenResult) error {
-	state, err := materializeWallpaper(state)
-	if err != nil {
-		return err
-	}
 	variables := template.BuildVariables(state.ColorRoles, state.LightMode, state.ExtendedColors)
 	if err := validateTemplateInputs(variables, state.AppOverrides); err != nil {
 		return err
@@ -405,10 +401,6 @@ func (w *Writer) writeOmarchyTheme(state *ThemeState, settings Settings, outputP
 // ApplyTheme writes the native Omarchy theme bundle and activates it through
 // the Omarchy CLI.
 func (w *Writer) ApplyTheme(state *ThemeState, settings Settings) (*ApplyResult, error) {
-	state, err := materializeWallpaper(state)
-	if err != nil {
-		return nil, err
-	}
 	variables := template.BuildVariables(state.ColorRoles, state.LightMode, state.ExtendedColors)
 	themeDir := platform.OmarchyThemeDir()
 	if err := validateTemplateInputs(variables, state.AppOverrides); err != nil {
@@ -428,10 +420,6 @@ func (w *Writer) ApplyTheme(state *ThemeState, settings Settings) (*ApplyResult,
 // GenerateOnly generates theme files to the specified output path without
 // applying them (no symlinks, no service restarts, no omarchy activation).
 func (w *Writer) GenerateOnly(state *ThemeState, settings Settings, outputPath string) error {
-	state, err := materializeWallpaper(state)
-	if err != nil {
-		return err
-	}
 	variables := template.BuildVariables(state.ColorRoles, state.LightMode, state.ExtendedColors)
 	if err := validateTemplateInputs(variables, state.AppOverrides); err != nil {
 		return err

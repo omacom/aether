@@ -15,12 +15,10 @@ import (
 	"time"
 )
 
-// Dispatcher handles IPC commands by the running application.
 type Dispatcher interface {
 	HandleIPC(req Request) Response
 }
 
-// Server listens on a Unix domain socket for IPC commands.
 type Server struct {
 	listener net.Listener
 	sockPath string
@@ -29,13 +27,12 @@ type Server struct {
 	wg       sync.WaitGroup
 }
 
-// NewServer creates and starts an IPC server on the given socket path.
 func NewServer(sockPath string, disp Dispatcher) (*Server, error) {
 	if err := cleanStaleSocket(sockPath); err != nil {
 		return nil, err
 	}
 
-	if err := os.MkdirAll(filepath.Dir(sockPath), 0700); err != nil {
+	if err := os.MkdirAll(filepath.Dir(sockPath), 0o700); err != nil {
 		return nil, fmt.Errorf("ipc: mkdir: %w", err)
 	}
 
@@ -44,14 +41,14 @@ func NewServer(sockPath string, disp Dispatcher) (*Server, error) {
 		return nil, fmt.Errorf("ipc: listen: %w", err)
 	}
 
-	if err := os.Chmod(sockPath, 0600); err != nil {
+	if err := os.Chmod(sockPath, 0o600); err != nil {
 		ln.Close()
 		os.Remove(sockPath)
 		return nil, fmt.Errorf("ipc: chmod: %w", err)
 	}
 
 	pidPath := sockPath + ".pid"
-	if err := os.WriteFile(pidPath, []byte(strconv.Itoa(os.Getpid())), 0600); err != nil {
+	if err := os.WriteFile(pidPath, []byte(strconv.Itoa(os.Getpid())), 0o600); err != nil {
 		ln.Close()
 		os.Remove(sockPath)
 		return nil, fmt.Errorf("ipc: write pid: %w", err)
@@ -70,7 +67,6 @@ func NewServer(sockPath string, disp Dispatcher) (*Server, error) {
 	return s, nil
 }
 
-// Close shuts down the IPC server and cleans up socket files.
 func (s *Server) Close() error {
 	close(s.done)
 	err := s.listener.Close()
@@ -102,8 +98,9 @@ func (s *Server) handleConn(conn net.Conn) {
 	defer s.wg.Done()
 	defer conn.Close()
 
-	conn.SetDeadline(time.Now().Add(30 * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(30 * time.Second))
 	scanner := bufio.NewScanner(conn)
+	scanner.Buffer(make([]byte, 0, 64*1024), maxMessageBytes)
 
 	for scanner.Scan() {
 		line := scanner.Bytes()
@@ -128,15 +125,13 @@ func writeResponse(conn net.Conn, resp Response) {
 		data = []byte(`{"ok":false,"error":"marshal error"}`)
 	}
 	data = append(data, '\n')
-	conn.Write(data)
+	_, _ = conn.Write(data)
 }
 
-// cleanStaleSocket removes a leftover socket from a crashed instance.
 func cleanStaleSocket(sockPath string) error {
 	pidPath := sockPath + ".pid"
 	pidData, err := os.ReadFile(pidPath)
 	if err != nil {
-		// No PID file — remove orphan socket if it exists
 		os.Remove(sockPath)
 		return nil
 	}
@@ -156,12 +151,10 @@ func cleanStaleSocket(sockPath string) error {
 	}
 
 	if err := proc.Signal(syscall.Signal(0)); err != nil {
-		// Process is dead — clean up stale files
 		os.Remove(pidPath)
 		os.Remove(sockPath)
 		return nil
 	}
 
-	// Process is still running
 	return fmt.Errorf("ipc: aether is already running (pid %d)", pid)
 }

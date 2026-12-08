@@ -1,31 +1,17 @@
-.PHONY: build dev test clean install install-omarchy-plugins
+.PHONY: build dev test clean
 
+WAILS := $(shell command -v wails 2>/dev/null || echo $(HOME)/go/bin/wails)
 WEBKIT_TAGS := $(shell pkg-config --exists webkit2gtk-4.0 2>/dev/null || echo "-tags webkit2_41")
 
 build:
-	wails build $(WEBKIT_TAGS)
-
-install: build
-	sudo cp build/bin/aether /usr/bin/aether
-	mkdir -p $(HOME)/.local/share/applications
-	cp li.oever.aether.desktop $(HOME)/.local/share/applications/
-	cp li.oever.aether.url-handler.desktop $(HOME)/.local/share/applications/
-	mkdir -p $(HOME)/.local/share/icons/hicolor/512x512/apps
-	cp assets/aether-icon-512.png $(HOME)/.local/share/icons/hicolor/512x512/apps/aether.png
-	-update-desktop-database $(HOME)/.local/share/applications 2>/dev/null
-	-gtk-update-icon-cache -f $(HOME)/.local/share/icons/hicolor 2>/dev/null
-	-xdg-mime default li.oever.aether.url-handler.desktop x-scheme-handler/aether 2>/dev/null
-	@if command -v omarchy >/dev/null 2>&1; then $(MAKE) install-omarchy-plugins; fi
-
-install-omarchy-plugins:
-	AETHER_PLUGIN_SOURCE_DIR="$(CURDIR)/contrib/quickshell" contrib/quickshell/install.sh
+	$(WAILS) build $(WEBKIT_TAGS)
 
 dev:
-	wails dev $(WEBKIT_TAGS)
+	$(WAILS) dev $(WEBKIT_TAGS)
 
 test:
-	go test ./internal/... ./cli/...
-	go test -ldflags "-X aether/internal/update.packageUpdateCommand=omarchy-update" ./internal/update ./cli
+	go test -tags webkit2_41 ./...
+	cd frontend && npm run check && npm test
 
 clean:
 	rm -rf build/bin

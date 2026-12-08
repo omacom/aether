@@ -11,7 +11,6 @@ import (
 	"time"
 )
 
-// Send connects to a running Aether instance and sends a command.
 func Send(sockPath string, req Request) (Response, error) {
 	conn, err := net.DialTimeout("unix", sockPath, 3*time.Second)
 	if err != nil {
@@ -22,7 +21,7 @@ func Send(sockPath string, req Request) (Response, error) {
 	}
 	defer conn.Close()
 
-	conn.SetDeadline(time.Now().Add(5 * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(20 * time.Second))
 
 	data, err := json.Marshal(req)
 	if err != nil {
@@ -34,6 +33,7 @@ func Send(sockPath string, req Request) (Response, error) {
 	}
 
 	scanner := bufio.NewScanner(conn)
+	scanner.Buffer(make([]byte, 0, 64*1024), maxMessageBytes)
 	if !scanner.Scan() {
 		if err := scanner.Err(); err != nil {
 			return Response{}, fmt.Errorf("read response: %w", err)
@@ -48,9 +48,11 @@ func Send(sockPath string, req Request) (Response, error) {
 	return resp, nil
 }
 
-// IsRunning checks if an Aether instance is listening on the default socket.
 func IsRunning() bool {
-	sockPath := DefaultSocketPath()
+	return IsRunningAt(DefaultSocketPath())
+}
+
+func IsRunningAt(sockPath string) bool {
 	conn, err := net.DialTimeout("unix", sockPath, 500*time.Millisecond)
 	if err != nil {
 		return false

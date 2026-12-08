@@ -5,10 +5,10 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"aether/internal/omarchy"
 	"aether/internal/platform"
-	"aether/internal/wallpaper"
 )
 
 // HandleLightModeMarker creates or removes the light.mode marker file in
@@ -41,9 +41,12 @@ func HandleLightModeMarker(themeDir string, lightMode bool) error {
 	return err
 }
 
-// IsImageFile returns true for still-image formats that can be decoded directly.
 func IsImageFile(path string) bool {
-	return wallpaper.IsImageFile(path)
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp":
+		return true
+	}
+	return false
 }
 
 // ClearTheme removes Aether's override stylesheet and restores the last native

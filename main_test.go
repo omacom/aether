@@ -2,26 +2,23 @@ package main
 
 import "testing"
 
-func TestIsCLIArgs(t *testing.T) {
+func TestParseArgs(t *testing.T) {
 	tests := []struct {
-		args []string
-		want bool
+		args      []string
+		wantCmd   string
+		wantTheme string
 	}{
-		{[]string{"--list-blueprints"}, true},
-		{[]string{"--handle-url", "aether://apply"}, true},
-		{[]string{"--generate", "wall.png"}, true},
-		{[]string{"status"}, true},
-		{[]string{"apply"}, true},
-		{[]string{"upgrade"}, true},
-		{nil, false},
-		{[]string{}, false},
-		{[]string{"--tab", "settings"}, false},
-		{[]string{"foo"}, false},
-		{[]string{"-x"}, false},
+		{nil, "gui", ""},
+		{[]string{"mcp"}, "mcp", ""},
+		{[]string{"--help"}, "help", ""},
+		{[]string{"-v"}, "version", ""},
+		{[]string{"--theme", "heavy-cream"}, "gui", "heavy-cream"},
+		{[]string{"-t", "/tmp/my-theme"}, "gui", "/tmp/my-theme"},
 	}
 	for _, tt := range tests {
-		if got := isCLIArgs(tt.args); got != tt.want {
-			t.Errorf("isCLIArgs(%q) = %v, want %v", tt.args, got, tt.want)
+		cmd, theme := parseArgs(tt.args)
+		if cmd != tt.wantCmd || theme != tt.wantTheme {
+			t.Errorf("parseArgs(%q) = (%q, %q), want (%q, %q)", tt.args, cmd, theme, tt.wantCmd, tt.wantTheme)
 		}
 	}
 }

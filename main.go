@@ -2,12 +2,12 @@ package main
 
 import (
 	"embed"
+	"encoding/json"
 	"fmt"
 	"os"
 	"runtime"
-	"strings"
 
-	"aether/cli"
+	"aether/internal/mcp"
 	"aether/internal/omarchy"
 	"aether/internal/platform"
 	"aether/ipc"
@@ -21,73 +21,85 @@ import (
 //go:embed all:frontend/dist
 var assets embed.FS
 
-// ipcCommands are the bare subcommands that route to a running instance.
-var ipcCommands = map[string]bool{
-	"status": true, "extract": true, "set-color": true, "set-palette": true,
-	"adjust": true, "set-mode": true, "apply": true, "toggle-light-mode": true,
-	"load-blueprint": true, "apply-blueprint": true,
-	"list-blueprints": true, "set-wallpaper": true, "get-variables": true,
+var Version = "dev"
+
+func printUsage() {
+	fmt.Println(`Aether — Omarchy Theme Palette Editor & MCP Server
+
+Usage:
+  aether                        Launch the palette editor GUI
+  aether --theme <name|path>    Open an Omarchy theme name, folder, or colors.toml
+  aether mcp                    Run the stdio MCP server
+  aether --version              Show version
+  aether --help                 Show this help`)
 }
 
-// isCLIArgs reports whether args (without the program name) start a CLI
-// command. A GUI flag such as --tab is not a CLI command.
-func isCLIArgs(args []string) bool {
-	if len(args) == 0 {
-		return false
+func parseArgs(args []string) (cmd string, themeArg string) {
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "mcp":
+			return "mcp", ""
+		case "--help", "-h":
+			return "help", ""
+		case "--version", "-v":
+			return "version", ""
+		case "--theme", "-t":
+			if i+1 < len(args) {
+				themeArg = args[i+1]
+				i++
+			}
+		}
 	}
-	first := args[0]
-	if strings.HasPrefix(first, "--") {
-		return first != "--tab"
-	}
-	return ipcCommands[first] || first == "upgrade"
+	return "gui", themeArg
 }
 
 func main() {
-	args := os.Args[1:]
+	cmd, themeArg := parseArgs(os.Args[1:])
 
-	// Help and version read no system state. They run on every system.
-	if len(args) > 0 && cli.IsMetaCommand(args[0]) {
-		os.Exit(cli.Run(args, EmbeddedTemplates))
-	}
-
-	// Each other command needs a supported Omarchy.
-	support := omarchy.CheckSupport()
-
-	if isCLIArgs(args) {
-		if !support.Supported() {
-			cli.PrintSupportMessage(os.Stderr, support)
+	switch cmd {
+	case "help":
+		printUsage()
+		return
+	case "version":
+		fmt.Printf("aether %s\n", Version)
+		return
+	case "mcp":
+		srv := mcp.NewServer(Version)
+		if err := srv.Serve(os.Stdin, os.Stdout); err != nil {
+			fmt.Fprintf(os.Stderr, "mcp error: %v\n", err)
 			os.Exit(1)
 		}
-		if ipcCommands[args[0]] {
-			os.Exit(cli.RunIPC(args))
-		}
-		os.Exit(cli.Run(args, EmbeddedTemplates))
+		return
 	}
 
+	support := omarchy.CheckSupport()
+
 	if ipc.IsRunning() {
-		fmt.Fprintln(os.Stderr, "Aether is already running. Use IPC commands to control it.")
+		if themeArg != "" {
+			params, _ := json.Marshal(map[string]string{"theme": themeArg})
+			resp, err := ipc.Send(ipc.DefaultSocketPath(), ipc.Request{Cmd: "open_theme", Params: params})
+			if err != nil || !resp.OK {
+				msg := ""
+				if err != nil {
+					msg = err.Error()
+				} else {
+					msg = resp.Error
+				}
+				fmt.Fprintf(os.Stderr, "failed to open theme in running Aether: %s\n", msg)
+				os.Exit(1)
+			}
+			return
+		}
+		fmt.Fprintln(os.Stderr, "Aether is already running.")
 		os.Exit(1)
 	}
 
-	// Work around WebKitGTK + NVIDIA Wayland protocol error (Protocol error 71).
-	// NVIDIA's DMA-BUF/drm_syncobj implementation can crash WebKitGTK's
-	// compositor on Wayland. Disabling compositing mode prevents the crash.
 	if runtime.GOOS == "linux" && platform.IsNvidiaWayland() {
 		if os.Getenv("WEBKIT_DISABLE_COMPOSITING_MODE") == "" {
-			os.Setenv("WEBKIT_DISABLE_COMPOSITING_MODE", "1")
+			_ = os.Setenv("WEBKIT_DISABLE_COMPOSITING_MODE", "1")
 		}
 	}
 
-	// Parse GUI-specific flags
-	focusTab := ""
-	for i := 1; i < len(os.Args); i++ {
-		if os.Args[i] == "--tab" && i+1 < len(os.Args) {
-			focusTab = os.Args[i+1]
-			i++
-		}
-	}
-
-	// GUI mode: launch Wails application
 	var app *App
 	if support.Supported() {
 		app = NewApp()
@@ -95,37 +107,31 @@ func main() {
 		app = newBlockedApp(support)
 	}
 	defer app.CloseIPC()
-	app.focusTab = focusTab
+	app.initialTheme = themeArg
 	app.support = support
 
 	err := wails.Run(&options.App{
-		Title:       "Aether",
-		Width:       900,
-		Height:      700,
+		Title:       "Aether Editor",
+		Width:       1240,
+		Height:      800,
+		MinWidth:    920,
+		MinHeight:   640,
 		StartHidden: true,
 		AssetServer: &assetserver.Options{
 			Assets: assets,
 		},
 		BackgroundColour: &options.RGBA{R: 30, G: 30, B: 46, A: 1},
 		OnStartup:        app.startup,
-		// EnableFileDrop delivers absolute paths for files dropped on the
-		// window. Do not set DisableWebViewDrop on Linux: Wails needs the
-		// webview's GTK drag destination to receive the paths. The frontend
-		// calls preventDefault so WebKit does not navigate to the file.
-		DragAndDrop: &options.DragAndDrop{
-			EnableFileDrop: true,
-		},
 		Bind: []interface{}{
 			app,
 		},
 		Linux: &wailslinux.Options{
-			ProgramName: "Aether",
-			// A non-nil Linux options struct bypasses Wails' GPU-safe default.
+			ProgramName:      "Aether",
 			WebviewGpuPolicy: wailslinux.WebviewGpuPolicyNever,
 		},
 	})
-
 	if err != nil {
-		println("Error:", err.Error())
+		fmt.Fprintln(os.Stderr, "Error:", err.Error())
+		os.Exit(1)
 	}
 }
