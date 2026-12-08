@@ -1,138 +1,66 @@
-# Remote Control
+# Remote Control, CLI & MCP
 
-Control a running Aether GUI from another terminal, a shell script, or an AI coding assistant over a Unix domain socket at `~/.config/aether/aether.sock`.
+Aether exposes a live Unix domain socket at `~/.config/aether/editor.sock` (override with `AETHER_SOCKET`), a full CLI covering all 17 editor capabilities, and a stdio MCP server (`aether mcp`).
 
-All commands require Omarchy 4.5 or later.
+## CLI
 
-## Quick Start
+All commands support `--json` for scripting and `--help` for detailed flags:
 
 ```bash
-# Inspect current editor state
+aether themes [--own]
+aether launch [theme|path]
+aether open <theme|path>
 aether status
-
-# Load a wallpaper and extract colors
-aether extract ~/Wallpapers/forest.jpg
-
-# Move sliders in the Adjust tab
-aether adjust --vibrance 20 --contrast 10
-
-# Apply the active theme through Omarchy
-aether apply
+aether set <key=#rrggbb>... [--mode light|dark] [--native key=value]...
+aether shift [--group all|surfaces|text|ui|ansi] [--keys k1,k2] [--lightness F] [--chroma-scale F] [--hue-shift F] [--surface-spread F] [--bake] [--enforce-contrast]
+aether reset [--group <name>] [--reload]
+aether variants
+aether variant select <name>
+aether variant pin <name> [--desc text]
+aether variant push --name <name> [key=#rrggbb]... [--select] [--replace]
+aether variant push --file <variants.json|-> [--select <name>] [--replace]
+aether lock <key>... / aether unlock <key>...
+aether wallpaper <image-path>
+aether audit [theme|path] [--fix] [--min-de F] [--min-fg-contrast F] [--min-ansi-contrast F]
+aether override-apps
+aether override <app> [key=#rrggbb|key=]... [--clear]
+aether extract [image-path] [--mode <style>] [--light|--dark] [--name <variant>] [--headless]
+aether save [--path <colors.toml|dir>] [--backup] [--apply]
+aether preview [--revert]
 ```
 
-## Editor IPC Subcommands
+Headless commands (`themes`, `override-apps`, `audit <theme>`, `extract <path> --headless`) work even when the GUI is closed; `launch` and `open` automatically start the GUI if needed.
 
-Bare subcommands without a `--` prefix connect to the running GUI and update the editor immediately.
-
-### Status
+## MCP Server
 
 ```bash
-aether status
-aether status --json
+aether mcp
 ```
 
-Returns the 16-color palette, extraction mode, light or dark mode, and wallpaper path.
-
-### Extract Colors
-
-```bash
-aether extract /path/to/wallpaper.jpg
-aether extract /path/to/wallpaper.jpg --mode pastel
-aether extract /path/to/wallpaper.jpg --mode analogous --light-mode
-```
-
-### Set Color or Full Palette
-
-```bash
-aether set-color 0 "#0a180a"
-aether set-color 4 "#53ba97"
-aether set-palette '["#0a180a","#a8ad42","#7cd480","#a0c877","#53ba97","#7cc094","#8fd7b0","#a5baa7","#39513c","#a8ad42","#7cd480","#a0c877","#53ba97","#7cc094","#8fd7b0","#bed3c0"]'
-```
-
-### Adjust Palette
-
-Adjustments are non-destructive and apply to the base palette, matching the `Adjust` tab in the GUI:
-
-```bash
-aether adjust --vibrance 20
-aether adjust --saturation -10 --contrast 15
-aether adjust --temperature 30 --tint -5
-aether adjust --brightness 10 --shadows 5 --highlights -5
-aether adjust --hue-shift 45
-aether adjust --gamma 1.2 --black-point 5 --white-point -3
-```
-
-| Flag | Range | Description |
-|------|-------|-------------|
-| `--vibrance` | -50 to 50 | Selective saturation boost |
-| `--saturation` | -100 to 100 | Overall saturation scale |
-| `--contrast` | -30 to 30 | Lightness contrast |
-| `--brightness` | -30 to 30 | Overall lightness shift |
-| `--shadows` | -50 to 50 | Dark tones shift |
-| `--highlights` | -50 to 50 | Bright tones shift |
-| `--hue-shift` | -180 to 180 | Hue rotation in degrees |
-| `--temperature` | -50 to 50 | Warm or cool shift |
-| `--tint` | -50 to 50 | Green or magenta shift |
-| `--gamma` | 0.5 to 2.0 | Gamma curve |
-| `--black-point` | -30 to 30 | Black floor adjustment |
-| `--white-point` | -30 to 30 | White ceiling adjustment |
-
-### Mode, Wallpaper, Variables, and Apply
-
-```bash
-aether set-mode pastel
-aether toggle-light-mode
-aether set-wallpaper /path/to/wallpaper.jpg
-aether get-variables --json
-aether apply
-```
-
-`aether apply` writes the native Omarchy theme bundle to `~/.config/omarchy/themes/aether/`, renders custom app folders in `~/.config/aether/custom/`, activates the theme with `omarchy theme set aether`, and starts any custom `post-apply.sh` scripts after activation succeeds.
-
-### Blueprints
-
-```bash
-aether list-blueprints --json
-aether load-blueprint "Nord"
-aether apply-blueprint "Nord"
-```
-
-## Headless Commands for Automation
-
-Commands with `--` run without a GUI and support `--json`. See [CLI Reference](cli.md) for the full list.
-
-```bash
-aether --color-info "#7cd480" --json
-aether --contrast "#0a180a" "#a5baa7" --json
-aether --extract-palette ~/wallpaper.jpg --extract-mode pastel --json
-aether --current-theme --json
-aether --list-apps --json
-aether --show-variables "Nord" --json
-```
+Speaks newline-delimited JSON-RPC 2.0 (MCP protocol `2024-11-05`) on stdin/stdout. Tools such as `list_themes`, `list_override_apps`, and read-only `audit_palette` work even when the GUI is closed; `launch_editor` and `open_theme` automatically start the GUI if needed.
 
 ## Socket Protocol
 
-The IPC protocol uses newline-delimited JSON over `~/.config/aether/aether.sock`.
-
-Example requests:
+Newline-delimited JSON over `~/.config/aether/editor.sock` (permissions `0600`, max message size 4 MiB):
 
 ```json
-{"cmd": "status"}
-{"cmd": "extract", "path": "/path/to/wallpaper.jpg", "mode": "pastel"}
-{"cmd": "set-color", "index": 4, "value": "#53ba97"}
-{"cmd": "adjust", "vibrance": 20, "contrast": 10}
-{"cmd": "apply"}
+{"cmd": "ping"}
+{"cmd": "get_state"}
+{"cmd": "list_themes"}
+{"cmd": "open_theme", "params": {"theme": "heavy-cream"}}
+{"cmd": "shift_colors", "params": {"group": "surfaces", "lightness": 0.04}}
+{"cmd": "push_variants", "params": {"variants": [{"name": "Warm", "colors": {"accent": "#cc5500"}}], "select": "Warm"}}
+{"cmd": "save_theme", "params": {"apply": true}}
 ```
 
-Example response:
+Responses follow:
 
 ```json
-{"ok": true, "palette": ["#0a180a", "#a8ad42"], "light_mode": false, "mode": "normal", "wallpaper": "/home/user/Wallpapers/forest.jpg"}
+{"ok": true, "data": { ... }}
+{"ok": false, "error": "reason"}
 ```
 
-## Socket Details
+## Lifecycle
 
-- **Socket path:** `~/.config/aether/aether.sock`
-- **PID file:** `~/.config/aether/aether.sock.pid`
-- **Permissions:** `0600` owner-only
-- **Lifecycle:** Created when the GUI starts on a supported Omarchy system and removed on clean exit. Stale sockets from crashed instances are cleaned up automatically on the next start.
+- Created when the GUI starts (skipped in headless `--scene` / `--snap` modes) and removed cleanly on exit.
+- Guarded by `editor.sock.pid` using `flock` + `O_NOFOLLOW`; stale sockets from crashed instances are cleaned up automatically on the next launch.
