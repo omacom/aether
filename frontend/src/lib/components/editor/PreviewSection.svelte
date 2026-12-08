@@ -11,6 +11,9 @@
     } from '$lib/stores/editor.svelte';
     import {PickWallpaperDialog} from '../../../../wailsjs/go/main/App';
 
+    import Icon from '$lib/components/shared/Icon.svelte';
+    import AppLogo from '$lib/components/shared/AppLogo.svelte';
+
     const TABS: {id: PreviewTab; label: string}[] = [
         {id: 'desktop', label: 'Desktop'},
         {id: 'terminal', label: 'Terminal'},
@@ -59,10 +62,14 @@
                     role="tab"
                     aria-selected={selected}
                     tabindex={selected ? 0 : -1}
-                    class="h-6 px-2.5 text-[11.5px] font-medium transition-colors {selected
+                    class="flex h-6 items-center gap-1.5 px-2.5 text-[11.5px] font-medium transition-colors {selected
                         ? 'bg-bg-elevated text-fg-primary'
                         : 'text-fg-dimmed hover:text-fg-primary'}"
-                    onclick={() => setPreviewTab(tab.id)}>{tab.label}</button
+                    onclick={() => setPreviewTab(tab.id)}
+                    >{#if tab.id === 'neovim'}<AppLogo app="neovim" size="h-3 w-3" muted={!selected} />{:else}<Icon
+                            name={tab.id === 'desktop' ? 'monitor' : 'terminal'}
+                            size="h-3 w-3"
+                        />{/if}{tab.label}</button
                 >
             {/each}
         </div>
@@ -96,9 +103,7 @@
             title="Pick wallpaper"
             aria-label="Pick wallpaper"
         >
-            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"
-                ><rect x="3" y="4" width="18" height="16" /><path d="M3 16l5-5 4 4 3-3 6 6" /><circle cx="15.5" cy="8.5" r="1.5" /></svg
-            >
+            <Icon name="image" />
         </button>
     </div>
 

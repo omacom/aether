@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Icon from '$lib/components/shared/Icon.svelte';
     import {
         getActiveVariant,
         getVariants,
@@ -53,6 +54,6 @@
         onclick={() => pinVariant()}
         title="Pin current palette"
     >
-        + Pin
+        <Icon name="pin" size="h-3 w-3" />Pin
     </button>
 </div>

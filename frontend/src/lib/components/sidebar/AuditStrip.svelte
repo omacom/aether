@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Icon from '$lib/components/shared/Icon.svelte';
     import {fixContrast, getAudit, getBusy, getColors} from '$lib/stores/editor.svelte';
     import {getAuditOpen, setAuditOpen, setSelectedKey} from '$lib/stores/ui.svelte';
     import {keyLabel} from '$lib/constants/palette-keys';
@@ -50,12 +51,12 @@
         </button>
         <button
             type="button"
-            class="border-border h-6 shrink-0 border px-2 text-[11px] font-medium transition-colors disabled:opacity-35 {failing
+            class="border-border flex h-6 shrink-0 items-center gap-1 border px-2 text-[11px] font-medium transition-colors disabled:opacity-35 {failing
                 ? 'text-fg-primary hover:bg-bg-hover'
                 : 'text-fg-dimmed'}"
             disabled={!failing || getBusy()}
             onclick={() => fixContrast()}
-            title="Raise contrast on failing keys">Fix</button
+            title="Raise contrast on failing keys"><Icon name="contrast" size="h-3 w-3" />Fix</button
         >
     </div>
     <div class="border-border flex items-center gap-1 border-t px-1.5 py-1 font-mono text-[10.5px] tabular-nums">

@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends string">
+    import Icon, {type IconName} from './Icon.svelte';
     // Bordered segmented control: palette mode, color model, card size.
     // The active option gets the elevated surface; the rest stay dimmed.
     let {
@@ -11,7 +12,7 @@
         itemClass = '',
         fill = false,
     }: {
-        options: readonly {value: T; label: string; title?: string}[];
+        options: readonly {value: T; label: string; title?: string; icon?: IconName}[];
         value: T;
         onchange: (value: T) => void;
         size?: 'sm' | 'md';
@@ -34,7 +35,7 @@
     {#each options as opt}
         <button
             type="button"
-            class="flex items-center justify-center transition-colors duration-100
+            class="flex items-center justify-center gap-1.5 transition-colors duration-100
                 {size === 'sm' ? 'h-5 px-2' : 'h-[22px] px-3'}
                 {mono
                 ? 'font-mono text-[10px] font-semibold'
@@ -46,7 +47,8 @@
                 : ''} {itemClass}"
             aria-pressed={value === opt.value}
             title={opt.title}
-            onclick={() => onchange(opt.value)}>{opt.label}</button
+            onclick={() => onchange(opt.value)}
+            >{#if opt.icon}<Icon name={opt.icon} size="h-3 w-3" />{/if}{opt.label}</button
         >
     {/each}
 </div>

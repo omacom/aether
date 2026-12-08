@@ -35,8 +35,8 @@
     };
 
     const PLANE_OPTIONS = [
-        {value: 'tone' as const, label: 'Tone', title: 'Lightness × Chroma'},
-        {value: 'tint' as const, label: 'Tint', title: 'OKLab a × b'},
+        {value: 'tone' as const, label: 'Tone', title: 'Lightness × Chroma', icon: 'contrast' as const},
+        {value: 'tint' as const, label: 'Tint', title: 'OKLab a × b', icon: 'palette' as const},
     ];
 
     let plane = $derived(getPadPlane());

@@ -11,6 +11,8 @@
     import {keyLabel} from '$lib/constants/palette-keys';
     import {contrastInk, isValidHex} from '$lib/utils/color';
     import HsvPicker from '$lib/components/color-picker/HsvPicker.svelte';
+    import AppLogo from '$lib/components/shared/AppLogo.svelte';
+    import Icon from '$lib/components/shared/Icon.svelte';
     import type {omarchy} from '../../../../wailsjs/go/models';
 
     let {loadApps}: {loadApps?: () => Promise<omarchy.OverrideApp[]>} = $props();
@@ -73,9 +75,9 @@
     <section class="flex flex-col gap-2.5" aria-label="App overrides" data-app-overrides>
         <div class="flex items-baseline justify-between">
             <span class="text-fg-dimmed text-[10px] font-semibold uppercase tracking-[0.14em]">App overrides</span>
-            <span class="text-fg-dimmed text-[10.5px]">
-                {total ? `${total} override${total === 1 ? '' : 's'} · written on save` : 'Change a color for one app only'}
-            </span>
+            {#if total}
+                <span class="text-accent font-mono text-[10.5px]" title="Written into the theme folder on save">{total}</span>
+            {/if}
         </div>
 
         <div class="flex flex-wrap gap-[2px]" role="radiogroup" aria-label="App">
@@ -85,13 +87,14 @@
                     type="button"
                     role="radio"
                     aria-checked={appId === a.id}
-                    class="relative h-6 border px-2.5 text-[11px] font-medium transition-colors {appId === a.id
+                    class="relative flex h-7 items-center gap-1 border px-2 text-[11px] font-medium transition-colors {appId === a.id
                         ? 'border-accent bg-accent-muted text-fg-primary'
                         : 'border-border text-fg-dimmed hover:text-fg-primary'} {handWritten.has(a.id) ? 'line-through decoration-1' : ''}"
                     title={handWritten.has(a.id) ? `This theme ships its own ${a.file}` : a.file}
                     onclick={() => pickApp(a.id)}
                     data-app={a.id}
                 >
+                    <AppLogo app={a.id} muted={appId !== a.id} />
                     {a.label}
                     {#if count}<span class="text-accent ml-1 font-mono text-[10px]">{count}</span>{/if}
                 </button>
@@ -100,8 +103,8 @@
 
         {#if app}
             {#if blocked}
-                <p class="text-fg-dimmed border-border border px-2.5 py-2 text-[11.5px]" data-part="hand-written">
-                    This theme ships a hand-written <span class="text-fg-secondary font-mono">{app.file}</span>, so Omarchy uses that file and ignores the palette for {app.label}. Edit the file directly.
+                <p class="text-fg-dimmed border-border flex items-center gap-2 border px-2.5 py-2 text-[11.5px]" data-part="hand-written">
+                    <Icon name="pin" size="h-3 w-3" />Theme ships its own <span class="text-fg-secondary font-mono">{app.file}</span>
                 </p>
             {:else}
                 <div class="grid grid-cols-6 gap-[3px]">
@@ -134,8 +137,8 @@
                         </div>
                         <div class="flex min-w-0 flex-1 flex-col gap-2">
                             <div class="text-fg-primary text-[12px] font-semibold">{app.label} · {keyLabel(key)}</div>
-                            <div class="text-fg-dimmed text-[10.5px]">
-                                Palette: <span class="font-mono">{colors[key]}</span>{own[key] ? '' : ' (no override)'}
+                            <div class="text-fg-dimmed flex items-center gap-1.5 font-mono text-[10.5px]" title="Palette color">
+                                <span class="border-border h-3 w-3 border" style:background-color={colors[key]}></span>{colors[key]}
                             </div>
                             <input
                                 type="text"
@@ -150,22 +153,22 @@
                             <div class="mt-auto flex gap-1">
                                 <button
                                     type="button"
-                                    class="border-border text-fg-secondary hover:text-fg-primary hover:bg-bg-hover h-7 border px-2.5 text-[11.5px] disabled:opacity-35"
+                                    class="border-border text-fg-secondary hover:text-fg-primary hover:bg-bg-hover flex h-7 items-center gap-1.5 border px-2.5 text-[11.5px] disabled:opacity-35"
                                     disabled={!own[key]}
                                     onclick={() => setAppOverride(appId, key, null)}
-                                    data-part="reset-key">Use palette color</button
+                                    title="Use the palette color"
+                                    data-part="reset-key"><Icon name="reset" size="h-3 w-3" />Reset</button
                                 >
                                 <button
                                     type="button"
-                                    class="border-border text-fg-secondary hover:text-fg-primary hover:bg-bg-hover h-7 border px-2.5 text-[11.5px] disabled:opacity-35"
+                                    class="border-border text-fg-secondary hover:text-fg-primary hover:bg-bg-hover flex h-7 items-center gap-1.5 border px-2.5 text-[11.5px] disabled:opacity-35"
                                     disabled={!overrides[appId]}
-                                    onclick={() => clearAppOverrides(appId)}>Clear {app.label}</button
+                                    onclick={() => clearAppOverrides(appId)}
+                                    title="Remove every {app.label} override"><Icon name="trash" size="h-3 w-3" />Clear {app.label}</button
                                 >
                             </div>
                         </div>
                     </div>
-                {:else}
-                    <span class="text-fg-dimmed text-[10.5px]">Pick a color to override it for {app.label} only. Saving writes <span class="font-mono">{app.file}</span> into the theme folder.</span>
                 {/if}
             {/if}
         {/if}

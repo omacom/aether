@@ -2,6 +2,7 @@
     import {addVariant, errorText, getActiveWallpaper, getLockedKeys, getMode, setColor, endGesture} from '$lib/stores/editor.svelte';
     import {getSelectedKey, showToast} from '$lib/stores/ui.svelte';
     import {keyLabel} from '$lib/constants/palette-keys';
+    import Icon from '$lib/components/shared/Icon.svelte';
     import {ExtractPalette, GetDominantColors} from '../../../../wailsjs/go/main/App';
 
     const MODE_GROUPS: {label: string; modes: string[]}[] = [
@@ -71,7 +72,7 @@
 {#if wallpaper}
     <section class="border-border flex flex-col gap-2 border-t pt-3.5" aria-label="From wallpaper" data-wallpaper-colors>
         <div class="flex items-baseline justify-between gap-2">
-            <span class="text-fg-dimmed text-[10px] font-semibold uppercase tracking-[0.14em]">From wallpaper</span>
+            <span class="text-fg-dimmed flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em]">From wallpaper</span>
             <span class="text-fg-dimmed truncate font-mono text-[10px]" title={wallpaper}>{fileName}</span>
         </div>
 
@@ -92,7 +93,6 @@
                 <span class="bg-bg-primary h-full w-full animate-pulse"></span>
             {/each}
         </div>
-        <span class="text-fg-dimmed text-[10.5px]">Click a color to set <span class="text-fg-secondary">{keyLabel(key)}</span>.</span>
 
         <div class="flex gap-1">
             <select
@@ -110,14 +110,14 @@
             </select>
             <button
                 type="button"
-                class="border-border text-fg-secondary hover:text-fg-primary hover:bg-bg-hover h-7 shrink-0 border px-2.5 text-[11.5px] transition-colors disabled:opacity-40"
+                class="border-border text-fg-secondary hover:text-fg-primary hover:bg-bg-hover flex h-7 shrink-0 items-center gap-1.5 border px-2.5 text-[11.5px] transition-colors disabled:opacity-40"
                 onclick={extract}
                 disabled={extracting}
                 aria-busy={extracting || undefined}
                 title="Build a full palette from this wallpaper and add it as a variant"
                 data-extract
             >
-                {extracting ? 'Extracting…' : 'Extract → variant'}
+                <Icon name="extract" size="h-3 w-3" />{extracting ? 'Extracting…' : 'Extract'}
             </button>
         </div>
     </section>

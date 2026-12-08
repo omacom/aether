@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Icon from '$lib/components/shared/Icon.svelte';
     import ThemePicker from './ThemePicker.svelte';
     import Segmented from '$lib/components/shared/Segmented.svelte';
     import Switch from '$lib/components/shared/Switch.svelte';
@@ -18,8 +19,8 @@
     import {getLiveEnabled, getLivePending, getLivePreviewUsed, setLiveEnabled} from '$lib/stores/ui.svelte';
 
     const MODES = [
-        {value: 'dark' as const, label: 'Dark'},
-        {value: 'light' as const, label: 'Light'},
+        {value: 'dark' as const, label: 'Dark', icon: 'moon' as const},
+        {value: 'light' as const, label: 'Light', icon: 'sun' as const},
     ];
 
     let writable = $derived(getIsWritable());
@@ -57,31 +58,31 @@
     </div>
 
     <Switch checked={getLiveEnabled()} onchange={setLiveEnabled} size="sm" label="Live preview" title="Live desktop preview" class="px-1.5">
-        <span class="text-[11.5px] {getLiveEnabled() ? 'text-fg-primary' : 'text-fg-dimmed'}">Live</span>
+        <span class="flex items-center gap-1 text-[11.5px] {getLiveEnabled() ? 'text-fg-primary' : 'text-fg-dimmed'}"><Icon name="live" size="h-3 w-3" />Live</span>
         {#if getLivePending()}<span class="bg-accent h-1 w-1 animate-pulse"></span>{/if}
     </Switch>
 
     {#if showRevert}
         <button
             type="button"
-            class="text-fg-secondary hover:text-fg-primary hover:bg-bg-hover h-7 px-2.5 text-[12px] disabled:opacity-40"
+            class="text-fg-secondary hover:text-fg-primary hover:bg-bg-hover flex h-7 items-center gap-1.5 px-2.5 text-[12px] disabled:opacity-40"
             onclick={revert}
             disabled={busy}
-            title="Reload from disk and revert preview">Revert</button
+            title="Reload from disk and revert preview"><Icon name="revert" />Revert</button
         >
     {/if}
     <button
         type="button"
-        class="border-border text-fg-primary hover:bg-bg-hover h-7 border px-3 text-[12px] disabled:opacity-40 disabled:hover:bg-transparent"
+        class="border-border text-fg-primary hover:bg-bg-hover flex h-7 items-center gap-1.5 border px-3 text-[12px] disabled:opacity-40 disabled:hover:bg-transparent"
         onclick={() => saveTheme(false)}
         disabled={!writable || busy}
-        title={writable ? 'Save (Ctrl+S)' : 'Read-only theme'}>Save</button
+        title={writable ? 'Save (Ctrl+S)' : 'Read-only theme'}><Icon name="save" />Save</button
     >
     <button
         type="button"
-        class="bg-accent text-accent-fg hover:bg-accent-hover h-7 px-3 text-[12px] font-semibold disabled:opacity-40"
+        class="bg-accent text-accent-fg hover:bg-accent-hover flex h-7 items-center gap-1.5 px-3 text-[12px] font-semibold disabled:opacity-40"
         onclick={() => saveTheme(true)}
         disabled={busy}
-        title={writable ? 'Save & apply (Ctrl+Enter)' : 'Apply preview (Ctrl+Enter)'}>{writable ? 'Save & Apply' : 'Apply'}</button
+        title={writable ? 'Save & apply (Ctrl+Enter)' : 'Apply preview (Ctrl+Enter)'}><Icon name="apply" />{writable ? 'Save & Apply' : 'Apply'}</button
     >
 </header>

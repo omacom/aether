@@ -177,7 +177,7 @@ describe('VariantBar', () => {
         expect(getColors().background).toBe(snooze.colors.background);
         expect(w1.getAttribute('aria-pressed')).toBe('true');
 
-        button(target, '+ Pin').click();
+        button(target, 'Pin').click();
         flushSync();
         expect(getVariants().map(v => v.name)).toEqual(['Original', 'W1', 'V1']);
         expect(getActiveVariant()).toBe('V1');

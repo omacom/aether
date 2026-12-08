@@ -17,6 +17,9 @@
     import DriftPad from './DriftPad.svelte';
     import AuditStrip from './AuditStrip.svelte';
     import WallpaperColors from './WallpaperColors.svelte';
+    import Icon, {type IconName} from '$lib/components/shared/Icon.svelte';
+
+    const GROUP_ICONS: Record<string, IconName> = {all: 'layers', surfaces: 'surfaces', text: 'text', ui: 'pointer', ansi: 'terminal'};
 
     let group = $derived(getActiveGroup());
     let shift = $derived(getShift(group));
@@ -40,12 +43,13 @@
                 type="button"
                 role="radio"
                 aria-checked={active}
-                class="relative h-6 border text-[11px] font-medium transition-colors {active
+                class="relative flex h-10 flex-col items-center justify-center gap-1 border text-[10.5px] font-medium transition-colors {active
                     ? 'border-accent bg-accent-muted text-fg-primary'
                     : 'border-border text-fg-dimmed hover:text-fg-primary'}"
                 data-group={g}
                 onclick={() => setActiveGroup(g)}
             >
+                <Icon name={GROUP_ICONS[g]} />
                 {GROUP_LABELS[g]}
                 {#if isGroupShifted(g)}
                     <span class="bg-accent absolute right-[3px] top-[3px] h-1 w-1" data-part="shift-dot" aria-label="Shifted"></span>
@@ -107,22 +111,22 @@
     <div class="flex gap-1">
         <button
             type="button"
-            class="bg-accent text-accent-fg hover:bg-accent-hover h-7 flex-1 text-[11.5px] font-semibold transition-colors disabled:opacity-35 disabled:hover:bg-[var(--color-accent)]"
+            class="bg-accent text-accent-fg hover:bg-accent-hover flex h-7 flex-1 items-center justify-center gap-1.5 text-[11.5px] font-semibold transition-colors disabled:opacity-35 disabled:hover:bg-[var(--color-accent)]"
             disabled={shifted.length === 0}
             onclick={bake}
-            title="Commit shifts into the base palette">Bake</button
+            title="Commit shifts into the base palette"><Icon name="bake" size="h-3 w-3" />Bake</button
         >
         <button
             type="button"
-            class="border-border text-fg-secondary hover:text-fg-primary hover:bg-bg-hover h-7 flex-1 border text-[11.5px] transition-colors disabled:opacity-35"
+            class="border-border text-fg-secondary hover:text-fg-primary hover:bg-bg-hover flex h-7 flex-1 items-center justify-center gap-1.5 border text-[11.5px] transition-colors disabled:opacity-35"
             disabled={!isGroupShifted(group)}
-            onclick={() => resetGroup(group)}>Reset</button
+            onclick={() => resetGroup(group)}><Icon name="reset" size="h-3 w-3" />Reset</button
         >
         {#if shifted.length > 1}
             <button
                 type="button"
-                class="border-border text-fg-secondary hover:text-fg-primary hover:bg-bg-hover h-7 flex-1 border text-[11.5px] transition-colors"
-                onclick={resetAllShifts}>Reset all</button
+                class="border-border text-fg-secondary hover:text-fg-primary hover:bg-bg-hover flex h-7 flex-1 items-center justify-center gap-1.5 border text-[11.5px] transition-colors"
+                onclick={resetAllShifts}><Icon name="reset" size="h-3 w-3" />Reset all</button
             >
         {/if}
     </div>
