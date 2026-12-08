@@ -14,6 +14,11 @@ vi.mock('../wailsjs/go/main/App', () => ({
     ReadImageAsDataURL: vi.fn(async () => ''),
     PickWallpaperDialog: vi.fn(async () => ''),
     ListThemes: vi.fn(async () => []),
+    GetDominantColors: vi.fn(async () => [
+        {hex: '#AA3311', weight: 60},
+        {hex: '#112233', weight: 40},
+    ]),
+    ExtractPalette: vi.fn(async () => ({background: '#101010', foreground: '#eeeeee', accent: '#ff8800'})),
 }));
 
 import * as App from '../wailsjs/go/main/App';
@@ -299,5 +304,35 @@ describe('Inspector extras', () => {
         } finally {
             vi.useRealTimers();
         }
+    });
+});
+
+describe('Wallpaper colors', () => {
+    async function mount() {
+        const {setActiveWallpaper} = await import('$lib/stores/editor.svelte');
+        setActiveWallpaper('/themes/heavy-cream/backgrounds/latte.jpg');
+        const {default: Panel} = await import('$lib/components/sidebar/WallpaperColors.svelte');
+        const view = render(Panel, {});
+        await vi.waitFor(() => expect(view.target.querySelectorAll('[data-dominant]').length).toBe(2));
+        return view;
+    }
+
+    it('sets the selected key from a dominant color', async () => {
+        setSelectedKey('accent');
+        const {target} = await mount();
+        target.querySelector<HTMLButtonElement>('[data-dominant]')!.click();
+        flushSync();
+        expect(getColors().accent).toBe('#aa3311');
+        undo();
+        expect(getColors().accent).toBe(cream.colors.accent);
+    });
+
+    it('extracts a palette into a new selected variant', async () => {
+        const {target} = await mount();
+        target.querySelector<HTMLButtonElement>('[data-extract]')!.click();
+        await vi.waitFor(() => expect(getActiveVariant()).toBe('Wall · Normal'));
+        expect(App.ExtractPalette).toHaveBeenCalledWith('/themes/heavy-cream/backgrounds/latte.jpg', 'normal', true);
+        expect(getColors().background).toBe('#101010');
+        expect(getVariants().map(v => v.name)).toContain('Wall · Normal');
     });
 });

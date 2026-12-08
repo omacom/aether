@@ -16,6 +16,7 @@
     import AdjustmentSlider from './AdjustmentSlider.svelte';
     import DriftPad from './DriftPad.svelte';
     import AuditStrip from './AuditStrip.svelte';
+    import WallpaperColors from './WallpaperColors.svelte';
 
     let group = $derived(getActiveGroup());
     let shift = $derived(getShift(group));
@@ -127,4 +128,6 @@
     </div>
 
     <AuditStrip />
+
+    <WallpaperColors />
 </aside>

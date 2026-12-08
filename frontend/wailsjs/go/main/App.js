@@ -14,8 +14,16 @@ export function CloseIPC() {
   return window['go']['main']['App']['CloseIPC']();
 }
 
+export function ExtractPalette(arg1, arg2, arg3) {
+  return window['go']['main']['App']['ExtractPalette'](arg1, arg2, arg3);
+}
+
 export function FixContrastColors(arg1, arg2, arg3) {
   return window['go']['main']['App']['FixContrastColors'](arg1, arg2, arg3);
+}
+
+export function GetDominantColors(arg1) {
+  return window['go']['main']['App']['GetDominantColors'](arg1);
 }
 
 export function GetEditorState() {

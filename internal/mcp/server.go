@@ -343,6 +343,9 @@ func (s *Server) callTool(name string, args json.RawMessage) toolCallResult {
 		}
 		return s.sendIPC("audit_palette", args)
 
+	case "extract_from_wallpaper":
+		return s.sendIPC("extract_from_wallpaper", args)
+
 	case "save_theme":
 		return s.sendIPC("save_theme", args)
 
@@ -607,6 +610,23 @@ func toolDefinitions() []toolDefinition {
 						"type":        "boolean",
 						"description": "Auto-fix unlocked low-contrast keys in the live editor.",
 					},
+				},
+			},
+		},
+		{
+			Name:        "extract_from_wallpaper",
+			Description: "Build a full palette from a wallpaper with one extraction style and add it to the variants bar as a new selected variant. Nothing is saved.",
+			InputSchema: map[string]interface{}{
+				"type": "object",
+				"properties": map[string]interface{}{
+					"path": map[string]interface{}{"type": "string", "description": "Image path. Defaults to the editor's active wallpaper."},
+					"mode": map[string]interface{}{
+						"type":        "string",
+						"description": "Extraction style (default normal).",
+						"enum":        []string{"normal", "muted", "pastel", "material", "bright", "colorful", "monochromatic", "analogous", "complementary", "split-complementary", "triadic", "tetradic", "earthtone", "forest", "ocean", "sunset", "fire", "midnight", "aurora", "neon", "vaporwave", "high-contrast", "duotone"},
+					},
+					"light": map[string]interface{}{"type": "boolean", "description": "Build a light palette. Defaults to the editor's current mode."},
+					"name":  map[string]interface{}{"type": "string", "description": "Variant name (default \"Wall · <mode>\")."},
 				},
 			},
 		},

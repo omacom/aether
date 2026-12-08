@@ -524,6 +524,50 @@ func (a *App) HandleIPC(req ipc.Request) ipc.Response {
 		a.emitEditorState(snap)
 		return okJSON(snap)
 
+	case "extract_from_wallpaper":
+		var p struct {
+			Path  string `json:"path"`
+			Mode  string `json:"mode"`
+			Light *bool  `json:"light"`
+			Name  string `json:"name"`
+		}
+		if len(req.Params) > 0 {
+			if err := json.Unmarshal(req.Params, &p); err != nil {
+				return ipc.Response{OK: false, Error: err.Error()}
+			}
+		}
+		cur := a.editor.snapshot()
+		if p.Path == "" {
+			p.Path = cur.ActiveWallpaper
+		}
+		if p.Path == "" {
+			return ipc.Response{OK: false, Error: "no wallpaper: pass path or set one with set_wallpaper"}
+		}
+		if p.Mode == "" {
+			p.Mode = "normal"
+		}
+		light := cur.Mode == "light"
+		if p.Light != nil {
+			light = *p.Light
+		}
+		colors, err := a.ExtractPalette(p.Path, p.Mode, light)
+		if err != nil {
+			return ipc.Response{OK: false, Error: err.Error()}
+		}
+		if p.Name == "" {
+			p.Name = "Wall · " + p.Mode
+		}
+		mode := "dark"
+		if light {
+			mode = "light"
+		}
+		snap, err := a.editor.pushVariants([]Variant{{Name: p.Name, Description: "Extracted from " + filepath.Base(p.Path), Mode: mode, Colors: colors}}, p.Name, false)
+		if err != nil {
+			return ipc.Response{OK: false, Error: err.Error()}
+		}
+		a.emitEditorState(snap)
+		return okJSON(snap)
+
 	case "audit_palette":
 		var p struct {
 			MinDE           float64 `json:"min_de"`

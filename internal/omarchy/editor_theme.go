@@ -244,18 +244,7 @@ func LoadEditorTheme(nameOrPath string) (*EditorTheme, error) {
 		Accent: accent, Cursor: cursor,
 		SelectionForeground: selFg, SelectionBackground: selBg,
 	}
-	vars := template.BuildVariables(roles, lightMode, extended)
-
-	colors := make(map[string]string, len(color.AllCanonicalKeys))
-	for _, key := range color.AllCanonicalKeys {
-		lookup := key
-		if mapped, ok := canonicalToInternalKey[key]; ok {
-			lookup = mapped
-		}
-		if val := vars[lookup]; color.IsHexColor(val) {
-			colors[key] = strings.ToLower(val)
-		}
-	}
+	colors := editorColorsFromRoles(roles, lightMode, extended)
 
 	kv := ParseColorsKV(content)
 	explicitSet := make(map[string]bool)
@@ -306,6 +295,37 @@ func LoadEditorTheme(nameOrPath string) (*EditorTheme, error) {
 		IsWritable:      isPathWritable(themeDir),
 		IsCurrent:       isCurrent,
 	}, nil
+}
+
+func editorColorsFromRoles(roles template.ColorRoles, lightMode bool, extended map[string]string) map[string]string {
+	vars := template.BuildVariables(roles, lightMode, extended)
+	colors := make(map[string]string, len(color.AllCanonicalKeys))
+	for _, key := range color.AllCanonicalKeys {
+		lookup := key
+		if mapped, ok := canonicalToInternalKey[key]; ok {
+			lookup = mapped
+		}
+		if val := vars[lookup]; color.IsHexColor(val) {
+			colors[key] = strings.ToLower(val)
+		}
+	}
+	return colors
+}
+
+// EditorColorsFromPalette expands a 16-color ANSI palette (slot 0 is the
+// background, slot 7 the foreground) into the full editor key set.
+func EditorColorsFromPalette(p [16]string, lightMode bool) map[string]string {
+	roles := template.ColorRoles{
+		Background: p[0], Foreground: p[7],
+		Black: p[0], Red: p[1], Green: p[2], Yellow: p[3],
+		Blue: p[4], Magenta: p[5], Cyan: p[6], White: p[7],
+		BrightBlack: p[8], BrightRed: p[9], BrightGreen: p[10],
+		BrightYellow: p[11], BrightBlue: p[12], BrightMagenta: p[13],
+		BrightCyan: p[14], BrightWhite: p[15],
+		Accent: p[4], Cursor: p[7],
+		SelectionForeground: p[0], SelectionBackground: p[7],
+	}
+	return editorColorsFromRoles(roles, lightMode, nil)
 }
 
 // SaveColorsToml surgically updates colors.toml in place, preserving existing

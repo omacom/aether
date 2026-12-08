@@ -366,6 +366,15 @@ export function pinVariant(name?: string): string {
     return label;
 }
 
+export function addVariant(name: string, variantMode: Mode, variantColors: Record<string, string>): string {
+    const taken = new Set(variants.map(v => v.name.toLowerCase()));
+    let label = name.trim() || 'Variant';
+    for (let n = 2; taken.has(label.toLowerCase()); n++) label = `${name.trim()} ${n}`;
+    variants = [...variants, {name: label, mode: variantMode, colors: {...variantColors}}];
+    selectVariant(label);
+    return label;
+}
+
 export function removeVariant(name: string): void {
     if (name === 'Original') return;
     variants = variants.filter(v => v.name !== name);
