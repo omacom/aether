@@ -2,6 +2,12 @@
 
 This fork strips Aether down to a focused Omarchy palette editor with direct `colors.toml` editing, OKLab/OKLCH directional group shifting, live palette auditing, variant comparison, and an MCP server (`aether mcp`).
 
+## Restored since
+
+- **Wallpaper colors** — the dominant-color bar (click a color to set the selected key) and palette extraction in all 23 styles, which adds the result as a variant instead of overwriting the palette (`internal/extraction/`, `WallpaperColors.svelte`, MCP `extract_from_wallpaper`).
+- **Inspector extras** — harmony swatches (OKLCH hue rotations) and recent colors, plus a click-to-open HSV color picker on the swatch.
+- **Per-app color overrides** — reworked for in-place theme folders: rendered with Omarchy's own templates, tracked in `aether-overrides.json`, and never written over a hand-written app file (`internal/omarchy/app_overrides.go`, `AppOverrides.svelte`, MCP `list_override_apps` / `set_app_overrides`).
+
 ## Screens & navigation
 - Left navigation rail (`Rail.svelte`)
 - Wallpapers screen (`WallpapersScreen.svelte`)
@@ -23,7 +29,7 @@ This fork strips Aether down to a focused Omarchy palette editor with direct `co
 - Batch wallpaper extraction processor (`internal/batch/`)
 
 ## Extraction, presets & blueprints
-- 23-mode OKLab median-cut wallpaper color extraction & extraction cache (`internal/extraction/`, `ExtractTab.svelte`, `ExtractionModeSelect.svelte`, `FoundInWallpaper.svelte`)
+- Extract tab UI with mode cards (`ExtractTab.svelte`, `ExtractionModeSelect.svelte`, `FoundInWallpaper.svelte`); the extraction engine is restored, see above
 - 40 built-in editor color presets, palette-from-color generator, and gradient generator (`PresetsTab.svelte`, `PresetsSection.svelte`, `PaletteFromColor.svelte`, `GradientGenerator.svelte`)
 - 374 bundled Base16 YAML presets (`internal/base16/`, `Base16Presets.svelte`)
 - Blueprints save/load/delete/import system (`internal/blueprint/`, `components/blueprints/`, `SaveDialog.svelte`, `blueprintActions.ts`)
@@ -31,10 +37,10 @@ This fork strips Aether down to a focused Omarchy palette editor with direct `co
 
 ## Editor clutter replaced or consolidated
 - Redundant 16-slot ANSI grid (`ColorPaletteGrid.svelte`, `ColorSwatch.svelte`, `ColorDragGhost.svelte`) merged into a single semantic Omarchy `colors.toml` palette grouped by role (`Surfaces`, `Text`, `UI`, `ANSI`)
-- Per-app template override drag-and-drop grid & Neovim preset picker (`AppColorOverrides.svelte`, `NeovimThemes.svelte`, `constants/apps.ts`, `constants/neovim-presets.ts`)
+- Drag-and-drop override grid & Neovim preset picker (`AppColorOverrides.svelte`, `NeovimThemes.svelte`, `constants/neovim-presets.ts`); per-app overrides are restored, see above
 - 12-slider HSL Fine-Tune drawer & luminance tone curve (`ColorAdjustments.svelte`, `AdjustTab.svelte`) replaced with perceptually uniform OKLab/OKLCH 2D Drift Pad + per-group scope shifting (`All`, `Surfaces`, `Text`, `UI`, `ANSI`) + core sliders (`Lightness`, `Chroma`, `Hue`, `Surface spread`)
 - Save-as-new / Export theme multi-step dialogs (`ApplySaveDialog.svelte`, `ExportThemeDialog.svelte`) replaced with direct in-place `colors.toml` save (preserving comments & native keys) and one-click preview/apply
-- Color Inspector extras (`Harmony`, `Recent colors`, native `<input type="color">` picker) trimmed to keep Hex, OKLCH/HSL/RGB sliders, contrast readout, lock, and shades clean
+- Native GTK `<input type="color">` picker (replaced by the built-in HSV picker)
 
 ## Extra CLI, plugins & docs
 - Legacy CLI subcommands for Wallhaven, blueprints, favorites, extraction, URL handling, and upgrades (`cli/`, replaced by `aether mcp` and lean GUI/IPC flags)
