@@ -1,8 +1,3 @@
-/**
- * Global keyboard shortcut handler.
- * Registers shortcuts once and dispatches to callbacks.
- */
-
 type ShortcutHandler = () => void;
 
 const shortcuts: Map<string, ShortcutHandler> = new Map();
@@ -20,17 +15,17 @@ export function registerShortcut(combo: string, handler: ShortcutHandler) {
     shortcuts.set(combo.toLowerCase(), handler);
 }
 
-export function initKeyboardShortcuts() {
-    document.addEventListener('keydown', (e: KeyboardEvent) => {
-        // Don't intercept when typing in inputs
+export function initKeyboardShortcuts(): () => void {
+    const onKey = (e: KeyboardEvent) => {
         const target = e.target as HTMLElement;
         if (
             target.tagName === 'INPUT' ||
             target.tagName === 'TEXTAREA' ||
             target.isContentEditable
         ) {
-            // Allow Escape even in inputs
-            if (e.key !== 'Escape') return;
+            const passthrough =
+                (e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'Enter');
+            if (e.key !== 'Escape' && !passthrough) return;
         }
 
         const key = keyToString(e);
@@ -39,11 +34,14 @@ export function initKeyboardShortcuts() {
             e.preventDefault();
             handler();
         }
-    });
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+        document.removeEventListener('keydown', onKey);
+        shortcuts.clear();
+    };
 }
 
-// Helper for role=button divs/spans: turn Enter and Space into a click,
-// matching native button behaviour. Use on `onkeydown=`.
 export function onActivate(handler: () => void) {
     return (e: KeyboardEvent) => {
         if (e.key === 'Enter' || e.key === ' ') {

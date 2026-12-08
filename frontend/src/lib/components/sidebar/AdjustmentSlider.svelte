@@ -10,6 +10,8 @@
         defaultValue,
         oninput,
         oncommit,
+        format,
+        disabled = false,
     }: {
         label: string;
         value: number;
@@ -19,6 +21,8 @@
         defaultValue: number;
         oninput: (value: number) => void;
         oncommit?: () => void;
+        format?: (value: number) => string;
+        disabled?: boolean;
     } = $props();
 
     let editing = $state(false);
@@ -34,13 +38,11 @@
 
     let changed = $derived(value !== defaultValue);
     let display = $derived(
-        step < 1
-            ? value.toFixed(1)
+        format
+            ? format(value)
             : `${value > 0 && min < 0 ? '+' : ''}${value}`
     );
 
-    // The track paints the accent fill from the default value to the
-    // current value. The thumb covers the ends of the fill.
     let trackBackground = $derived.by(() => {
         const pct = (v: number) => ((v - min) / (max - min)) * 100;
         const lo = Math.min(pct(value), pct(defaultValue));
@@ -50,12 +52,14 @@
     });
 
     function handleDblClick() {
+        if (disabled) return;
         oninput(defaultValue);
         oncommit?.();
     }
 
     function startEdit() {
-        editValue = step < 1 ? value.toFixed(1) : String(value);
+        if (disabled) return;
+        editValue = String(Number(value.toFixed(4)));
         editing = true;
     }
 
@@ -74,8 +78,7 @@
     }
 </script>
 
-<div class="flex flex-col gap-[3px]">
-    <!-- Label + value row -->
+<div class="flex flex-col gap-[3px] {disabled ? 'pointer-events-none opacity-35' : ''}" aria-disabled={disabled}>
     <div class="flex items-baseline justify-between">
         <span class="text-fg-secondary text-[12px]">{label}</span>
 
@@ -128,8 +131,6 @@
         {/if}
     </div>
 
-    <!-- Slider. The inline background overrides the flat track from
-         app.css with the accent fill. -->
     <div class="flex h-3.5 items-center">
         <input
             type="range"
@@ -139,6 +140,7 @@
             {max}
             {step}
             {value}
+            {disabled}
             oninput={e => oninput(parseFloat(e.currentTarget.value))}
             onchange={() => oncommit?.()}
             ondblclick={handleDblClick}

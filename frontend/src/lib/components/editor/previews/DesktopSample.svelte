@@ -1,12 +1,12 @@
 <script lang="ts">
     import {
-        getExtendedColors,
-        getLightMode,
-        getPalette,
-        getWallpaperPath,
-    } from '$lib/stores/theme.svelte';
-    import {getCachedFullImage} from '$lib/stores/imagecache.svelte';
-    import {previewRoles} from '$lib/utils/preview-roles';
+        getActiveWallpaper,
+        getColors,
+        getNativeColors,
+    } from '$lib/stores/editor.svelte';
+    import {getCachedImage, loadImage} from '$lib/stores/imagecache.svelte';
+    import {ansi16, parseHyprBorder, previewRoles} from '$lib/utils/preview-roles';
+    import {mixColors} from '$lib/utils/color';
     import {THEME_APPLIED} from '$lib/constants/messages';
     import {
         BTOP_METERS,
@@ -20,25 +20,31 @@
     import Segs from './Segs.svelte';
     import TermRows from './TermRows.svelte';
 
-    // Omarchy does not use a theme color for the inactive window border.
-    const INACTIVE_BORDER = 'rgba(89, 89, 89, 0.667)';
-    // The area behind the windows with no wallpaper image.
     const NO_WALLPAPER = '#000000';
     const WORKSPACES = [1, 2, 3, 4, 5];
 
-    let palette = $derived(getPalette());
-    let r = $derived(
-        previewRoles(palette, getExtendedColors(), getLightMode())
+    let r = $derived(previewRoles(getColors()));
+    let cells = $derived(ansi16(r));
+    let native = $derived(getNativeColors());
+    let active = $derived(
+        parseHyprBorder(native.hyprland_active_border) ?? {
+            css: r.accent,
+            solid: r.accent,
+            gradient: false,
+        }
     );
-    let wallpaper = $derived(getWallpaperPath());
-    let image = $derived(wallpaper ? getCachedFullImage(wallpaper) : undefined);
+    let inactive = $derived(
+        parseHyprBorder(native.hyprland_inactive_border)?.css ??
+            mixColors(r.dark_bg, r.fg, 0.18)
+    );
+    let wallpaper = $derived(getActiveWallpaper());
+    let image = $derived(wallpaper ? getCachedImage(wallpaper) : undefined);
+
+    $effect(() => {
+        if (wallpaper) void loadImage(wallpaper);
+    });
 </script>
 
-<!-- A static sample. The text is fixed and every color comes from
-     previewRoles. The font sizes shrink when the sample is narrow. Windows 1
-     and 2 use the same font size. The longest row of window 1 and of window 3
-     fits. The longest row of window 2 clips at the window edge, as in a real
-     window. The row heights do not change. -->
 <div
     class="border-border @container relative box-border h-[330px] overflow-hidden border font-mono"
     role="img"
@@ -58,7 +64,7 @@
 
     <div
         class="absolute inset-x-0 top-0 grid h-6 grid-cols-[1fr_auto_1fr] items-center text-[11px]"
-        style:background-color={r.bg}
+        style:background-color={r.darker_bg}
         style:color={r.fg}
         data-part="bar"
         aria-hidden="true"
@@ -73,7 +79,7 @@
                     ><path
                         d="M3 1h6v1h1v8H9v1H3v-1H2V2h1z"
                         fill="currentColor"
-                    /><path d="M4 3h4v6H4z" fill={r.bg} /></svg
+                    /><path d="M4 3h4v6H4z" fill={r.darker_bg} /></svg
                 ></span
             >
             <div class="ml-0.5 flex gap-0.5">
@@ -102,7 +108,7 @@
             </div>
         </div>
         <div class="whitespace-pre" data-part="clock">Sunday 10:24</div>
-        <div class="flex h-6 items-center justify-end">
+        <div class="flex h-6 items-center justify-end" style:color={r.muted}>
             <span
                 class="flex h-6 w-[22px] items-center justify-center"
                 data-part="bar-icon"
@@ -191,30 +197,36 @@
         class="absolute inset-x-2 bottom-2 top-8 grid grid-cols-2 gap-1"
         aria-hidden="true"
     >
-        <!-- Window 1: the terminal. 36 characters is the longest row. -->
         <div
-            class="box-border min-h-0 overflow-hidden border-2 p-2 leading-[15px]"
-            style:background-color={r.bg}
-            style:color={r.fg}
-            style:border-color={r.accent}
-            style:font-size="min(11px, calc((50cqw - 30px) / 22))"
-            data-part="window"
+            class="box-border min-h-0 overflow-hidden p-[2px]"
+            style:background={active.css}
+            data-part="window-border"
+            data-focused="true"
         >
-            <TermRows
-                rows={DESKTOP_TERMINAL_ROWS}
-                {r}
-                {palette}
-                rowHeight={15}
-            />
+            <div
+                class="box-border h-full overflow-hidden p-2 leading-[15px]"
+                style:background-color={r.bg}
+                style:color={r.fg}
+                style:font-size="min(11px, calc((50cqw - 30px) / 22))"
+                data-part="window"
+                data-surface="background"
+            >
+                <TermRows
+                    rows={DESKTOP_TERMINAL_ROWS}
+                    {r}
+                    {cells}
+                    rowHeight={15}
+                />
+            </div>
         </div>
 
         <div class="grid min-h-0 grid-rows-2 gap-1">
-            <!-- Window 2: Neovim. 43 characters is the longest row, and it clips. -->
             <div
                 class="relative box-border min-h-0 overflow-hidden border-2 p-2"
-                style:background-color={r.bg}
+                style:background-color={r.dark_bg}
                 style:color={r.fg}
-                style:border-color={INACTIVE_BORDER}
+                style:border-color={inactive}
+                data-surface="dark_background"
                 style:font-size="min(11px, calc((50cqw - 30px) / 22))"
                 data-part="window"
             >
@@ -266,12 +278,12 @@
                 </div>
             </div>
 
-            <!-- Window 3: btop. The boxes sit inside a window with no padding. -->
             <div
                 class="relative box-border min-h-0 overflow-hidden border-2"
-                style:background-color={r.bg}
+                style:background-color={r.dark_bg}
                 style:color={r.fg}
-                style:border-color={INACTIVE_BORDER}
+                style:border-color={inactive}
+                data-surface="dark_background"
                 style:font-size="min(10px, calc((25.75cqw - 21.2px) / 13.4))"
                 data-part="window"
             >
@@ -296,7 +308,7 @@
                     >
                     <span
                         class="absolute -top-2 left-[9px] px-[3px] leading-[15px]"
-                        style:background-color={r.bg}
+                        style:background-color={r.dark_bg}
                         style:color={r.fg}
                         ><i class="not-italic" style:color={r.accent}>1</i
                         >cpu</span
@@ -358,7 +370,7 @@
                     >
                     <span
                         class="absolute -top-2 left-[9px] px-[3px] leading-[15px]"
-                        style:background-color={r.bg}
+                        style:background-color={r.dark_bg}
                         style:color={r.fg}
                         ><i class="not-italic" style:color={r.accent}>2</i
                         >mem</span
@@ -403,7 +415,7 @@
                     >
                     <span
                         class="absolute -top-2 left-[9px] px-[3px] leading-[15px]"
-                        style:background-color={r.bg}
+                        style:background-color={r.dark_bg}
                         style:color={r.fg}
                         ><i class="not-italic" style:color={r.accent}>4</i
                         >proc</span
@@ -441,9 +453,10 @@
 
     <div
         class="@max-[600px]:w-[190px] absolute right-[5px] top-[29px] box-border flex w-[210px] items-center gap-2 border-2 px-2.5 py-1.5"
-        style:background-color={r.bg}
+        style:background-color={r.lighter_bg}
         style:color={r.fg}
         style:border-color={r.accent}
+        data-surface="lighter_background"
         style:font-family="'Inter Variable', 'Inter', system-ui, sans-serif"
         data-part="notification"
         aria-hidden="true"

@@ -1,35 +1,45 @@
 <script lang="ts">
-    import {getPalette} from '$lib/stores/theme.svelte';
-    import {getNativeAppOverrides} from '$lib/actions/themeActions';
-    import {countPassingAA} from '$lib/utils/color';
-    import {initOmarchyCapabilities} from '$lib/stores/omarchy.svelte';
+    import {getAudit, getColorsPath, getIsWritable} from '$lib/stores/editor.svelte';
+    import {getMcpPulse} from '$lib/stores/ui.svelte';
 
-    void initOmarchyCapabilities();
+    const PULSE_MS = 1500;
 
-    let aaCount = $derived(countPassingAA(getPalette()));
-    let overrideCount = $derived(
-        Object.values(getNativeAppOverrides()).reduce(
-            (sum, o) => sum + Object.keys(o).length,
-            0
-        )
+    let audit = $derived(getAudit());
+    let path = $derived(getColorsPath());
+    let issues = $derived(
+        [
+            audit.failingContrast.length && `${audit.failingContrast.length} low`,
+            audit.closePairs.length && `${audit.closePairs.length} ΔE`,
+            audit.bluishKeys.length && `${audit.bluishKeys.length} blue`,
+        ].filter(Boolean)
     );
+
+    let now = $state(Date.now());
+    let pulse = $derived(getMcpPulse());
+    let lit = $derived(pulse > 0 && now - pulse < PULSE_MS);
+
+    $effect(() => {
+        if (!pulse) return;
+        now = Date.now();
+        const t = setTimeout(() => (now = Date.now()), PULSE_MS);
+        return () => clearTimeout(t);
+    });
 </script>
 
-<footer
-    class="bg-bg-secondary border-border text-fg-secondary flex min-h-[30px] shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t px-4 py-1 text-[11.5px] leading-[1.4]"
->
-    <span class="flex items-center gap-1.5">
-        <span
-            class="h-1.5 w-1.5 {aaCount === 7 ? 'bg-success' : 'bg-warning'}"
-            aria-hidden="true"
-        ></span>
-        {aaCount} of 7 text colors pass AA
+<footer class="bg-bg-secondary border-border text-fg-dimmed flex h-6 shrink-0 items-center gap-3 border-t px-3 text-[11px]">
+    <span class="flex min-w-0 items-center gap-1.5" title={path}>
+        {#if path && !getIsWritable()}<span class="text-[9.5px] uppercase tracking-wider">ro</span>{/if}
+        <span class="truncate font-mono text-[10.5px] [direction:rtl]">{path || '—'}</span>
     </span>
-    {#if overrideCount > 0}
-        <span title="Active per-app template overrides"
-            >{overrideCount} app override{overrideCount === 1 ? '' : 's'}</span
-        >
-    {/if}
     <span class="flex-1"></span>
-    <span class="font-mono" title="Aether version">v{__APP_VERSION__}</span>
+    <span class="flex shrink-0 items-center gap-1.5" data-part="audit-status">
+        <span class="h-1.5 w-1.5 {audit.pass ? 'bg-success' : audit.failingContrast.length ? 'bg-destructive' : 'bg-warning'}"></span>
+        <span class="text-fg-secondary">{issues.length ? issues.join(' · ') : 'Pass'}</span>
+    </span>
+    <span
+        class="border px-1 font-mono text-[9.5px] font-semibold tracking-wider transition-colors {lit
+            ? 'border-accent text-accent'
+            : 'border-border text-fg-dimmed'}"
+        title="MCP sync">MCP</span
+    >
 </footer>

@@ -1,20 +1,13 @@
 <script lang="ts">
-    import {
-        getExtendedColors,
-        getLightMode,
-        getPalette,
-    } from '$lib/stores/theme.svelte';
-    import {previewRoles} from '$lib/utils/preview-roles';
+    import {getColors} from '$lib/stores/editor.svelte';
+    import {ansi16, previewRoles} from '$lib/utils/preview-roles';
     import {TERMINAL_ROWS} from '$lib/constants/preview-samples';
     import TermRows from './TermRows.svelte';
 
-    let palette = $derived(getPalette());
-    let r = $derived(
-        previewRoles(palette, getExtendedColors(), getLightMode())
-    );
+    let r = $derived(previewRoles(getColors()));
+    let cells = $derived(ansi16(r));
 </script>
 
-<!-- A static sample. The text is fixed and every color comes from previewRoles. -->
 <div
     class="border-border @container box-border h-[330px] overflow-hidden border"
     role="img"
@@ -34,6 +27,6 @@
         data-sample-window
         aria-hidden="true"
     >
-        <TermRows rows={TERMINAL_ROWS} {r} {palette} rowHeight={16} />
+        <TermRows rows={TERMINAL_ROWS} {r} {cells} rowHeight={16} />
     </div>
 </div>

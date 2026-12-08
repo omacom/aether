@@ -1,84 +1,130 @@
 <script lang="ts">
-    import ExtractTab from './ExtractTab.svelte';
-    import AdjustTab from './AdjustTab.svelte';
-    import PresetsTab from './PresetsTab.svelte';
+    import {
+        bake,
+        checkpoint,
+        endGesture,
+        getShift,
+        getShiftedGroups,
+        isGroupShifted,
+        resetAllShifts,
+        resetGroup,
+        updateShift,
+    } from '$lib/stores/editor.svelte';
+    import {getActiveGroup, setActiveGroup} from '$lib/stores/ui.svelte';
+    import {GROUP_ORDER, type GroupShift} from '$lib/utils/oklab-shift';
+    import {GROUP_LABELS} from '$lib/constants/palette-keys';
+    import AdjustmentSlider from './AdjustmentSlider.svelte';
+    import DriftPad from './DriftPad.svelte';
+    import AuditStrip from './AuditStrip.svelte';
 
-    const TABS = [
-        {id: 'extract', label: 'Extract'},
-        {id: 'adjust', label: 'Adjust'},
-        {id: 'presets', label: 'Presets'},
-    ] as const;
-    type TabId = (typeof TABS)[number]['id'];
+    let group = $derived(getActiveGroup());
+    let shift = $derived(getShift(group));
+    let shifted = $derived(getShiftedGroups());
+    let spreadEnabled = $derived(group === 'all' || group === 'surfaces');
 
-    let active = $state<TabId>('extract');
-    let tabEls = $state<HTMLButtonElement[]>([]);
+    const signed = (v: number, digits = 0, unit = '') =>
+        `${v > 0 ? '+' : ''}${v.toFixed(digits)}${unit}`;
 
-    function select(index: number, focus = false) {
-        active = TABS[index].id;
-        if (focus) tabEls[index]?.focus();
-    }
-
-    function handleKeydown(e: KeyboardEvent) {
-        const current = TABS.findIndex(t => t.id === active);
-        let next = -1;
-        if (e.key === 'ArrowRight') next = (current + 1) % TABS.length;
-        else if (e.key === 'ArrowLeft')
-            next = (current - 1 + TABS.length) % TABS.length;
-        else if (e.key === 'Home') next = 0;
-        else if (e.key === 'End') next = TABS.length - 1;
-        if (next < 0) return;
-        e.preventDefault();
-        select(next, true);
+    function slide(tag: string, patch: Partial<GroupShift>) {
+        checkpoint(`slider:${group}:${tag}`);
+        updateShift(group, patch);
     }
 </script>
 
-<div class="flex min-h-0 flex-1 flex-col">
-    <!-- svelte-ignore a11y_interactive_supports_focus -->
-    <div
-        class="border-border flex shrink-0 border-b px-2"
-        role="tablist"
-        aria-label="Left panel"
-        onkeydown={handleKeydown}
-    >
-        {#each TABS as tab, i (tab.id)}
-            {@const selected = active === tab.id}
+<aside class="bg-bg-secondary border-border flex w-[296px] shrink-0 flex-col gap-3.5 overflow-y-auto border-r p-4" aria-label="Shift studio">
+    <div class="grid grid-cols-5 gap-[2px]" role="radiogroup" aria-label="Group">
+        {#each GROUP_ORDER as g (g)}
+            {@const active = group === g}
             <button
-                bind:this={tabEls[i]}
                 type="button"
-                role="tab"
-                id="left-tab-{tab.id}"
-                aria-selected={selected}
-                aria-controls="left-panel-{tab.id}"
-                tabindex={selected ? 0 : -1}
-                class="relative h-[42px] flex-1 text-[12.5px] font-medium transition-colors duration-100 focus-visible:outline-offset-[-2px]
-                    {selected
-                    ? 'text-fg-primary'
-                    : 'text-fg-secondary hover:text-fg-primary'}"
-                onclick={() => select(i)}
+                role="radio"
+                aria-checked={active}
+                class="relative h-6 border text-[11px] font-medium transition-colors {active
+                    ? 'border-accent bg-accent-muted text-fg-primary'
+                    : 'border-border text-fg-dimmed hover:text-fg-primary'}"
+                data-group={g}
+                onclick={() => setActiveGroup(g)}
             >
-                {tab.label}
-                {#if selected}
-                    <span
-                        class="bg-accent absolute inset-x-0 bottom-[-1px] h-0.5"
-                        aria-hidden="true"
-                    ></span>
+                {GROUP_LABELS[g]}
+                {#if isGroupShifted(g)}
+                    <span class="bg-accent absolute right-[3px] top-[3px] h-1 w-1" data-part="shift-dot" aria-label="Shifted"></span>
                 {/if}
             </button>
         {/each}
     </div>
 
-    <div
-        class="min-h-0 flex-1 overflow-y-auto pb-6"
-        role="tabpanel"
-        id="left-panel-{active}"
-        aria-labelledby="left-tab-{active}"
-    >
-        {#if active === 'extract'}
-            <ExtractTab />
-        {:else if active === 'adjust'}
-            <AdjustTab />
-        {:else}
-            <PresetsTab />
+    <DriftPad />
+
+    <div class="flex flex-col gap-2.5">
+        <AdjustmentSlider
+            label="Lightness"
+            value={shift.lightness}
+            min={-0.3}
+            max={0.3}
+            step={0.005}
+            defaultValue={0}
+            format={v => signed(v, 3)}
+            oninput={v => slide('l', {lightness: v})}
+            oncommit={endGesture}
+        />
+        <AdjustmentSlider
+            label="Chroma"
+            value={Math.round(shift.chromaScale * 100)}
+            min={-100}
+            max={100}
+            step={1}
+            defaultValue={0}
+            format={v => signed(v, 0, '%')}
+            oninput={v => slide('c', {chromaScale: v / 100})}
+            oncommit={endGesture}
+        />
+        <AdjustmentSlider
+            label="Hue"
+            value={Math.round(shift.hueShift)}
+            min={-180}
+            max={180}
+            step={1}
+            defaultValue={0}
+            format={v => signed(v, 0, '°')}
+            oninput={v => slide('h', {hueShift: v})}
+            oncommit={endGesture}
+        />
+        <AdjustmentSlider
+            label="Surface spread"
+            value={Math.round((shift.surfaceSpread ?? 0) * 100)}
+            min={-80}
+            max={100}
+            step={2}
+            defaultValue={0}
+            disabled={!spreadEnabled}
+            format={v => signed(v, 0, '%')}
+            oninput={v => slide('s', {surfaceSpread: v / 100})}
+            oncommit={endGesture}
+        />
+    </div>
+
+    <div class="flex gap-1">
+        <button
+            type="button"
+            class="bg-accent text-accent-fg hover:bg-accent-hover h-7 flex-1 text-[11.5px] font-semibold transition-colors disabled:opacity-35 disabled:hover:bg-[var(--color-accent)]"
+            disabled={shifted.length === 0}
+            onclick={bake}
+            title="Commit shifts into the base palette">Bake</button
+        >
+        <button
+            type="button"
+            class="border-border text-fg-secondary hover:text-fg-primary hover:bg-bg-hover h-7 flex-1 border text-[11.5px] transition-colors disabled:opacity-35"
+            disabled={!isGroupShifted(group)}
+            onclick={() => resetGroup(group)}>Reset</button
+        >
+        {#if shifted.length > 1}
+            <button
+                type="button"
+                class="border-border text-fg-secondary hover:text-fg-primary hover:bg-bg-hover h-7 flex-1 border text-[11.5px] transition-colors"
+                onclick={resetAllShifts}>Reset all</button
+            >
         {/if}
     </div>
-</div>
+
+    <AuditStrip />
+</aside>

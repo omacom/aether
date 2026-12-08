@@ -1,9 +1,5 @@
 <script lang="ts">
-    import {
-        getExtendedColors,
-        getLightMode,
-        getPalette,
-    } from '$lib/stores/theme.svelte';
+    import {getColors} from '$lib/stores/editor.svelte';
     import Segs from './Segs.svelte';
     import {previewRoles} from '$lib/utils/preview-roles';
     import {
@@ -12,12 +8,9 @@
         NVIM_STATUS as status,
     } from '$lib/constants/preview-samples';
 
-    let r = $derived(
-        previewRoles(getPalette(), getExtendedColors(), getLightMode())
-    );
+    let r = $derived(previewRoles(getColors()));
 </script>
 
-<!-- A static sample. The text is fixed and every color comes from previewRoles. -->
 <div
     class="border-border @container box-border h-[330px] overflow-hidden border"
     role="img"
@@ -69,7 +62,7 @@
         </div>
         <div
             class="flex h-4 items-center whitespace-pre"
-            style:background-color={r.bg}
+            style:background-color={r.darker_bg}
             data-part="statusline"
         >
             <span

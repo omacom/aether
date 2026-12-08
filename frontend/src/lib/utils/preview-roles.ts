@@ -1,126 +1,124 @@
-import {darkenRGB, lightenRGB, mixColors} from './color';
+import {mixColors} from './color';
 
 export type PreviewRoles = {
     bg: string;
     fg: string;
     muted: string;
     accent: string;
+    cursor: string;
     selection: string;
+    selection_fg: string;
+    darker_bg: string;
     dark_bg: string;
     lighter_bg: string;
     dark_fg: string;
+    light_fg: string;
     bright_fg: string;
-    orange: string;
     red: string;
-    green: string;
+    orange: string;
     yellow: string;
+    green: string;
+    cyan: string;
     blue: string;
     magenta: string;
-    cyan: string;
+    brown: string;
     bright_red: string;
     bright_green: string;
     bright_yellow: string;
     bright_blue: string;
     bright_magenta: string;
     bright_cyan: string;
-    /** Brackets, commas and dots in aether.nvim. Not in colors.toml. */
     punct: string;
-    /** Cursor line background in aether.nvim. Not in colors.toml. */
     cursorline: string;
 };
 
-const SLOT_NAMES = [
-    'black',
-    'red',
-    'green',
-    'yellow',
-    'blue',
-    'magenta',
-    'cyan',
-    'white',
-    'bright_black',
-    'bright_red',
-    'bright_green',
-    'bright_yellow',
-    'bright_blue',
-    'bright_magenta',
-    'bright_cyan',
-    'bright_white',
-];
-
-/**
- * Port of the Go role math, decision 022. Each role equals the value that
- * Aether writes for the same key in colors.toml: buildColorRoles in app.go,
- * then BuildVariables in internal/template/variables.go.
- */
-export function previewRoles(
-    palette: string[],
-    extended: Record<string, string>,
-    lightMode: boolean
-): PreviewRoles {
-    // Step 1: the base variables from the 16 slots.
-    const v: Record<string, string> = {};
-    SLOT_NAMES.forEach((name, i) => {
-        v[name] = palette[i] ?? '';
-    });
-    v.background = v.black;
-    v.foreground = v.white;
-    v.accent = extended.accent || palette[4] || '';
-    v.cursor = extended.cursor || palette[7] || '';
-    v.selection_foreground = extended.selection_foreground || palette[0] || '';
-    v.selection_background = extended.selection_background || palette[7] || '';
-
-    // Step 2: the derived shades of BuildVariables.
-    v.dark_bg = darkenRGB(v.background, 75);
-    v.lighter_bg = lightenRGB(v.background, 10);
-    v.dark_fg = darkenRGB(v.foreground, 75);
-    v.bright_fg = lightenRGB(v.foreground, 25);
-    v.muted = v.bright_black;
-    v.orange = lightenRGB(v.red, 15);
-    // Go derives the fallback only when the selection pair is the default pair.
-    if (
-        v.selection_foreground === v.background &&
-        v.selection_background === v.foreground
-    ) {
-        v.selection = lightMode
-            ? darkenRGB(v.background, 85)
-            : lightenRGB(v.background, 10);
-    } else {
-        v.selection = v.selection_background;
-    }
-
-    // Step 3: each non-empty extended color wins over the result.
-    for (const [key, value] of Object.entries(extended)) {
-        if (value) v[key] = value;
-    }
-
-    // Step 4: role names map to the colors.toml keys.
-    const bg = v.background;
-    const fg = v.foreground;
+export function previewRoles(colors: Record<string, string>): PreviewRoles {
+    const c = (key: string, fallback: string) => colors[key] || fallback;
+    const bg = c('background', '#1e1e2e');
+    const fg = c('foreground', '#cdd6f4');
+    const red = c('red', '#f38ba8');
+    const yellow = c('yellow', '#f9e2af');
+    const green = c('green', '#a6e3a1');
+    const cyan = c('cyan', '#94e2d5');
+    const blue = c('blue', '#89b4fa');
+    const magenta = c('magenta', '#cba6f7');
+    const accent = c('accent', blue);
     return {
         bg,
         fg,
-        muted: v.muted,
-        accent: v.accent,
-        selection: v.selection,
-        dark_bg: v.dark_bg,
-        lighter_bg: v.lighter_bg,
-        dark_fg: v.dark_fg,
-        bright_fg: v.bright_fg,
-        orange: v.orange,
-        red: v.red,
-        green: v.green,
-        yellow: v.yellow,
-        blue: v.blue,
-        magenta: v.magenta,
-        cyan: v.cyan,
-        bright_red: v.bright_red,
-        bright_green: v.bright_green,
-        bright_yellow: v.bright_yellow,
-        bright_blue: v.bright_blue,
-        bright_magenta: v.bright_magenta,
-        bright_cyan: v.bright_cyan,
+        muted: c('muted', mixColors(bg, fg, 0.45)),
+        accent,
+        cursor: c('cursor', fg),
+        selection: c('selection', mixColors(bg, fg, 0.18)),
+        selection_fg: c('selection_foreground', fg),
+        darker_bg: c('darker_background', mixColors(bg, '#000000', 0.3)),
+        dark_bg: c('dark_background', mixColors(bg, '#000000', 0.15)),
+        lighter_bg: c('lighter_background', mixColors(bg, '#ffffff', 0.08)),
+        dark_fg: c('dark_foreground', mixColors(fg, bg, 0.25)),
+        light_fg: c('light_foreground', mixColors(fg, bg, 0.1)),
+        bright_fg: c('bright_foreground', fg),
+        red,
+        orange: c('orange', red),
+        yellow,
+        green,
+        cyan,
+        blue,
+        magenta,
+        brown: c('brown', mixColors(red, yellow, 0.5)),
+        bright_red: c('bright_red', red),
+        bright_green: c('bright_green', green),
+        bright_yellow: c('bright_yellow', yellow),
+        bright_blue: c('bright_blue', blue),
+        bright_magenta: c('bright_magenta', magenta),
+        bright_cyan: c('bright_cyan', cyan),
         punct: mixColors(bg, fg, 0.5),
-        cursorline: mixColors(bg, fg, 0.2),
+        cursorline: mixColors(bg, fg, 0.08),
+    };
+}
+
+export function ansi16(r: PreviewRoles): string[] {
+    return [
+        r.dark_bg,
+        r.red,
+        r.green,
+        r.yellow,
+        r.blue,
+        r.magenta,
+        r.cyan,
+        r.fg,
+        r.muted,
+        r.bright_red,
+        r.bright_green,
+        r.bright_yellow,
+        r.bright_blue,
+        r.bright_magenta,
+        r.bright_cyan,
+        r.bright_fg,
+    ];
+}
+
+export type HyprBorder = {css: string; solid: string; gradient: boolean};
+
+export function parseHyprBorder(value: string | undefined): HyprBorder | null {
+    if (!value) return null;
+    const stops: string[] = [];
+    let angle = 0;
+    for (const token of value.trim().split(/\s+(?![^(]*\))/)) {
+        const t = token.trim();
+        let m: RegExpExecArray | null;
+        if ((m = /^(-?\d+(?:\.\d+)?)deg$/i.exec(t))) angle = parseFloat(m[1]);
+        else if ((m = /^rgba?\(\s*([0-9a-f]{6}(?:[0-9a-f]{2})?)\s*\)$/i.exec(t)))
+            stops.push(`#${m[1]}`);
+        else if ((m = /^0x([0-9a-f]{2})([0-9a-f]{6})$/i.exec(t)))
+            stops.push(`#${m[2]}${m[1]}`);
+        else if (/^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(t)) stops.push(t);
+        else if (/^rgba?\([\d.,\s%]+\)$/i.test(t)) stops.push(t);
+    }
+    if (!stops.length) return null;
+    if (stops.length === 1) return {css: stops[0], solid: stops[0], gradient: false};
+    return {
+        css: `linear-gradient(${90 - angle}deg, ${stops.join(', ')})`,
+        solid: stops[0],
+        gradient: true,
     };
 }

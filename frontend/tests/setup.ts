@@ -1,6 +1,8 @@
 import {afterEach, vi} from 'vitest';
 import {flushSync, mount, tick, unmount, type Component} from 'svelte';
 
+HTMLCanvasElement.prototype.getContext = (() => null) as never;
+
 const cleanups: (() => Promise<void>)[] = [];
 
 export function render<Props extends Record<string, unknown>>(
@@ -38,7 +40,6 @@ export function deferred<T>() {
     return {promise, resolve, reject};
 }
 
-// Matches the visible text or, for icon-only buttons, the aria-label.
 export function button(target: HTMLElement, label: string): HTMLButtonElement {
     const found = [...target.querySelectorAll('button')].find(
         el =>

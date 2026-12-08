@@ -3,17 +3,15 @@
     import type {PreviewRoles} from '$lib/utils/preview-roles';
     import Segs from './Segs.svelte';
 
-    // The rows of a terminal window. The Terminal tab and the Desktop tab
-    // share them. The row height follows the font size of the window.
     let {
         rows,
         r,
-        palette,
+        cells,
         rowHeight,
     }: {
         rows: TermRow[];
         r: PreviewRoles;
-        palette: string[];
+        cells: string[];
         rowHeight: number;
     } = $props();
 </script>
@@ -50,7 +48,7 @@
             style:height="{rowHeight}px"
             data-part="term-row"
         >
-            {#each palette.slice(0, 16) as c, n (n)}
+            {#each cells as c, n (n)}
                 <span
                     class="w-[14px] shrink-0"
                     style:height="{rowHeight}px"

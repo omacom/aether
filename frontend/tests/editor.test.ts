@@ -1,0 +1,248 @@
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {flushSync} from 'svelte';
+import {button, render} from './setup';
+import fixtures from './fixtures/go-shift-audit.json';
+
+vi.mock('../wailsjs/go/main/App', () => ({
+    SyncEditorState: vi.fn(async () => ({dirty: true})),
+    ApplyPreview: vi.fn(async () => {}),
+    FixContrastColors: vi.fn(),
+    OpenTheme: vi.fn(),
+    OpenThemeDialog: vi.fn(),
+    RevertPreview: vi.fn(),
+    SaveTheme: vi.fn(),
+    ReadImageAsDataURL: vi.fn(async () => ''),
+    PickWallpaperDialog: vi.fn(async () => ''),
+    ListThemes: vi.fn(async () => []),
+}));
+
+import * as App from '../wailsjs/go/main/App';
+import LeftPanel from '$lib/components/sidebar/LeftPanel.svelte';
+import VariantBar from '$lib/components/editor/VariantBar.svelte';
+import SemanticColors from '$lib/components/editor/SemanticColors.svelte';
+import {
+    applyBackendSnapshot,
+    getActiveVariant,
+    getColors,
+    getLockedKeys,
+    getShift,
+    getShifts,
+    getVariants,
+    pinVariant,
+    startEditorSync,
+    undo,
+    updateShift,
+} from '$lib/stores/editor.svelte';
+import {
+    getActiveGroup,
+    getSelectedKey,
+    setActiveGroup,
+    setPadPlane,
+    setSelectedKey,
+} from '$lib/stores/ui.svelte';
+
+const [cream, snooze] = fixtures as unknown as {name: string; colors: Record<string, string>}[];
+
+function snapshot() {
+    return {
+        themeName: 'heavy-cream',
+        themeDir: '/themes/heavy-cream',
+        colorsPath: '/themes/heavy-cream/colors.toml',
+        isWritable: true,
+        isOmarchyTheme: true,
+        mode: 'light',
+        baseColors: {...cream.colors},
+        colors: {...cream.colors},
+        explicitKeys: Object.keys(cream.colors),
+        nativeColors: {},
+        shifts: {},
+        lockedKeys: {},
+        wallpapers: [],
+        activeWallpaper: '',
+        variants: [
+            {name: 'Original', mode: 'light', colors: {...cream.colors}},
+            {name: 'W1', description: 'Infrared', mode: 'dark', colors: {...snooze.colors}},
+        ],
+        activeVariant: 'Original',
+        dirty: false,
+    };
+}
+
+function pointer(el: Element, type: string, x: number, y: number) {
+    const e = new MouseEvent(type, {bubbles: true, clientX: x, clientY: y, button: 0});
+    Object.defineProperty(e, 'pointerId', {value: 1});
+    el.dispatchEvent(e);
+    flushSync();
+}
+
+function pad(target: HTMLElement) {
+    const el = target.querySelector<HTMLElement>('[role="slider"]')!;
+    el.getBoundingClientRect = () => ({left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100, x: 0, y: 0, toJSON() {}});
+    return el;
+}
+
+beforeEach(() => {
+    applyBackendSnapshot(snapshot(), {resetHistory: true});
+    setActiveGroup('all');
+    setPadPlane('tone');
+    setSelectedKey('background');
+});
+
+afterEach(() => {
+    vi.mocked(App.SyncEditorState).mockClear();
+});
+
+describe('DriftPad and group scope', () => {
+    it('switches scope and drags only the active group', () => {
+        const {target} = render(LeftPanel, {});
+        const chip = target.querySelector<HTMLButtonElement>('[data-group="surfaces"]')!;
+        chip.click();
+        flushSync();
+        expect(getActiveGroup()).toBe('surfaces');
+        expect(chip.getAttribute('aria-checked')).toBe('true');
+
+        const el = pad(target);
+        pointer(el, 'pointerdown', 200, 0);
+        pointer(el, 'pointerup', 200, 0);
+
+        const s = getShift('surfaces');
+        expect(s.chromaScale).toBe(1);
+        expect(s.lightness).toBe(0.25);
+        expect(getShift('all').lightness).toBe(0);
+        expect(getColors().background).not.toBe(cream.colors.background);
+        expect(getColors().foreground).toBe(cream.colors.foreground);
+        expect(target.querySelector('[data-group="surfaces"] [data-part="shift-dot"]')).not.toBeNull();
+        expect(target.querySelector('[data-group="all"] [data-part="shift-dot"]')).toBeNull();
+        expect(getActiveVariant()).toBe('');
+    });
+
+    it('tint plane writes OKLab a/b and double-click resets the plane', () => {
+        setPadPlane('tint');
+        setActiveGroup('ansi');
+        const {target} = render(LeftPanel, {});
+        const el = pad(target);
+        pointer(el, 'pointerdown', 150, 25);
+        pointer(el, 'pointermove', 0, 100);
+        pointer(el, 'pointerup', 0, 100);
+        expect(getShift('ansi').shiftA).toBeCloseTo(-0.12);
+        expect(getShift('ansi').shiftB).toBeCloseTo(-0.12);
+        expect(target.querySelector('[data-part="readout"]')!.textContent).toContain('a −0.120');
+
+        el.dispatchEvent(new MouseEvent('dblclick', {bubbles: true}));
+        flushSync();
+        expect(getShifts().ansi).toBeUndefined();
+    });
+
+    it('records a single undo step per drag and bakes cleanly', () => {
+        const {target} = render(LeftPanel, {});
+        const el = pad(target);
+        pointer(el, 'pointerdown', 50, 50);
+        pointer(el, 'pointermove', 60, 40);
+        pointer(el, 'pointermove', 70, 30);
+        pointer(el, 'pointerup', 70, 30);
+        const shifted = {...getColors()};
+        expect(getShifts().all).toBeDefined();
+
+        button(target, 'Bake').click();
+        flushSync();
+        expect(getShifts()).toEqual({});
+        expect(getColors()).toEqual(shifted);
+
+        undo();
+        expect(getShifts().all).toBeDefined();
+        undo();
+        expect(getShifts()).toEqual({});
+        expect(getColors()).toEqual(cream.colors);
+    });
+});
+
+describe('VariantBar', () => {
+    it('selects a pushed variant and pins the current palette', () => {
+        const {target} = render(VariantBar, {});
+        const w1 = target.querySelector<HTMLButtonElement>('[data-variant="W1"]')!;
+        expect(w1.title).toBe('Infrared');
+        w1.click();
+        flushSync();
+        expect(getActiveVariant()).toBe('W1');
+        expect(getColors().background).toBe(snooze.colors.background);
+        expect(w1.getAttribute('aria-pressed')).toBe('true');
+
+        button(target, '+ Pin').click();
+        flushSync();
+        expect(getVariants().map(v => v.name)).toEqual(['Original', 'W1', 'V1']);
+        expect(getActiveVariant()).toBe('V1');
+        expect(pinVariant()).toBe('V2');
+
+        undo();
+        expect(getActiveVariant()).toBe('Original');
+        expect(getColors().background).toBe(cream.colors.background);
+    });
+
+    it('removes non-original variants only', () => {
+        const {target} = render(VariantBar, {});
+        expect(target.querySelector('[aria-label="Remove Original"]')).toBeNull();
+        target.querySelector<HTMLButtonElement>('[aria-label="Remove W1"]')!.click();
+        flushSync();
+        expect(getVariants().map(v => v.name)).toEqual(['Original']);
+    });
+});
+
+describe('SemanticColors', () => {
+    it('selects swatches, group labels, and locks through the context menu', () => {
+        const {target} = render(SemanticColors, {});
+        const red = target.querySelector<HTMLButtonElement>('[data-key="red"]')!;
+        red.click();
+        flushSync();
+        expect(getSelectedKey()).toBe('red');
+        expect(red.getAttribute('aria-pressed')).toBe('true');
+
+        target.querySelector<HTMLButtonElement>('[data-group-label="ansi"]')!.click();
+        flushSync();
+        expect(getActiveGroup()).toBe('ansi');
+
+        red.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, clientX: 10, clientY: 10}));
+        flushSync();
+        button(document.body, 'Lock').click();
+        flushSync();
+        expect(getLockedKeys().red).toBe(true);
+        expect(red.querySelector('[data-part="lock"]')).not.toBeNull();
+
+        updateShift('ansi', {hueShift: 90});
+        expect(getColors().red).toBe(cream.colors.red);
+        expect(getColors().green).not.toBe(cream.colors.green);
+    });
+
+    it('flags low-contrast keys', () => {
+        applyBackendSnapshot({...snapshot(), baseColors: {...cream.colors, muted: '#eedcb5'}});
+        const {target} = render(SemanticColors, {});
+        expect(target.querySelector('[data-key="muted"] [data-part="low-contrast"]')).not.toBeNull();
+        expect(target.querySelector('[data-key="foreground"] [data-part="low-contrast"]')).toBeNull();
+    });
+});
+
+describe('backend sync', () => {
+    it('does not echo backend snapshots but syncs local edits', async () => {
+        vi.useFakeTimers();
+        const stop = startEditorSync();
+        flushSync();
+        await vi.advanceTimersByTimeAsync(400);
+        expect(App.SyncEditorState).not.toHaveBeenCalled();
+
+        applyBackendSnapshot({...snapshot(), activeVariant: 'W1'}, {recordHistory: true});
+        flushSync();
+        await vi.advanceTimersByTimeAsync(400);
+        expect(App.SyncEditorState).not.toHaveBeenCalled();
+
+        updateShift('text', {lightness: 0.05});
+        flushSync();
+        await vi.advanceTimersByTimeAsync(100);
+        updateShift('text', {lightness: 0.06});
+        flushSync();
+        await vi.advanceTimersByTimeAsync(400);
+        expect(App.SyncEditorState).toHaveBeenCalledTimes(1);
+        const req = vi.mocked(App.SyncEditorState).mock.calls[0][0];
+        expect(req.shifts.text.lightness).toBe(0.06);
+        expect(req.colors.foreground).toBe(getColors().foreground);
+        stop();
+    });
+});
