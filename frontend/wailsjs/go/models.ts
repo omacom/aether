@@ -252,6 +252,8 @@ export namespace main {
 	    activeWallpaper: string;
 	    variants: Variant[];
 	    activeVariant: string;
+	    appOverrides: Record<string, any>;
+	    handWrittenApps: string[];
 	    dirty: boolean;
 	    audit: color.AuditReport;
 	
@@ -277,6 +279,8 @@ export namespace main {
 	        this.activeWallpaper = source["activeWallpaper"];
 	        this.variants = this.convertValues(source["variants"], Variant);
 	        this.activeVariant = source["activeVariant"];
+	        this.appOverrides = source["appOverrides"];
+	        this.handWrittenApps = source["handWrittenApps"];
 	        this.dirty = source["dirty"];
 	        this.audit = this.convertValues(source["audit"], color.AuditReport);
 	    }
@@ -339,6 +343,7 @@ export namespace main {
 	    colors?: Record<string, string>;
 	    nativeColors?: Record<string, string>;
 	    archiveBackup?: boolean;
+	    appOverrides?: Record<string, any>;
 	    apply?: boolean;
 	
 	    static createFrom(source: any = {}) {
@@ -352,6 +357,7 @@ export namespace main {
 	        this.colors = source["colors"];
 	        this.nativeColors = source["nativeColors"];
 	        this.archiveBackup = source["archiveBackup"];
+	        this.appOverrides = source["appOverrides"];
 	        this.apply = source["apply"];
 	    }
 	}
@@ -401,6 +407,7 @@ export namespace main {
 	    activeWallpaper: string;
 	    variants: Variant[];
 	    activeVariant: string;
+	    appOverrides: Record<string, any>;
 	
 	    static createFrom(source: any = {}) {
 	        return new SyncEditorRequest(source);
@@ -417,6 +424,7 @@ export namespace main {
 	        this.activeWallpaper = source["activeWallpaper"];
 	        this.variants = this.convertValues(source["variants"], Variant);
 	        this.activeVariant = source["activeVariant"];
+	        this.appOverrides = source["appOverrides"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -441,6 +449,25 @@ export namespace main {
 }
 
 export namespace omarchy {
+	
+	export class OverrideApp {
+	    id: string;
+	    label: string;
+	    file: string;
+	    keys: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new OverrideApp(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.label = source["label"];
+	        this.file = source["file"];
+	        this.keys = source["keys"];
+	    }
+	}
 	export class Support {
 	    state: string;
 	    output: string;

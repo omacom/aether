@@ -343,6 +343,12 @@ func (s *Server) callTool(name string, args json.RawMessage) toolCallResult {
 		}
 		return s.sendIPC("audit_palette", args)
 
+	case "list_override_apps":
+		return jsonTextResult(omarchy.ListOverrideApps())
+
+	case "set_app_overrides":
+		return s.sendIPC("set_app_overrides", args)
+
 	case "extract_from_wallpaper":
 		return s.sendIPC("extract_from_wallpaper", args)
 
@@ -614,6 +620,28 @@ func toolDefinitions() []toolDefinition {
 			},
 		},
 		{
+			Name:        "list_override_apps",
+			Description: "List the apps that take per-theme color overrides (kitty, neovim, btop, ...), the file each writes into the theme folder, and the colors.toml keys each app's Omarchy template reads.",
+			InputSchema: map[string]interface{}{"type": "object", "properties": map[string]interface{}{}},
+		},
+		{
+			Name:        "set_app_overrides",
+			Description: "Override palette colors for one app only, e.g. a darker background in kitty. Keys are colors.toml names. An empty string removes that override. save_theme renders the app's file into the theme folder with Omarchy's own template. Apps listed in get_state.handWrittenApps ship their own file and cannot be overridden.",
+			InputSchema: map[string]interface{}{
+				"type": "object",
+				"properties": map[string]interface{}{
+					"app": map[string]interface{}{"type": "string", "description": "App id from list_override_apps."},
+					"colors": map[string]interface{}{
+						"type":                 "object",
+						"description":          "Map of colors.toml key to hex, or \"\" to remove.",
+						"additionalProperties": map[string]interface{}{"type": "string"},
+					},
+					"clear": map[string]interface{}{"type": "boolean", "description": "Drop this app's existing overrides before applying colors."},
+				},
+				"required": []string{"app"},
+			},
+		},
+		{
 			Name:        "extract_from_wallpaper",
 			Description: "Build a full palette from a wallpaper with one extraction style and add it to the variants bar as a new selected variant. Nothing is saved.",
 			InputSchema: map[string]interface{}{
@@ -632,7 +660,7 @@ func toolDefinitions() []toolDefinition {
 		},
 		{
 			Name:        "save_theme",
-			Description: "Surgically write the current editor palette back to colors.toml (preserving comments, key ordering, and native keys without touching other repo files). Optionally archive the prior colors.toml and re-apply to Omarchy without cycling the wallpaper.",
+			Description: "Surgically write the current editor palette back to colors.toml (preserving comments, key ordering, and native keys), and render any app overrides into their app files. Hand-written app files are never touched. Optionally archive the prior colors.toml and re-apply to Omarchy without cycling the wallpaper.",
 			InputSchema: map[string]interface{}{
 				"type": "object",
 				"properties": map[string]interface{}{

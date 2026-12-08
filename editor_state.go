@@ -18,24 +18,26 @@ type Variant struct {
 }
 
 type EditorSnapshot struct {
-	ThemeName       string                      `json:"themeName"`
-	ThemeDir        string                      `json:"themeDir"`
-	ColorsPath      string                      `json:"colorsPath"`
-	IsWritable      bool                        `json:"isWritable"`
-	IsOmarchyTheme  bool                        `json:"isOmarchyTheme"`
-	Mode            string                      `json:"mode"`
-	BaseColors      map[string]string           `json:"baseColors"`
-	Colors          map[string]string           `json:"colors"`
-	ExplicitKeys    []string                    `json:"explicitKeys"`
-	NativeColors    map[string]string           `json:"nativeColors"`
-	Shifts          map[string]color.GroupShift `json:"shifts"`
-	LockedKeys      map[string]bool             `json:"lockedKeys"`
-	Wallpapers      []string                    `json:"wallpapers"`
-	ActiveWallpaper string                      `json:"activeWallpaper"`
-	Variants        []Variant                   `json:"variants"`
-	ActiveVariant   string                      `json:"activeVariant"`
-	Dirty           bool                        `json:"dirty"`
-	Audit           color.AuditReport           `json:"audit"`
+	ThemeName       string                       `json:"themeName"`
+	ThemeDir        string                       `json:"themeDir"`
+	ColorsPath      string                       `json:"colorsPath"`
+	IsWritable      bool                         `json:"isWritable"`
+	IsOmarchyTheme  bool                         `json:"isOmarchyTheme"`
+	Mode            string                       `json:"mode"`
+	BaseColors      map[string]string            `json:"baseColors"`
+	Colors          map[string]string            `json:"colors"`
+	ExplicitKeys    []string                     `json:"explicitKeys"`
+	NativeColors    map[string]string            `json:"nativeColors"`
+	Shifts          map[string]color.GroupShift  `json:"shifts"`
+	LockedKeys      map[string]bool              `json:"lockedKeys"`
+	Wallpapers      []string                     `json:"wallpapers"`
+	ActiveWallpaper string                       `json:"activeWallpaper"`
+	Variants        []Variant                    `json:"variants"`
+	ActiveVariant   string                       `json:"activeVariant"`
+	AppOverrides    map[string]map[string]string `json:"appOverrides"`
+	HandWrittenApps []string                     `json:"handWrittenApps"`
+	Dirty           bool                         `json:"dirty"`
+	Audit           color.AuditReport            `json:"audit"`
 }
 
 type editorState struct {
@@ -58,6 +60,9 @@ type editorState struct {
 	activeWallpaper string
 	variants        []Variant
 	activeVariant   string
+	appOverrides    map[string]map[string]string
+	diskOverrides   map[string]map[string]string
+	handWrittenApps []string
 }
 
 func defaultEditorColors() map[string]string {
@@ -108,7 +113,10 @@ func newEditorState() *editorState {
 		variants: []Variant{
 			{Name: "Original", Mode: "dark", Colors: cloneStringMap(base)},
 		},
-		activeVariant: "Original",
+		activeVariant:   "Original",
+		appOverrides:    map[string]map[string]string{},
+		diskOverrides:   map[string]map[string]string{},
+		handWrittenApps: []string{},
 	}
 }
 
@@ -144,7 +152,33 @@ func (s *editorState) loadTheme(t *omarchy.EditorTheme) EditorSnapshot {
 		},
 	}
 	s.activeVariant = "Original"
+	s.appOverrides = cloneOverrides(t.AppOverrides)
+	s.diskOverrides = cloneOverrides(t.AppOverrides)
+	s.handWrittenApps = append([]string{}, t.HandWrittenApps...)
 	return s.snapshotLocked()
+}
+
+func cloneOverrides(in map[string]map[string]string) map[string]map[string]string {
+	out := make(map[string]map[string]string, len(in))
+	for app, keys := range in {
+		if len(keys) > 0 {
+			out[app] = cloneStringMap(keys)
+		}
+	}
+	return out
+}
+
+func overridesEqual(a, b map[string]map[string]string) bool {
+	a, b = cloneOverrides(a), cloneOverrides(b)
+	if len(a) != len(b) {
+		return false
+	}
+	for app, keys := range a {
+		if !mapsEqual(keys, b[app]) {
+			return false
+		}
+	}
+	return true
 }
 
 func (s *editorState) snapshot() EditorSnapshot {
@@ -186,7 +220,7 @@ func (s *editorState) snapshotLocked() EditorSnapshot {
 		}
 	}
 
-	dirty := s.mode != s.diskMode || !mapsEqual(s.colors, s.diskColors)
+	dirty := s.mode != s.diskMode || !mapsEqual(s.colors, s.diskColors) || !overridesEqual(s.appOverrides, s.diskOverrides)
 
 	return EditorSnapshot{
 		ThemeName:       s.themeName,
@@ -205,6 +239,8 @@ func (s *editorState) snapshotLocked() EditorSnapshot {
 		ActiveWallpaper: s.activeWallpaper,
 		Variants:        variants,
 		ActiveVariant:   s.activeVariant,
+		AppOverrides:    cloneOverrides(s.appOverrides),
+		HandWrittenApps: append([]string{}, s.handWrittenApps...),
 		Dirty:           dirty,
 		Audit:           color.AuditPalette(s.colors, color.DefaultAuditOptions()),
 	}
@@ -443,6 +479,33 @@ func (s *editorState) setWallpaper(path string) EditorSnapshot {
 		}
 	}
 	return s.snapshotLocked()
+}
+
+func (s *editorState) setAppOverrides(app string, colors map[string]string, clear bool) (EditorSnapshot, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	next := cloneOverrides(s.appOverrides)
+	keys := map[string]string{}
+	if !clear {
+		keys = cloneStringMap(next[app])
+	}
+	for k, v := range colors {
+		keys[k] = v
+	}
+	next[app] = keys
+	clean, err := omarchy.CleanAppOverrides(next)
+	if err != nil {
+		return EditorSnapshot{}, err
+	}
+	if len(clean[app]) > 0 {
+		for _, hand := range s.handWrittenApps {
+			if hand == app {
+				return EditorSnapshot{}, fmt.Errorf("this theme ships a hand-written %s file; edit it directly", app)
+			}
+		}
+	}
+	s.appOverrides = clean
+	return s.snapshotLocked(), nil
 }
 
 func (s *editorState) markSaved() EditorSnapshot {

@@ -19,6 +19,10 @@ vi.mock('../wailsjs/go/main/App', () => ({
         {hex: '#112233', weight: 40},
     ]),
     ExtractPalette: vi.fn(async () => ({background: '#101010', foreground: '#eeeeee', accent: '#ff8800'})),
+    ListOverrideApps: vi.fn(async () => [
+        {id: 'kitty', label: 'Kitty', file: 'kitty.conf', keys: ['background', 'accent']},
+        {id: 'neovim', label: 'Neovim', file: 'neovim.lua', keys: ['background']},
+    ]),
 }));
 
 import * as App from '../wailsjs/go/main/App';
@@ -28,6 +32,7 @@ import SemanticColors from '$lib/components/editor/SemanticColors.svelte';
 import {
     applyBackendSnapshot,
     getActiveVariant,
+    getAppOverrides,
     getColors,
     getLockedKeys,
     getShift,
@@ -334,5 +339,56 @@ describe('Wallpaper colors', () => {
         expect(App.ExtractPalette).toHaveBeenCalledWith('/themes/heavy-cream/backgrounds/latte.jpg', 'normal', true);
         expect(getColors().background).toBe('#101010');
         expect(getVariants().map(v => v.name)).toContain('Wall · Normal');
+    });
+});
+
+describe('App overrides', () => {
+    async function mount(handWritten: string[] = []) {
+        applyBackendSnapshot({...snapshot(), handWrittenApps: handWritten}, {resetHistory: true});
+        const {default: Panel} = await import('$lib/components/editor/AppOverrides.svelte');
+        const view = render(Panel, {});
+        await vi.waitFor(() => expect(view.target.querySelector('[data-app="kitty"]')).not.toBeNull());
+        flushSync();
+        return view;
+    }
+
+    it('overrides one app color without touching the palette, with undo', async () => {
+        const {target} = await mount();
+        target.querySelector<HTMLButtonElement>('[data-override-key="accent"]')!.click();
+        flushSync();
+        const input = target.querySelector<HTMLInputElement>('[aria-label="Override hex"]')!;
+        input.value = '#00ff00';
+        input.dispatchEvent(new Event('input', {bubbles: true}));
+        flushSync();
+        expect(getAppOverrides()).toEqual({kitty: {accent: '#00ff00'}});
+        expect(getColors().accent).toBe(cream.colors.accent);
+        expect(target.querySelector('[data-override-key="accent"] [data-part="overridden"]')).not.toBeNull();
+
+        target.querySelector<HTMLButtonElement>('[data-part="reset-key"]')!.click();
+        flushSync();
+        expect(getAppOverrides()).toEqual({});
+        undo();
+        expect(getAppOverrides()).toEqual({kitty: {accent: '#00ff00'}});
+    });
+
+    it('blocks apps whose file the theme ships by hand', async () => {
+        const {target} = await mount(['neovim']);
+        target.querySelector<HTMLButtonElement>('[data-app="neovim"]')!.click();
+        flushSync();
+        expect(target.querySelector('[data-part="hand-written"]')).not.toBeNull();
+        expect(target.querySelector('[data-override-key]')).toBeNull();
+    });
+
+    it('sends overrides with the editor sync', async () => {
+        const {setAppOverride} = await import('$lib/stores/editor.svelte');
+        const stop = startEditorSync();
+        try {
+            setAppOverride('kitty', 'background', '#123456');
+            await vi.waitFor(() => expect(App.SyncEditorState).toHaveBeenCalled());
+            const req = vi.mocked(App.SyncEditorState).mock.calls.at(-1)![0];
+            expect(req.appOverrides).toEqual({kitty: {background: '#123456'}});
+        } finally {
+            stop();
+        }
     });
 });

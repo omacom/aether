@@ -87,15 +87,16 @@ func (a *App) GetEditorState() EditorSnapshot {
 }
 
 type SyncEditorRequest struct {
-	Mode            string                      `json:"mode"`
-	BaseColors      map[string]string           `json:"baseColors"`
-	Colors          map[string]string           `json:"colors"`
-	NativeColors    map[string]string           `json:"nativeColors"`
-	Shifts          map[string]color.GroupShift `json:"shifts"`
-	LockedKeys      map[string]bool             `json:"lockedKeys"`
-	ActiveWallpaper string                      `json:"activeWallpaper"`
-	Variants        []Variant                   `json:"variants"`
-	ActiveVariant   string                      `json:"activeVariant"`
+	Mode            string                       `json:"mode"`
+	BaseColors      map[string]string            `json:"baseColors"`
+	Colors          map[string]string            `json:"colors"`
+	NativeColors    map[string]string            `json:"nativeColors"`
+	Shifts          map[string]color.GroupShift  `json:"shifts"`
+	LockedKeys      map[string]bool              `json:"lockedKeys"`
+	ActiveWallpaper string                       `json:"activeWallpaper"`
+	Variants        []Variant                    `json:"variants"`
+	ActiveVariant   string                       `json:"activeVariant"`
+	AppOverrides    map[string]map[string]string `json:"appOverrides"`
 }
 
 func (a *App) SyncEditorState(req SyncEditorRequest) EditorSnapshot {
@@ -150,6 +151,11 @@ func (a *App) SyncEditorState(req SyncEditorRequest) EditorSnapshot {
 		a.editor.variants = variants
 	}
 	a.editor.activeVariant = req.ActiveVariant
+	if req.AppOverrides != nil {
+		if clean, err := omarchy.CleanAppOverrides(req.AppOverrides); err == nil {
+			a.editor.appOverrides = clean
+		}
+	}
 	return a.editor.snapshotLocked()
 }
 
@@ -203,12 +209,13 @@ func (a *App) FixContrastColors(colors map[string]string, locked map[string]bool
 }
 
 type SaveThemeRequest struct {
-	Path          string            `json:"path,omitempty"`
-	Mode          string            `json:"mode,omitempty"`
-	Colors        map[string]string `json:"colors,omitempty"`
-	NativeColors  map[string]string `json:"nativeColors,omitempty"`
-	ArchiveBackup bool              `json:"archiveBackup,omitempty"`
-	Apply         bool              `json:"apply,omitempty"`
+	Path          string                       `json:"path,omitempty"`
+	Mode          string                       `json:"mode,omitempty"`
+	Colors        map[string]string            `json:"colors,omitempty"`
+	NativeColors  map[string]string            `json:"nativeColors,omitempty"`
+	ArchiveBackup bool                         `json:"archiveBackup,omitempty"`
+	AppOverrides  map[string]map[string]string `json:"appOverrides,omitempty"`
+	Apply         bool                         `json:"apply,omitempty"`
 }
 
 type SaveThemeResult struct {
@@ -259,9 +266,31 @@ func (a *App) SaveTheme(req SaveThemeRequest) (SaveThemeResult, error) {
 		}
 	}
 
+	overrides := req.AppOverrides
+	if overrides == nil {
+		a.editor.mu.RLock()
+		overrides = cloneOverrides(a.editor.appOverrides)
+		a.editor.mu.RUnlock()
+	}
+	overrides, err := omarchy.CleanAppOverrides(overrides)
+	if err != nil {
+		return SaveThemeResult{}, err
+	}
+	themeDir := filepath.Dir(colorsPath)
+	for app := range overrides {
+		for _, hand := range omarchy.HandWrittenApps(themeDir) {
+			if app == hand {
+				return SaveThemeResult{}, fmt.Errorf("%s ships a hand-written %s file; remove its overrides or the file first", filepath.Base(themeDir), app)
+			}
+		}
+	}
+
 	backupPath, err := omarchy.SaveColorsToml(colorsPath, mode, colors, native, include, req.ArchiveBackup)
 	if err != nil {
 		return SaveThemeResult{}, err
+	}
+	if err := omarchy.SaveAppOverrides(themeDir, mode, colors, native, overrides); err != nil {
+		return SaveThemeResult{SavedPath: colorsPath, BackupPath: backupPath}, err
 	}
 
 	a.editor.mu.Lock()
@@ -271,6 +300,9 @@ func (a *App) SaveTheme(req SaveThemeRequest) (SaveThemeResult, error) {
 	a.editor.shifts = map[string]color.GroupShift{}
 	a.editor.nativeColors = cloneStringMap(native)
 	a.editor.colorsPath = colorsPath
+	a.editor.appOverrides = cloneOverrides(overrides)
+	a.editor.diskOverrides = cloneOverrides(overrides)
+	a.editor.handWrittenApps = omarchy.HandWrittenApps(themeDir)
 	a.editor.mu.Unlock()
 	updated := a.editor.markSaved()
 
@@ -295,6 +327,11 @@ func (a *App) SaveTheme(req SaveThemeRequest) (SaveThemeResult, error) {
 		Applied:    applied,
 		State:      updated,
 	}, nil
+}
+
+// ListOverrideApps returns the apps that take per-theme color overrides.
+func (a *App) ListOverrideApps() []omarchy.OverrideApp {
+	return omarchy.ListOverrideApps()
 }
 
 func (a *App) ApplyPreview(mode string, colors map[string]string, nativeColors map[string]string) error {
@@ -521,6 +558,22 @@ func (a *App) HandleIPC(req ipc.Request) ipc.Response {
 			return ipc.Response{OK: false, Error: err.Error()}
 		}
 		snap := a.editor.setWallpaper(p.Path)
+		a.emitEditorState(snap)
+		return okJSON(snap)
+
+	case "set_app_overrides":
+		var p struct {
+			App    string            `json:"app"`
+			Colors map[string]string `json:"colors"`
+			Clear  bool              `json:"clear"`
+		}
+		if err := json.Unmarshal(req.Params, &p); err != nil {
+			return ipc.Response{OK: false, Error: err.Error()}
+		}
+		snap, err := a.editor.setAppOverrides(p.App, p.Colors, p.Clear)
+		if err != nil {
+			return ipc.Response{OK: false, Error: err.Error()}
+		}
 		a.emitEditorState(snap)
 		return okJSON(snap)
 

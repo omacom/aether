@@ -105,3 +105,70 @@ blue = "#33699e"
 		t.Fatalf("saved colors.toml unexpected:\n%s", got)
 	}
 }
+
+func TestAppIPCOverridesAndExtraction(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("OMARCHY_PATH", "")
+	tplDir := filepath.Join(home, ".config", "omarchy", "themed")
+	if err := os.MkdirAll(tplDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(tplDir, "kitty.conf.tpl"), []byte("background {{ background }}\naccent {{ accent }}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	dir := t.TempDir()
+	colorsPath := filepath.Join(dir, "colors.toml")
+	if err := os.WriteFile(colorsPath, []byte("mode = \"light\"\nbackground = \"#f5e2b9\"\nforeground = \"#413a30\"\naccent = \"#9b6d00\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "neovim.lua"), []byte("-- mine\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	app := NewApp()
+	call := func(cmd string, params interface{}) ipc.Response {
+		raw, _ := json.Marshal(params)
+		return app.HandleIPC(ipc.Request{Cmd: cmd, Params: raw})
+	}
+	if resp := call("open_theme", map[string]string{"theme": dir}); !resp.OK {
+		t.Fatalf("open_theme: %s", resp.Error)
+	}
+	if resp := call("set_app_overrides", map[string]interface{}{"app": "neovim", "colors": map[string]string{"background": "#000000"}}); resp.OK {
+		t.Fatal("override of a hand-written neovim.lua was accepted")
+	}
+	resp := call("set_app_overrides", map[string]interface{}{"app": "kitty", "colors": map[string]string{"background": "#101010"}})
+	if !resp.OK {
+		t.Fatalf("set_app_overrides: %s", resp.Error)
+	}
+	var snap EditorSnapshot
+	_ = json.Unmarshal(resp.Data, &snap)
+	if !snap.Dirty || snap.AppOverrides["kitty"]["background"] != "#101010" {
+		t.Fatalf("override not recorded: dirty=%v %v", snap.Dirty, snap.AppOverrides)
+	}
+
+	if resp := call("save_theme", map[string]interface{}{}); !resp.OK {
+		t.Fatalf("save_theme: %s", resp.Error)
+	}
+	kitty, err := os.ReadFile(filepath.Join(dir, "kitty.conf"))
+	if err != nil || !strings.Contains(string(kitty), "background #101010") || !strings.Contains(string(kitty), "accent #9b6d00") {
+		t.Fatalf("kitty.conf = %q, %v", kitty, err)
+	}
+	if mine, _ := os.ReadFile(filepath.Join(dir, "neovim.lua")); string(mine) != "-- mine\n" {
+		t.Fatalf("hand-written neovim.lua changed: %q", mine)
+	}
+	if toml, _ := os.ReadFile(colorsPath); !strings.Contains(string(toml), `background = "#f5e2b9"`) {
+		t.Fatalf("palette background changed by an app override:\n%s", toml)
+	}
+
+	wall := writeStripes(t)
+	resp = call("extract_from_wallpaper", map[string]interface{}{"path": wall, "mode": "pastel"})
+	if !resp.OK {
+		t.Fatalf("extract_from_wallpaper: %s", resp.Error)
+	}
+	_ = json.Unmarshal(resp.Data, &snap)
+	if snap.ActiveVariant != "Wall · pastel" || snap.Mode != "light" {
+		t.Fatalf("variant = %q mode = %q", snap.ActiveVariant, snap.Mode)
+	}
+}

@@ -9,6 +9,7 @@ export interface HistoryEntry {
     lockedKeys: Record<string, boolean>;
     nativeColors: Record<string, string>;
     activeVariant: string;
+    appOverrides: Record<string, Record<string, string>>;
 }
 
 let undoStack = $state.raw<HistoryEntry[]>([]);
@@ -24,6 +25,7 @@ export function cloneEntry(e: HistoryEntry): HistoryEntry {
         lockedKeys: {...e.lockedKeys},
         nativeColors: {...e.nativeColors},
         activeVariant: e.activeVariant,
+        appOverrides: Object.fromEntries(Object.entries(e.appOverrides ?? {}).map(([k, v]) => [k, {...v}])),
     };
 }
 

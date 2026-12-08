@@ -64,7 +64,20 @@ export interface EditorSnapshotLike {
     activeWallpaper?: string;
     variants?: Variant[];
     activeVariant?: string;
+    appOverrides?: Record<string, Record<string, string>>;
+    handWrittenApps?: string[];
     dirty?: boolean;
+}
+
+export type AppOverrides = Record<string, Record<string, string>>;
+
+function cleanOverrides(raw: AppOverrides | undefined): AppOverrides {
+    const out: AppOverrides = {};
+    for (const [app, keys] of Object.entries(raw ?? {})) {
+        const kept = Object.fromEntries(Object.entries(keys ?? {}).filter(([, v]) => isHexColor(v)).map(([k, v]) => [k, v.toLowerCase()]));
+        if (Object.keys(kept).length) out[app] = kept;
+    }
+    return out;
 }
 
 const SYNC_DEBOUNCE_MS = 180;
@@ -86,6 +99,8 @@ let wallpapers = $state.raw<string[]>([]);
 let activeWallpaper = $state('');
 let variants = $state.raw<Variant[]>([]);
 let activeVariant = $state('');
+let appOverrides = $state.raw<AppOverrides>({});
+let handWrittenApps = $state.raw<string[]>([]);
 let dirty = $state(false);
 let busy = $state(false);
 
@@ -106,6 +121,8 @@ export const getNativeColors = () => nativeColors;
 export const getShifts = () => shifts;
 export const getLockedKeys = () => lockedKeys;
 export const getWallpapers = () => wallpapers;
+export const getAppOverrides = () => appOverrides;
+export const getHandWrittenApps = () => handWrittenApps;
 export const getActiveWallpaper = () => activeWallpaper;
 export const getVariants = () => variants;
 export const getActiveVariant = () => activeVariant;
@@ -173,13 +190,14 @@ function signature(): string {
         activeWallpaper,
         variants,
         activeVariant,
+        appOverrides,
     });
 }
 
 let lastSyncedSignature = '';
 
 function entry(): HistoryEntry {
-    return {mode, baseColors, shifts, lockedKeys, nativeColors, activeVariant};
+    return {mode, baseColors, shifts, lockedKeys, nativeColors, activeVariant, appOverrides};
 }
 
 function restore(e: HistoryEntry): void {
@@ -189,6 +207,7 @@ function restore(e: HistoryEntry): void {
     lockedKeys = {...e.lockedKeys};
     nativeColors = {...e.nativeColors};
     activeVariant = e.activeVariant;
+    appOverrides = cleanOverrides(e.appOverrides);
 }
 
 let lastTag = '';
@@ -261,6 +280,8 @@ export function applyBackendSnapshot(
     activeWallpaper = snap.activeWallpaper ?? '';
     variants = (snap.variants ?? []).map(v => ({...v, colors: {...v.colors}}));
     activeVariant = snap.activeVariant ?? '';
+    appOverrides = cleanOverrides(snap.appOverrides);
+    handWrittenApps = [...(snap.handWrittenApps ?? [])];
     dirty = !!snap.dirty;
 
     lastSyncedSignature = signature();
@@ -375,6 +396,25 @@ export function addVariant(name: string, variantMode: Mode, variantColors: Recor
     return label;
 }
 
+export function setAppOverride(app: string, key: string, hex: string | null): void {
+    const current = appOverrides[app]?.[key];
+    const value = hex?.toLowerCase() ?? null;
+    if (value !== null && (!isHexColor(value) || current === value)) return;
+    if (value === null && current === undefined) return;
+    checkpoint(`override:${app}:${key}`);
+    const keys = {...(appOverrides[app] ?? {})};
+    if (value === null) delete keys[key];
+    else keys[key] = value;
+    appOverrides = cleanOverrides({...appOverrides, [app]: keys});
+}
+
+export function clearAppOverrides(app: string): void {
+    if (!appOverrides[app]) return;
+    checkpoint();
+    const {[app]: _, ...rest} = appOverrides;
+    appOverrides = rest;
+}
+
 export function removeVariant(name: string): void {
     if (name === 'Original') return;
     variants = variants.filter(v => v.name !== name);
@@ -397,6 +437,7 @@ function syncRequest(): main.SyncEditorRequest {
         activeWallpaper,
         variants: variants.map(v => ({...v, colors: {...v.colors}})),
         activeVariant,
+        appOverrides: cleanOverrides(appOverrides),
     });
 }
 
@@ -510,6 +551,7 @@ export async function saveTheme(apply: boolean): Promise<boolean> {
                 colors: {...colors},
                 nativeColors: {...nativeColors},
                 archiveBackup: false,
+                appOverrides: cleanOverrides(appOverrides),
                 apply,
             })
         )

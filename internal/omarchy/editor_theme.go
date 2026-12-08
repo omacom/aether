@@ -14,18 +14,20 @@ import (
 )
 
 type EditorTheme struct {
-	Name            string            `json:"name"`
-	Dir             string            `json:"dir"`
-	ColorsPath      string            `json:"colorsPath"`
-	Mode            string            `json:"mode"`
-	Colors          map[string]string `json:"colors"`
-	ExplicitKeys    []string          `json:"explicitKeys"`
-	NativeColors    map[string]string `json:"nativeColors"`
-	Wallpapers      []string          `json:"wallpapers"`
-	ActiveWallpaper string            `json:"activeWallpaper"`
-	IsOmarchyTheme  bool              `json:"isOmarchyTheme"`
-	IsWritable      bool              `json:"isWritable"`
-	IsCurrent       bool              `json:"isCurrent"`
+	Name            string                       `json:"name"`
+	Dir             string                       `json:"dir"`
+	ColorsPath      string                       `json:"colorsPath"`
+	Mode            string                       `json:"mode"`
+	Colors          map[string]string            `json:"colors"`
+	ExplicitKeys    []string                     `json:"explicitKeys"`
+	NativeColors    map[string]string            `json:"nativeColors"`
+	Wallpapers      []string                     `json:"wallpapers"`
+	ActiveWallpaper string                       `json:"activeWallpaper"`
+	IsOmarchyTheme  bool                         `json:"isOmarchyTheme"`
+	IsWritable      bool                         `json:"isWritable"`
+	IsCurrent       bool                         `json:"isCurrent"`
+	AppOverrides    map[string]map[string]string `json:"appOverrides"`
+	HandWrittenApps []string                     `json:"handWrittenApps"`
 }
 
 type ThemeSummary struct {
@@ -294,6 +296,8 @@ func LoadEditorTheme(nameOrPath string) (*EditorTheme, error) {
 		IsOmarchyTheme:  isOmarchy,
 		IsWritable:      isPathWritable(themeDir),
 		IsCurrent:       isCurrent,
+		AppOverrides:    LoadAppOverrides(themeDir),
+		HandWrittenApps: HandWrittenApps(themeDir),
 	}, nil
 }
 

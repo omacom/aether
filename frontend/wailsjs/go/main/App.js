@@ -42,6 +42,10 @@ export function HandleIPC(arg1) {
   return window['go']['main']['App']['HandleIPC'](arg1);
 }
 
+export function ListOverrideApps() {
+  return window['go']['main']['App']['ListOverrideApps']();
+}
+
 export function ListThemes() {
   return window['go']['main']['App']['ListThemes']();
 }

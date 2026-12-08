@@ -26,6 +26,8 @@ export function GetThemeColors():Promise<Record<string, string>>;
 
 export function HandleIPC(arg1:ipc.Request):Promise<ipc.Response>;
 
+export function ListOverrideApps():Promise<Array<omarchy.OverrideApp>>;
+
 export function ListThemes():Promise<Array<omarchy.ThemeSummary>>;
 
 export function OpenTheme(arg1:string):Promise<main.EditorSnapshot>;
