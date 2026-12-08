@@ -1,0 +1,5298 @@
+[
+ {
+  "name": "heavy-cream",
+  "colors": {
+   "accent": "#9b6d00",
+   "background": "#f5e2b9",
+   "blue": "#33699e",
+   "bright_blue": "#3e77ae",
+   "bright_cyan": "#009281",
+   "bright_foreground": "#2f2a23",
+   "bright_green": "#718c00",
+   "bright_magenta": "#c04779",
+   "bright_red": "#e00018",
+   "bright_yellow": "#b86b00",
+   "brown": "#964e26",
+   "cyan": "#008474",
+   "dark_background": "#ebd39f",
+   "dark_foreground": "#685d50",
+   "darker_background": "#dec185",
+   "foreground": "#413a30",
+   "green": "#637d00",
+   "light_foreground": "#574e42",
+   "lighter_background": "#fbefd2",
+   "magenta": "#b1386c",
+   "muted": "#8e7f68",
+   "orange": "#c84b00",
+   "red": "#ce0000",
+   "selection": "#f3c460",
+   "yellow": "#b56100"
+  },
+  "audit": {
+   "backgroundHex": "#f5e2b9",
+   "backgroundLuminance": 77.3,
+   "foregroundHex": "#413a30",
+   "foregroundLuminance": 4.4,
+   "foregroundContrast": 8.79,
+   "foregroundGrade": "AAA",
+   "checks": [
+    {
+     "key": "foreground",
+     "hex": "#413a30",
+     "ratio": 8.79,
+     "threshold": 7,
+     "grade": "AAA",
+     "pass": true
+    },
+    {
+     "key": "bright_foreground",
+     "hex": "#2f2a23",
+     "ratio": 11.15,
+     "threshold": 3,
+     "grade": "AAA",
+     "pass": true
+    },
+    {
+     "key": "light_foreground",
+     "hex": "#574e42",
+     "ratio": 6.4,
+     "threshold": 3,
+     "grade": "AA",
+     "pass": true
+    },
+    {
+     "key": "dark_foreground",
+     "hex": "#685d50",
+     "ratio": 5.03,
+     "threshold": 3,
+     "grade": "AA",
+     "pass": true
+    },
+    {
+     "key": "muted",
+     "hex": "#8e7f68",
+     "ratio": 3.06,
+     "threshold": 3,
+     "grade": "AA-L",
+     "pass": true
+    },
+    {
+     "key": "accent",
+     "hex": "#9b6d00",
+     "ratio": 3.59,
+     "threshold": 3,
+     "grade": "AA-L",
+     "pass": true
+    },
+    {
+     "key": "red",
+     "hex": "#ce0000",
+     "ratio": 4.54,
+     "threshold": 3,
+     "grade": "AA",
+     "pass": true
+    },
+    {
+     "key": "orange",
+     "hex": "#c84b00",
+     "ratio": 3.69,
+     "threshold": 3,
+     "grade": "AA-L",
+     "pass": true
+    },
+    {
+     "key": "yellow",
+     "hex": "#b56100",
+     "ratio": 3.52,
+     "threshold": 3,
+     "grade": "AA-L",
+     "pass": true
+    },
+    {
+     "key": "green",
+     "hex": "#637d00",
+     "ratio": 3.69,
+     "threshold": 3,
+     "grade": "AA-L",
+     "pass": true
+    },
+    {
+     "key": "cyan",
+     "hex": "#008474",
+     "ratio": 3.62,
+     "threshold": 3,
+     "grade": "AA-L",
+     "pass": true
+    },
+    {
+     "key": "blue",
+     "hex": "#33699e",
+     "ratio": 4.5,
+     "threshold": 3,
+     "grade": "AA",
+     "pass": true
+    },
+    {
+     "key": "magenta",
+     "hex": "#b1386c",
+     "ratio": 4.51,
+     "threshold": 3,
+     "grade": "AA",
+     "pass": true
+    },
+    {
+     "key": "brown",
+     "hex": "#964e26",
+     "ratio": 4.82,
+     "threshold": 3,
+     "grade": "AA",
+     "pass": true
+    },
+    {
+     "key": "bright_red",
+     "hex": "#e00018",
+     "ratio": 3.94,
+     "threshold": 3,
+     "grade": "AA-L",
+     "pass": true
+    },
+    {
+     "key": "bright_yellow",
+     "hex": "#b86b00",
+     "ratio": 3.2,
+     "threshold": 3,
+     "grade": "AA-L",
+     "pass": true
+    },
+    {
+     "key": "bright_green",
+     "hex": "#718c00",
+     "ratio": 3.02,
+     "threshold": 3,
+     "grade": "AA-L",
+     "pass": true
+    },
+    {
+     "key": "bright_cyan",
+     "hex": "#009281",
+     "ratio": 3.03,
+     "threshold": 3,
+     "grade": "AA-L",
+     "pass": true
+    },
+    {
+     "key": "bright_blue",
+     "hex": "#3e77ae",
+     "ratio": 3.7,
+     "threshold": 3,
+     "grade": "AA-L",
+     "pass": true
+    },
+    {
+     "key": "bright_magenta",
+     "hex": "#c04779",
+     "ratio": 3.73,
+     "threshold": 3,
+     "grade": "AA-L",
+     "pass": true
+    }
+   ],
+   "failingContrast": [],
+   "closePairs": [],
+   "bluishKeys": [
+    "blue",
+    "bright_blue"
+   ],
+   "surfaceSteps": [
+    {
+     "from": "darker_background",
+     "to": "dark_background",
+     "deltaL": 0.052,
+     "deltaE": 8.1
+    },
+    {
+     "from": "dark_background",
+     "to": "background",
+     "deltaL": 0.044,
+     "deltaE": 8.2
+    },
+    {
+     "from": "background",
+     "to": "lighter_background",
+     "deltaL": 0.036,
+     "deltaE": 8.2
+    }
+   ],
+   "pass": true
+  },
+  "cases": [
+   {
+    "name": "all-tone",
+    "shifts": {
+     "all": {
+      "lightness": 0.04,
+      "chromaScale": -0.35,
+      "chromaShift": 0,
+      "shiftA": 0,
+      "shiftB": 0,
+      "hueShift": 0
+     }
+    },
+    "locked": {},
+    "result": {
+     "accent": "#9b7e42",
+     "background": "#fcf1d2",
+     "blue": "#54749a",
+     "bright_blue": "#6082aa",
+     "bright_cyan": "#57988a",
+     "bright_foreground": "#38342f",
+     "bright_green": "#809642",
+     "bright_magenta": "#b86888",
+     "bright_red": "#ce5950",
+     "bright_yellow": "#b28149",
+     "brown": "#926348",
+     "cyan": "#4f8a7d",
+     "dark_background": "#f0e2bb",
+     "dark_foreground": "#70695f",
+     "darker_background": "#e2d0a4",
+     "foreground": "#49453d",
+     "green": "#72873b",
+     "light_foreground": "#5f5a51",
+     "lighter_background": "#fffdf7",
+     "magenta": "#a95b7a",
+     "muted": "#958c7b",
+     "orange": "#bc6d48",
+     "red": "#be5245",
+     "selection": "#f2d68f",
+     "yellow": "#af7946"
+    },
+    "audit": {
+     "backgroundHex": "#fcf1d2",
+     "backgroundLuminance": 88.3,
+     "foregroundHex": "#49453d",
+     "foregroundLuminance": 6,
+     "foregroundContrast": 8.47,
+     "foregroundGrade": "AAA",
+     "checks": [
+      {
+       "key": "foreground",
+       "hex": "#49453d",
+       "ratio": 8.47,
+       "threshold": 7,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_foreground",
+       "hex": "#38342f",
+       "ratio": 10.97,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "light_foreground",
+       "hex": "#5f5a51",
+       "ratio": 6.08,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "dark_foreground",
+       "hex": "#70695f",
+       "ratio": 4.81,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "muted",
+       "hex": "#958c7b",
+       "ratio": 2.95,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "accent",
+       "hex": "#9b7e42",
+       "ratio": 3.42,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "red",
+       "hex": "#be5245",
+       "ratio": 4.16,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "orange",
+       "hex": "#bc6d48",
+       "ratio": 3.44,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "yellow",
+       "hex": "#af7946",
+       "ratio": 3.3,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "green",
+       "hex": "#72873b",
+       "ratio": 3.56,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "cyan",
+       "hex": "#4f8a7d",
+       "ratio": 3.54,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "blue",
+       "hex": "#54749a",
+       "ratio": 4.3,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "magenta",
+       "hex": "#a95b7a",
+       "ratio": 4.18,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "brown",
+       "hex": "#926348",
+       "ratio": 4.55,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "bright_red",
+       "hex": "#ce5950",
+       "ratio": 3.61,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_yellow",
+       "hex": "#b28149",
+       "ratio": 3.04,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_green",
+       "hex": "#809642",
+       "ratio": 2.93,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_cyan",
+       "hex": "#57988a",
+       "ratio": 2.98,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_blue",
+       "hex": "#6082aa",
+       "ratio": 3.54,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_magenta",
+       "hex": "#b86888",
+       "ratio": 3.47,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      }
+     ],
+     "failingContrast": [
+      {
+       "key": "muted",
+       "hex": "#958c7b",
+       "ratio": 2.95,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_green",
+       "hex": "#809642",
+       "ratio": 2.93,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_cyan",
+       "hex": "#57988a",
+       "ratio": 2.98,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      }
+     ],
+     "closePairs": [
+      {
+       "keyA": "accent",
+       "hexA": "#9b7e42",
+       "keyB": "bright_yellow",
+       "hexB": "#b28149",
+       "deltaE": 9.7
+      }
+     ],
+     "bluishKeys": [
+      "blue",
+      "bright_blue"
+     ],
+     "surfaceSteps": [
+      {
+       "from": "darker_background",
+       "to": "dark_background",
+       "deltaL": 0.053,
+       "deltaE": 7.1
+      },
+      {
+       "from": "dark_background",
+       "to": "background",
+       "deltaL": 0.045,
+       "deltaE": 6.9
+      },
+      {
+       "from": "background",
+       "to": "lighter_background",
+       "deltaL": 0.035,
+       "deltaE": 13.8
+      }
+     ],
+     "pass": false
+    }
+   },
+   {
+    "name": "all-tint",
+    "shifts": {
+     "all": {
+      "lightness": 0,
+      "chromaScale": 0,
+      "chromaShift": 0,
+      "shiftA": 0.03,
+      "shiftB": -0.02,
+      "hueShift": 0
+     }
+    },
+    "locked": {},
+    "result": {
+     "accent": "#a3680d",
+     "background": "#ffdcc5",
+     "blue": "#4a60ad",
+     "bright_blue": "#556ebd",
+     "bright_cyan": "#388d8b",
+     "bright_foreground": "#38242c",
+     "bright_green": "#7d8800",
+     "bright_magenta": "#c83588",
+     "bright_red": "#de003b",
+     "bright_yellow": "#c06414",
+     "brown": "#9e4633",
+     "cyan": "#347f7e",
+     "dark_background": "#f6cda7",
+     "dark_foreground": "#72575a",
+     "darker_background": "#e9bb8c",
+     "foreground": "#4a343a",
+     "green": "#6f7900",
+     "light_foreground": "#61484c",
+     "lighter_background": "#ffebe4",
+     "magenta": "#b9227b",
+     "muted": "#997972",
+     "orange": "#cf401f",
+     "red": "#cc002f",
+     "selection": "#fdbf63",
+     "yellow": "#bd5a17"
+    },
+    "audit": {
+     "backgroundHex": "#ffdcc5",
+     "backgroundLuminance": 76.5,
+     "foregroundHex": "#4a343a",
+     "foregroundLuminance": 4.2,
+     "foregroundContrast": 8.84,
+     "foregroundGrade": "AAA",
+     "checks": [
+      {
+       "key": "foreground",
+       "hex": "#4a343a",
+       "ratio": 8.84,
+       "threshold": 7,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_foreground",
+       "hex": "#38242c",
+       "ratio": 11.19,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "light_foreground",
+       "hex": "#61484c",
+       "ratio": 6.42,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "dark_foreground",
+       "hex": "#72575a",
+       "ratio": 5.05,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "muted",
+       "hex": "#997972",
+       "ratio": 3.06,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "accent",
+       "hex": "#a3680d",
+       "ratio": 3.59,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "red",
+       "hex": "#cc002f",
+       "ratio": 4.52,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "orange",
+       "hex": "#cf401f",
+       "ratio": 3.7,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "yellow",
+       "hex": "#bd5a17",
+       "ratio": 3.51,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "green",
+       "hex": "#6f7900",
+       "ratio": 3.69,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "cyan",
+       "hex": "#347f7e",
+       "ratio": 3.63,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "blue",
+       "hex": "#4a60ad",
+       "ratio": 4.57,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "magenta",
+       "hex": "#b9227b",
+       "ratio": 4.55,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "brown",
+       "hex": "#9e4633",
+       "ratio": 4.82,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "bright_red",
+       "hex": "#de003b",
+       "ratio": 3.91,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_yellow",
+       "hex": "#c06414",
+       "ratio": 3.21,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_green",
+       "hex": "#7d8800",
+       "ratio": 3.02,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_cyan",
+       "hex": "#388d8b",
+       "ratio": 3.05,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_blue",
+       "hex": "#556ebd",
+       "ratio": 3.74,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_magenta",
+       "hex": "#c83588",
+       "ratio": 3.77,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      }
+     ],
+     "failingContrast": [],
+     "closePairs": [],
+     "bluishKeys": [
+      "blue",
+      "bright_blue"
+     ],
+     "surfaceSteps": [
+      {
+       "from": "darker_background",
+       "to": "dark_background",
+       "deltaL": 0.052,
+       "deltaE": 8.5
+      },
+      {
+       "from": "dark_background",
+       "to": "background",
+       "deltaL": 0.043,
+       "deltaE": 10
+      },
+      {
+       "from": "background",
+       "to": "lighter_background",
+       "deltaL": 0.036,
+       "deltaE": 11.3
+      }
+     ],
+     "pass": true
+    }
+   },
+   {
+    "name": "surfaces-spread",
+    "shifts": {
+     "surfaces": {
+      "lightness": 0,
+      "chromaScale": 0,
+      "chromaShift": 0,
+      "shiftA": 0,
+      "shiftB": 0,
+      "hueShift": 0,
+      "surfaceSpread": 0.6
+     }
+    },
+    "locked": {},
+    "result": {
+     "accent": "#9b6d00",
+     "background": "#f5e3b4",
+     "blue": "#33699e",
+     "bright_blue": "#3e77ae",
+     "bright_cyan": "#009281",
+     "bright_foreground": "#2f2a23",
+     "bright_green": "#718c00",
+     "bright_magenta": "#c04779",
+     "bright_red": "#e00018",
+     "bright_yellow": "#b86b00",
+     "brown": "#964e26",
+     "cyan": "#008474",
+     "dark_background": "#e3cc7c",
+     "dark_foreground": "#685d50",
+     "darker_background": "#ceb047",
+     "foreground": "#413a30",
+     "green": "#637d00",
+     "light_foreground": "#574e42",
+     "lighter_background": "#fef8da",
+     "magenta": "#b1386c",
+     "muted": "#8e7f68",
+     "orange": "#c84b00",
+     "red": "#ce0000",
+     "selection": "#f3c460",
+     "yellow": "#b56100"
+    },
+    "audit": {
+     "backgroundHex": "#f5e3b4",
+     "backgroundLuminance": 77.6,
+     "foregroundHex": "#413a30",
+     "foregroundLuminance": 4.4,
+     "foregroundContrast": 8.83,
+     "foregroundGrade": "AAA",
+     "checks": [
+      {
+       "key": "foreground",
+       "hex": "#413a30",
+       "ratio": 8.83,
+       "threshold": 7,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_foreground",
+       "hex": "#2f2a23",
+       "ratio": 11.2,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "light_foreground",
+       "hex": "#574e42",
+       "ratio": 6.42,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "dark_foreground",
+       "hex": "#685d50",
+       "ratio": 5.05,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "muted",
+       "hex": "#8e7f68",
+       "ratio": 3.07,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "accent",
+       "hex": "#9b6d00",
+       "ratio": 3.61,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "red",
+       "hex": "#ce0000",
+       "ratio": 4.56,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "orange",
+       "hex": "#c84b00",
+       "ratio": 3.7,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "yellow",
+       "hex": "#b56100",
+       "ratio": 3.54,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "green",
+       "hex": "#637d00",
+       "ratio": 3.7,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "cyan",
+       "hex": "#008474",
+       "ratio": 3.63,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "blue",
+       "hex": "#33699e",
+       "ratio": 4.52,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "magenta",
+       "hex": "#b1386c",
+       "ratio": 4.53,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "brown",
+       "hex": "#964e26",
+       "ratio": 4.84,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "bright_red",
+       "hex": "#e00018",
+       "ratio": 3.95,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_yellow",
+       "hex": "#b86b00",
+       "ratio": 3.22,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_green",
+       "hex": "#718c00",
+       "ratio": 3.03,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_cyan",
+       "hex": "#009281",
+       "ratio": 3.04,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_blue",
+       "hex": "#3e77ae",
+       "ratio": 3.71,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_magenta",
+       "hex": "#c04779",
+       "ratio": 3.74,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      }
+     ],
+     "failingContrast": [],
+     "closePairs": [],
+     "bluishKeys": [
+      "blue",
+      "bright_blue"
+     ],
+     "surfaceSteps": [
+      {
+       "from": "darker_background",
+       "to": "dark_background",
+       "deltaL": 0.083,
+       "deltaE": 16.6
+      },
+      {
+       "from": "dark_background",
+       "to": "background",
+       "deltaL": 0.072,
+       "deltaE": 19.4
+      },
+      {
+       "from": "background",
+       "to": "lighter_background",
+       "deltaL": 0.057,
+       "deltaE": 12.3
+      }
+     ],
+     "pass": true
+    }
+   },
+   {
+    "name": "surfaces-squash",
+    "shifts": {
+     "surfaces": {
+      "lightness": -0.05,
+      "chromaScale": 0,
+      "chromaShift": 0,
+      "shiftA": 0,
+      "shiftB": 0,
+      "hueShift": 0,
+      "surfaceSpread": -0.5
+     }
+    },
+    "locked": {},
+    "result": {
+     "accent": "#9b6d00",
+     "background": "#e4d2a4",
+     "blue": "#33699e",
+     "bright_blue": "#3e77ae",
+     "bright_cyan": "#009281",
+     "bright_foreground": "#2f2a23",
+     "bright_green": "#718c00",
+     "bright_magenta": "#c04779",
+     "bright_red": "#e00018",
+     "bright_yellow": "#b86b00",
+     "brown": "#964e26",
+     "cyan": "#008474",
+     "dark_background": "#decc8f",
+     "dark_foreground": "#685d50",
+     "darker_background": "#d8c380",
+     "foreground": "#413a30",
+     "green": "#637d00",
+     "light_foreground": "#574e42",
+     "lighter_background": "#e7d9ac",
+     "magenta": "#b1386c",
+     "muted": "#8e7f68",
+     "orange": "#c84b00",
+     "red": "#ce0000",
+     "selection": "#f3c460",
+     "yellow": "#b56100"
+    },
+    "audit": {
+     "backgroundHex": "#e4d2a4",
+     "backgroundLuminance": 65.3,
+     "foregroundHex": "#413a30",
+     "foregroundLuminance": 4.4,
+     "foregroundContrast": 7.5,
+     "foregroundGrade": "AAA",
+     "checks": [
+      {
+       "key": "foreground",
+       "hex": "#413a30",
+       "ratio": 7.5,
+       "threshold": 7,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_foreground",
+       "hex": "#2f2a23",
+       "ratio": 9.52,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "light_foreground",
+       "hex": "#574e42",
+       "ratio": 5.46,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "dark_foreground",
+       "hex": "#685d50",
+       "ratio": 4.3,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "muted",
+       "hex": "#8e7f68",
+       "ratio": 2.61,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "accent",
+       "hex": "#9b6d00",
+       "ratio": 3.07,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "red",
+       "hex": "#ce0000",
+       "ratio": 3.88,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "orange",
+       "hex": "#c84b00",
+       "ratio": 3.15,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "yellow",
+       "hex": "#b56100",
+       "ratio": 3.01,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "green",
+       "hex": "#637d00",
+       "ratio": 3.15,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "cyan",
+       "hex": "#008474",
+       "ratio": 3.09,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "blue",
+       "hex": "#33699e",
+       "ratio": 3.84,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "magenta",
+       "hex": "#b1386c",
+       "ratio": 3.85,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "brown",
+       "hex": "#964e26",
+       "ratio": 4.12,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_red",
+       "hex": "#e00018",
+       "ratio": 3.36,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_yellow",
+       "hex": "#b86b00",
+       "ratio": 2.73,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_green",
+       "hex": "#718c00",
+       "ratio": 2.58,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_cyan",
+       "hex": "#009281",
+       "ratio": 2.59,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_blue",
+       "hex": "#3e77ae",
+       "ratio": 3.15,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_magenta",
+       "hex": "#c04779",
+       "ratio": 3.18,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      }
+     ],
+     "failingContrast": [
+      {
+       "key": "muted",
+       "hex": "#8e7f68",
+       "ratio": 2.61,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_yellow",
+       "hex": "#b86b00",
+       "ratio": 2.73,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_green",
+       "hex": "#718c00",
+       "ratio": 2.58,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_cyan",
+       "hex": "#009281",
+       "ratio": 2.59,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      }
+     ],
+     "closePairs": [],
+     "bluishKeys": [
+      "blue",
+      "bright_blue"
+     ],
+     "surfaceSteps": [
+      {
+       "from": "darker_background",
+       "to": "dark_background",
+       "deltaL": 0.026,
+       "deltaE": 4.8
+      },
+      {
+       "from": "dark_background",
+       "to": "background",
+       "deltaL": 0.021,
+       "deltaE": 8.2
+      },
+      {
+       "from": "background",
+       "to": "lighter_background",
+       "deltaL": 0.018,
+       "deltaE": 2.8
+      }
+     ],
+     "pass": false
+    }
+   },
+   {
+    "name": "layered",
+    "shifts": {
+     "all": {
+      "lightness": 0,
+      "chromaScale": 0,
+      "chromaShift": 0,
+      "shiftA": 0,
+      "shiftB": 0,
+      "hueShift": 25
+     },
+     "ansi": {
+      "lightness": 0,
+      "chromaScale": 0,
+      "chromaShift": 0.03,
+      "shiftA": 0,
+      "shiftB": 0,
+      "hueShift": -40
+     },
+     "text": {
+      "lightness": 0.08,
+      "chromaScale": 0.4,
+      "chromaShift": 0,
+      "shiftA": 0,
+      "shiftB": 0,
+      "hueShift": 0
+     },
+     "ui": {
+      "lightness": 0,
+      "chromaScale": 0,
+      "chromaShift": 0,
+      "shiftA": 0.06,
+      "shiftB": 0.05,
+      "hueShift": 0
+     }
+    },
+    "locked": {},
+    "result": {
+     "accent": "#937200",
+     "background": "#e2eab9",
+     "blue": "#006da3",
+     "bright_blue": "#007bb6",
+     "bright_cyan": "#00956b",
+     "bright_foreground": "#414030",
+     "bright_green": "#8d8200",
+     "bright_magenta": "#bf3b9c",
+     "bright_red": "#cc3a51",
+     "bright_yellow": "#be6600",
+     "brown": "#a63f07",
+     "cyan": "#008660",
+     "dark_background": "#d3dd9f",
+     "dark_foreground": "#7a7859",
+     "darker_background": "#c4cc84",
+     "foreground": "#52523c",
+     "green": "#7d7400",
+     "light_foreground": "#68674e",
+     "lighter_background": "#edf4d3",
+     "magenta": "#b02b8f",
+     "muted": "#9b9e6d",
+     "orange": "#c74a2b",
+     "red": "#bb3545",
+     "selection": "#f2c800",
+     "yellow": "#bb5c00"
+    },
+    "audit": {
+     "backgroundHex": "#e2eab9",
+     "backgroundLuminance": 78.5,
+     "foregroundHex": "#52523c",
+     "foregroundLuminance": 8.2,
+     "foregroundContrast": 6.35,
+     "foregroundGrade": "AA",
+     "checks": [
+      {
+       "key": "foreground",
+       "hex": "#52523c",
+       "ratio": 6.35,
+       "threshold": 7,
+       "grade": "AA",
+       "pass": false
+      },
+      {
+       "key": "bright_foreground",
+       "hex": "#414030",
+       "ratio": 8.35,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "light_foreground",
+       "hex": "#68674e",
+       "ratio": 4.59,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "dark_foreground",
+       "hex": "#7a7859",
+       "ratio": 3.59,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "muted",
+       "hex": "#9b9e6d",
+       "ratio": 2.23,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "accent",
+       "hex": "#937200",
+       "ratio": 3.59,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "red",
+       "hex": "#bb3545",
+       "ratio": 4.5,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "orange",
+       "hex": "#c74a2b",
+       "ratio": 3.76,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "yellow",
+       "hex": "#bb5c00",
+       "ratio": 3.6,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "green",
+       "hex": "#7d7400",
+       "ratio": 3.82,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "cyan",
+       "hex": "#008660",
+       "ratio": 3.65,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "blue",
+       "hex": "#006da3",
+       "ratio": 4.49,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "magenta",
+       "hex": "#b02b8f",
+       "ratio": 4.66,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "brown",
+       "hex": "#a63f07",
+       "ratio": 5.01,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "bright_red",
+       "hex": "#cc3a51",
+       "ratio": 3.89,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_yellow",
+       "hex": "#be6600",
+       "ratio": 3.28,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_green",
+       "hex": "#8d8200",
+       "ratio": 3.14,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_cyan",
+       "hex": "#00956b",
+       "ratio": 3.03,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_blue",
+       "hex": "#007bb6",
+       "ratio": 3.7,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_magenta",
+       "hex": "#bf3b9c",
+       "ratio": 3.87,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      }
+     ],
+     "failingContrast": [
+      {
+       "key": "foreground",
+       "hex": "#52523c",
+       "ratio": 6.35,
+       "threshold": 7,
+       "grade": "AA",
+       "pass": false
+      },
+      {
+       "key": "muted",
+       "hex": "#9b9e6d",
+       "ratio": 2.23,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      }
+     ],
+     "closePairs": [],
+     "bluishKeys": [
+      "blue",
+      "bright_blue"
+     ],
+     "surfaceSteps": [
+      {
+       "from": "darker_background",
+       "to": "dark_background",
+       "deltaL": 0.053,
+       "deltaE": 8.3
+      },
+      {
+       "from": "dark_background",
+       "to": "background",
+       "deltaL": 0.044,
+       "deltaE": 8.5
+      },
+      {
+       "from": "background",
+       "to": "lighter_background",
+       "deltaL": 0.035,
+       "deltaE": 9.2
+      }
+     ],
+     "pass": false
+    }
+   },
+   {
+    "name": "toward",
+    "shifts": {
+     "ansi": {
+      "lightness": 0,
+      "chromaScale": 0,
+      "chromaShift": 0,
+      "shiftA": 0,
+      "shiftB": 0,
+      "hueShift": 0,
+      "towardHex": "#ff8800",
+      "towardAmount": 0.3
+     }
+    },
+    "locked": {},
+    "result": {
+     "accent": "#9b6d00",
+     "background": "#f5e2b9",
+     "blue": "#787888",
+     "bright_blue": "#818293",
+     "bright_cyan": "#7a9569",
+     "bright_foreground": "#2f2a23",
+     "bright_green": "#9c8f00",
+     "bright_magenta": "#d25c69",
+     "bright_red": "#ea4209",
+     "bright_yellow": "#c77800",
+     "brown": "#b46013",
+     "cyan": "#758b60",
+     "dark_background": "#ebd39f",
+     "dark_foreground": "#685d50",
+     "darker_background": "#dec185",
+     "foreground": "#413a30",
+     "green": "#918500",
+     "light_foreground": "#574e42",
+     "lighter_background": "#fbefd2",
+     "magenta": "#c85260",
+     "muted": "#8e7f68",
+     "orange": "#d36300",
+     "red": "#db4400",
+     "selection": "#f3c460",
+     "yellow": "#c57100"
+    },
+    "audit": {
+     "backgroundHex": "#f5e2b9",
+     "backgroundLuminance": 77.3,
+     "foregroundHex": "#413a30",
+     "foregroundLuminance": 4.4,
+     "foregroundContrast": 8.79,
+     "foregroundGrade": "AAA",
+     "checks": [
+      {
+       "key": "foreground",
+       "hex": "#413a30",
+       "ratio": 8.79,
+       "threshold": 7,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_foreground",
+       "hex": "#2f2a23",
+       "ratio": 11.15,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "light_foreground",
+       "hex": "#574e42",
+       "ratio": 6.4,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "dark_foreground",
+       "hex": "#685d50",
+       "ratio": 5.03,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "muted",
+       "hex": "#8e7f68",
+       "ratio": 3.06,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "accent",
+       "hex": "#9b6d00",
+       "ratio": 3.59,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "red",
+       "hex": "#db4400",
+       "ratio": 3.4,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "orange",
+       "hex": "#d36300",
+       "ratio": 2.96,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "yellow",
+       "hex": "#c57100",
+       "ratio": 2.87,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "green",
+       "hex": "#918500",
+       "ratio": 2.96,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "cyan",
+       "hex": "#758b60",
+       "ratio": 2.93,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "blue",
+       "hex": "#787888",
+       "ratio": 3.4,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "magenta",
+       "hex": "#c85260",
+       "ratio": 3.41,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "brown",
+       "hex": "#b46013",
+       "ratio": 3.56,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_red",
+       "hex": "#ea4209",
+       "ratio": 3.12,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_yellow",
+       "hex": "#c77800",
+       "ratio": 2.69,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_green",
+       "hex": "#9c8f00",
+       "ratio": 2.6,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_cyan",
+       "hex": "#7a9569",
+       "ratio": 2.6,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_blue",
+       "hex": "#818293",
+       "ratio": 2.97,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_magenta",
+       "hex": "#d25c69",
+       "ratio": 3.01,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      }
+     ],
+     "failingContrast": [
+      {
+       "key": "orange",
+       "hex": "#d36300",
+       "ratio": 2.96,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "yellow",
+       "hex": "#c57100",
+       "ratio": 2.87,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "green",
+       "hex": "#918500",
+       "ratio": 2.96,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "cyan",
+       "hex": "#758b60",
+       "ratio": 2.93,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_yellow",
+       "hex": "#c77800",
+       "ratio": 2.69,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_green",
+       "hex": "#9c8f00",
+       "ratio": 2.6,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_cyan",
+       "hex": "#7a9569",
+       "ratio": 2.6,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_blue",
+       "hex": "#818293",
+       "ratio": 2.97,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      }
+     ],
+     "closePairs": [],
+     "bluishKeys": [
+      "blue",
+      "bright_blue"
+     ],
+     "surfaceSteps": [
+      {
+       "from": "darker_background",
+       "to": "dark_background",
+       "deltaL": 0.052,
+       "deltaE": 8.1
+      },
+      {
+       "from": "dark_background",
+       "to": "background",
+       "deltaL": 0.044,
+       "deltaE": 8.2
+      },
+      {
+       "from": "background",
+       "to": "lighter_background",
+       "deltaL": 0.036,
+       "deltaE": 8.2
+      }
+     ],
+     "pass": false
+    }
+   },
+   {
+    "name": "locked",
+    "shifts": {
+     "all": {
+      "lightness": 0.1,
+      "chromaScale": 0,
+      "chromaShift": 0,
+      "shiftA": 0,
+      "shiftB": 0.05,
+      "hueShift": 0,
+      "surfaceSpread": 0.4
+     }
+    },
+    "locked": {
+     "accent": true,
+     "background": true,
+     "dark_background": true
+    },
+    "result": {
+     "accent": "#9b6d00",
+     "background": "#f5e2b9",
+     "blue": "#6188a5",
+     "bright_blue": "#6c97b5",
+     "bright_cyan": "#57b27a",
+     "bright_foreground": "#534215",
+     "bright_green": "#9ca800",
+     "bright_magenta": "#ec637a",
+     "bright_red": "#ff4f0e",
+     "bright_yellow": "#d58e00",
+     "brown": "#ba6c00",
+     "cyan": "#52a36d",
+     "dark_background": "#ebd39f",
+     "dark_foreground": "#907844",
+     "darker_background": "#ffe58a",
+     "foreground": "#675323",
+     "green": "#8d9800",
+     "light_foreground": "#7e6936",
+     "lighter_background": "#ffffff",
+     "magenta": "#dc546d",
+     "muted": "#b89c5a",
+     "orange": "#e37400",
+     "red": "#e94f00",
+     "selection": "#ffebb7",
+     "yellow": "#d18500"
+    },
+    "audit": {
+     "backgroundHex": "#f5e2b9",
+     "backgroundLuminance": 77.3,
+     "foregroundHex": "#675323",
+     "foregroundLuminance": 9.2,
+     "foregroundContrast": 5.8,
+     "foregroundGrade": "AA",
+     "checks": [
+      {
+       "key": "foreground",
+       "hex": "#675323",
+       "ratio": 5.8,
+       "threshold": 7,
+       "grade": "AA",
+       "pass": false
+      },
+      {
+       "key": "bright_foreground",
+       "hex": "#534215",
+       "ratio": 7.63,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "light_foreground",
+       "hex": "#7e6936",
+       "ratio": 4.16,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "dark_foreground",
+       "hex": "#907844",
+       "ratio": 3.32,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "muted",
+       "hex": "#b89c5a",
+       "ratio": 2.07,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "accent",
+       "hex": "#9b6d00",
+       "ratio": 3.59,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "red",
+       "hex": "#e94f00",
+       "ratio": 2.95,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "orange",
+       "hex": "#e37400",
+       "ratio": 2.43,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "yellow",
+       "hex": "#d18500",
+       "ratio": 2.33,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "green",
+       "hex": "#8d9800",
+       "ratio": 2.49,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "cyan",
+       "hex": "#52a36d",
+       "ratio": 2.41,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "blue",
+       "hex": "#6188a5",
+       "ratio": 2.95,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "magenta",
+       "hex": "#dc546d",
+       "ratio": 2.98,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "brown",
+       "hex": "#ba6c00",
+       "ratio": 3.15,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_red",
+       "hex": "#ff4f0e",
+       "ratio": 2.58,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_yellow",
+       "hex": "#d58e00",
+       "ratio": 2.14,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_green",
+       "hex": "#9ca800",
+       "ratio": 2.05,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_cyan",
+       "hex": "#57b27a",
+       "ratio": 2.04,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_blue",
+       "hex": "#6c97b5",
+       "ratio": 2.45,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_magenta",
+       "hex": "#ec637a",
+       "ratio": 2.48,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      }
+     ],
+     "failingContrast": [
+      {
+       "key": "foreground",
+       "hex": "#675323",
+       "ratio": 5.8,
+       "threshold": 7,
+       "grade": "AA",
+       "pass": false
+      },
+      {
+       "key": "muted",
+       "hex": "#b89c5a",
+       "ratio": 2.07,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "red",
+       "hex": "#e94f00",
+       "ratio": 2.95,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "orange",
+       "hex": "#e37400",
+       "ratio": 2.43,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "yellow",
+       "hex": "#d18500",
+       "ratio": 2.33,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "green",
+       "hex": "#8d9800",
+       "ratio": 2.49,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "cyan",
+       "hex": "#52a36d",
+       "ratio": 2.41,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "blue",
+       "hex": "#6188a5",
+       "ratio": 2.95,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "magenta",
+       "hex": "#dc546d",
+       "ratio": 2.98,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_red",
+       "hex": "#ff4f0e",
+       "ratio": 2.58,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_yellow",
+       "hex": "#d58e00",
+       "ratio": 2.14,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_green",
+       "hex": "#9ca800",
+       "ratio": 2.05,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_cyan",
+       "hex": "#57b27a",
+       "ratio": 2.04,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_blue",
+       "hex": "#6c97b5",
+       "ratio": 2.45,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_magenta",
+       "hex": "#ec637a",
+       "ratio": 2.48,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      }
+     ],
+     "closePairs": [
+      {
+       "keyA": "dark_background",
+       "hexA": "#ebd39f",
+       "keyB": "selection",
+       "hexB": "#ffebb7",
+       "deltaE": 8.4
+      },
+      {
+       "keyA": "background",
+       "hexA": "#f5e2b9",
+       "keyB": "selection",
+       "hexB": "#ffebb7",
+       "deltaE": 6.2
+      }
+     ],
+     "bluishKeys": [
+      "blue",
+      "bright_blue"
+     ],
+     "surfaceSteps": [
+      {
+       "from": "darker_background",
+       "to": "dark_background",
+       "deltaL": -0.05,
+       "deltaE": 19.9
+      },
+      {
+       "from": "dark_background",
+       "to": "background",
+       "deltaL": 0.044,
+       "deltaE": 8.2
+      },
+      {
+       "from": "background",
+       "to": "lighter_background",
+       "deltaL": 0.082,
+       "deltaE": 24.4
+      }
+     ],
+     "pass": false
+    }
+   },
+   {
+    "name": "extreme",
+    "shifts": {
+     "all": {
+      "lightness": 0.25,
+      "chromaScale": 1,
+      "chromaShift": 0,
+      "shiftA": 0.12,
+      "shiftB": 0,
+      "hueShift": 0
+     }
+    },
+    "locked": {},
+    "result": {
+     "accent": "#ffaf68",
+     "background": "#ffffff",
+     "blue": "#aaa4ff",
+     "bright_blue": "#b8b7ff",
+     "bright_cyan": "#80e0cb",
+     "bright_foreground": "#ab4957",
+     "bright_green": "#e5d000",
+     "bright_magenta": "#ffa8c7",
+     "bright_red": "#ffaaa7",
+     "bright_yellow": "#ffbd99",
+     "brown": "#ff896e",
+     "cyan": "#81cfbc",
+     "dark_background": "#ffffff",
+     "dark_foreground": "#f68281",
+     "darker_background": "#ffffff",
+     "foreground": "#c45c62",
+     "green": "#d6bf00",
+     "light_foreground": "#e07273",
+     "lighter_background": "#ffffff",
+     "magenta": "#ff8fba",
+     "muted": "#ffbcae",
+     "orange": "#ffaf9b",
+     "red": "#ff9893",
+     "selection": "#ffffff",
+     "yellow": "#ffb28f"
+    },
+    "audit": {
+     "backgroundHex": "#ffffff",
+     "backgroundLuminance": 100,
+     "foregroundHex": "#c45c62",
+     "foregroundLuminance": 20.3,
+     "foregroundContrast": 4.15,
+     "foregroundGrade": "AA-L",
+     "checks": [
+      {
+       "key": "foreground",
+       "hex": "#c45c62",
+       "ratio": 4.15,
+       "threshold": 7,
+       "grade": "AA-L",
+       "pass": false
+      },
+      {
+       "key": "bright_foreground",
+       "hex": "#ab4957",
+       "ratio": 5.49,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "light_foreground",
+       "hex": "#e07273",
+       "ratio": 3.08,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "dark_foreground",
+       "hex": "#f68281",
+       "ratio": 2.49,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "muted",
+       "hex": "#ffbcae",
+       "ratio": 1.61,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "accent",
+       "hex": "#ffaf68",
+       "ratio": 1.81,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "red",
+       "hex": "#ff9893",
+       "ratio": 2.07,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "orange",
+       "hex": "#ffaf9b",
+       "ratio": 1.77,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "yellow",
+       "hex": "#ffb28f",
+       "ratio": 1.75,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "green",
+       "hex": "#d6bf00",
+       "ratio": 1.86,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "cyan",
+       "hex": "#81cfbc",
+       "ratio": 1.81,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "blue",
+       "hex": "#aaa4ff",
+       "ratio": 2.22,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "magenta",
+       "hex": "#ff8fba",
+       "ratio": 2.12,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "brown",
+       "hex": "#ff896e",
+       "ratio": 2.32,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_red",
+       "hex": "#ffaaa7",
+       "ratio": 1.82,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_yellow",
+       "hex": "#ffbd99",
+       "ratio": 1.62,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_green",
+       "hex": "#e5d000",
+       "ratio": 1.57,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_cyan",
+       "hex": "#80e0cb",
+       "ratio": 1.56,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_blue",
+       "hex": "#b8b7ff",
+       "ratio": 1.87,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_magenta",
+       "hex": "#ffa8c7",
+       "ratio": 1.8,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      }
+     ],
+     "failingContrast": [
+      {
+       "key": "foreground",
+       "hex": "#c45c62",
+       "ratio": 4.15,
+       "threshold": 7,
+       "grade": "AA-L",
+       "pass": false
+      },
+      {
+       "key": "dark_foreground",
+       "hex": "#f68281",
+       "ratio": 2.49,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "muted",
+       "hex": "#ffbcae",
+       "ratio": 1.61,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "accent",
+       "hex": "#ffaf68",
+       "ratio": 1.81,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "red",
+       "hex": "#ff9893",
+       "ratio": 2.07,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "orange",
+       "hex": "#ffaf9b",
+       "ratio": 1.77,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "yellow",
+       "hex": "#ffb28f",
+       "ratio": 1.75,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "green",
+       "hex": "#d6bf00",
+       "ratio": 1.86,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "cyan",
+       "hex": "#81cfbc",
+       "ratio": 1.81,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "blue",
+       "hex": "#aaa4ff",
+       "ratio": 2.22,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "magenta",
+       "hex": "#ff8fba",
+       "ratio": 2.12,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "brown",
+       "hex": "#ff896e",
+       "ratio": 2.32,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_red",
+       "hex": "#ffaaa7",
+       "ratio": 1.82,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_yellow",
+       "hex": "#ffbd99",
+       "ratio": 1.62,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_green",
+       "hex": "#e5d000",
+       "ratio": 1.57,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_cyan",
+       "hex": "#80e0cb",
+       "ratio": 1.56,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_blue",
+       "hex": "#b8b7ff",
+       "ratio": 1.87,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_magenta",
+       "hex": "#ffa8c7",
+       "ratio": 1.8,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      }
+     ],
+     "closePairs": [
+      {
+       "keyA": "darker_background",
+       "hexA": "#ffffff",
+       "keyB": "selection",
+       "hexB": "#ffffff",
+       "deltaE": 0
+      },
+      {
+       "keyA": "dark_background",
+       "hexA": "#ffffff",
+       "keyB": "selection",
+       "hexB": "#ffffff",
+       "deltaE": 0
+      },
+      {
+       "keyA": "background",
+       "hexA": "#ffffff",
+       "keyB": "selection",
+       "hexB": "#ffffff",
+       "deltaE": 0
+      },
+      {
+       "keyA": "lighter_background",
+       "hexA": "#ffffff",
+       "keyB": "selection",
+       "hexB": "#ffffff",
+       "deltaE": 0
+      },
+      {
+       "keyA": "dark_foreground",
+       "hexA": "#f68281",
+       "keyB": "red",
+       "hexB": "#ff9893",
+       "deltaE": 8.7
+      },
+      {
+       "keyA": "muted",
+       "hexA": "#ffbcae",
+       "keyB": "orange",
+       "hexB": "#ffaf9b",
+       "deltaE": 7.9
+      },
+      {
+       "keyA": "muted",
+       "hexA": "#ffbcae",
+       "keyB": "bright_red",
+       "hexB": "#ffaaa7",
+       "deltaE": 9.8
+      },
+      {
+       "keyA": "orange",
+       "hexA": "#ffaf9b",
+       "keyB": "yellow",
+       "hexB": "#ffb28f",
+       "deltaE": 7.6
+      },
+      {
+       "keyA": "orange",
+       "hexA": "#ffaf9b",
+       "keyB": "bright_red",
+       "hexB": "#ffaaa7",
+       "deltaE": 8.7
+      },
+      {
+       "keyA": "orange",
+       "hexA": "#ffaf9b",
+       "keyB": "bright_yellow",
+       "hexB": "#ffbd99",
+       "deltaE": 9.8
+      }
+     ],
+     "bluishKeys": [
+      "blue",
+      "bright_blue"
+     ],
+     "surfaceSteps": [
+      {
+       "from": "darker_background",
+       "to": "dark_background",
+       "deltaL": 0,
+       "deltaE": 0
+      },
+      {
+       "from": "dark_background",
+       "to": "background",
+       "deltaL": 0,
+       "deltaE": 0
+      },
+      {
+       "from": "background",
+       "to": "lighter_background",
+       "deltaL": 0,
+       "deltaE": 0
+      }
+     ],
+     "pass": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "infrared-snooze",
+  "colors": {
+   "accent": "#cc432e",
+   "background": "#150b0b",
+   "blue": "#c4865f",
+   "bright_blue": "#d89c74",
+   "bright_cyan": "#c68065",
+   "bright_foreground": "#d8b8a2",
+   "bright_green": "#cc432e",
+   "bright_magenta": "#c27b85",
+   "bright_red": "#d85c74",
+   "bright_yellow": "#dcb060",
+   "brown": "#6b3f30",
+   "cyan": "#b8603e",
+   "dark_background": "#0f0808",
+   "dark_foreground": "#896d65",
+   "darker_background": "#090505",
+   "foreground": "#c2a08e",
+   "green": "#993223",
+   "light_foreground": "#b69684",
+   "lighter_background": "#211312",
+   "magenta": "#ad6670",
+   "muted": "#785c56",
+   "orange": "#d27a3a",
+   "red": "#c2445f",
+   "selection": "#3d1f1c",
+   "yellow": "#c99a4a"
+  },
+  "audit": {
+   "backgroundHex": "#150b0b",
+   "backgroundLuminance": 0.4,
+   "foregroundHex": "#c2a08e",
+   "foregroundLuminance": 38.6,
+   "foregroundContrast": 8.03,
+   "foregroundGrade": "AAA",
+   "checks": [
+    {
+     "key": "foreground",
+     "hex": "#c2a08e",
+     "ratio": 8.03,
+     "threshold": 7,
+     "grade": "AAA",
+     "pass": true
+    },
+    {
+     "key": "bright_foreground",
+     "hex": "#d8b8a2",
+     "ratio": 10.42,
+     "threshold": 3,
+     "grade": "AAA",
+     "pass": true
+    },
+    {
+     "key": "light_foreground",
+     "hex": "#b69684",
+     "ratio": 7.09,
+     "threshold": 3,
+     "grade": "AAA",
+     "pass": true
+    },
+    {
+     "key": "dark_foreground",
+     "hex": "#896d65",
+     "ratio": 4.09,
+     "threshold": 3,
+     "grade": "AA-L",
+     "pass": true
+    },
+    {
+     "key": "muted",
+     "hex": "#785c56",
+     "ratio": 3.19,
+     "threshold": 3,
+     "grade": "AA-L",
+     "pass": true
+    },
+    {
+     "key": "accent",
+     "hex": "#cc432e",
+     "ratio": 4.07,
+     "threshold": 3,
+     "grade": "AA-L",
+     "pass": true
+    },
+    {
+     "key": "red",
+     "hex": "#c2445f",
+     "ratio": 3.95,
+     "threshold": 3,
+     "grade": "AA-L",
+     "pass": true
+    },
+    {
+     "key": "orange",
+     "hex": "#d27a3a",
+     "ratio": 6.07,
+     "threshold": 3,
+     "grade": "AA",
+     "pass": true
+    },
+    {
+     "key": "yellow",
+     "hex": "#c99a4a",
+     "ratio": 7.56,
+     "threshold": 3,
+     "grade": "AAA",
+     "pass": true
+    },
+    {
+     "key": "green",
+     "hex": "#993223",
+     "ratio": 2.61,
+     "threshold": 3,
+     "grade": "fail",
+     "pass": false
+    },
+    {
+     "key": "cyan",
+     "hex": "#b8603e",
+     "ratio": 4.41,
+     "threshold": 3,
+     "grade": "AA-L",
+     "pass": true
+    },
+    {
+     "key": "blue",
+     "hex": "#c4865f",
+     "ratio": 6.38,
+     "threshold": 3,
+     "grade": "AA",
+     "pass": true
+    },
+    {
+     "key": "magenta",
+     "hex": "#ad6670",
+     "ratio": 4.53,
+     "threshold": 3,
+     "grade": "AA",
+     "pass": true
+    },
+    {
+     "key": "brown",
+     "hex": "#6b3f30",
+     "ratio": 2.19,
+     "threshold": 3,
+     "grade": "fail",
+     "pass": false
+    },
+    {
+     "key": "bright_red",
+     "hex": "#d85c74",
+     "ratio": 5.26,
+     "threshold": 3,
+     "grade": "AA",
+     "pass": true
+    },
+    {
+     "key": "bright_yellow",
+     "hex": "#dcb060",
+     "ratio": 9.61,
+     "threshold": 3,
+     "grade": "AAA",
+     "pass": true
+    },
+    {
+     "key": "bright_green",
+     "hex": "#cc432e",
+     "ratio": 4.07,
+     "threshold": 3,
+     "grade": "AA-L",
+     "pass": true
+    },
+    {
+     "key": "bright_cyan",
+     "hex": "#c68065",
+     "ratio": 6.16,
+     "threshold": 3,
+     "grade": "AA",
+     "pass": true
+    },
+    {
+     "key": "bright_blue",
+     "hex": "#d89c74",
+     "ratio": 8.23,
+     "threshold": 3,
+     "grade": "AAA",
+     "pass": true
+    },
+    {
+     "key": "bright_magenta",
+     "hex": "#c27b85",
+     "ratio": 5.96,
+     "threshold": 3,
+     "grade": "AA",
+     "pass": true
+    }
+   ],
+   "failingContrast": [
+    {
+     "key": "green",
+     "hex": "#993223",
+     "ratio": 2.61,
+     "threshold": 3,
+     "grade": "fail",
+     "pass": false
+    },
+    {
+     "key": "brown",
+     "hex": "#6b3f30",
+     "ratio": 2.19,
+     "threshold": 3,
+     "grade": "fail",
+     "pass": false
+    }
+   ],
+   "closePairs": [
+    {
+     "keyA": "dark_foreground",
+     "hexA": "#896d65",
+     "keyB": "muted",
+     "hexB": "#785c56",
+     "deltaE": 6.9
+    },
+    {
+     "keyA": "accent",
+     "hexA": "#cc432e",
+     "keyB": "bright_green",
+     "hexB": "#cc432e",
+     "deltaE": 0
+    },
+    {
+     "keyA": "blue",
+     "hexA": "#c4865f",
+     "keyB": "bright_cyan",
+     "hexB": "#c68065",
+     "deltaE": 6.7
+    }
+   ],
+   "bluishKeys": [],
+   "surfaceSteps": [
+    {
+     "from": "darker_background",
+     "to": "dark_background",
+     "deltaL": 0.022,
+     "deltaE": 1.5
+    },
+    {
+     "from": "dark_background",
+     "to": "background",
+     "deltaL": 0.019,
+     "deltaE": 2
+    },
+    {
+     "from": "background",
+     "to": "lighter_background",
+     "deltaL": 0.042,
+     "deltaE": 5.4
+    }
+   ],
+   "pass": false
+  },
+  "cases": [
+   {
+    "name": "all-tone",
+    "shifts": {
+     "all": {
+      "lightness": 0.04,
+      "chromaScale": -0.35,
+      "chromaShift": 0,
+      "shiftA": 0,
+      "shiftB": 0,
+      "hueShift": 0
+     }
+    },
+    "locked": {},
+    "result": {
+     "accent": "#c06957",
+     "background": "#1c1515",
+     "blue": "#c2997d",
+     "bright_blue": "#d6af91",
+     "bright_cyan": "#c39480",
+     "bright_foreground": "#dcc8b7",
+     "bright_green": "#c06957",
+     "bright_magenta": "#c09096",
+     "bright_red": "#ce7c8a",
+     "bright_yellow": "#dcc188",
+     "brown": "#6d4f44",
+     "cyan": "#b2785f",
+     "dark_background": "#161111",
+     "dark_foreground": "#8e7b75",
+     "darker_background": "#100d0d",
+     "foreground": "#c6b0a2",
+     "green": "#925043",
+     "light_foreground": "#baa598",
+     "lighter_background": "#271e1d",
+     "magenta": "#ab7b81",
+     "muted": "#7d6a66",
+     "orange": "#cb9266",
+     "red": "#b86675",
+     "selection": "#412d2a",
+     "yellow": "#c8ab73"
+    },
+    "audit": {
+     "backgroundHex": "#1c1515",
+     "backgroundLuminance": 0.8,
+     "foregroundHex": "#c6b0a2",
+     "foregroundLuminance": 45.7,
+     "foregroundContrast": 8.68,
+     "foregroundGrade": "AAA",
+     "checks": [
+      {
+       "key": "foreground",
+       "hex": "#c6b0a2",
+       "ratio": 8.68,
+       "threshold": 7,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_foreground",
+       "hex": "#dcc8b7",
+       "ratio": 11.13,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "light_foreground",
+       "hex": "#baa598",
+       "ratio": 7.64,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "dark_foreground",
+       "hex": "#8e7b75",
+       "ratio": 4.49,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "muted",
+       "hex": "#7d6a66",
+       "ratio": 3.53,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "accent",
+       "hex": "#c06957",
+       "ratio": 4.62,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "red",
+       "hex": "#b86675",
+       "ratio": 4.45,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "orange",
+       "hex": "#cb9266",
+       "ratio": 6.72,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "yellow",
+       "hex": "#c8ab73",
+       "ratio": 8.16,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "green",
+       "hex": "#925043",
+       "ratio": 2.96,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "cyan",
+       "hex": "#b2785f",
+       "ratio": 4.92,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "blue",
+       "hex": "#c2997d",
+       "ratio": 6.98,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "magenta",
+       "hex": "#ab7b81",
+       "ratio": 5.04,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "brown",
+       "hex": "#6d4f44",
+       "ratio": 2.44,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_red",
+       "hex": "#ce7c8a",
+       "ratio": 5.89,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "bright_yellow",
+       "hex": "#dcc188",
+       "ratio": 10.3,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_green",
+       "hex": "#c06957",
+       "ratio": 4.62,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "bright_cyan",
+       "hex": "#c39480",
+       "ratio": 6.74,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "bright_blue",
+       "hex": "#d6af91",
+       "ratio": 8.91,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_magenta",
+       "hex": "#c09096",
+       "ratio": 6.57,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      }
+     ],
+     "failingContrast": [
+      {
+       "key": "green",
+       "hex": "#925043",
+       "ratio": 2.96,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "brown",
+       "hex": "#6d4f44",
+       "ratio": 2.44,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      }
+     ],
+     "closePairs": [
+      {
+       "keyA": "dark_foreground",
+       "hexA": "#8e7b75",
+       "keyB": "muted",
+       "hexB": "#7d6a66",
+       "deltaE": 6.8
+      },
+      {
+       "keyA": "accent",
+       "hexA": "#c06957",
+       "keyB": "bright_green",
+       "hexB": "#c06957",
+       "deltaE": 0
+      },
+      {
+       "keyA": "blue",
+       "hexA": "#c2997d",
+       "keyB": "bright_cyan",
+       "hexB": "#c39480",
+       "deltaE": 4.8
+      }
+     ],
+     "bluishKeys": [],
+     "surfaceSteps": [
+      {
+       "from": "darker_background",
+       "to": "dark_background",
+       "deltaL": 0.021,
+       "deltaE": 2
+      },
+      {
+       "from": "dark_background",
+       "to": "background",
+       "deltaL": 0.021,
+       "deltaE": 2.5
+      },
+      {
+       "from": "background",
+       "to": "lighter_background",
+       "deltaL": 0.041,
+       "deltaE": 4.9
+      }
+     ],
+     "pass": false
+    }
+   },
+   {
+    "name": "all-tint",
+    "shifts": {
+     "all": {
+      "lightness": 0,
+      "chromaScale": 0,
+      "chromaShift": 0,
+      "shiftA": 0.03,
+      "shiftB": -0.02,
+      "hueShift": 0
+     }
+    },
+    "locked": {},
+    "result": {
+     "accent": "#d3343f",
+     "background": "#1b0513",
+     "blue": "#cd7f69",
+     "bright_blue": "#e2957e",
+     "bright_cyan": "#cf7870",
+     "bright_foreground": "#e3b1ad",
+     "bright_green": "#d3343f",
+     "bright_magenta": "#cb7292",
+     "bright_red": "#e04e83",
+     "bright_yellow": "#e6aa65",
+     "brown": "#73373b",
+     "cyan": "#c0574a",
+     "dark_background": "#150310",
+     "dark_foreground": "#936670",
+     "darker_background": "#0f010c",
+     "foreground": "#cd9999",
+     "green": "#a02432",
+     "light_foreground": "#c18f8f",
+     "lighter_background": "#280c1b",
+     "magenta": "#b65c7d",
+     "muted": "#815561",
+     "orange": "#da7344",
+     "red": "#ca336e",
+     "selection": "#441726",
+     "yellow": "#d29450"
+    },
+    "audit": {
+     "backgroundHex": "#1b0513",
+     "backgroundLuminance": 0.4,
+     "foregroundHex": "#cd9999",
+     "foregroundLuminance": 38.1,
+     "foregroundContrast": 7.99,
+     "foregroundGrade": "AAA",
+     "checks": [
+      {
+       "key": "foreground",
+       "hex": "#cd9999",
+       "ratio": 7.99,
+       "threshold": 7,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_foreground",
+       "hex": "#e3b1ad",
+       "ratio": 10.35,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "light_foreground",
+       "hex": "#c18f8f",
+       "ratio": 7.05,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "dark_foreground",
+       "hex": "#936670",
+       "ratio": 4.06,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "muted",
+       "hex": "#815561",
+       "ratio": 3.16,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "accent",
+       "hex": "#d3343f",
+       "ratio": 4.02,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "red",
+       "hex": "#ca336e",
+       "ratio": 3.91,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "orange",
+       "hex": "#da7344",
+       "ratio": 6.05,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "yellow",
+       "hex": "#d29450",
+       "ratio": 7.51,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "green",
+       "hex": "#a02432",
+       "ratio": 2.59,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "cyan",
+       "hex": "#c0574a",
+       "ratio": 4.36,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "blue",
+       "hex": "#cd7f69",
+       "ratio": 6.34,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "magenta",
+       "hex": "#b65c7d",
+       "ratio": 4.47,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "brown",
+       "hex": "#73373b",
+       "ratio": 2.17,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_red",
+       "hex": "#e04e83",
+       "ratio": 5.18,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "bright_yellow",
+       "hex": "#e6aa65",
+       "ratio": 9.56,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_green",
+       "hex": "#d3343f",
+       "ratio": 4.02,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_cyan",
+       "hex": "#cf7870",
+       "ratio": 6.1,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "bright_blue",
+       "hex": "#e2957e",
+       "ratio": 8.2,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_magenta",
+       "hex": "#cb7292",
+       "ratio": 5.9,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      }
+     ],
+     "failingContrast": [
+      {
+       "key": "green",
+       "hex": "#a02432",
+       "ratio": 2.59,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "brown",
+       "hex": "#73373b",
+       "ratio": 2.17,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      }
+     ],
+     "closePairs": [
+      {
+       "keyA": "dark_foreground",
+       "hexA": "#936670",
+       "keyB": "muted",
+       "hexB": "#815561",
+       "deltaE": 6.9
+      },
+      {
+       "keyA": "accent",
+       "hexA": "#d3343f",
+       "keyB": "bright_green",
+       "hexB": "#d3343f",
+       "deltaE": 0
+      },
+      {
+       "keyA": "blue",
+       "hexA": "#cd7f69",
+       "keyB": "bright_cyan",
+       "hexB": "#cf7870",
+       "deltaE": 7.7
+      }
+     ],
+     "bluishKeys": [],
+     "surfaceSteps": [
+      {
+       "from": "darker_background",
+       "to": "dark_background",
+       "deltaL": 0.023,
+       "deltaE": 2.5
+      },
+      {
+       "from": "dark_background",
+       "to": "background",
+       "deltaL": 0.02,
+       "deltaE": 3
+      },
+      {
+       "from": "background",
+       "to": "lighter_background",
+       "deltaL": 0.043,
+       "deltaE": 7.3
+      }
+     ],
+     "pass": false
+    }
+   },
+   {
+    "name": "surfaces-spread",
+    "shifts": {
+     "surfaces": {
+      "lightness": 0,
+      "chromaScale": 0,
+      "chromaShift": 0,
+      "shiftA": 0,
+      "shiftB": 0,
+      "hueShift": 0,
+      "surfaceSpread": 0.6
+     }
+    },
+    "locked": {},
+    "result": {
+     "accent": "#cc432e",
+     "background": "#150b0b",
+     "blue": "#c4865f",
+     "bright_blue": "#d89c74",
+     "bright_cyan": "#c68065",
+     "bright_foreground": "#d8b8a2",
+     "bright_green": "#cc432e",
+     "bright_magenta": "#c27b85",
+     "bright_red": "#d85c74",
+     "bright_yellow": "#dcb060",
+     "brown": "#6b3f30",
+     "cyan": "#b8603e",
+     "dark_background": "#0b0606",
+     "dark_foreground": "#896d65",
+     "darker_background": "#040303",
+     "foreground": "#c2a08e",
+     "green": "#993223",
+     "light_foreground": "#b69684",
+     "lighter_background": "#291816",
+     "magenta": "#ad6670",
+     "muted": "#785c56",
+     "orange": "#d27a3a",
+     "red": "#c2445f",
+     "selection": "#3d1f1c",
+     "yellow": "#c99a4a"
+    },
+    "audit": {
+     "backgroundHex": "#150b0b",
+     "backgroundLuminance": 0.4,
+     "foregroundHex": "#c2a08e",
+     "foregroundLuminance": 38.6,
+     "foregroundContrast": 8.03,
+     "foregroundGrade": "AAA",
+     "checks": [
+      {
+       "key": "foreground",
+       "hex": "#c2a08e",
+       "ratio": 8.03,
+       "threshold": 7,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_foreground",
+       "hex": "#d8b8a2",
+       "ratio": 10.42,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "light_foreground",
+       "hex": "#b69684",
+       "ratio": 7.09,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "dark_foreground",
+       "hex": "#896d65",
+       "ratio": 4.09,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "muted",
+       "hex": "#785c56",
+       "ratio": 3.19,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "accent",
+       "hex": "#cc432e",
+       "ratio": 4.07,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "red",
+       "hex": "#c2445f",
+       "ratio": 3.95,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "orange",
+       "hex": "#d27a3a",
+       "ratio": 6.07,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "yellow",
+       "hex": "#c99a4a",
+       "ratio": 7.56,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "green",
+       "hex": "#993223",
+       "ratio": 2.61,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "cyan",
+       "hex": "#b8603e",
+       "ratio": 4.41,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "blue",
+       "hex": "#c4865f",
+       "ratio": 6.38,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "magenta",
+       "hex": "#ad6670",
+       "ratio": 4.53,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "brown",
+       "hex": "#6b3f30",
+       "ratio": 2.19,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_red",
+       "hex": "#d85c74",
+       "ratio": 5.26,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "bright_yellow",
+       "hex": "#dcb060",
+       "ratio": 9.61,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_green",
+       "hex": "#cc432e",
+       "ratio": 4.07,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_cyan",
+       "hex": "#c68065",
+       "ratio": 6.16,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "bright_blue",
+       "hex": "#d89c74",
+       "ratio": 8.23,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_magenta",
+       "hex": "#c27b85",
+       "ratio": 5.96,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      }
+     ],
+     "failingContrast": [
+      {
+       "key": "green",
+       "hex": "#993223",
+       "ratio": 2.61,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "brown",
+       "hex": "#6b3f30",
+       "ratio": 2.19,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      }
+     ],
+     "closePairs": [
+      {
+       "keyA": "lighter_background",
+       "hexA": "#291816",
+       "keyB": "selection",
+       "hexB": "#3d1f1c",
+       "deltaE": 8.7
+      },
+      {
+       "keyA": "dark_foreground",
+       "hexA": "#896d65",
+       "keyB": "muted",
+       "hexB": "#785c56",
+       "deltaE": 6.9
+      },
+      {
+       "keyA": "accent",
+       "hexA": "#cc432e",
+       "keyB": "bright_green",
+       "hexB": "#cc432e",
+       "deltaE": 0
+      },
+      {
+       "keyA": "blue",
+       "hexA": "#c4865f",
+       "keyB": "bright_cyan",
+       "hexB": "#c68065",
+       "deltaE": 6.7
+      }
+     ],
+     "bluishKeys": [],
+     "surfaceSteps": [
+      {
+       "from": "darker_background",
+       "to": "dark_background",
+       "deltaL": 0.031,
+       "deltaE": 1.5
+      },
+      {
+       "from": "dark_background",
+       "to": "background",
+       "deltaL": 0.034,
+       "deltaE": 3.1
+      },
+      {
+       "from": "background",
+       "to": "lighter_background",
+       "deltaL": 0.067,
+       "deltaE": 8.9
+      }
+     ],
+     "pass": false
+    }
+   },
+   {
+    "name": "surfaces-squash",
+    "shifts": {
+     "surfaces": {
+      "lightness": -0.05,
+      "chromaScale": 0,
+      "chromaShift": 0,
+      "shiftA": 0,
+      "shiftB": 0,
+      "hueShift": 0,
+      "surfaceSpread": -0.5
+     }
+    },
+    "locked": {},
+    "result": {
+     "accent": "#cc432e",
+     "background": "#0a0303",
+     "blue": "#c4865f",
+     "bright_blue": "#d89c74",
+     "bright_cyan": "#c68065",
+     "bright_foreground": "#d8b8a2",
+     "bright_green": "#cc432e",
+     "bright_magenta": "#c27b85",
+     "bright_red": "#d85c74",
+     "bright_yellow": "#dcb060",
+     "brown": "#6b3f30",
+     "cyan": "#b8603e",
+     "dark_background": "#070202",
+     "dark_foreground": "#896d65",
+     "darker_background": "#050202",
+     "foreground": "#c2a08e",
+     "green": "#993223",
+     "light_foreground": "#b69684",
+     "lighter_background": "#0f0505",
+     "magenta": "#ad6670",
+     "muted": "#785c56",
+     "orange": "#d27a3a",
+     "red": "#c2445f",
+     "selection": "#3d1f1c",
+     "yellow": "#c99a4a"
+    },
+    "audit": {
+     "backgroundHex": "#0a0303",
+     "backgroundLuminance": 0.1,
+     "foregroundHex": "#c2a08e",
+     "foregroundLuminance": 38.6,
+     "foregroundContrast": 8.48,
+     "foregroundGrade": "AAA",
+     "checks": [
+      {
+       "key": "foreground",
+       "hex": "#c2a08e",
+       "ratio": 8.48,
+       "threshold": 7,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_foreground",
+       "hex": "#d8b8a2",
+       "ratio": 11,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "light_foreground",
+       "hex": "#b69684",
+       "ratio": 7.48,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "dark_foreground",
+       "hex": "#896d65",
+       "ratio": 4.32,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "muted",
+       "hex": "#785c56",
+       "ratio": 3.37,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "accent",
+       "hex": "#cc432e",
+       "ratio": 4.29,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "red",
+       "hex": "#c2445f",
+       "ratio": 4.17,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "orange",
+       "hex": "#d27a3a",
+       "ratio": 6.41,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "yellow",
+       "hex": "#c99a4a",
+       "ratio": 7.99,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "green",
+       "hex": "#993223",
+       "ratio": 2.76,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "cyan",
+       "hex": "#b8603e",
+       "ratio": 4.65,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "blue",
+       "hex": "#c4865f",
+       "ratio": 6.74,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "magenta",
+       "hex": "#ad6670",
+       "ratio": 4.78,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "brown",
+       "hex": "#6b3f30",
+       "ratio": 2.32,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_red",
+       "hex": "#d85c74",
+       "ratio": 5.55,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "bright_yellow",
+       "hex": "#dcb060",
+       "ratio": 10.15,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_green",
+       "hex": "#cc432e",
+       "ratio": 4.29,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_cyan",
+       "hex": "#c68065",
+       "ratio": 6.5,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "bright_blue",
+       "hex": "#d89c74",
+       "ratio": 8.69,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_magenta",
+       "hex": "#c27b85",
+       "ratio": 6.29,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      }
+     ],
+     "failingContrast": [
+      {
+       "key": "green",
+       "hex": "#993223",
+       "ratio": 2.76,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "brown",
+       "hex": "#6b3f30",
+       "ratio": 2.32,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      }
+     ],
+     "closePairs": [
+      {
+       "keyA": "dark_foreground",
+       "hexA": "#896d65",
+       "keyB": "muted",
+       "hexB": "#785c56",
+       "deltaE": 6.9
+      },
+      {
+       "keyA": "accent",
+       "hexA": "#cc432e",
+       "keyB": "bright_green",
+       "hexB": "#cc432e",
+       "deltaE": 0
+      },
+      {
+       "keyA": "blue",
+       "hexA": "#c4865f",
+       "keyB": "bright_cyan",
+       "hexB": "#c68065",
+       "deltaE": 6.7
+      }
+     ],
+     "bluishKeys": [],
+     "surfaceSteps": [
+      {
+       "from": "darker_background",
+       "to": "dark_background",
+       "deltaL": 0.005,
+       "deltaE": 0.6
+      },
+      {
+       "from": "dark_background",
+       "to": "background",
+       "deltaL": 0.013,
+       "deltaE": 0.7
+      },
+      {
+       "from": "background",
+       "to": "lighter_background",
+       "deltaL": 0.02,
+       "deltaE": 1.3
+      }
+     ],
+     "pass": false
+    }
+   },
+   {
+    "name": "layered",
+    "shifts": {
+     "all": {
+      "lightness": 0,
+      "chromaScale": 0,
+      "chromaShift": 0,
+      "shiftA": 0,
+      "shiftB": 0,
+      "hueShift": 25
+     },
+     "ansi": {
+      "lightness": 0,
+      "chromaScale": 0,
+      "chromaShift": 0.03,
+      "shiftA": 0,
+      "shiftB": 0,
+      "hueShift": -40
+     },
+     "text": {
+      "lightness": 0.08,
+      "chromaScale": 0.4,
+      "chromaShift": 0,
+      "shiftA": 0,
+      "shiftB": 0,
+      "hueShift": 0
+     },
+     "ui": {
+      "lightness": 0,
+      "chromaScale": 0,
+      "chromaShift": 0,
+      "shiftA": 0.06,
+      "shiftB": 0.05,
+      "hueShift": 0
+     }
+    },
+    "locked": {},
+    "result": {
+     "accent": "#b85d00",
+     "background": "#150c08",
+     "blue": "#da7846",
+     "bright_blue": "#ef8f5b",
+     "bright_cyan": "#d97259",
+     "bright_foreground": "#eed89d",
+     "bright_green": "#cc4146",
+     "bright_magenta": "#cc7194",
+     "bright_red": "#de4e8f",
+     "bright_yellow": "#f9a300",
+     "brown": "#7b3326",
+     "cyan": "#cb4d30",
+     "dark_background": "#0f0806",
+     "dark_foreground": "#a48666",
+     "darker_background": "#090504",
+     "foreground": "#d9be89",
+     "green": "#9c2b33",
+     "light_foreground": "#ccb37f",
+     "lighter_background": "#20140e",
+     "magenta": "#b65c7f",
+     "muted": "#937457",
+     "orange": "#e96800",
+     "red": "#c8337a",
+     "selection": "#461a00",
+     "yellow": "#df8f00"
+    },
+    "audit": {
+     "backgroundHex": "#150c08",
+     "backgroundLuminance": 0.4,
+     "foregroundHex": "#d9be89",
+     "foregroundLuminance": 53.4,
+     "foregroundContrast": 10.73,
+     "foregroundGrade": "AAA",
+     "checks": [
+      {
+       "key": "foreground",
+       "hex": "#d9be89",
+       "ratio": 10.73,
+       "threshold": 7,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_foreground",
+       "hex": "#eed89d",
+       "ratio": 13.74,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "light_foreground",
+       "hex": "#ccb37f",
+       "ratio": 9.49,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "dark_foreground",
+       "hex": "#a48666",
+       "ratio": 5.68,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "muted",
+       "hex": "#937457",
+       "ratio": 4.48,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "accent",
+       "hex": "#b85d00",
+       "ratio": 4.23,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "red",
+       "hex": "#c8337a",
+       "ratio": 3.87,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "orange",
+       "hex": "#e96800",
+       "ratio": 5.92,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "yellow",
+       "hex": "#df8f00",
+       "ratio": 7.41,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "green",
+       "hex": "#9c2b33",
+       "ratio": 2.58,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "cyan",
+       "hex": "#cb4d30",
+       "ratio": 4.27,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "blue",
+       "hex": "#da7846",
+       "ratio": 6.21,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "magenta",
+       "hex": "#b65c7f",
+       "ratio": 4.44,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "brown",
+       "hex": "#7b3326",
+       "ratio": 2.15,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_red",
+       "hex": "#de4e8f",
+       "ratio": 5.14,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "bright_yellow",
+       "hex": "#f9a300",
+       "ratio": 9.44,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_green",
+       "hex": "#cc4146",
+       "ratio": 4.06,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_cyan",
+       "hex": "#d97259",
+       "ratio": 5.98,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "bright_blue",
+       "hex": "#ef8f5b",
+       "ratio": 8.04,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_magenta",
+       "hex": "#cc7194",
+       "ratio": 5.84,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      }
+     ],
+     "failingContrast": [
+      {
+       "key": "green",
+       "hex": "#9c2b33",
+       "ratio": 2.58,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "brown",
+       "hex": "#7b3326",
+       "ratio": 2.15,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      }
+     ],
+     "closePairs": [
+      {
+       "keyA": "dark_foreground",
+       "hexA": "#a48666",
+       "keyB": "muted",
+       "hexB": "#937457",
+       "deltaE": 7
+      }
+     ],
+     "bluishKeys": [],
+     "surfaceSteps": [
+      {
+       "from": "darker_background",
+       "to": "dark_background",
+       "deltaL": 0.022,
+       "deltaE": 1.5
+      },
+      {
+       "from": "dark_background",
+       "to": "background",
+       "deltaL": 0.022,
+       "deltaE": 2.1
+      },
+      {
+       "from": "background",
+       "to": "lighter_background",
+       "deltaL": 0.04,
+       "deltaE": 5.2
+      }
+     ],
+     "pass": false
+    }
+   },
+   {
+    "name": "toward",
+    "shifts": {
+     "ansi": {
+      "lightness": 0,
+      "chromaScale": 0,
+      "chromaShift": 0,
+      "shiftA": 0,
+      "shiftB": 0,
+      "hueShift": 0,
+      "towardHex": "#ff8800",
+      "towardAmount": 0.3
+     }
+    },
+    "locked": {},
+    "result": {
+     "accent": "#cc432e",
+     "background": "#150b0b",
+     "blue": "#d58847",
+     "bright_blue": "#e49856",
+     "bright_cyan": "#d7844e",
+     "bright_foreground": "#d8b8a2",
+     "bright_green": "#db591f",
+     "bright_magenta": "#d4806d",
+     "bright_red": "#e36a61",
+     "bright_yellow": "#e7a63b",
+     "brown": "#955529",
+     "cyan": "#cd6d2c",
+     "dark_background": "#0f0808",
+     "dark_foreground": "#896d65",
+     "darker_background": "#090505",
+     "foreground": "#c2a08e",
+     "green": "#b74c19",
+     "light_foreground": "#b69684",
+     "lighter_background": "#211312",
+     "magenta": "#c5715e",
+     "muted": "#785c56",
+     "orange": "#df7f1b",
+     "red": "#d45a52",
+     "selection": "#3d1f1c",
+     "yellow": "#d99726"
+    },
+    "audit": {
+     "backgroundHex": "#150b0b",
+     "backgroundLuminance": 0.4,
+     "foregroundHex": "#c2a08e",
+     "foregroundLuminance": 38.6,
+     "foregroundContrast": 8.03,
+     "foregroundGrade": "AAA",
+     "checks": [
+      {
+       "key": "foreground",
+       "hex": "#c2a08e",
+       "ratio": 8.03,
+       "threshold": 7,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_foreground",
+       "hex": "#d8b8a2",
+       "ratio": 10.42,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "light_foreground",
+       "hex": "#b69684",
+       "ratio": 7.09,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "dark_foreground",
+       "hex": "#896d65",
+       "ratio": 4.09,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "muted",
+       "hex": "#785c56",
+       "ratio": 3.19,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "accent",
+       "hex": "#cc432e",
+       "ratio": 4.07,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "red",
+       "hex": "#d45a52",
+       "ratio": 4.96,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "orange",
+       "hex": "#df7f1b",
+       "ratio": 6.63,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "yellow",
+       "hex": "#d99726",
+       "ratio": 7.75,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "green",
+       "hex": "#b74c19",
+       "ratio": 3.74,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "cyan",
+       "hex": "#cd6d2c",
+       "ratio": 5.37,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "blue",
+       "hex": "#d58847",
+       "ratio": 6.86,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "magenta",
+       "hex": "#c5715e",
+       "ratio": 5.44,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "brown",
+       "hex": "#955529",
+       "ratio": 3.33,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_red",
+       "hex": "#e36a61",
+       "ratio": 5.99,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "bright_yellow",
+       "hex": "#e7a63b",
+       "ratio": 9.14,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_green",
+       "hex": "#db591f",
+       "ratio": 5.03,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "bright_cyan",
+       "hex": "#d7844e",
+       "ratio": 6.73,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "bright_blue",
+       "hex": "#e49856",
+       "ratio": 8.23,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_magenta",
+       "hex": "#d4806d",
+       "ratio": 6.55,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      }
+     ],
+     "failingContrast": [],
+     "closePairs": [
+      {
+       "keyA": "dark_foreground",
+       "hexA": "#896d65",
+       "keyB": "muted",
+       "hexB": "#785c56",
+       "deltaE": 6.9
+      },
+      {
+       "keyA": "blue",
+       "hexA": "#d58847",
+       "keyB": "bright_cyan",
+       "hexB": "#d7844e",
+       "deltaE": 5.4
+      },
+      {
+       "keyA": "bright_cyan",
+       "hexA": "#d7844e",
+       "keyB": "bright_blue",
+       "hexB": "#e49856",
+       "deltaE": 8.7
+      }
+     ],
+     "bluishKeys": [],
+     "surfaceSteps": [
+      {
+       "from": "darker_background",
+       "to": "dark_background",
+       "deltaL": 0.022,
+       "deltaE": 1.5
+      },
+      {
+       "from": "dark_background",
+       "to": "background",
+       "deltaL": 0.019,
+       "deltaE": 2
+      },
+      {
+       "from": "background",
+       "to": "lighter_background",
+       "deltaL": 0.042,
+       "deltaE": 5.4
+      }
+     ],
+     "pass": false
+    }
+   },
+   {
+    "name": "locked",
+    "shifts": {
+     "all": {
+      "lightness": 0.1,
+      "chromaScale": 0,
+      "chromaShift": 0,
+      "shiftA": 0,
+      "shiftB": 0.05,
+      "hueShift": 0,
+      "surfaceSpread": 0.4
+     }
+    },
+    "locked": {
+     "accent": true,
+     "background": true,
+     "dark_background": true
+    },
+    "result": {
+     "accent": "#cc432e",
+     "background": "#150b0b",
+     "blue": "#f0a344",
+     "bright_blue": "#ffbc6c",
+     "bright_cyan": "#f29c51",
+     "bright_foreground": "#ffd9a4",
+     "bright_green": "#f46300",
+     "bright_magenta": "#ee9880",
+     "bright_red": "#ff7d73",
+     "bright_yellow": "#ffd163",
+     "brown": "#935818",
+     "cyan": "#e47b0c",
+     "dark_background": "#0f0808",
+     "dark_foreground": "#b3895c",
+     "darker_background": "#291f00",
+     "foreground": "#eebe83",
+     "green": "#be5100",
+     "light_foreground": "#e2b478",
+     "lighter_background": "#533900",
+     "magenta": "#d8826a",
+     "muted": "#a1774d",
+     "orange": "#f99900",
+     "red": "#ee5f59",
+     "selection": "#623609",
+     "yellow": "#f3b800"
+    },
+    "audit": {
+     "backgroundHex": "#150b0b",
+     "backgroundLuminance": 0.4,
+     "foregroundHex": "#eebe83",
+     "foregroundLuminance": 56.6,
+     "foregroundContrast": 11.37,
+     "foregroundGrade": "AAA",
+     "checks": [
+      {
+       "key": "foreground",
+       "hex": "#eebe83",
+       "ratio": 11.37,
+       "threshold": 7,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_foreground",
+       "hex": "#ffd9a4",
+       "ratio": 14.49,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "light_foreground",
+       "hex": "#e2b478",
+       "ratio": 10.17,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "dark_foreground",
+       "hex": "#b3895c",
+       "ratio": 6.13,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "muted",
+       "hex": "#a1774d",
+       "ratio": 4.85,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "accent",
+       "hex": "#cc432e",
+       "ratio": 4.07,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "red",
+       "hex": "#ee5f59",
+       "ratio": 5.92,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "orange",
+       "hex": "#f99900",
+       "ratio": 8.84,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "yellow",
+       "hex": "#f3b800",
+       "ratio": 10.76,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "green",
+       "hex": "#be5100",
+       "ratio": 4.03,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "cyan",
+       "hex": "#e47b0c",
+       "ratio": 6.58,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "blue",
+       "hex": "#f0a344",
+       "ratio": 9.25,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "magenta",
+       "hex": "#d8826a",
+       "ratio": 6.75,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "brown",
+       "hex": "#935818",
+       "ratio": 3.37,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "bright_red",
+       "hex": "#ff7d73",
+       "ratio": 7.78,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_yellow",
+       "hex": "#ffd163",
+       "ratio": 13.42,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_green",
+       "hex": "#f46300",
+       "ratio": 6.11,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "bright_cyan",
+       "hex": "#f29c51",
+       "ratio": 8.9,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_blue",
+       "hex": "#ffbc6c",
+       "ratio": 11.67,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_magenta",
+       "hex": "#ee9880",
+       "ratio": 8.7,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      }
+     ],
+     "failingContrast": [],
+     "closePairs": [
+      {
+       "keyA": "lighter_background",
+       "hexA": "#533900",
+       "keyB": "selection",
+       "hexB": "#623609",
+       "deltaE": 10
+      },
+      {
+       "keyA": "dark_foreground",
+       "hexA": "#b3895c",
+       "keyB": "muted",
+       "hexB": "#a1774d",
+       "deltaE": 6.9
+      },
+      {
+       "keyA": "blue",
+       "hexA": "#f0a344",
+       "keyB": "bright_cyan",
+       "hexB": "#f29c51",
+       "deltaE": 9
+      }
+     ],
+     "bluishKeys": [],
+     "surfaceSteps": [
+      {
+       "from": "darker_background",
+       "to": "dark_background",
+       "deltaL": -0.1,
+       "deltaE": 20.1
+      },
+      {
+       "from": "dark_background",
+       "to": "background",
+       "deltaL": 0.019,
+       "deltaE": 2
+      },
+      {
+       "from": "background",
+       "to": "lighter_background",
+       "deltaL": 0.201,
+       "deltaE": 41
+      }
+     ],
+     "pass": false
+    }
+   },
+   {
+    "name": "extreme",
+    "shifts": {
+     "all": {
+      "lightness": 0.25,
+      "chromaScale": 1,
+      "chromaShift": 0,
+      "shiftA": 0.12,
+      "shiftB": 0,
+      "hueShift": 0
+     }
+    },
+    "locked": {},
+    "result": {
+     "accent": "#ffada6",
+     "background": "#891241",
+     "blue": "#ffddd4",
+     "bright_blue": "#fffbfa",
+     "bright_cyan": "#ffd9d4",
+     "bright_foreground": "#ffffff",
+     "bright_green": "#ffada6",
+     "bright_magenta": "#ffd5dc",
+     "bright_red": "#ffcad3",
+     "bright_yellow": "#ffffff",
+     "brown": "#ff4551",
+     "cyan": "#ffb3a6",
+     "dark_background": "#7f123e",
+     "dark_foreground": "#ffa3aa",
+     "darker_background": "#750f3a",
+     "foreground": "#fff7f6",
+     "green": "#ff6f6f",
+     "light_foreground": "#ffe7e5",
+     "lighter_background": "#9b1a47",
+     "magenta": "#ffb3c2",
+     "muted": "#ff8292",
+     "orange": "#ffd9cb",
+     "red": "#ffa6b8",
+     "selection": "#c6084a",
+     "yellow": "#fff0e6"
+    },
+    "audit": {
+     "backgroundHex": "#891241",
+     "backgroundLuminance": 6.1,
+     "foregroundHex": "#fff7f6",
+     "foregroundLuminance": 94.4,
+     "foregroundContrast": 8.93,
+     "foregroundGrade": "AAA",
+     "checks": [
+      {
+       "key": "foreground",
+       "hex": "#fff7f6",
+       "ratio": 8.93,
+       "threshold": 7,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_foreground",
+       "hex": "#ffffff",
+       "ratio": 9.43,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "light_foreground",
+       "hex": "#ffe7e5",
+       "ratio": 8,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "dark_foreground",
+       "hex": "#ffa3aa",
+       "ratio": 4.97,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "muted",
+       "hex": "#ff8292",
+       "ratio": 3.98,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "accent",
+       "hex": "#ffada6",
+       "ratio": 5.29,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "red",
+       "hex": "#ffa6b8",
+       "ratio": 5.12,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "orange",
+       "hex": "#ffd9cb",
+       "ratio": 7.2,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "yellow",
+       "hex": "#fff0e6",
+       "ratio": 8.47,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "green",
+       "hex": "#ff6f6f",
+       "ratio": 3.48,
+       "threshold": 3,
+       "grade": "AA-L",
+       "pass": true
+      },
+      {
+       "key": "cyan",
+       "hex": "#ffb3a6",
+       "ratio": 5.5,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "blue",
+       "hex": "#ffddd4",
+       "ratio": 7.43,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "magenta",
+       "hex": "#ffb3c2",
+       "ratio": 5.6,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "brown",
+       "hex": "#ff4551",
+       "ratio": 2.79,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      },
+      {
+       "key": "bright_red",
+       "hex": "#ffcad3",
+       "ratio": 6.58,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "bright_yellow",
+       "hex": "#ffffff",
+       "ratio": 9.43,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_green",
+       "hex": "#ffada6",
+       "ratio": 5.29,
+       "threshold": 3,
+       "grade": "AA",
+       "pass": true
+      },
+      {
+       "key": "bright_cyan",
+       "hex": "#ffd9d4",
+       "ratio": 7.24,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_blue",
+       "hex": "#fffbfa",
+       "ratio": 9.18,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      },
+      {
+       "key": "bright_magenta",
+       "hex": "#ffd5dc",
+       "ratio": 7.1,
+       "threshold": 3,
+       "grade": "AAA",
+       "pass": true
+      }
+     ],
+     "failingContrast": [
+      {
+       "key": "brown",
+       "hex": "#ff4551",
+       "ratio": 2.79,
+       "threshold": 3,
+       "grade": "fail",
+       "pass": false
+      }
+     ],
+     "closePairs": [
+      {
+       "keyA": "foreground",
+       "hexA": "#fff7f6",
+       "keyB": "yellow",
+       "hexB": "#fff0e6",
+       "deltaE": 5.7
+      },
+      {
+       "keyA": "foreground",
+       "hexA": "#fff7f6",
+       "keyB": "bright_yellow",
+       "hexB": "#ffffff",
+       "deltaE": 3.6
+      },
+      {
+       "keyA": "foreground",
+       "hexA": "#fff7f6",
+       "keyB": "bright_blue",
+       "hexB": "#fffbfa",
+       "deltaE": 1.8
+      },
+      {
+       "keyA": "bright_foreground",
+       "hexA": "#ffffff",
+       "keyB": "yellow",
+       "hexB": "#fff0e6",
+       "deltaE": 8.6
+      },
+      {
+       "keyA": "bright_foreground",
+       "hexA": "#ffffff",
+       "keyB": "bright_yellow",
+       "hexB": "#ffffff",
+       "deltaE": 0
+      },
+      {
+       "keyA": "bright_foreground",
+       "hexA": "#ffffff",
+       "keyB": "bright_blue",
+       "hexB": "#fffbfa",
+       "deltaE": 1.9
+      },
+      {
+       "keyA": "light_foreground",
+       "hexA": "#ffe7e5",
+       "keyB": "orange",
+       "hexB": "#ffd9cb",
+       "deltaE": 9.4
+      },
+      {
+       "keyA": "light_foreground",
+       "hexA": "#ffe7e5",
+       "keyB": "yellow",
+       "hexB": "#fff0e6",
+       "deltaE": 5.7
+      },
+      {
+       "keyA": "light_foreground",
+       "hexA": "#ffe7e5",
+       "keyB": "blue",
+       "hexB": "#ffddd4",
+       "deltaE": 6.1
+      },
+      {
+       "keyA": "light_foreground",
+       "hexA": "#ffe7e5",
+       "keyB": "bright_cyan",
+       "hexB": "#ffd9d4",
+       "deltaE": 6.9
+      },
+      {
+       "keyA": "light_foreground",
+       "hexA": "#ffe7e5",
+       "keyB": "bright_blue",
+       "hexB": "#fffbfa",
+       "deltaE": 9.1
+      },
+      {
+       "keyA": "light_foreground",
+       "hexA": "#ffe7e5",
+       "keyB": "bright_magenta",
+       "hexB": "#ffd5dc",
+       "deltaE": 9.3
+      },
+      {
+       "keyA": "dark_foreground",
+       "hexA": "#ffa3aa",
+       "keyB": "accent",
+       "hexB": "#ffada6",
+       "deltaE": 8
+      },
+      {
+       "keyA": "dark_foreground",
+       "hexA": "#ffa3aa",
+       "keyB": "red",
+       "hexB": "#ffa6b8",
+       "deltaE": 6.3
+      },
+      {
+       "keyA": "dark_foreground",
+       "hexA": "#ffa3aa",
+       "keyB": "magenta",
+       "hexB": "#ffb3c2",
+       "deltaE": 9.8
+      },
+      {
+       "keyA": "dark_foreground",
+       "hexA": "#ffa3aa",
+       "keyB": "bright_green",
+       "hexB": "#ffada6",
+       "deltaE": 8
+      },
+      {
+       "keyA": "accent",
+       "hexA": "#ffada6",
+       "keyB": "cyan",
+       "hexB": "#ffb3a6",
+       "deltaE": 3.9
+      },
+      {
+       "keyA": "accent",
+       "hexA": "#ffada6",
+       "keyB": "bright_green",
+       "hexB": "#ffada6",
+       "deltaE": 0
+      },
+      {
+       "keyA": "red",
+       "hexA": "#ffa6b8",
+       "keyB": "magenta",
+       "hexB": "#ffb3c2",
+       "deltaE": 6.3
+      },
+      {
+       "keyA": "orange",
+       "hexA": "#ffd9cb",
+       "keyB": "blue",
+       "hexB": "#ffddd4",
+       "deltaE": 3.3
+      },
+      {
+       "keyA": "orange",
+       "hexA": "#ffd9cb",
+       "keyB": "bright_cyan",
+       "hexB": "#ffd9d4",
+       "deltaE": 4.6
+      },
+      {
+       "keyA": "yellow",
+       "hexA": "#fff0e6",
+       "keyB": "blue",
+       "hexB": "#ffddd4",
+       "deltaE": 8.8
+      },
+      {
+       "keyA": "yellow",
+       "hexA": "#fff0e6",
+       "keyB": "bright_blue",
+       "hexB": "#fffbfa",
+       "deltaE": 6.9
+      },
+      {
+       "keyA": "cyan",
+       "hexA": "#ffb3a6",
+       "keyB": "bright_green",
+       "hexB": "#ffada6",
+       "deltaE": 3.9
+      },
+      {
+       "keyA": "blue",
+       "hexA": "#ffddd4",
+       "keyB": "bright_cyan",
+       "hexB": "#ffd9d4",
+       "deltaE": 2.7
+      },
+      {
+       "keyA": "blue",
+       "hexA": "#ffddd4",
+       "keyB": "bright_magenta",
+       "hexB": "#ffd5dc",
+       "deltaE": 8.8
+      },
+      {
+       "keyA": "bright_red",
+       "hexA": "#ffcad3",
+       "keyB": "bright_cyan",
+       "hexB": "#ffd9d4",
+       "deltaE": 9.7
+      },
+      {
+       "keyA": "bright_red",
+       "hexA": "#ffcad3",
+       "keyB": "bright_magenta",
+       "hexB": "#ffd5dc",
+       "deltaE": 5.2
+      },
+      {
+       "keyA": "bright_yellow",
+       "hexA": "#ffffff",
+       "keyB": "bright_blue",
+       "hexB": "#fffbfa",
+       "deltaE": 1.9
+      },
+      {
+       "keyA": "bright_cyan",
+       "hexA": "#ffd9d4",
+       "keyB": "bright_magenta",
+       "hexB": "#ffd5dc",
+       "deltaE": 6.3
+      }
+     ],
+     "bluishKeys": [],
+     "surfaceSteps": [
+      {
+       "from": "darker_background",
+       "to": "dark_background",
+       "deltaL": 0.023,
+       "deltaE": 3.6
+      },
+      {
+       "from": "dark_background",
+       "to": "background",
+       "deltaL": 0.02,
+       "deltaE": 4
+      },
+      {
+       "from": "background",
+       "to": "lighter_background",
+       "deltaL": 0.041,
+       "deltaE": 6.5
+      }
+     ],
+     "pass": false
+    }
+   }
+  ]
+ }
+]
