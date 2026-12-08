@@ -20,7 +20,10 @@
         const hex = value.toLowerCase();
         if (hex === emitted) return;
         const next = hexToHsv(hex);
-        hsv = {h: next.s && next.v ? next.h : hsv.h, s: next.v ? next.s : hsv.s, v: next.v};
+        // Grey has no hue and black no saturation: keep the previous ones.
+        // untrack keeps this effect from depending on the state it writes.
+        const prev = untrack(() => hsv);
+        hsv = {h: next.s && next.v ? next.h : prev.h, s: next.v ? next.s : prev.s, v: next.v};
     });
 
     function emit() {

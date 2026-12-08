@@ -392,3 +392,21 @@ describe('App overrides', () => {
         }
     });
 });
+
+describe('HsvPicker with grey colors', () => {
+    it('follows an outside change to white or black without a reactive loop', async () => {
+        const {setColor} = await import('$lib/stores/editor.svelte');
+        const {default: Inspector} = await import('$lib/components/color-picker/ColorPickerDialog.svelte');
+        const {target} = render(Inspector, {});
+        target.querySelector<HTMLButtonElement>('[data-inspector-swatch]')!.click();
+        flushSync();
+        for (const hex of ['#ffffff', '#000000', '#808080', '#336699']) {
+            setColor('background', hex);
+            expect(() => flushSync()).not.toThrow();
+        }
+        const area = pad(target.querySelector<HTMLElement>('[data-hsv-picker]')!);
+        pointer(area, 'pointerdown', 0, 0);
+        pointer(area, 'pointerup', 0, 0);
+        expect(getColors().background).toBe('#ffffff');
+    });
+});
