@@ -24,6 +24,8 @@ export function GetSupportStatus():Promise<omarchy.Support>;
 
 export function GetThemeColors():Promise<Record<string, string>>;
 
+export function GetThumbnail(arg1:string):Promise<string>;
+
 export function HandleIPC(arg1:ipc.Request):Promise<ipc.Response>;
 
 export function ListOverrideApps():Promise<Array<omarchy.OverrideApp>>;

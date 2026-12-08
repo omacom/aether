@@ -38,6 +38,10 @@ export function GetThemeColors() {
   return window['go']['main']['App']['GetThemeColors']();
 }
 
+export function GetThumbnail(arg1) {
+  return window['go']['main']['App']['GetThumbnail'](arg1);
+}
+
 export function HandleIPC(arg1) {
   return window['go']['main']['App']['HandleIPC'](arg1);
 }

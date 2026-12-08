@@ -6,6 +6,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -60,5 +61,19 @@ func TestExtractPaletteFillsEditorKeys(t *testing.T) {
 	}
 	if _, err := a.ExtractPalette(writeStripes(t), "nope", false); err == nil {
 		t.Fatal("expected an error for an unknown mode")
+	}
+}
+
+func TestGetThumbnail(t *testing.T) {
+	a := NewApp()
+	url, err := a.GetThumbnail(writeStripes(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(url, "data:image/jpeg;base64,") || len(url) > 40_000 {
+		t.Fatalf("unexpected thumbnail: %d bytes, %.40s", len(url), url)
+	}
+	if _, err := a.GetThumbnail("/tmp/not-an-image.txt"); err == nil {
+		t.Fatal("expected an error for a non-image path")
 	}
 }

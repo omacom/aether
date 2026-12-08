@@ -12,7 +12,8 @@ vi.mock('../wailsjs/go/main/App', () => ({
     RevertPreview: vi.fn(),
     SaveTheme: vi.fn(),
     ReadImageAsDataURL: vi.fn(async () => ''),
-    PickWallpaperDialog: vi.fn(async () => ''),
+    PickWallpaperDialog: vi.fn(async () => '/home/me/Pictures/new.png'),
+    GetThumbnail: vi.fn(async () => 'data:image/jpeg;base64,AAAA'),
     ListThemes: vi.fn(async () => []),
     GetDominantColors: vi.fn(async () => [
         {hex: '#AA3311', weight: 60},
@@ -339,6 +340,26 @@ describe('Wallpaper colors', () => {
         expect(App.ExtractPalette).toHaveBeenCalledWith('/themes/heavy-cream/backgrounds/latte.jpg', 'normal', true);
         expect(getColors().background).toBe('#101010');
         expect(getVariants().map(v => v.name)).toContain('Wall · Normal');
+    });
+});
+
+describe('Wallpaper picker', () => {
+    it('switches wallpaper from a thumbnail and browses for any image', async () => {
+        const {getActiveWallpaper, setActiveWallpaper} = await import('$lib/stores/editor.svelte');
+        setActiveWallpaper('/themes/heavy-cream/backgrounds/a.jpg');
+        setActiveWallpaper('/themes/heavy-cream/backgrounds/b.jpg');
+        const {default: Panel} = await import('$lib/components/sidebar/WallpaperColors.svelte');
+        const {target} = render(Panel, {});
+        const thumb = target.querySelector<HTMLButtonElement>('[data-wallpaper="/themes/heavy-cream/backgrounds/a.jpg"]')!;
+        thumb.click();
+        flushSync();
+        expect(getActiveWallpaper()).toBe('/themes/heavy-cream/backgrounds/a.jpg');
+        expect(thumb.getAttribute('aria-checked')).toBe('true');
+
+        target.querySelector<HTMLButtonElement>('[data-part="browse-wallpaper"]')!.click();
+        await vi.waitFor(() => expect(getActiveWallpaper()).toBe('/home/me/Pictures/new.png'));
+        flushSync();
+        expect(target.querySelector('[data-wallpaper="/home/me/Pictures/new.png"]')).not.toBeNull();
     });
 });
 

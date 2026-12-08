@@ -22,3 +22,23 @@ export async function loadImage(path: string): Promise<string> {
         pending.delete(path);
     }
 }
+
+let thumbs = $state<Record<string, string>>({});
+const pendingThumbs = new Set<string>();
+
+export function getThumb(path: string): string | undefined {
+    return thumbs[path];
+}
+
+export async function loadThumb(path: string): Promise<void> {
+    if (!path || thumbs[path] || pendingThumbs.has(path)) return;
+    pendingThumbs.add(path);
+    try {
+        const {GetThumbnail} = await import('../../../wailsjs/go/main/App');
+        const url = await GetThumbnail(path);
+        thumbs = {...thumbs, [path]: url};
+    } catch {
+    } finally {
+        pendingThumbs.delete(path);
+    }
+}
