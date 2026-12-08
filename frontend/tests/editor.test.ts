@@ -246,3 +246,58 @@ describe('backend sync', () => {
         stop();
     });
 });
+
+describe('Inspector color picker', () => {
+    it('opens from the swatch and drags to a new color in one undo step', async () => {
+        const {default: Inspector} = await import('$lib/components/color-picker/ColorPickerDialog.svelte');
+        const {target} = render(Inspector, {});
+        expect(target.querySelector('[data-hsv-picker]')).toBeNull();
+
+        target.querySelector<HTMLButtonElement>('[data-inspector-swatch]')!.click();
+        flushSync();
+        const picker = target.querySelector<HTMLElement>('[data-hsv-picker]')!;
+        expect(picker).not.toBeNull();
+
+        const area = pad(picker);
+        pointer(area, 'pointerdown', 200, 0);
+        pointer(area, 'pointermove', 100, 50);
+        pointer(area, 'pointerup', 100, 50);
+        const {hexToHsv} = await import('$lib/utils/color');
+        const hsv = hexToHsv(getColors().background);
+        expect(hsv.s).toBeCloseTo(50, 0);
+        expect(hsv.v).toBeCloseTo(50, 0);
+
+        undo();
+        expect(getColors().background).toBe(cream.colors.background);
+    });
+
+    it('round-trips hex through HSV', async () => {
+        const {hexToHsv, hsvToHex} = await import('$lib/utils/color');
+        for (const hex of ['#f5e2b9', '#150b0b', '#c2a08e', '#000000', '#ffffff', '#3366cc']) {
+            const {h, s, v} = hexToHsv(hex);
+            expect(hsvToHex(h, s, v)).toBe(hex);
+        }
+    });
+});
+
+describe('Inspector extras', () => {
+    it('applies a harmony color and records it as recent', async () => {
+        vi.useFakeTimers();
+        try {
+            const {default: Inspector} = await import('$lib/components/color-picker/ColorPickerDialog.svelte');
+            const {getRecentColors} = await import('$lib/stores/recentColors.svelte');
+            const {target} = render(Inspector, {});
+            const comp = [...target.querySelectorAll<HTMLButtonElement>('[data-inspector-harmony] button')].find(b => b.textContent?.includes('Comp'))!;
+            comp.click();
+            flushSync();
+            const applied = getColors().background;
+            expect(applied).not.toBe(cream.colors.background);
+            vi.advanceTimersByTime(700);
+            flushSync();
+            expect(getRecentColors()[0]).toBe(applied);
+            expect(target.querySelector('[data-inspector-recent] button')).not.toBeNull();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+});

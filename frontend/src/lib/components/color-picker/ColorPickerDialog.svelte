@@ -1,5 +1,6 @@
 <script lang="ts">
-    import {untrack} from 'svelte';
+    import {onDestroy, untrack} from 'svelte';
+    import {getRecentColors, pushRecentColor} from '$lib/stores/recentColors.svelte';
     import {endGesture, getColors, getLockedKeys, setColor, toggleLocked} from '$lib/stores/editor.svelte';
     import {COLOR_MODELS, getColorModel, getSelectedKey, setColorModel, type ColorModel} from '$lib/stores/ui.svelte';
     import {keyLabel} from '$lib/constants/palette-keys';
@@ -15,6 +16,7 @@
     import {clamp} from '$lib/utils/math';
     import ChannelSlider from './ChannelSlider.svelte';
     import ShadeGrid from './ShadeGrid.svelte';
+    import HsvPicker from './HsvPicker.svelte';
     import LockIcon from '$lib/components/shared/LockIcon.svelte';
     import Segmented from '$lib/components/shared/Segmented.svelte';
 
@@ -42,7 +44,8 @@
     let hsl = $state(untrack(() => hexToHsl(current)));
     let oklch = $state(untrack(() => hexToOKLCH(current)));
     let rgb = $derived(hexToRgb(current));
-    let authored = {key: '', hex: '', model: '' as ColorModel | ''};
+    let authored = {key: '', hex: '', model: '' as ColorModel | 'hsv' | ''};
+    let pickerOpen = $state(false);
 
     $effect(() => {
         const hex = current;
@@ -51,11 +54,27 @@
         if (!own || authored.model !== 'oklch') oklch = hexToOKLCH(hex);
     });
 
-    function apply(hex: string, m: ColorModel | '' = '') {
+    const RECENT_DELAY_MS = 600;
+    let recentTimer: ReturnType<typeof setTimeout> | undefined;
+    onDestroy(() => clearTimeout(recentTimer));
+
+    function apply(hex: string, m: ColorModel | 'hsv' | '' = '') {
         if (locked) return;
         authored = {key, hex: hex.toLowerCase(), model: m};
         setColor(key, hex);
+        clearTimeout(recentTimer);
+        recentTimer = setTimeout(() => pushRecentColor(hex), RECENT_DELAY_MS);
     }
+
+    const HARMONY = [
+        {label: 'An−', delta: -30, title: 'Analogous −30°'},
+        {label: 'Tri−', delta: -120, title: 'Triad −120°'},
+        {label: 'Comp', delta: 180, title: 'Complement 180°'},
+        {label: 'Tri+', delta: 120, title: 'Triad +120°'},
+        {label: 'An+', delta: 30, title: 'Analogous +30°'},
+    ];
+    let harmony = $derived(HARMONY.map(h => ({...h, hex: oklchToHexGamutSafe({...oklch, H: (oklch.H + h.delta + 360) % 360})})));
+    let recents = $derived(getRecentColors());
 
     function onHex(value: string) {
         hexInput = value;
@@ -125,9 +144,23 @@
         </button>
     </header>
 
-    <div class="border-border relative h-20 shrink-0 border" style:background-color={current}>
+    <button
+        type="button"
+        class="border-border relative h-20 shrink-0 border text-left disabled:cursor-not-allowed {pickerOpen ? 'border-accent' : 'hover:border-fg-dimmed'}"
+        style:background-color={current}
+        onclick={() => (pickerOpen = !pickerOpen)}
+        disabled={locked}
+        aria-expanded={pickerOpen}
+        aria-label="{pickerOpen ? 'Close' : 'Open'} color picker"
+        title={locked ? 'Unlock to edit' : 'Pick a color'}
+        data-inspector-swatch
+    >
         <span class="absolute bottom-2 left-2.5 text-[20px] font-semibold leading-none" style:color={contrastInk(current)} aria-hidden="true">Aa</span>
-    </div>
+    </button>
+
+    {#if pickerOpen && !locked}
+        <HsvPicker value={current} onchange={hex => apply(hex, 'hsv')} oncommit={endGesture} />
+    {/if}
 
     <div class="flex gap-1">
         <input
@@ -270,4 +303,41 @@
         {@render eyebrow('Shades')}
         <ShadeGrid hue={hsl.h} saturation={hsl.s} lightness={hsl.l} disabled={locked} onselect={c => apply(c)} />
     </section>
+
+    <section class="flex flex-col gap-1.5" data-inspector-harmony>
+        {@render eyebrow('Harmony')}
+        <div class="grid grid-cols-5 gap-1">
+            {#each harmony as h (h.label)}
+                <button
+                    type="button"
+                    class="border-border hover:border-fg-dimmed flex flex-col border transition-colors disabled:opacity-40"
+                    onclick={() => apply(h.hex)}
+                    disabled={locked}
+                    title="{h.title} · {h.hex}"
+                >
+                    <span class="block h-6 w-full" style:background-color={h.hex}></span>
+                    <span class="text-fg-dimmed py-[3px] text-center font-mono text-[9.5px] leading-none">{h.label}</span>
+                </button>
+            {/each}
+        </div>
+    </section>
+
+    {#if recents.length}
+        <section class="flex flex-col gap-1.5" data-inspector-recent>
+            {@render eyebrow('Recent')}
+            <div class="grid grid-cols-12 gap-[3px]">
+                {#each recents as hex (hex)}
+                    <button
+                        type="button"
+                        class="aspect-square shadow-[inset_0_0_0_1px_rgba(128,128,128,0.25)] transition-transform hover:-translate-y-px disabled:opacity-40"
+                        style:background-color={hex}
+                        onclick={() => apply(hex)}
+                        disabled={locked}
+                        title={hex}
+                        aria-label="Apply {hex}"
+                    ></button>
+                {/each}
+            </div>
+        </section>
+    {/if}
 </aside>

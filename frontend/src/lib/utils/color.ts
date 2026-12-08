@@ -89,6 +89,32 @@ export function hslToHex(h: number, s: number, l: number): string {
     );
 }
 
+export function hexToHsv(hex: string): {h: number; s: number; v: number} {
+    const {r: r8, g: g8, b: b8} = hexToRgb(hex);
+    const r = r8 / 255;
+    const g = g8 / 255;
+    const b = b8 / 255;
+    const max = Math.max(r, g, b);
+    const d = max - Math.min(r, g, b);
+    let h = 0;
+    if (d) {
+        if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+        else if (max === g) h = ((b - r) / d + 2) / 6;
+        else h = ((r - g) / d + 4) / 6;
+    }
+    return {h: h * 360, s: max ? (d / max) * 100 : 0, v: max * 100};
+}
+
+export function hsvToHex(h: number, s: number, v: number): string {
+    const ss = s / 100;
+    const vv = v / 100;
+    const f = (n: number) => {
+        const k = (n + (((h % 360) + 360) % 360) / 60) % 6;
+        return (vv - vv * ss * Math.max(0, Math.min(k, 4 - k, 1))) * 255;
+    };
+    return rgbToHex(f(5), f(3), f(1));
+}
+
 export function copyColor(hex: string): void {
     navigator.clipboard
         .writeText(hex)
