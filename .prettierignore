@@ -1,9 +1,0 @@
-node_modules
-*.log
-.cache
-dist
-build
-frontend/wailsjs
-*.swp
-*.swo
-*~

@@ -1,17 +1,26 @@
-.PHONY: build dev test clean
-
-WAILS := $(shell command -v wails 2>/dev/null || echo $(HOME)/go/bin/wails)
-WEBKIT_TAGS := $(shell pkg-config --exists webkit2gtk-4.0 2>/dev/null || echo "-tags webkit2_41")
+.PHONY: build dev test clippy clean install
 
 build:
-	$(WAILS) build $(WEBKIT_TAGS)
+	cargo build --release -p aether-app
+	mkdir -p build/bin
+	cp target/release/aether build/bin/aether.new
+	chmod 755 build/bin/aether.new
+	mv -f build/bin/aether.new build/bin/aether
 
 dev:
-	$(WAILS) dev $(WEBKIT_TAGS)
+	cargo run -p aether-app
 
 test:
-	go test -tags webkit2_41 ./...
-	cd frontend && npm run check && npm test
+	cargo test --workspace
+	cargo clippy --workspace --all-targets -- -D warnings
+
+clippy:
+	cargo clippy --workspace --all-targets -- -D warnings
+
+install: build
+	install -Dm755 build/bin/aether /usr/local/bin/aether
+	install -Dm644 li.oever.aether.desktop /usr/local/share/applications/li.oever.aether.desktop
+	install -Dm644 icon.png /usr/local/share/icons/hicolor/512x512/apps/aether.png
 
 clean:
-	rm -rf build/bin
+	rm -rf build/bin target

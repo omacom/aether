@@ -1,67 +1,47 @@
 # Troubleshooting
 
-## Blocking Window: Aether Needs Omarchy 4.5 or Later
+## Aether Needs Omarchy 4.5 or Later
 
-Aether runs `omarchy version` once at startup and requires Omarchy 4.5.0 or later, patch release candidates from 4.5.1, release candidates from 4.6, or `omarchy-dev` builds from `r7474`.
-
-1. Check what Omarchy reports:
+Aether runs `omarchy version` at startup and requires Omarchy 4.5.0+ (or `omarchy-dev` from `r7474`).
 
 ```bash
 omarchy version
-```
-
-2. Update Omarchy and restart Aether:
-
-```bash
 omarchy-update
 ```
 
-## App Does Not Start
+## Unsaved Draft Recovery
+
+Unsaved changes are stored in `~/.local/state/aether/drafts/`.
+
+- To discard unsaved changes for the open theme, open the top bar **State pill** and click **Revert to disk** (`Ctrl+Shift+R`), which is undoable with `Ctrl+Z`.
+- To clear all temporary session state and drafts manually:
 
 ```bash
-# Confirm WebKitGTK 4.1 is installed
-sudo pacman -S webkit2gtk-4.1
-
-# Run from a terminal to inspect errors
-aether
+rm -rf ~/.local/state/aether
 ```
 
-If Aether reports that an instance is already running after a crash, check `~/.config/aether/aether.sock` and remove stale socket files if no `aether` process exists.
+## Stale Socket or MCP Connection Issues
 
-## Wallhaven Does Not Load
-
-- Check your network connection.
-- Anonymous requests are limited to 45 requests per minute.
-- Add your API key in **Wallpapers** under `Wallhaven` inside the `Purity` filter chip.
-- Clear cached Wallhaven thumbnails:
+If MCP reports that Aether is not running or a stale socket remains after a hard crash:
 
 ```bash
-rm -rf ~/.cache/aether/wallhaven-thumbs
+ls -la ~/.config/aether/editor.sock*
 ```
 
-## Theme Does Not Apply
+Remove stale `editor.sock` and `editor.sock.pid` only if no `aether` GUI process is running (`pgrep -a aether`).
 
-1. Check `~/.config/omarchy/themes/aether/` for `.aether-managed` and `colors.toml`.
-2. Check the active Omarchy theme with `cat ~/.local/state/omarchy/current/theme.name`.
-3. Run `omarchy theme set aether` directly in a terminal and inspect any error output.
+## GPU / Rendering Fallback
 
-## Custom App Symlink Error
-
-Aether refuses to replace an existing regular file at a custom app `destination` path. Move or back up the existing file at that path, then apply again so Aether can create the symlink.
-
-## Shell Selector Does Not Open
+Aether renders via Rune on Vulkan/OpenGL. To test or run with Rune's CPU software renderer:
 
 ```bash
-omarchy plugin list
-omarchy-shell shell rescanPlugins
-omarchy plugin enable aether.wallpapers
-omarchy plugin enable aether.blueprints
+RUNE_CPU_FIRST=1 ./build/bin/aether
 ```
 
-Reinstall missing plugins with `aether-install-omarchy-plugins`.
+## Clearing Caches
 
-## Extracted Colors Look Off
+Wallpaper thumbnails and extracted palette caches are safely regeneratable:
 
-- Try another mode in the `Extract` tab or run `aether --generate wallpaper.jpg --extract-mode material`.
-- Switch `Base` between `Dark` and `Light` in the `Extract` tab.
-- Fine-tune the palette in the `Adjust` tab or edit individual slots in the right inspector.
+```bash
+rm -rf ~/.cache/aether
+```

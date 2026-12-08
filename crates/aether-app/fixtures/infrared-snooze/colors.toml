@@ -1,0 +1,52 @@
+# Infrared Snooze
+#
+# A dim room lit by a heat lamp. Warm red-black surfaces, a red-led warm
+# spectrum (ember red first, then amber and honey) for anything that glows, and dim dusty colours for
+# everything else. This file is the source of truth: every other file in the
+# theme takes its colours from here.
+#
+# Kept dim on purpose: the text is about 40% of white instead of 70%, and
+# every colour keeps its blue channel low. The ANSI green, blue, magenta and
+# cyan slots are warm too (deep ember, peach, rose, terracotta), like Lumon
+# and Invasion keep theirs in their own hue, so terminal tools that hardcode
+# those names (fastfetch, ls, git) stay in the theme.
+
+mode = "dark"
+
+# Ember red: focus, cursor, active border. The theme's red. Leans slightly
+# orange so it never reads as an error.
+accent = "#cc432e"
+selection = "#3d1f1c"
+muted = "#785c56"
+
+background = "#150b0b"
+dark_background = "#0f0808"
+darker_background = "#090505"
+lighter_background = "#211312"
+
+foreground = "#c2a08e"
+dark_foreground = "#896d65"
+light_foreground = "#b69684"
+bright_foreground = "#d8b8a2"
+
+# Errors and deletions. Leans pink, so it stays apart from the ember red accent.
+red = "#c2445f"
+yellow = "#c99a4a"
+orange = "#d27a3a"
+green = "#993223"
+cyan = "#b8603e"
+blue = "#c4865f"
+magenta = "#ad6670"
+brown = "#6b3f30"
+
+bright_red = "#d85c74"
+bright_yellow = "#dcb060"
+bright_green = "#cc432e"
+bright_cyan = "#c68065"
+bright_blue = "#d89c74"
+bright_magenta = "#c27b85"
+
+# Shared by Hyprland window borders and the Omarchy shell (popups,
+# notifications, lock screen). Deep red to ember red to amber.
+hyprland_active_border = "rgba(9e2418dd) rgba(cc432edd) rgba(cc432edd) rgba(d27a3abb) 45deg"
+hyprland_inactive_border = "rgba(3d1f1c99)"

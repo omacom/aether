@@ -1,0 +1,421 @@
+[
+  {
+    "name": "launch_editor",
+    "description": "Launch the Aether palette editor window if not running, optionally opening an Omarchy theme by name or directory path. Returns the live editor state.",
+    "inputSchema": {
+      "properties": {
+        "theme": {
+          "description": "Optional Omarchy theme slug (e.g. 'heavy-cream', 'infrared-snooze') or path to a theme folder / colors.toml.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "name": "list_themes",
+    "description": "List installed Omarchy themes with their paths (resolving symlinks to git repos), light/dark mode, key colors, and active status.",
+    "inputSchema": {
+      "properties": {},
+      "type": "object"
+    }
+  },
+  {
+    "name": "open_theme",
+    "description": "Open an Omarchy theme by name (e.g. 'heavy-cream', 'infrared-snooze') or path in the live Aether editor. Launches the editor window automatically if closed.",
+    "inputSchema": {
+      "properties": {
+        "theme": {
+          "description": "Theme slug, display name, directory path, or colors.toml file path.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "theme"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "get_state",
+    "description": "Read the current live editor state: open theme metadata, mode, all semantic colors, active per-group shifts, locked keys, variants, wallpaper, dirty status, and full contrast/dE/bluish audit report.",
+    "inputSchema": {
+      "properties": {},
+      "type": "object"
+    }
+  },
+  {
+    "name": "set_colors",
+    "description": "Set specific semantic colors.toml keys by name (e.g. background, dark_background, darker_background, lighter_background, foreground, accent, selection, muted, red..bright_magenta), mode, or native keys like hyprland_active_border.",
+    "inputSchema": {
+      "properties": {
+        "colors": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Map of semantic key names to #rrggbb hex values.",
+          "type": "object"
+        },
+        "mode": {
+          "enum": [
+            "light",
+            "dark"
+          ],
+          "type": "string"
+        },
+        "native_colors": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Extra non-hex keys in colors.toml such as hyprland_active_border.",
+          "type": "object"
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "name": "shift_colors",
+    "description": "Shift a color group ('all', 'surfaces', 'text', 'ui', 'ansi') or explicit list of keys in perceptually uniform OKLab/OKLCH space. Updates the live GUI so the user can inspect and refine directly by dragging.",
+    "inputSchema": {
+      "properties": {
+        "bake": {
+          "description": "Commit the shift into the base palette and zero the sliders.",
+          "type": "boolean"
+        },
+        "chroma_scale": {
+          "description": "Multiplicative OKLCH chroma change (-1.0 to 1.0, e.g. 0.5 = +50% vibrance, -0.3 = 30% softer) preserving lightness.",
+          "type": "number"
+        },
+        "chroma_shift": {
+          "description": "Additive OKLCH chroma nudge (-0.12 to 0.12).",
+          "type": "number"
+        },
+        "enforce_contrast": {
+          "description": "Auto-adjust lightness of unlocked failing keys to meet contrast rules.",
+          "type": "boolean"
+        },
+        "group": {
+          "description": "Target color group. Defaults to 'all'.",
+          "enum": [
+            "all",
+            "surfaces",
+            "text",
+            "ui",
+            "ansi"
+          ],
+          "type": "string"
+        },
+        "hue_shift": {
+          "description": "OKLCH hue rotation in degrees (-180 to 180).",
+          "type": "number"
+        },
+        "keys": {
+          "description": "Optional explicit list of keys to shift instead of a named group.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "lightness": {
+          "description": "Additive OKLab lightness offset (-0.35 to 0.35). Positive = lighter/closer to white, negative = dimmer/deeper.",
+          "type": "number"
+        },
+        "min_ansi_contrast": {
+          "description": "Minimum accent/muted/ANSI contrast ratio when enforce_contrast is true (default 3.0).",
+          "type": "number"
+        },
+        "min_fg_contrast": {
+          "description": "Minimum foreground contrast ratio when enforce_contrast is true (default 7.0).",
+          "type": "number"
+        },
+        "shift_a": {
+          "description": "OKLab green (-a) to red/ember (+a) chromatic shift (-0.15 to 0.15).",
+          "type": "number"
+        },
+        "shift_b": {
+          "description": "OKLab blue/cool (-b) to yellow/amber (+b) chromatic shift (-0.15 to 0.15).",
+          "type": "number"
+        },
+        "surface_spread": {
+          "description": "Scale layer contrast between darker_background, dark_background, background, and lighter_background (-0.8 to 1.0).",
+          "type": "number"
+        },
+        "toward_amount": {
+          "description": "Blend factor toward toward_hex (0 to 1).",
+          "type": "number"
+        },
+        "toward_hex": {
+          "description": "Optional #rrggbb color to pull targeted colors toward in OKLab (e.g. '#ffffff' or '#cc432e').",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "name": "reset_shifts",
+    "description": "Reset non-destructive shifts for a single group or all groups, or reload the theme cleanly from disk.",
+    "inputSchema": {
+      "properties": {
+        "group": {
+          "description": "Group name to reset, or omit for all groups.",
+          "type": "string"
+        },
+        "reload_from_disk": {
+          "description": "Discard unsaved edits and reload colors.toml from disk.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "name": "push_variants",
+    "description": "Push named candidate palettes (e.g. W1, W2, +50% Creams) into the editor's live Variants strip so the user can click between them in the desktop preview and refine by dragging instead of viewing static HTMLs.",
+    "inputSchema": {
+      "properties": {
+        "replace": {
+          "description": "Replace existing non-Original variants instead of appending.",
+          "type": "boolean"
+        },
+        "select": {
+          "description": "Optional variant name to activate immediately.",
+          "type": "string"
+        },
+        "variants": {
+          "items": {
+            "properties": {
+              "colors": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Full or partial semantic key map; omitted keys inherit the current palette.",
+                "type": "object"
+              },
+              "description": {
+                "type": "string"
+              },
+              "mode": {
+                "enum": [
+                  "light",
+                  "dark"
+                ],
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "colors"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "variants"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "select_variant",
+    "description": "Switch the live editor to a named variant from the Variants strip (including 'Original').",
+    "inputSchema": {
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "set_locked",
+    "description": "Lock or unlock specific semantic color keys so group shifts and contrast fixes leave them untouched.",
+    "inputSchema": {
+      "properties": {
+        "locks": {
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "locks"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "set_wallpaper",
+    "description": "Change the wallpaper displayed behind the live Desktop Preview.",
+    "inputSchema": {
+      "properties": {
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "audit_palette",
+    "description": "Audit contrast ratios against background, CIELAB dE76 separation, bluish channel dominance, foreground luminance %, and surface layer steps. Can audit the live editor or any theme on disk, and optionally fix contrast failures.",
+    "inputSchema": {
+      "properties": {
+        "fix": {
+          "description": "Auto-fix unlocked low-contrast keys in the live editor.",
+          "type": "boolean"
+        },
+        "min_ansi_contrast": {
+          "description": "Minimum accent/muted/ANSI contrast ratio (default 3.0).",
+          "type": "number"
+        },
+        "min_de": {
+          "description": "Minimum CIELAB dE76 separation (default 10).",
+          "type": "number"
+        },
+        "min_fg_contrast": {
+          "description": "Minimum foreground contrast ratio (default 7.0).",
+          "type": "number"
+        },
+        "theme": {
+          "description": "Optional theme name or path to audit headlessly without mutating the editor.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "name": "list_override_apps",
+    "description": "List the apps that take per-theme color overrides (kitty, neovim, btop, ...), the file each writes into the theme folder, and the colors.toml keys each app's Omarchy template reads.",
+    "inputSchema": {
+      "properties": {},
+      "type": "object"
+    }
+  },
+  {
+    "name": "set_app_overrides",
+    "description": "Override palette colors for one app only, e.g. a darker background in kitty. Keys are colors.toml names. An empty string removes that override. save_theme renders the app's file into the theme folder with Omarchy's own template. Apps listed in get_state.handWrittenApps ship their own file and cannot be overridden.",
+    "inputSchema": {
+      "properties": {
+        "app": {
+          "description": "App id from list_override_apps.",
+          "type": "string"
+        },
+        "clear": {
+          "description": "Drop this app's existing overrides before applying colors.",
+          "type": "boolean"
+        },
+        "colors": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Map of colors.toml key to hex, or \"\" to remove.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "app"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "extract_from_wallpaper",
+    "description": "Build a full palette from a wallpaper with one extraction style and add it to the variants bar as a new selected variant. Nothing is saved.",
+    "inputSchema": {
+      "properties": {
+        "light": {
+          "description": "Build a light palette. Defaults to the editor's current mode.",
+          "type": "boolean"
+        },
+        "mode": {
+          "description": "Extraction style (default normal).",
+          "enum": [
+            "normal",
+            "muted",
+            "pastel",
+            "material",
+            "bright",
+            "colorful",
+            "monochromatic",
+            "analogous",
+            "complementary",
+            "split-complementary",
+            "triadic",
+            "tetradic",
+            "earthtone",
+            "forest",
+            "ocean",
+            "sunset",
+            "fire",
+            "midnight",
+            "aurora",
+            "neon",
+            "vaporwave",
+            "high-contrast",
+            "duotone"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "description": "Variant name (default \"Wall · <mode>\").",
+          "type": "string"
+        },
+        "path": {
+          "description": "Image path. Defaults to the editor's active wallpaper.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "name": "save_theme",
+    "description": "Surgically write the current editor palette back to colors.toml (preserving comments, key ordering, and native keys), and render any app overrides into their app files. Hand-written app files are never touched. Optionally archive the prior colors.toml and re-apply to Omarchy without cycling the wallpaper.",
+    "inputSchema": {
+      "properties": {
+        "apply": {
+          "description": "Apply the saved theme to the Omarchy desktop keeping the current wallpaper.",
+          "type": "boolean"
+        },
+        "archive_backup": {
+          "description": "Copy the previous colors.toml to archive/palettes/ before overwriting.",
+          "type": "boolean"
+        },
+        "path": {
+          "description": "Optional explicit colors.toml or theme dir path (defaults to the currently open theme).",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "name": "apply_preview",
+    "description": "Temporarily apply the current editor palette to the live Omarchy desktop without editing the theme repo's colors.toml, or revert back to the prior theme.",
+    "inputSchema": {
+      "properties": {
+        "revert": {
+          "description": "Revert the desktop back to the previous non-Aether Omarchy theme.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    }
+  }
+]

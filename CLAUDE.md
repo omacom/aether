@@ -1,119 +1,52 @@
 # Aether — agent notes
 
-Desktop theming app. **Wails 2** (Go backend) + **Svelte 5** frontend (TypeScript, Tailwind v4). Extracts color palettes from wallpapers and applies cohesive themes across an Omarchy desktop (Omarchy 4.5 or later only).
+Native GPU-rendered Rust theme studio for Omarchy (4.5 or later), built with **Rune** (`anomalyco/rune`, cloned in `.repos/rune` as an offline reference and gitignored).
 
-## Detailed project docs (outside the repo)
+## Workspace layout
 
-Architecture decisions, design rationale, flow diagrams, ADRs, feature specs, and historical context live at:
-
+```text
+Cargo.toml
+crates/
+├── aether-core/        # Pure Rust backend (zero GUI dependencies)
+│   ├── src/
+│   │   ├── color/      # OKLab/OKLCH, HSV, group shifts, WCAG/dE76/bluish audit, harmonies
+│   │   ├── extraction/ # OKLab median-cut dominant colors, 23 palette modes, disk-cached thumbnails
+│   │   ├── omarchy/    # Theme discovery (is_own symlinks, taglines), surgical colors.toml save,
+│   │   │               # Omarchy template overrides, live preview & revert, version check
+│   │   ├── session.rs  # XDG state persistence (session.json + per-theme drafts/<sha256>.json)
+│   │   ├── state.rs    # EditorCore, SharedEditor, undo/redo with gesture coalescing, IPC dispatch
+│   │   ├── ipc.rs      # Unix socket server/client (~/.config/aether/editor.sock, 0600, PID flock)
+│   │   └── mcp.rs      # Stdio JSON-RPC 2.0 MCP server (17 tools)
+│   └── tests/          # Go parity fixtures (go-shift-audit.json, go-extraction.jsonl) + editor tests
+└── aether-app/         # Rune GPU frontend + CLI binary (`aether`)
+    ├── fixtures/       # Downscaled theme fixtures for offline headless verification scenes
+    └── src/            # Studio tokens, Live<Color> bus, WGSL shaders, widgets, views, scenes
+assets/apps/            # Multi-color app SVG logos embedded at compile time
 ```
-~/Documents/bjarne/projects/Aether
-```
-
-**Read that folder** before making non-trivial changes or when the user asks "how does X work". **Write new detailed docs there** — the repo's `docs/` folder is reserved for user-facing documentation (CLI, installation, custom apps, templates). Content in `~/Documents/bjarne/projects/Aether` is deliberately outside git.
-
-See the `aether-docs` skill (`.claude/skills/aether-docs/SKILL.md`) for the full convention.
 
 ## Commands
 
-From repo root (requires Go + `wails` CLI + Node):
+- `make build` — release build installed atomically to `build/bin/aether`
+- `make dev` — `cargo run -p aether-app`
+- `make test` — `cargo test --workspace && cargo clippy --workspace --all-targets -- -D warnings`
+- `make install` — install binary, icon, and desktop entry
 
-- `make dev` — live-reload dev build
-- `make build` — production build (`build/bin/aether`)
-- `make test` — `go test ./internal/... ./cli/...`
-- `make install` — system install (copies to `/usr/bin/`)
+### Headless UI verification
 
-Inside `frontend/`:
-
-- `npm run check` — svelte-check type-checking (run before committing frontend code)
-- `npm test` — Vitest/jsdom regression tests with mocked Wails calls
-- `npm run dev` — Vite dev server (usually invoked by `wails dev`)
-
-Pre-commit hook runs **prettier** on changed JS/TS/Svelte files and **gofmt** on Go. Don't bypass it.
-
-## Layout
-
-```
-app.go                  # Wails app struct; ALL exported methods auto-bound to frontend
-main.go                 # entry point
-internal/
-├── extraction/         # palette extraction (OKLab median-cut)
-├── theme/              # theme state, applier, format classifier (IsImageFile)
-├── wallpaper/          # file scanning, image thumbnails
-├── blueprint/          # saved theme snapshots
-├── color/              # color math (RGB/OKLab/HSL/Adjustments)
-├── template/           # per-app template engine
-├── wallhaven/          # wallhaven.cc API client
-├── batch/              # batch palette generation
-├── favorites/, omarchy/, platform/
-frontend/
-├── src/
-│   ├── App.svelte              # top-level router
-│   ├── app.css                 # Tailwind + theme tokens (light-mode class flips them)
-│   ├── lib/
-│   │   ├── components/         # UI (editor/, sidebar/, color-picker/, blueprints/, wallhaven/, ...)
-│   │   ├── stores/*.svelte.ts  # reactive state (Svelte 5 runes, .svelte.ts extension required)
-│   │   ├── utils/              # color.ts, canvas-filters.ts, keyboard.ts, debounce.ts
-│   │   ├── constants/colors.ts # ANSI / extended color labels
-│   │   └── types/theme.ts      # shared TS types + DEFAULT_PALETTE / DEFAULT_ADJUSTMENTS
-└── wailsjs/go/         # generated bindings — DO NOT HAND-EDIT EXCEPT AS LAST RESORT
+```bash
+./target/debug/aether --list-scenes
+./target/debug/aether --scene heavy-cream --snap /tmp/heavy-cream.png --size 1280x820 --scale 2 --settle
+./target/debug/aether --scene heavy-cream --tree /tmp/heavy-cream.json --settle
+RUNE_CPU_FIRST=1 ./target/debug/aether --scene color-inspector --snap /tmp/cpu.png --size 1280x820 --scale 2 --settle
 ```
 
-## Svelte 5 conventions
+## Architecture rules
 
-- Stores live in `*.svelte.ts` files and expose `getX()` / `setX()` functions that read/mutate module-scoped `$state`. Never export the state directly — callers use getters so TS can see the boundary.
-- Components use runes: `$state`, `$derived`, `$props`, `$effect`. No `writable/derived` from `svelte/store`.
-- **`$effect` dependency tracking pattern**: to force an effect to track non-reactive-read values, touch them:
-  ```ts
-  $effect(() => {
-      const _ = JSON.stringify(points);   // deep mutation tracker
-      const __ = histogram.length;
-      const ___ = getLightMode();
-      draw();
-  });
-  ```
-  Throw-away `_` / `__` / `___` names are the established pattern (see `CurvesEditor.svelte`, `WallpaperEditor.svelte`).
-- Single-use `$derived` is fine to inline. Multi-use or non-trivial expressions get a named derived.
+- **Studio chrome follows the active Omarchy theme** (`~/.local/state/omarchy/current/theme/colors.toml`, polled by `watch::spawn_chrome`): its mode picks Light or Dark, and `Studio::from_theme` dresses surfaces, text and the primary button in its background, foreground and accent. The edited theme's own `mode` (the top-bar moon/sun toggle) never changes the chrome. Headless scenes use plain grey chrome unless `AETHER_CHROME=path/to/colors.toml` is set. Never dim/brighten palette swatch fills on hover/press.
+- **`Live<Color>` zero-commit bus**: Bind palette-colored elements through the live bus; use `Live::snap` + `Tx::live_only()` during pointer drags and `Live::set` + `COLOR` spring on discrete updates.
+- **No blocking I/O on the UI thread**: Draft persistence runs through `DebouncedSessionSaver` (flushed synchronously on quit/save/revert). Wallpaper decoding, thumbnails, and 23-style extraction run off the UI thread.
+- **Atomic binary updates**: If `build/bin/aether mcp` is running, always copy to a temp file in `build/bin/` and atomically `mv` over `build/bin/aether` (handled by `make build`).
 
-## Theming & styles
+## Commit convention
 
-- Theme tokens in `frontend/src/app.css` under `@theme { ... }` (dark) and `:root.light-mode { ... }` (overrides). Tokens: `bg-bg-primary/secondary/surface/elevated/hover`, `text-fg-primary/secondary/dimmed`, `border-border/border-focus`, `text-accent`, `bg-accent-muted`, `text-destructive/success/warning`.
-- Light mode toggles via `document.documentElement.classList.add('light-mode')` — tied to the `getLightMode()` store and applied by `ActionBar.svelte`'s `handleApply`.
-- **Overlay coloring rule**: UI that sits on top of the wallpaper image uses fixed scrim colors (`bg-black/60..80` + `text-white`) because image content is arbitrary. UI that sits on top of app chrome uses theme tokens (`bg-bg-secondary` + `text-fg-primary` + `border-border`) so it inverts correctly in light mode. Never `text-fg-primary` on a black scrim — it goes invisible in light mode.
-- Canvas rendering: canvas can't inherit CSS vars. Read `getLightMode()` in your `draw()` and branch on ink color (see `CurvesEditor.svelte`'s `ink(alpha)` helper).
-- Tooltips: use the native `title=` attribute (pattern in `WallpaperHero.svelte`, `HeaderBar.svelte`). No custom tooltip component.
-- `border-radius: 0` is enforced globally (see `app.css`). Don't fight it.
-
-## Wails bindings gotchas
-
-- Generated request classes (e.g. `main.ApplyThemeRequest`, `main.SaveBlueprintRequest`) include an instance method `convertValues`, so plain object literals fail structural type-checks. Workaround: `import type {main}`, then cast `{...} as unknown as main.ApplyThemeRequest`. Don't `as any` — lose field type-checking.
-- `Adjustments` is a class with numeric fields but no index signature, so it's not assignable to `Record<string, number>`. Spread it: `adjustments: {...getAdjustments()}` — the resulting plain object is structurally compatible.
-- New Go method on `App` → need to update `frontend/wailsjs/go/main/App.d.ts`, `App.js`, and if it returns/accepts a named Go struct also `frontend/wailsjs/go/models.ts`. The `wails` CLI regenerates these during `wails dev`/`wails build`, but manual additions are required when hand-building the frontend.
-
-## Extraction pipeline (Go)
-
-`extraction.ExtractColors(path, lightMode, mode)` flow:
-
-1. `GetCacheKey` + mode suffix via `buildCacheKey` — returns cached `[16]string` if hit (`LoadCachedPalette`).
-2. `ExtractDominantColors(path, N)` → `LoadAndSamplePixels` (decode, downscale to `ImageScaleSize`, sample up to `MaxPixelsToSample`) → `ExtractDominantColorsFromPixels` (RGB→OKLab → `boostChromaticPixels` → `MedianCut` → sort by count → hex).
-3. `GeneratePaletteByMode(dominantColors, lightMode, mode)` — dispatches to the mode-specific generator (monochromatic / analogous / pastel / material / colorful / muted / bright / auto-detect).
-4. `NormalizeBrightness` — final readability pass.
-5. `SavePaletteToCache`.
-
-`extraction.ExtractColorsFromImages(paths, lightMode, mode)` blends multiple images by concatenating `LoadAndSamplePixels` outputs before step 3. Skips non-image entries via `theme.IsImageFile`.
-
-## Eyedropper specifics
-
-- Full-res image cache returns data URLs (same-origin, never CORS-tainted).
-- Eyedropper uses in-image canvas sampling (not `window.EyeDropper` — not available in webkit2gtk). Hot-path: `mapEventToSource` in `WallpaperHero.svelte` handles object-cover vs object-contain scale math + letterbox bounds.
-
-## Testing + verification
-
-- Go: `make test` runs `./internal/... ./cli/...`. With native dependencies installed, `go test -race -tags webkit2_41 ./...` includes app entry-point tests (omit the tag for WebKitGTK 4.0).
-- Frontend tests: `npm test` runs Vitest/jsdom regressions in `frontend/tests/` with mocked Wails calls. Node.js must satisfy `frontend/package.json`'s engines range.
-- Frontend: `npm run check` is the type-gate. Five `ApplyThemeRequest`/`Adjustments`/`Blueprint` errors fixed in commit `e0ccce4` — if they reappear, it's because someone bypassed the pattern.
-- No E2E tests. Manual verification by running `wails dev`.
-
-## Output style when the user asks to commit
-
-- Maintainer convention: **no `Co-Authored-By: Claude` trailer** on commits (user prefers clean commits). Use short imperative subjects matching repo style (`Add ...`, `Fix ...`, `Move ...`, `Make ...`). The pre-commit hook runs prettier/gofmt — don't bypass with `--no-verify`.
+- Never add `Co-Authored-By: Claude` trailers. Use short imperative subjects (`Add ...`, `Fix ...`, `Rewrite ...`).

@@ -1,1 +1,0 @@
-foreground = '{foreground}'

@@ -1,3 +1,2 @@
 [tools]
-go = "latest"
-opencode = "latest"
+rust = "latest"
