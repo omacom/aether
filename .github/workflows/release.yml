@@ -22,33 +22,20 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v6
 
-      - name: Set up Go
-        uses: actions/setup-go@v6
-        with:
-          go-version: '1.25'
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v5
-        with:
-          node-version: '22'
-
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev pkg-config
+          sudo apt-get install -y --no-install-recommends libxkbcommon-dev libwayland-dev libfontconfig1-dev pkg-config
 
-      - name: Install Wails CLI
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.16.0
+      - uses: dtolnay/rust-toolchain@stable
 
       - name: Update version from tag
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          cd frontend && npm version "$VERSION" --no-git-tag-version
+          sed -i "0,/^version = .*/s//version = \"$VERSION\"/" Cargo.toml
 
       - name: Build
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          wails build -tags webkit2_41 -ldflags "-X aether/cli.Version=$VERSION"
+        run: make build
 
       - name: Prepare release artifact
         run: |
@@ -159,7 +146,7 @@ jobs:
             ```
 
             ### Build from Source
-            Requires Go 1.25+, Node.js 22+, and [Wails](https://wails.io/docs/gettingstarted/installation).
+            Requires a recent stable Rust toolchain.
             ```bash
             git clone https://github.com/omacom/aether.git
             cd aether

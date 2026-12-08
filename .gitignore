@@ -3,3 +3,5 @@
 /blueprints/
 temp/
 build/bin/
+.repos/
+target/
