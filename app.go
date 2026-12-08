@@ -245,9 +245,18 @@ func (a *App) SaveTheme(req SaveThemeRequest) (SaveThemeResult, error) {
 		native = snap.NativeColors
 	}
 
+	a.editor.mu.RLock()
+	diskColors := cloneStringMap(a.editor.diskColors)
+	a.editor.mu.RUnlock()
+
 	include := make(map[string]bool, len(snap.ExplicitKeys))
 	for _, k := range snap.ExplicitKeys {
 		include[k] = true
+	}
+	for k, v := range colors {
+		if strings.ToLower(strings.TrimSpace(v)) != strings.ToLower(strings.TrimSpace(diskColors[k])) {
+			include[k] = true
+		}
 	}
 
 	backupPath, err := omarchy.SaveColorsToml(colorsPath, mode, colors, native, include, req.ArchiveBackup)
