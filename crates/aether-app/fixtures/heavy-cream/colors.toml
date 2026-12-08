@@ -1,0 +1,44 @@
+# Heavy Cream
+#
+# A light theme the colour of thick heavy cream: cream surfaces layered on
+# darker cream, warm charcoal text and custard gold for anything that has
+# focus. This file is the source of truth: every other file in the theme
+# takes its colours from here.
+#
+# No wood. Text and chrome avoid wood browns; surfaces are never pure white.
+
+mode = "light"
+
+# Custard gold: focus, cursor, active border.
+accent = "#9b6d00"
+selection = "#f3c460"
+muted = "#8e7f68"
+
+# Cream on darker cream: windows are cream, the layers behind them deepen
+# toward custard.
+background = "#f5e2b9"
+dark_background = "#ebd39f"
+darker_background = "#dec185"
+lighter_background = "#fbefd2"
+
+# Warm charcoal, low in brown.
+foreground = "#413a30"
+dark_foreground = "#685d50"
+light_foreground = "#574e42"
+bright_foreground = "#2f2a23"
+
+red = "#ce0000"
+yellow = "#b56100"
+orange = "#c84b00"
+green = "#637d00"
+cyan = "#008474"
+blue = "#33699e"
+magenta = "#b1386c"
+brown = "#964e26"
+
+bright_red = "#e00018"
+bright_yellow = "#b86b00"
+bright_green = "#718c00"
+bright_cyan = "#009281"
+bright_blue = "#3e77ae"
+bright_magenta = "#c04779"
