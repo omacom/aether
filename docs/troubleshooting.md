@@ -30,6 +30,14 @@ ls -la ~/.config/aether/editor.sock*
 
 Remove stale `editor.sock` and `editor.sock.pid` only if no `aether` GUI process is running (`pgrep -a aether`).
 
+## Editor Window Fails to Start From the CLI
+
+When `aether open` or `aether launch` starts the editor window, the window's error output goes to `~/.local/state/aether/editor.log`, which is overwritten on each launch:
+
+```bash
+cat ~/.local/state/aether/editor.log
+```
+
 ## GPU / Rendering Fallback
 
 Aether renders via Rune on Vulkan/OpenGL. To test or run with Rune's CPU software renderer:
