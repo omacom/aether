@@ -3,14 +3,14 @@ use std::fs;
 use aether_core::{
     EditorCore, SharedEditor,
     cli_cmd::{is_cli_subcommand, run_cli},
+    client::EditorClient,
     ipc::IpcServer,
-    mcp::McpServer,
     session::SessionStore,
 };
 use serde_json::Value;
 
 #[test]
-fn cli_covers_all_mcp_tools_over_ipc_and_headlessly() {
+fn cli_covers_every_editor_command_over_ipc_and_headlessly() {
     let dir = tempfile::tempdir().unwrap();
     let theme_dir = dir.path().join("studio-test");
     fs::create_dir_all(&theme_dir).unwrap();
@@ -27,21 +27,21 @@ fn cli_covers_all_mcp_tools_over_ipc_and_headlessly() {
     let shared = SharedEditor::new(core);
     let sock = dir.path().join("editor.sock");
     let _ipc = IpcServer::new(&sock, shared).unwrap();
-    let server = McpServer::with_socket("0.2.0", &sock);
+    let client = EditorClient::with_socket(&sock);
 
     assert!(is_cli_subcommand("themes"));
     assert!(is_cli_subcommand("shift"));
     assert!(is_cli_subcommand("save"));
     assert!(!is_cli_subcommand("--theme"));
 
-    let help = run_cli(&server, ["shift", "--help"]).unwrap();
+    let help = run_cli(&client, ["shift", "--help"]).unwrap();
     assert!(help.contains("--chroma-scale"));
 
-    let status = run_cli(&server, ["status"]).unwrap();
+    let status = run_cli(&client, ["status"]).unwrap();
     assert!(status.contains("studio-test") && status.contains("saved"));
 
     let set_json = run_cli(
-        &server,
+        &client,
         [
             "set",
             "accent=#cc5500",
@@ -56,7 +56,7 @@ fn cli_covers_all_mcp_tools_over_ipc_and_headlessly() {
     assert_eq!(set_val["dirty"], true);
 
     let shift_json = run_cli(
-        &server,
+        &client,
         [
             "shift",
             "--group",
@@ -70,15 +70,15 @@ fn cli_covers_all_mcp_tools_over_ipc_and_headlessly() {
     let shift_val: Value = serde_json::from_str(&shift_json).unwrap();
     assert!(shift_val["shifts"].get("surfaces").is_some());
 
-    let locked_json = run_cli(&server, ["lock", "accent", "--json"]).unwrap();
+    let locked_json = run_cli(&client, ["lock", "accent", "--json"]).unwrap();
     let locked_val: Value = serde_json::from_str(&locked_json).unwrap();
     assert_eq!(locked_val["lockedKeys"]["accent"], true);
-    let unlocked_json = run_cli(&server, ["unlock", "accent", "--json"]).unwrap();
+    let unlocked_json = run_cli(&client, ["unlock", "accent", "--json"]).unwrap();
     let unlocked_val: Value = serde_json::from_str(&unlocked_json).unwrap();
     assert!(unlocked_val["lockedKeys"].get("accent").is_none());
 
     let pushed = run_cli(
-        &server,
+        &client,
         [
             "variant",
             "push",
@@ -93,17 +93,17 @@ fn cli_covers_all_mcp_tools_over_ipc_and_headlessly() {
     let pushed_val: Value = serde_json::from_str(&pushed).unwrap();
     assert_eq!(pushed_val["activeVariant"], "Warm");
 
-    let list_vars = run_cli(&server, ["variants"]).unwrap();
+    let list_vars = run_cli(&client, ["variants"]).unwrap();
     assert!(list_vars.contains("* Warm"));
 
-    let selected = run_cli(&server, ["variant", "select", "Original", "--json"]).unwrap();
+    let selected = run_cli(&client, ["variant", "select", "Original", "--json"]).unwrap();
     let sel_val: Value = serde_json::from_str(&selected).unwrap();
     assert_eq!(sel_val["activeVariant"], "Original");
 
-    let saved = run_cli(&server, ["save", "--backup"]).unwrap();
+    let saved = run_cli(&client, ["save", "--backup"]).unwrap();
     assert!(saved.contains("Saved") && saved.contains("backup:"));
 
-    let audit_headless = run_cli(&server, ["audit", colors_path.to_str().unwrap()]).unwrap();
+    let audit_headless = run_cli(&client, ["audit", colors_path.to_str().unwrap()]).unwrap();
     assert!(audit_headless.contains("Audit"));
 
     let wall = dir.path().join("wall.jpg");
@@ -113,7 +113,7 @@ fn cli_covers_all_mcp_tools_over_ipc_and_headlessly() {
     )
     .unwrap();
     let extracted_headless = run_cli(
-        &server,
+        &client,
         [
             "extract",
             wall.to_str().unwrap(),
@@ -129,7 +129,7 @@ fn cli_covers_all_mcp_tools_over_ipc_and_headlessly() {
     assert!(ext_val.get("background").is_some() && ext_val.get("accent").is_some());
 
     let extracted_live = run_cli(
-        &server,
+        &client,
         [
             "extract",
             wall.to_str().unwrap(),
@@ -144,7 +144,7 @@ fn cli_covers_all_mcp_tools_over_ipc_and_headlessly() {
     let ext_live: Value = serde_json::from_str(&extracted_live).unwrap();
     assert_eq!(ext_live["activeVariant"], "Sunset");
 
-    let reset = run_cli(&server, ["reset", "--reload", "--json"]).unwrap();
+    let reset = run_cli(&client, ["reset", "--reload", "--json"]).unwrap();
     let reset_val: Value = serde_json::from_str(&reset).unwrap();
     assert_eq!(reset_val["dirty"], false);
 }

@@ -4,7 +4,7 @@ use aether_core::cli_cmd::{cli_usage, is_cli_subcommand};
 pub enum Command {
     Help,
     Version,
-    Mcp,
+    Removed(&'static str),
     Cli(Vec<String>),
     Gui {
         theme: Option<String>,
@@ -22,7 +22,7 @@ where
     let raw: Vec<String> = args.into_iter().map(Into::into).collect();
     if let Some(first) = raw.first().map(String::as_str) {
         match first {
-            "mcp" => return Command::Mcp,
+            "mcp" => return Command::Removed(MCP_REMOVED),
             "--help" | "-h" => return Command::Help,
             "--version" | "-v" => return Command::Version,
             other if is_cli_subcommand(other) => return Command::Cli(raw),
@@ -77,6 +77,9 @@ where
     }
 }
 
+const MCP_REMOVED: &str =
+    "`aether mcp` was removed. Agents drive Aether with the CLI: see `aether --help`.";
+
 pub fn usage() -> &'static str {
     cli_usage()
 }
@@ -86,8 +89,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parses_mcp_help_and_version() {
-        assert_eq!(parse_args(["mcp"]), Command::Mcp);
+    fn parses_help_and_version() {
+        assert_eq!(parse_args(["mcp"]), Command::Removed(MCP_REMOVED));
         assert_eq!(parse_args(["--help"]), Command::Help);
         assert_eq!(parse_args(["-h"]), Command::Help);
         assert_eq!(parse_args(["--version"]), Command::Version);

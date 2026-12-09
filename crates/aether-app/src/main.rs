@@ -22,7 +22,7 @@ mod widgets;
 #[cfg(test)]
 mod ui_tests;
 
-use aether_core::{ipc::IpcServer, mcp::McpServer};
+use aether_core::{client::EditorClient, ipc::IpcServer};
 use rune::{App, AppSpec, PopupMenuRequest, Tx};
 
 use crate::{cli::Command, state::State};
@@ -31,13 +31,11 @@ fn main() {
     match cli::parse_args(std::env::args().skip(1)) {
         Command::Help => println!("{}", cli::usage()),
         Command::Version => println!("aether {}", aether_core::VERSION),
-        Command::Mcp => {
-            if let Err(err) = McpServer::default().serve_stdio() {
-                eprintln!("aether mcp: {err}");
-                std::process::exit(1);
-            }
+        Command::Removed(message) => {
+            eprintln!("aether: {message}");
+            std::process::exit(2);
         }
-        Command::Cli(args) => match aether_core::cli_cmd::run_cli(&McpServer::default(), args) {
+        Command::Cli(args) => match aether_core::cli_cmd::run_cli(&EditorClient::default(), args) {
             Ok(out) => {
                 if !out.is_empty() {
                     println!("{}", out.trim_end());

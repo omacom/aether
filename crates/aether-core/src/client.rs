@@ -1,66 +1,26 @@
 use std::{
     fs,
-    io::{BufReader, Read, Write},
     os::unix::process::CommandExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
-    sync::{Arc, OnceLock},
     time::{Duration, Instant},
 };
 
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::{
     Result,
     color::{AuditOptions, audit_palette},
     error,
-    ipc::{
-        IpcRequest, default_socket_path, is_running_at, read_json_line, send_request,
-        write_json_line,
-    },
+    ipc::{IpcRequest, default_socket_path, is_running_at, send_request},
     omarchy::{list_override_apps, list_theme_summaries, load_editor_theme},
     session::default_state_dir,
 };
 
-pub const PROTOCOL_VERSION: &str = "2024-11-05";
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ToolDefinition {
-    pub name: String,
-    pub description: String,
-    pub input_schema: Value,
-}
-
-pub fn tool_definitions() -> &'static [ToolDefinition] {
-    static DEFINITIONS: OnceLock<Vec<ToolDefinition>> = OnceLock::new();
-    DEFINITIONS.get_or_init(|| {
-        serde_json::from_str(include_str!("mcp/tools.json")).expect("valid embedded MCP schemas")
-    })
-}
-
-type Launcher = dyn Fn(&str) -> Result<()> + Send + Sync;
-
-pub struct McpServer {
-    version: String,
+/// Sends editor commands from the `aether` CLI to the running editor window.
+pub struct EditorClient {
     socket: PathBuf,
-    launcher: Option<Arc<Launcher>>,
-}
-
-#[derive(Default, Deserialize)]
-#[serde(default)]
-struct Request {
-    id: Value,
-    method: String,
-    params: Value,
-}
-
-#[derive(Default, Deserialize)]
-#[serde(default)]
-struct ToolCall {
-    name: String,
-    arguments: Value,
 }
 
 #[derive(Default, Deserialize)]
@@ -78,112 +38,33 @@ struct AuditArgument {
     options: AuditOptions,
 }
 
-impl Default for McpServer {
+impl Default for EditorClient {
     fn default() -> Self {
-        Self::new(crate::VERSION)
+        Self::with_socket(default_socket_path())
     }
 }
 
-impl McpServer {
-    pub fn new(version: impl Into<String>) -> Self {
-        Self::with_socket(version, default_socket_path())
-    }
-
-    pub fn with_socket(version: impl Into<String>, socket: impl Into<PathBuf>) -> Self {
+impl EditorClient {
+    pub fn with_socket(socket: impl Into<PathBuf>) -> Self {
         Self {
-            version: version.into(),
             socket: socket.into(),
-            launcher: None,
         }
     }
 
-    pub fn with_launcher(
-        mut self,
-        launcher: impl Fn(&str) -> Result<()> + Send + Sync + 'static,
-    ) -> Self {
-        self.launcher = Some(Arc::new(launcher));
-        self
-    }
-
-    pub fn serve(&self, input: impl Read, mut output: impl Write) -> Result<()> {
-        let mut input = BufReader::new(input);
-        while let Some(line) = read_json_line(&mut input)? {
-            if line.iter().all(u8::is_ascii_whitespace) {
-                continue;
-            }
-            let response = match serde_json::from_slice(&line) {
-                Ok(request) => self.handle(request),
-                Err(err) => Some(rpc_error(
-                    Value::Null,
-                    -32700,
-                    format!("parse error: {err}"),
-                )),
-            };
-            if let Some(response) = response {
-                write_json_line(&mut output, &response)?;
-            }
-        }
-        Ok(())
-    }
-
-    pub fn serve_stdio(&self) -> Result<()> {
-        self.serve(std::io::stdin().lock(), std::io::stdout().lock())
-    }
-
-    fn handle(&self, request: Request) -> Option<Value> {
-        let Request { id, method, params } = request;
-        let result = match method.as_str() {
-            "initialize" => json!({
-                "protocolVersion": PROTOCOL_VERSION,
-                "capabilities": {"tools": {}},
-                "serverInfo": {"name": "aether", "version": self.version}
-            }),
-            "notifications/initialized" | "notifications/cancelled" => return None,
-            "ping" => json!({}),
-            "tools/list" => json!({"tools": tool_definitions()}),
-            "tools/call" => match serde_json::from_value::<ToolCall>(params) {
-                Ok(call) => self.call_tool(&call.name, call.arguments),
-                Err(err) => return Some(rpc_error(id, -32602, format!("invalid params: {err}"))),
-            },
-            _ if id.is_null() => return None,
-            _ => return Some(rpc_error(id, -32601, format!("method not found: {method}"))),
-        };
-        let mut response = json!({"jsonrpc": "2.0", "result": result});
-        if !id.is_null() {
-            response["id"] = id;
-        }
-        Some(response)
-    }
-
-    pub fn execute_tool(&self, name: &str, arguments: Value) -> Result<Value> {
+    /// Runs one editor command: talks to the open editor over IPC, starts the
+    /// editor window when a command needs one, and answers read-only commands
+    /// from disk when no window is open.
+    pub fn call(&self, name: &str, arguments: Value) -> Result<Value> {
         let arguments = if arguments.is_null() {
             json!({})
         } else {
             arguments
         };
-        self.call(name, arguments)
-    }
-
-    pub fn call_tool(&self, name: &str, arguments: Value) -> Value {
-        match self.execute_tool(name, arguments) {
-            Ok(data) => match serde_json::to_string_pretty(&data) {
-                Ok(text) => json!({"content":[{"type":"text","text":text}]}),
-                Err(err) => tool_error(&err.to_string()),
-            },
-            Err(err) => tool_error(&err.to_string()),
-        }
-    }
-
-    fn call(&self, name: &str, arguments: Value) -> Result<Value> {
         match name {
             "launch_editor" | "open_theme" => {
                 let p: ThemeArgument = parse(arguments.clone())?;
                 if !is_running_at(&self.socket) {
-                    if let Some(launcher) = &self.launcher {
-                        launcher(&p.theme)?;
-                    } else {
-                        launch_gui(&self.socket, &p.theme)?;
-                    }
+                    launch_gui(&self.socket, &p.theme)?;
                 } else if name == "open_theme" || !p.theme.is_empty() {
                     return self.send("open_theme", arguments);
                 }
@@ -216,14 +97,14 @@ impl McpServer {
             | "extract_from_wallpaper"
             | "save_theme"
             | "apply_preview" => self.send(name, arguments),
-            _ => Err(error(format!("unknown tool: {name}"))),
+            _ => Err(error(format!("unknown editor command: {name}"))),
         }
     }
 
     fn send(&self, cmd: &str, params: Value) -> Result<Value> {
         let response = send_request(&self.socket, IpcRequest::new(cmd, params)).map_err(|err| {
             error(format!(
-                "{err}. Call launch_editor or open_theme to start the Aether editor window."
+                "{err}. Run `aether open <theme>` to start the Aether editor window."
             ))
         })?;
         if response.ok {
@@ -236,18 +117,6 @@ impl McpServer {
 
 fn parse<T: serde::de::DeserializeOwned>(arguments: Value) -> Result<T> {
     serde_json::from_value(arguments).map_err(|err| error(format!("invalid arguments: {err}")))
-}
-
-fn rpc_error(id: Value, code: i32, message: String) -> Value {
-    let mut response = json!({"jsonrpc":"2.0", "error":{"code":code, "message":message}});
-    if !id.is_null() {
-        response["id"] = id;
-    }
-    response
-}
-
-fn tool_error(message: &str) -> Value {
-    json!({"content":[{"type":"text","text":message}], "isError":true})
 }
 
 fn launch_gui(socket: &Path, theme: &str) -> Result<()> {

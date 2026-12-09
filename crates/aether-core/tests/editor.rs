@@ -16,9 +16,9 @@ use std::{
 
 use aether_core::{
     EditorCore, SharedEditor, Variant,
+    client::EditorClient,
     color::{Colors, GroupShift, LockedKeys},
     ipc::{IpcRequest, IpcResponse, IpcServer, is_running_at, send_request},
-    mcp::{McpServer, PROTOCOL_VERSION},
     omarchy::{
         AppOverrides, classify_version, get_current_theme_name, hand_written_apps,
         list_override_apps, list_theme_summaries, load_app_overrides, load_editor_theme,
@@ -546,9 +546,8 @@ fn ipc_round_trip_notifies_after_mutation_and_removes_socket() {
 }
 
 #[test]
-fn mcp_lists_exact_tools_and_runs_editor_calls_over_ipc() {
-    let Some(home) = in_isolated_home("mcp_lists_exact_tools_and_runs_editor_calls_over_ipc")
-    else {
+fn client_runs_editor_calls_over_ipc() {
+    let Some(home) = in_isolated_home("client_runs_editor_calls_over_ipc") else {
         return;
     };
     let theme = new_theme(&home.join(".config/omarchy/themes/sample"));
@@ -556,70 +555,8 @@ fn mcp_lists_exact_tools_and_runs_editor_calls_over_ipc() {
     let mut core = EditorCore::new();
     core.open_theme("sample").unwrap();
     let _ipc = IpcServer::new(&socket, SharedEditor::new(core)).unwrap();
-    let mcp = McpServer::with_socket("rust-test", &socket);
-    let methods = [
-        json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":PROTOCOL_VERSION}}),
-        json!({"jsonrpc":"2.0","method":"notifications/initialized"}),
-        json!({"jsonrpc":"2.0","method":"notifications/cancelled"}),
-        json!({"jsonrpc":"2.0","id":2,"method":"ping"}),
-        json!({"jsonrpc":"2.0","id":3,"method":"tools/list"}),
-    ];
-    let input: String = methods.iter().map(|value| format!("{value}\n")).collect();
-    let mut out = vec![];
-    mcp.serve(input.as_bytes(), &mut out).unwrap();
-    let lines: Vec<Value> = BufReader::new(out.as_slice())
-        .lines()
-        .map(|line| serde_json::from_str(&line.unwrap()).unwrap())
-        .collect();
-    assert_eq!(lines.len(), 3);
-    assert_eq!(lines[0]["result"]["protocolVersion"], PROTOCOL_VERSION);
-    assert_eq!(lines[0]["result"]["serverInfo"]["version"], "rust-test");
-    assert_eq!(lines[1]["result"], json!({}));
-    let tools = lines[2]["result"]["tools"].as_array().unwrap();
-    assert_eq!(
-        tools
-            .iter()
-            .map(|tool| tool["name"].as_str().unwrap())
-            .collect::<Vec<_>>(),
-        [
-            "launch_editor",
-            "list_themes",
-            "open_theme",
-            "get_state",
-            "set_colors",
-            "shift_colors",
-            "reset_shifts",
-            "push_variants",
-            "select_variant",
-            "set_locked",
-            "set_wallpaper",
-            "audit_palette",
-            "list_override_apps",
-            "set_app_overrides",
-            "extract_from_wallpaper",
-            "save_theme",
-            "apply_preview",
-        ]
-    );
-    assert_eq!(
-        tools[5]["inputSchema"]["properties"]["surface_spread"]["type"],
-        "number"
-    );
-    assert_eq!(tools[8]["inputSchema"]["required"], json!(["name"]));
-
-    let call = |name, args| {
-        let input = format!(
-            "{}\n",
-            json!({"jsonrpc":"2.0","id":"call","method":"tools/call","params":{"name":name,"arguments":args}})
-        );
-        let mut out = vec![];
-        mcp.serve(input.as_bytes(), &mut out).unwrap();
-        let response: Value = serde_json::from_slice(&out).unwrap();
-        assert_eq!(response["id"], "call");
-        let result = &response["result"];
-        assert!(result["isError"].is_null(), "{result}");
-        serde_json::from_str::<Value>(result["content"][0]["text"].as_str().unwrap()).unwrap()
-    };
+    let client = EditorClient::with_socket(&socket);
+    let call = |name, args| client.call(name, args).unwrap();
     assert_eq!(call("list_themes", json!({}))[0]["name"], "sample");
     assert_eq!(call("get_state", json!({}))["themeName"], "sample");
     let audit = call("audit_palette", json!({"min_fg_contrast":12,"theme":theme}));

@@ -9,10 +9,10 @@ use serde_json::{Map, Value, json};
 
 use crate::{
     Result,
+    client::EditorClient,
     color::{AuditReport, Colors},
     error,
     extraction::extract_theme_palette,
-    mcp::McpServer,
     omarchy::{OverrideApp, ThemeSummary},
     state::{EditorSnapshot, SaveThemeResult},
 };
@@ -61,11 +61,10 @@ pub fn is_cli_subcommand(arg: &str) -> bool {
 }
 
 pub fn cli_usage() -> &'static str {
-    "Aether — Omarchy Theme Studio, CLI & MCP Server\n\n\
+    "Aether — Omarchy Theme Studio\n\n\
      Usage:\n\
        aether                            Launch the theme studio\n\
        aether --theme <name|path>        Open a theme in the studio\n\
-       aether mcp                        Run the stdio MCP server\n\
        aether <command> [options]        Control Aether from the command line\n\n\
      Commands (all support --json):\n\
        themes [--own]                    List installed Omarchy themes\n\
@@ -139,7 +138,7 @@ fn subcommand_help(cmd: &str) -> &'static str {
     }
 }
 
-pub fn run_cli<I, S>(server: &McpServer, args: I) -> Result<String>
+pub fn run_cli<I, S>(client: &EditorClient, args: I) -> Result<String>
 where
     I: IntoIterator<Item = S>,
     S: Into<String>,
@@ -159,10 +158,10 @@ where
         .collect();
 
     match cmd.as_str() {
-        "themes" | "list-themes" => cmd_themes(server, &rest, want_json),
+        "themes" | "list-themes" => cmd_themes(client, &rest, want_json),
         "launch" | "launch-editor" => {
             let theme = rest.first().copied().unwrap_or("");
-            let data = server.execute_tool("launch_editor", json!({"theme": theme}))?;
+            let data = client.call("launch_editor", json!({"theme": theme}))?;
             format_snapshot(&data, want_json)
         }
         "open" | "open-theme" => {
@@ -170,47 +169,47 @@ where
                 .first()
                 .copied()
                 .ok_or_else(|| error("usage: aether open <theme|path>"))?;
-            let data = server.execute_tool("open_theme", json!({"theme": theme}))?;
+            let data = client.call("open_theme", json!({"theme": theme}))?;
             format_snapshot(&data, want_json)
         }
         "status" | "state" | "get-state" => {
-            let data = server.execute_tool("get_state", json!({}))?;
+            let data = client.call("get_state", json!({}))?;
             format_snapshot(&data, want_json)
         }
-        "set" | "set-colors" => cmd_set(server, &rest, want_json),
-        "shift" | "shift-colors" => cmd_shift(server, &rest, want_json),
-        "reset" | "reset-shifts" => cmd_reset(server, &rest, want_json),
+        "set" | "set-colors" => cmd_set(client, &rest, want_json),
+        "shift" | "shift-colors" => cmd_shift(client, &rest, want_json),
+        "reset" | "reset-shifts" => cmd_reset(client, &rest, want_json),
         "variants" => {
-            let data = server.execute_tool("get_state", json!({}))?;
+            let data = client.call("get_state", json!({}))?;
             format_variants(&data, want_json)
         }
-        "variant" => cmd_variant(server, &rest, want_json),
+        "variant" => cmd_variant(client, &rest, want_json),
         "select-variant" => {
             let name = rest
                 .first()
                 .copied()
                 .ok_or_else(|| error("usage: aether select-variant <name>"))?;
-            let data = server.execute_tool("select_variant", json!({"name": name}))?;
+            let data = client.call("select_variant", json!({"name": name}))?;
             format_snapshot(&data, want_json)
         }
-        "push-variants" => cmd_variant_push(server, &rest, want_json),
-        "lock" => cmd_lock_toggle(server, &rest, true, want_json),
-        "unlock" => cmd_lock_toggle(server, &rest, false, want_json),
-        "set-locked" => cmd_set_locked(server, &rest, want_json),
+        "push-variants" => cmd_variant_push(client, &rest, want_json),
+        "lock" => cmd_lock_toggle(client, &rest, true, want_json),
+        "unlock" => cmd_lock_toggle(client, &rest, false, want_json),
+        "set-locked" => cmd_set_locked(client, &rest, want_json),
         "wallpaper" | "set-wallpaper" => {
             let path = rest
                 .first()
                 .copied()
                 .ok_or_else(|| error("usage: aether wallpaper <image-path>"))?;
-            let data = server.execute_tool("set_wallpaper", json!({"path": path}))?;
+            let data = client.call("set_wallpaper", json!({"path": path}))?;
             format_snapshot(&data, want_json)
         }
-        "audit" | "audit-palette" => cmd_audit(server, &rest, want_json),
-        "override-apps" | "list-override-apps" => cmd_override_apps(server, want_json),
-        "override" | "set-app-overrides" => cmd_override(server, &rest, want_json),
-        "extract" | "extract-from-wallpaper" => cmd_extract(server, &rest, want_json),
-        "save" | "save-theme" => cmd_save(server, &rest, want_json),
-        "preview" | "apply-preview" => cmd_preview(server, &rest, want_json),
+        "audit" | "audit-palette" => cmd_audit(client, &rest, want_json),
+        "override-apps" | "list-override-apps" => cmd_override_apps(client, want_json),
+        "override" | "set-app-overrides" => cmd_override(client, &rest, want_json),
+        "extract" | "extract-from-wallpaper" => cmd_extract(client, &rest, want_json),
+        "save" | "save-theme" => cmd_save(client, &rest, want_json),
+        "preview" | "apply-preview" => cmd_preview(client, &rest, want_json),
         _ => Err(error(format!(
             "unknown command {cmd:?}; run `aether --help`"
         ))),
@@ -236,7 +235,7 @@ fn split_kv(token: &str) -> Result<(&str, &str)> {
         .ok_or_else(|| error(format!("expected key=value, got {token:?}")))
 }
 
-fn cmd_themes(server: &McpServer, args: &[&str], want_json: bool) -> Result<String> {
+fn cmd_themes(client: &EditorClient, args: &[&str], want_json: bool) -> Result<String> {
     let mut own_only = false;
     for &arg in args {
         match arg {
@@ -244,7 +243,7 @@ fn cmd_themes(server: &McpServer, args: &[&str], want_json: bool) -> Result<Stri
             other => return Err(error(format!("unknown flag for themes: {other}"))),
         }
     }
-    let data = server.execute_tool("list_themes", json!({}))?;
+    let data = client.call("list_themes", json!({}))?;
     let mut summaries: Vec<ThemeSummary> = serde_json::from_value(data)?;
     if own_only {
         summaries.retain(|t| t.is_own);
@@ -270,7 +269,7 @@ fn cmd_themes(server: &McpServer, args: &[&str], want_json: bool) -> Result<Stri
     Ok(lines.join("\n"))
 }
 
-fn cmd_set(server: &McpServer, args: &[&str], want_json: bool) -> Result<String> {
+fn cmd_set(client: &EditorClient, args: &[&str], want_json: bool) -> Result<String> {
     let mut colors = Colors::new();
     let mut native = Colors::new();
     let mut mode = String::new();
@@ -307,11 +306,11 @@ fn cmd_set(server: &McpServer, args: &[&str], want_json: bool) -> Result<String>
     if !native.is_empty() {
         params.insert("native_colors".into(), serde_json::to_value(native)?);
     }
-    let data = server.execute_tool("set_colors", Value::Object(params))?;
+    let data = client.call("set_colors", Value::Object(params))?;
     format_snapshot(&data, want_json)
 }
 
-fn cmd_shift(server: &McpServer, args: &[&str], want_json: bool) -> Result<String> {
+fn cmd_shift(client: &EditorClient, args: &[&str], want_json: bool) -> Result<String> {
     let mut params = Map::new();
     let mut i = 0;
     while i < args.len() {
@@ -404,11 +403,11 @@ fn cmd_shift(server: &McpServer, args: &[&str], want_json: bool) -> Result<Strin
         }
         i += 1;
     }
-    let data = server.execute_tool("shift_colors", Value::Object(params))?;
+    let data = client.call("shift_colors", Value::Object(params))?;
     format_snapshot(&data, want_json)
 }
 
-fn cmd_reset(server: &McpServer, args: &[&str], want_json: bool) -> Result<String> {
+fn cmd_reset(client: &EditorClient, args: &[&str], want_json: bool) -> Result<String> {
     let mut group = String::new();
     let mut reload = false;
     let mut i = 0;
@@ -420,21 +419,21 @@ fn cmd_reset(server: &McpServer, args: &[&str], want_json: bool) -> Result<Strin
         }
         i += 1;
     }
-    let data = server.execute_tool(
+    let data = client.call(
         "reset_shifts",
         json!({"group": group, "reload_from_disk": reload}),
     )?;
     format_snapshot(&data, want_json)
 }
 
-fn cmd_variant(server: &McpServer, args: &[&str], want_json: bool) -> Result<String> {
+fn cmd_variant(client: &EditorClient, args: &[&str], want_json: bool) -> Result<String> {
     let Some((sub, rest)) = args.split_first() else {
-        let data = server.execute_tool("get_state", json!({}))?;
+        let data = client.call("get_state", json!({}))?;
         return format_variants(&data, want_json);
     };
     match *sub {
         "list" => {
-            let data = server.execute_tool("get_state", json!({}))?;
+            let data = client.call("get_state", json!({}))?;
             format_variants(&data, want_json)
         }
         "select" => {
@@ -442,7 +441,7 @@ fn cmd_variant(server: &McpServer, args: &[&str], want_json: bool) -> Result<Str
                 .first()
                 .copied()
                 .ok_or_else(|| error("usage: aether variant select <name>"))?;
-            let data = server.execute_tool("select_variant", json!({"name": name}))?;
+            let data = client.call("select_variant", json!({"name": name}))?;
             format_snapshot(&data, want_json)
         }
         "pin" => {
@@ -463,7 +462,7 @@ fn cmd_variant(server: &McpServer, args: &[&str], want_json: bool) -> Result<Str
             if name.is_empty() {
                 return Err(error("usage: aether variant pin <name> [--desc text]"));
             }
-            let data = server.execute_tool(
+            let data = client.call(
                 "push_variants",
                 json!({
                     "variants": [{"name": name, "description": desc, "colors": {}, "source": "pin"}],
@@ -472,14 +471,14 @@ fn cmd_variant(server: &McpServer, args: &[&str], want_json: bool) -> Result<Str
             )?;
             format_snapshot(&data, want_json)
         }
-        "push" => cmd_variant_push(server, rest, want_json),
+        "push" => cmd_variant_push(client, rest, want_json),
         other => Err(error(format!(
             "unknown variant subcommand {other:?} (expected list, select, pin, push)"
         ))),
     }
 }
 
-fn cmd_variant_push(server: &McpServer, args: &[&str], want_json: bool) -> Result<String> {
+fn cmd_variant_push(client: &EditorClient, args: &[&str], want_json: bool) -> Result<String> {
     let mut file: Option<&str> = None;
     let mut name = String::new();
     let mut desc = String::new();
@@ -554,7 +553,7 @@ fn cmd_variant_push(server: &McpServer, args: &[&str], want_json: bool) -> Resul
         Value::Array(vec![Value::Object(v)])
     };
 
-    let data = server.execute_tool(
+    let data = client.call(
         "push_variants",
         json!({"variants": variants, "select": select, "replace": replace}),
     )?;
@@ -562,7 +561,7 @@ fn cmd_variant_push(server: &McpServer, args: &[&str], want_json: bool) -> Resul
 }
 
 fn cmd_lock_toggle(
-    server: &McpServer,
+    client: &EditorClient,
     args: &[&str],
     locked: bool,
     want_json: bool,
@@ -581,11 +580,11 @@ fn cmd_lock_toggle(
         }
         locks.insert(key.to_owned(), locked);
     }
-    let data = server.execute_tool("set_locked", json!({"locks": locks}))?;
+    let data = client.call("set_locked", json!({"locks": locks}))?;
     format_snapshot(&data, want_json)
 }
 
-fn cmd_set_locked(server: &McpServer, args: &[&str], want_json: bool) -> Result<String> {
+fn cmd_set_locked(client: &EditorClient, args: &[&str], want_json: bool) -> Result<String> {
     if args.is_empty() {
         return Err(error("usage: aether set-locked <key=true|false>..."));
     }
@@ -599,11 +598,11 @@ fn cmd_set_locked(server: &McpServer, args: &[&str], want_json: bool) -> Result<
         };
         locks.insert(k.to_owned(), flag);
     }
-    let data = server.execute_tool("set_locked", json!({"locks": locks}))?;
+    let data = client.call("set_locked", json!({"locks": locks}))?;
     format_snapshot(&data, want_json)
 }
 
-fn cmd_audit(server: &McpServer, args: &[&str], want_json: bool) -> Result<String> {
+fn cmd_audit(client: &EditorClient, args: &[&str], want_json: bool) -> Result<String> {
     let mut params = Map::new();
     let mut i = 0;
     while i < args.len() {
@@ -636,7 +635,7 @@ fn cmd_audit(server: &McpServer, args: &[&str], want_json: bool) -> Result<Strin
         i += 1;
     }
     let is_fix = params.get("fix").and_then(Value::as_bool).unwrap_or(false);
-    let data = server.execute_tool("audit_palette", Value::Object(params))?;
+    let data = client.call("audit_palette", Value::Object(params))?;
     if want_json {
         return Ok(serde_json::to_string_pretty(&data)?);
     }
@@ -665,8 +664,8 @@ fn cmd_audit(server: &McpServer, args: &[&str], want_json: bool) -> Result<Strin
     Ok(format_audit_human(&report))
 }
 
-fn cmd_override_apps(server: &McpServer, want_json: bool) -> Result<String> {
-    let data = server.execute_tool("list_override_apps", json!({}))?;
+fn cmd_override_apps(client: &EditorClient, want_json: bool) -> Result<String> {
+    let data = client.call("list_override_apps", json!({}))?;
     if want_json {
         return Ok(serde_json::to_string_pretty(&data)?);
     }
@@ -686,7 +685,7 @@ fn cmd_override_apps(server: &McpServer, want_json: bool) -> Result<String> {
     Ok(lines.join("\n"))
 }
 
-fn cmd_override(server: &McpServer, args: &[&str], want_json: bool) -> Result<String> {
+fn cmd_override(client: &EditorClient, args: &[&str], want_json: bool) -> Result<String> {
     let Some((&app, rest)) = args.split_first() else {
         return Err(error(
             "usage: aether override <app> [key=#rrggbb|key=]... [--clear]",
@@ -706,14 +705,14 @@ fn cmd_override(server: &McpServer, args: &[&str], want_json: bool) -> Result<St
             }
         }
     }
-    let data = server.execute_tool(
+    let data = client.call(
         "set_app_overrides",
         json!({"app": app, "colors": colors, "clear": clear}),
     )?;
     format_snapshot(&data, want_json)
 }
 
-fn cmd_extract(server: &McpServer, args: &[&str], want_json: bool) -> Result<String> {
+fn cmd_extract(client: &EditorClient, args: &[&str], want_json: bool) -> Result<String> {
     let mut path = String::new();
     let mut mode = "normal".to_owned();
     let mut light: Option<bool> = None;
@@ -757,11 +756,11 @@ fn cmd_extract(server: &McpServer, args: &[&str], want_json: bool) -> Result<Str
     if !name.is_empty() {
         params.insert("name".into(), json!(name));
     }
-    let data = server.execute_tool("extract_from_wallpaper", Value::Object(params))?;
+    let data = client.call("extract_from_wallpaper", Value::Object(params))?;
     format_snapshot(&data, want_json)
 }
 
-fn cmd_save(server: &McpServer, args: &[&str], want_json: bool) -> Result<String> {
+fn cmd_save(client: &EditorClient, args: &[&str], want_json: bool) -> Result<String> {
     let mut path = String::new();
     let mut backup = false;
     let mut apply = false;
@@ -775,7 +774,7 @@ fn cmd_save(server: &McpServer, args: &[&str], want_json: bool) -> Result<String
         }
         i += 1;
     }
-    let data = server.execute_tool(
+    let data = client.call(
         "save_theme",
         json!({"path": path, "archive_backup": backup, "apply": apply}),
     )?;
@@ -793,7 +792,7 @@ fn cmd_save(server: &McpServer, args: &[&str], want_json: bool) -> Result<String
     Ok(msg)
 }
 
-fn cmd_preview(server: &McpServer, args: &[&str], want_json: bool) -> Result<String> {
+fn cmd_preview(client: &EditorClient, args: &[&str], want_json: bool) -> Result<String> {
     let mut revert = false;
     for &arg in args {
         match arg {
@@ -801,7 +800,7 @@ fn cmd_preview(server: &McpServer, args: &[&str], want_json: bool) -> Result<Str
             other => return Err(error(format!("unknown flag for preview: {other}"))),
         }
     }
-    let data = server.execute_tool("apply_preview", json!({"revert": revert}))?;
+    let data = client.call("apply_preview", json!({"revert": revert}))?;
     if want_json {
         return Ok(serde_json::to_string_pretty(&data)?);
     }
