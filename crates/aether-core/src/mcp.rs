@@ -1,4 +1,5 @@
 use std::{
+    fs,
     io::{BufReader, Read, Write},
     os::unix::process::CommandExt,
     path::{Path, PathBuf},
@@ -19,6 +20,7 @@ use crate::{
         write_json_line,
     },
     omarchy::{list_override_apps, list_theme_summaries, load_editor_theme},
+    session::default_state_dir,
 };
 
 pub const PROTOCOL_VERSION: &str = "2024-11-05";
@@ -256,7 +258,18 @@ fn launch_gui(socket: &Path, theme: &str) -> Result<()> {
             "no graphical display detected (WAYLAND_DISPLAY and DISPLAY are unset)",
         ));
     }
-    let mut command = Command::new(std::env::current_exe()?);
+    spawn_editor(
+        &std::env::current_exe()?,
+        socket,
+        theme,
+        &default_state_dir().join("editor.log"),
+    )
+}
+
+fn spawn_editor(exe: &Path, socket: &Path, theme: &str, log_path: &Path) -> Result<()> {
+    fs::create_dir_all(crate::files::parent(log_path))?;
+    let log = fs::File::create(log_path)?;
+    let mut command = Command::new(exe);
     if !theme.is_empty() {
         command.args(["--theme", theme]);
     }
@@ -264,7 +277,7 @@ fn launch_gui(socket: &Path, theme: &str) -> Result<()> {
         .env("AETHER_SOCKET", socket)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::inherit());
+        .stderr(log);
     unsafe {
         command.pre_exec(|| {
             if libc::setsid() < 0 {
@@ -285,7 +298,10 @@ fn launch_gui(socket: &Path, theme: &str) -> Result<()> {
             return Ok(());
         }
         if let Some(status) = child.try_wait()? {
-            return Err(error(format!("Aether editor exited with {status}")));
+            return Err(error(format!(
+                "Aether editor exited with {status} (log: {})",
+                log_path.display()
+            )));
         }
         std::thread::sleep(Duration::from_millis(100));
     }
@@ -296,4 +312,41 @@ fn launch_gui(socket: &Path, theme: &str) -> Result<()> {
         "timed out waiting for Aether editor IPC socket at {}",
         socket.display()
     )))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{os::unix::fs::PermissionsExt, os::unix::net::UnixListener};
+
+    use super::*;
+
+    #[test]
+    fn launched_editor_writes_stderr_to_log_not_to_caller() {
+        let dir = tempfile::tempdir().unwrap();
+        let exe = dir.path().join("fake-editor");
+        fs::write(
+            &exe,
+            "#!/bin/sh\necho editor-stderr-line >&2\nexec sleep 5\n",
+        )
+        .unwrap();
+        fs::set_permissions(&exe, fs::Permissions::from_mode(0o755)).unwrap();
+        let socket = dir.path().join("editor.sock");
+        let _listener = UnixListener::bind(&socket).unwrap();
+        let log = dir.path().join("state/editor.log");
+
+        spawn_editor(&exe, &socket, "", &log).unwrap();
+
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !fs::read_to_string(&log)
+            .unwrap_or_default()
+            .contains("editor-stderr-line")
+        {
+            assert!(
+                Instant::now() < deadline,
+                "editor stderr never reached {}",
+                log.display()
+            );
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
 }
