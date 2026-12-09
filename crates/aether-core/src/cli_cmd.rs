@@ -99,19 +99,45 @@ fn subcommand_help(cmd: &str) -> &'static str {
             "Usage: aether set [key=#rrggbb]... [--mode light|dark] [--native key=value]... [--json]"
         }
         "shift" | "shift-colors" => {
-            "Usage: aether shift [--group all|surfaces|text|ui|ansi] [--keys k1,k2]\n\
-               [--lightness F] [--chroma-scale F] [--chroma-shift F] [--shift-a F] [--shift-b F]\n\
-               [--hue-shift F] [--toward #hex] [--toward-amount F] [--surface-spread F]\n\
-               [--bake] [--enforce-contrast] [--min-fg-contrast F] [--min-ansi-contrast F] [--json]"
+            "Usage: aether shift [--group all|surfaces|text|ui|ansi] [--keys k1,k2] [options] [--json]\n\n\
+             Shifts a color group (default all) or the listed keys in OKLab/OKLCH.\n\
+             Every value is a delta from zero, not a target. Locked keys never move.\n\
+             Each group holds one live shift: a new shift on a group replaces all of\n\
+             its sliders, so pass every component for a group in one command.\n\n\
+             Options:\n\
+             \x20 --lightness F          Additive OKLab lightness, -0.35..0.35 (+ lighter, - darker)\n\
+             \x20 --chroma-scale F       Relative chroma change, -1..1 (0.5 = 50% more vivid,\n\
+             \x20                        -0.35 = 35% softer; 0.65 means +65%, not 65% of original)\n\
+             \x20 --chroma-shift F       Additive OKLCH chroma nudge, -0.12..0.12\n\
+             \x20 --hue-shift F          Hue rotation in degrees, -180..180\n\
+             \x20 --shift-a F            OKLab green (-) to red (+) tint, -0.15..0.15\n\
+             \x20 --shift-b F            OKLab blue (-) to yellow (+) tint, -0.15..0.15\n\
+             \x20 --toward #hex          Pull colors toward this color in OKLab\n\
+             \x20 --toward-amount F      Blend factor toward --toward, 0..1\n\
+             \x20 --surface-spread F     Widen (+) or narrow (-) the four surface layer steps, -0.8..1\n\
+             \x20 --bake                 Commit the shift into the palette and zero the sliders\n\
+             \x20 --enforce-contrast     Lift unlocked failing keys to the contrast minimums\n\
+             \x20 --min-fg-contrast F    Foreground minimum with --enforce-contrast (default 7)\n\
+             \x20 --min-ansi-contrast F  Accent, muted and ANSI minimum (default 3)\n\n\
+             Groups: surfaces = darker_background dark_background background lighter_background;\n\
+             text = foreground bright_foreground light_foreground dark_foreground muted;\n\
+             ui = accent selection selection_foreground cursor; ansi = red..bright_magenta."
         }
-        "reset" | "reset-shifts" => "Usage: aether reset [--group <name>] [--reload] [--json]",
+        "reset" | "reset-shifts" => {
+            "Usage: aether reset [--group <name>] [--reload] [--json]\n\n\
+             Zeroes one group's shift, or every group's without --group.\n\
+             --reload discards unsaved edits and reloads colors.toml from disk."
+        }
         "variants" | "variant" | "push-variants" | "select-variant" => {
             "Usage:\n\
                aether variants [--json]\n\
                aether variant select <name> [--json]\n\
                aether variant pin <name> [--desc text] [--json]\n\
                aether variant push --name <n> [--desc d] [--mode m] [k=#hex]... [--select] [--replace] [--json]\n\
-               aether variant push --file <variants.json|-> [--select <name>] [--replace] [--json]"
+               aether variant push --file <variants.json|-> [--select <name>] [--replace] [--json]\n\n\
+             Pushed colors are partial: omitted keys inherit the current palette.\n\
+             --replace drops existing variants other than Original. --select activates it.\n\
+             A file holds [{\"name\":\"Dusk\",\"mode\":\"dark\",\"colors\":{\"accent\":\"#c59be8\"}}]."
         }
         "lock" | "unlock" | "set-locked" => {
             "Usage:\n\
@@ -121,19 +147,38 @@ fn subcommand_help(cmd: &str) -> &'static str {
         }
         "wallpaper" | "set-wallpaper" => "Usage: aether wallpaper <image-path> [--json]",
         "audit" | "audit-palette" => {
-            "Usage: aether audit [theme|path] [--fix] [--min-de F] [--min-fg-contrast F] [--min-ansi-contrast F] [--json]"
+            "Usage: aether audit [theme|path] [--fix] [--min-de F] [--min-fg-contrast F] [--min-ansi-contrast F] [--json]\n\n\
+             Audits the live editor, or a theme on disk without changing the editor.\n\
+             Checks contrast against background (foreground default 7, accent/muted/ANSI\n\
+             default 3), CIELAB dE76 separation (default 10), bluish keys and surface steps.\n\
+             --fix lifts unlocked failing keys in the live editor; locked keys keep failing."
         }
         "override-apps" | "list-override-apps" => "Usage: aether override-apps [--json]",
         "override" | "set-app-overrides" => {
-            "Usage: aether override <app> [key=#rrggbb|key=]... [--clear] [--json]"
+            "Usage: aether override <app> [key=#rrggbb|key=]... [--clear] [--json]\n\n\
+             Overrides colors.toml keys for one app (see `aether override-apps`).\n\
+             key= removes one override, --clear drops the app's overrides first.\n\
+             The app's file is written into the theme folder on `aether save`."
         }
         "extract" | "extract-from-wallpaper" => {
-            "Usage: aether extract [image-path] [--mode <style>] [--light|--dark] [--name <variant>] [--headless] [--json]"
+            "Usage: aether extract [image-path] [--mode <style>] [--light|--dark] [--name <variant>] [--headless] [--json]\n\n\
+             Builds a palette from the image (default: the active wallpaper) and adds it\n\
+             as a new selected variant. Nothing is saved. --headless prints it instead.\n\
+             Styles: normal muted pastel material bright colorful monochromatic analogous\n\
+             complementary split-complementary triadic tetradic earthtone forest ocean\n\
+             sunset fire midnight aurora neon vaporwave high-contrast duotone."
         }
         "save" | "save-theme" => {
-            "Usage: aether save [--path <colors.toml|dir>] [--backup] [--apply] [--json]"
+            "Usage: aether save [--path <colors.toml|dir>] [--backup] [--apply] [--json]\n\n\
+             Writes the live palette into colors.toml, keeping comments and key order,\n\
+             and renders app overrides into their files. --backup archives the old\n\
+             colors.toml, --apply also applies the theme to the desktop."
         }
-        "preview" | "apply-preview" => "Usage: aether preview [--revert] [--json]",
+        "preview" | "apply-preview" => {
+            "Usage: aether preview [--revert] [--json]\n\n\
+             Applies the draft palette to the desktop without touching colors.toml.\n\
+             --revert restores the previous desktop theme."
+        }
         _ => cli_usage(),
     }
 }
