@@ -20,15 +20,23 @@ Unsaved changes are stored in `~/.local/state/aether/drafts/`.
 rm -rf ~/.local/state/aether
 ```
 
-## Stale Socket or MCP Connection Issues
+## Stale Socket
 
-If MCP reports that Aether is not running or a stale socket remains after a hard crash:
+If the CLI reports that Aether is not running or a stale socket remains after a hard crash:
 
 ```bash
 ls -la ~/.config/aether/editor.sock*
 ```
 
 Remove stale `editor.sock` and `editor.sock.pid` only if no `aether` GUI process is running (`pgrep -a aether`).
+
+## Editor Window Fails to Start From the CLI
+
+When `aether open` or `aether launch` starts the editor window, the window's error output goes to `~/.local/state/aether/editor.log`, which is overwritten on each launch:
+
+```bash
+cat ~/.local/state/aether/editor.log
+```
 
 ## GPU / Rendering Fallback
 

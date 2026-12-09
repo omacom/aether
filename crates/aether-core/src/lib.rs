@@ -1,8 +1,8 @@
 pub mod cli_cmd;
+pub mod client;
 pub mod color;
 pub mod extraction;
 pub mod ipc;
-pub mod mcp;
 pub mod omarchy;
 pub mod session;
 pub mod state;

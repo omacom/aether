@@ -1,6 +1,6 @@
-# Remote Control, CLI & MCP
+# Remote Control & CLI
 
-Aether exposes a live Unix domain socket at `~/.config/aether/editor.sock` (override with `AETHER_SOCKET`), a full CLI covering all 17 editor capabilities, and a stdio MCP server (`aether mcp`).
+Aether exposes a live Unix domain socket at `~/.config/aether/editor.sock` (override with `AETHER_SOCKET`) and a CLI covering every editor capability. Agents use the CLI with the [`aether` skill](../skills/aether/SKILL.md) (`make install-skill`).
 
 ## CLI
 
@@ -30,14 +30,6 @@ aether preview [--revert]
 ```
 
 Headless commands (`themes`, `override-apps`, `audit <theme>`, `extract <path> --headless`) work even when the GUI is closed; `launch` and `open` automatically start the GUI if needed.
-
-## MCP Server
-
-```bash
-aether mcp
-```
-
-Speaks newline-delimited JSON-RPC 2.0 (MCP protocol `2024-11-05`) on stdin/stdout. Tools such as `list_themes`, `list_override_apps`, and read-only `audit_palette` work even when the GUI is closed; `launch_editor` and `open_theme` automatically start the GUI if needed.
 
 ## Socket Protocol
 

@@ -16,11 +16,12 @@ crates/
 │   │   ├── session.rs  # XDG state persistence (session.json + per-theme drafts/<sha256>.json)
 │   │   ├── state.rs    # EditorCore, SharedEditor, undo/redo with gesture coalescing, IPC dispatch
 │   │   ├── ipc.rs      # Unix socket server/client (~/.config/aether/editor.sock, 0600, PID flock)
-│   │   └── mcp.rs      # Stdio JSON-RPC 2.0 MCP server (17 tools)
+│   │   └── client.rs   # EditorClient: CLI commands over IPC, launches the editor window
 │   └── tests/          # Go parity fixtures (go-shift-audit.json, go-extraction.jsonl) + editor tests
 └── aether-app/         # Rune GPU frontend + CLI binary (`aether`)
     ├── fixtures/       # Downscaled theme fixtures for offline headless verification scenes
     └── src/            # Studio tokens, Live<Color> bus, WGSL shaders, widgets, views, scenes
+skills/aether/          # Agent skill for driving the `aether` CLI
 assets/apps/            # Multi-color app SVG logos embedded at compile time
 ```
 
@@ -45,7 +46,7 @@ RUNE_CPU_FIRST=1 ./target/debug/aether --scene color-inspector --snap /tmp/cpu.p
 - **Studio chrome follows the active Omarchy theme** (`~/.local/state/omarchy/current/theme/colors.toml`, polled by `watch::spawn_chrome`): its mode picks Light or Dark, and `Studio::from_theme` dresses surfaces, text and the primary button in its background, foreground and accent. The edited theme's own `mode` (the top-bar moon/sun toggle) never changes the chrome. Headless scenes use plain grey chrome unless `AETHER_CHROME=path/to/colors.toml` is set. Never dim/brighten palette swatch fills on hover/press.
 - **`Live<Color>` zero-commit bus**: Bind palette-colored elements through the live bus; use `Live::snap` + `Tx::live_only()` during pointer drags and `Live::set` + `COLOR` spring on discrete updates.
 - **No blocking I/O on the UI thread**: Draft persistence runs through `DebouncedSessionSaver` (flushed synchronously on quit/save/revert). Wallpaper decoding, thumbnails, and 23-style extraction run off the UI thread.
-- **Atomic binary updates**: If `build/bin/aether mcp` is running, always copy to a temp file in `build/bin/` and atomically `mv` over `build/bin/aether` (handled by `make build`).
+- **Atomic binary updates**: If a `build/bin/aether` process is running, always copy to a temp file in `build/bin/` and atomically `mv` over `build/bin/aether` (handled by `make build`).
 
 ## Commit convention
 
