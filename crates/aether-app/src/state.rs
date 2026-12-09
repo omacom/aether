@@ -171,7 +171,7 @@ pub enum Gesture {
 
 /// Shifting one app's colors. Omarchy apps have no shift of their own, so the session keeps the
 /// app's palette from when it began and writes `base` shifted by `shifts` as overrides. Any other
-/// change to the app's overrides (a direct edit, undo, MCP) ends it.
+/// change to the app's overrides (a direct edit, undo, the CLI) ends it.
 #[derive(Clone, Debug)]
 pub struct AppShift {
     pub app: &'static str,
@@ -207,7 +207,7 @@ pub struct Ui {
     pub tally_at: f64,
     pub copied: Option<(&'static str, f64)>,
     pub arrivals: Vec<(String, f64)>,
-    pub mcp_until: f64,
+    pub agent_until: f64,
     pub sweep_t0: Option<f32>,
     pub dragging: Option<DragKind>,
     pub persist: Persist,
@@ -245,7 +245,7 @@ impl Default for Ui {
             tally_at: -10.0,
             copied: None,
             arrivals: vec![],
-            mcp_until: -10.0,
+            agent_until: -10.0,
             sweep_t0: None,
             dragging: None,
             persist: Persist::Idle,

@@ -152,21 +152,21 @@ fn live(v: &V) -> El {
 
 fn beacon(v: &V) -> El {
     let st = &v.st;
-    let active = v.s.ui.mcp_until > 0.0;
+    let active = v.s.ui.agent_until > 0.0;
     let core = if active {
         dot(8.0, st.ink)
     } else {
         el().size(8.0, 8.0).radius(4.0).border(1.5, st.ink_3)
     };
     row()
-        .key("bar/mcp")
+        .key("bar/agent")
         .h(28.0)
         .px(4.0)
         .gap(6.0)
         .items_center()
-        .help(if active { "An AI agent is editing through MCP" } else { "No AI agent connected over MCP" })
+        .help(if active { "An agent is editing through the aether CLI" } else { "No agent is editing" })
         .child(core.motion(motion::SETTLE))
-        .child(label("MCP", tokens::LABEL, if active { st.ink_2 } else { st.ink_3 }))
+        .child(label("Agent", tokens::LABEL, if active { st.ink_2 } else { st.ink_3 }))
 }
 
 fn save_button(v: &V, enabled: bool) -> El {

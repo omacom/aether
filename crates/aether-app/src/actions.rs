@@ -740,8 +740,8 @@ pub fn poll(s: &mut State, now: f64, tx: &mut Tx) -> bool {
         s.ui.sweep_t0 = None;
         changed = true;
     }
-    if s.ui.mcp_until > 0.0 && now >= s.ui.mcp_until {
-        s.ui.mcp_until = -10.0;
+    if s.ui.agent_until > 0.0 && now >= s.ui.agent_until {
+        s.ui.agent_until = -10.0;
         changed = true;
     }
     let before = s.ui.arrivals.len();
@@ -750,7 +750,7 @@ pub fn poll(s: &mut State, now: f64, tx: &mut Tx) -> bool {
     changed
 }
 
-pub fn mcp_changed(s: &mut State, tx: &mut Tx) {
+pub fn agent_changed(s: &mut State, tx: &mut Tx) {
     let before: Vec<String> = s.snap.variants.iter().map(|v| v.name.clone()).collect();
     tx.color_motion(motion::COLOR);
     refresh(s, How::Glide);
@@ -763,7 +763,7 @@ pub fn mcp_changed(s: &mut State, tx: &mut Tx) {
     if let Some(first) = fresh.first() {
         tx.scroll_into_view(format!("rail/card/{first}"));
     }
-    s.ui.mcp_until = now + 1.5;
+    s.ui.agent_until = now + 1.5;
     tx.wake_at(now + 1.5);
     let wall = s.snap.active_wallpaper.clone();
     crate::images::ensure_wallpaper(s, &wall);

@@ -91,7 +91,7 @@ fn gui(theme: Option<String>, scene_mode: bool, rune_args: Vec<String>) {
     let state = boot::live_state(theme.as_deref(), support, handle.clone());
     let listener = {
         let handle = handle.clone();
-        move || handle.update(|s: &mut State, tx: &mut Tx| actions::mcp_changed(s, tx))
+        move || handle.update(|s: &mut State, tx: &mut Tx| actions::agent_changed(s, tx))
     };
     if state.unsupported.is_none() {
         watch::spawn(state.editor.clone(), handle.clone());
