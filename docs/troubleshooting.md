@@ -20,9 +20,9 @@ Unsaved changes are stored in `~/.local/state/aether/drafts/`.
 rm -rf ~/.local/state/aether
 ```
 
-## Stale Socket or MCP Connection Issues
+## Stale Socket
 
-If MCP reports that Aether is not running or a stale socket remains after a hard crash:
+If the CLI reports that Aether is not running or a stale socket remains after a hard crash:
 
 ```bash
 ls -la ~/.config/aether/editor.sock*

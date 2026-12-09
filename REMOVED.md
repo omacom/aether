@@ -1,12 +1,12 @@
 # Removed from upstream `omacom/aether`
 
-This fork strips Aether down to a focused Omarchy palette editor with direct `colors.toml` editing, OKLab/OKLCH directional group shifting, live palette auditing, variant comparison, and an MCP server (`aether mcp`).
+This fork strips Aether down to a focused Omarchy palette editor with direct `colors.toml` editing, OKLab/OKLCH directional group shifting, live palette auditing, variant comparison, and a CLI that agents drive with the `aether` skill.
 
 ## Restored since
 
-- **Wallpaper colors** — the dominant-color bar (click a color to set the selected key) and palette extraction in all 23 styles, which adds the result as a variant instead of overwriting the palette (`internal/extraction/`, `WallpaperColors.svelte`, MCP `extract_from_wallpaper`).
+- **Wallpaper colors** — the dominant-color bar (click a color to set the selected key) and palette extraction in all 23 styles, which adds the result as a variant instead of overwriting the palette (`internal/extraction/`, `WallpaperColors.svelte`, `aether extract`).
 - **Inspector extras** — harmony swatches (OKLCH hue rotations) and recent colors, plus a click-to-open HSV color picker on the swatch.
-- **Per-app color overrides** — reworked for in-place theme folders: rendered with Omarchy's own templates, tracked in `aether-overrides.json`, and never written over a hand-written app file (`internal/omarchy/app_overrides.go`, `AppOverrides.svelte`, MCP `list_override_apps` / `set_app_overrides`).
+- **Per-app color overrides** — reworked for in-place theme folders: rendered with Omarchy's own templates, tracked in `aether-overrides.json`, and never written over a hand-written app file (`internal/omarchy/app_overrides.go`, `AppOverrides.svelte`, `aether override-apps` / `aether override`).
 
 ## Screens & navigation
 - Left navigation rail (`Rail.svelte`)
@@ -43,7 +43,8 @@ This fork strips Aether down to a focused Omarchy palette editor with direct `co
 - Native GTK `<input type="color">` picker (replaced by the built-in HSV picker)
 
 ## Extra CLI, plugins & docs
-- Legacy CLI subcommands for Wallhaven, blueprints, favorites, extraction, URL handling, and upgrades (`cli/`, replaced by `aether mcp` and lean GUI/IPC flags)
+- The stdio MCP server (`aether mcp`, `crates/aether-core/src/mcp.rs`), replaced by the CLI plus the `aether` skill: in blind agent runs the CLI with the skill matched MCP accuracy at about half the cost
+- Legacy CLI subcommands for Wallhaven, blueprints, favorites, extraction, URL handling, and upgrades (`cli/`, replaced by the lean `aether` CLI)
 - Omarchy Quickshell contrib plugins (`contrib/quickshell/`)
 - Custom app example folders (`examples/`)
 - Outdated feature docs (`docs/wallhaven.md`, `docs/github-source.md`, `docs/favorites.md`, `docs/blueprints.md`, `docs/base16.md`, `docs/wallpaper-editor.md`, `docs/color-extraction.md`, `docs/custom-apps.md`, `docs/custom-templates.md`, `docs/protocol-handler.md`, `docs/web-handler.md`, `docs/quickshell.md`, `docs/cli.md`)

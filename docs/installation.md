@@ -30,10 +30,12 @@ make install
 ./build/bin/aether
 ```
 
-## MCP Server Setup
+## Agent Setup
 
-Point your MCP client to:
+Install the `aether` skill so agents know the CLI:
 
 ```bash
-/path/to/aether mcp
+make install-skill   # copies skills/aether/SKILL.md to ~/.claude/skills/aether/
 ```
+
+For other agents, copy `skills/aether/SKILL.md` into their skills folder.

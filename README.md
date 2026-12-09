@@ -1,6 +1,6 @@
 # Aether
 
-A theme studio for [Omarchy](https://omarchy.org) 4.5 or later. Open any Omarchy theme, tune its colors while you watch them on a live desktop and in each app, and save straight back to the theme's `colors.toml`. AI agents can drive the same editor through the CLI or MCP.
+A theme studio for [Omarchy](https://omarchy.org) 4.5 or later. Open any Omarchy theme, tune its colors while you watch them on a live desktop and in each app, and save straight back to the theme's `colors.toml`. AI agents can drive the same editor through the CLI.
 
 Aether is a native Rust app rendered on the GPU with [Rune](https://github.com/anomalyco/rune).
 
@@ -78,37 +78,24 @@ aether save --backup --apply
 aether preview --revert
 ```
 
-## MCP server
+## Agents
 
-`aether mcp` runs a stdio MCP server with 17 tools. It talks to the running studio over `~/.config/aether/editor.sock`, so an agent's edits show up live and can be compared as variants.
+Agents drive Aether with the same `aether` CLI. Every command talks to the running studio over `~/.config/aether/editor.sock`, so an agent's edits show up live and can be compared as variants.
 
-| Tool | Purpose |
-|---|---|
-| `launch_editor` | Launch the studio, optionally opening a theme |
-| `list_themes` | List installed Omarchy themes with paths, taglines and own/stock flags |
-| `open_theme` | Open a theme by name, folder or `colors.toml` path |
-| `get_state` | Read the live palette, shifts, locks, variants, overrides and audit |
-| `set_colors` | Set colors, `mode` or native keys |
-| `shift_colors` | Shift a group or a list of keys in OKLab/OKLCH |
-| `reset_shifts` | Reset one or all group shifts, or reload from disk |
-| `push_variants` | Push named candidate palettes into the variants row |
-| `select_variant` | Switch to a named variant |
-| `set_locked` | Lock or unlock keys against shifts and contrast fixes |
-| `set_wallpaper` | Switch the preview wallpaper |
-| `audit_palette` | Audit contrast, ΔE, bluish keys and surface steps, optionally fixing them |
-| `list_override_apps` | List apps that take per-theme overrides and the keys they use |
-| `set_app_overrides` | Override colors for one app |
-| `extract_from_wallpaper` | Build a palette from a wallpaper in one of 23 styles and add it as a variant |
-| `save_theme` | Save `colors.toml` and overrides, with optional backup and apply |
-| `apply_preview` | Preview on the Omarchy desktop, or revert |
+The [`aether` skill](skills/aether/SKILL.md) teaches an agent the commands and what each shift flag means. Install it for Claude Code with:
 
-Setup for agents is in [docs/remote-control.md](docs/remote-control.md). Files Aether reads and writes are listed in [docs/filesystem.md](docs/filesystem.md).
+```bash
+make install-skill   # copies it to ~/.claude/skills/aether/
+```
+
+The socket protocol is in [docs/remote-control.md](docs/remote-control.md). Files Aether reads and writes are listed in [docs/filesystem.md](docs/filesystem.md).
 
 ## Development
 
 ```text
-crates/aether-core   backend with no GUI: color math, extraction, Omarchy themes, editor state, IPC, MCP
+crates/aether-core   backend with no GUI: color math, extraction, Omarchy themes, editor state, IPC, CLI
 crates/aether-app    the Rune studio and the `aether` binary
+skills/aether        agent skill for driving the CLI
 assets/apps          app logos embedded at build time
 ```
 

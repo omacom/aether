@@ -148,7 +148,6 @@ print_post_install() {
     echo -e "  ${CYAN}aether${NC}                                  # Launch GUI"
     echo -e "  ${CYAN}aether themes${NC}                           # List Omarchy themes"
     echo -e "  ${CYAN}aether extract wallpaper.jpg --headless${NC} # Extract a palette"
-    echo -e "  ${CYAN}aether mcp${NC}                              # Run MCP server over stdio"
     echo -e "  ${CYAN}aether --help${NC}                           # Show all commands"
     echo ""
     echo -e "${BOLD}Desktop Entry:${NC}"
