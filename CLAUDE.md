@@ -19,9 +19,9 @@ crates/
 │   │   └── client.rs   # EditorClient: CLI commands over IPC, launches the editor window
 │   └── tests/          # Go parity fixtures (go-shift-audit.json, go-extraction.jsonl) + editor tests
 └── aether-app/         # Rune GPU frontend + CLI binary (`aether`)
-skills/aether/          # Agent skill for driving the `aether` CLI
     ├── fixtures/       # Downscaled theme fixtures for offline headless verification scenes
     └── src/            # Studio tokens, Live<Color> bus, WGSL shaders, widgets, views, scenes
+skills/aether/          # Agent skill for driving the `aether` CLI
 assets/apps/            # Multi-color app SVG logos embedded at compile time
 ```
 
