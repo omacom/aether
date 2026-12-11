@@ -334,21 +334,48 @@ fn sectioned_toml(raw: &str) -> BTreeMap<String, String> {
         if line.is_empty() || line.starts_with('#') {
             continue;
         }
-        if let Some(name) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
-            section = name.trim().to_ascii_lowercase();
+        if let Some(rest) = line.strip_prefix('[') {
+            if let Some((name, _comment)) = rest.split_once(']') {
+                section = name.trim().trim_matches(|c| c == '"' || c == '\'').to_ascii_lowercase();
+            }
             continue;
         }
         let Some((key, value)) = line.split_once('=') else { continue };
-        let value = value.trim();
-        let value = match value.strip_prefix('"') {
-            Some(rest) => rest.split('"').next().unwrap_or(""),
-            None => value.split('#').next().unwrap_or("").trim(),
-        };
+        let value = toml_value(value.trim());
         let key = key.trim().to_ascii_lowercase();
         let full = if section.is_empty() { key } else { format!("{section}.{key}") };
         out.insert(full, value.to_owned());
     }
     out
+}
+
+/// A TOML scalar as text: basic (`"..."`, with escapes) and literal (`'...'`) strings unquoted,
+/// bare values cut at a trailing comment.
+fn toml_value(raw: &str) -> String {
+    let mut chars = raw.chars();
+    match chars.next() {
+        Some('"') => {
+            let mut out = String::new();
+            while let Some(c) = chars.next() {
+                match c {
+                    '"' => break,
+                    '\\' => {
+                        if let Some(e) = chars.next() {
+                            out.push(match e {
+                                'n' => '\n',
+                                't' => '\t',
+                                other => other,
+                            });
+                        }
+                    }
+                    c => out.push(c),
+                }
+            }
+            out
+        }
+        Some('\'') => chars.take_while(|&c| c != '\'').collect(),
+        _ => raw.split('#').next().unwrap_or("").trim().to_owned(),
+    }
 }
 
 #[cfg(test)]
@@ -448,6 +475,15 @@ hl.config({
         assert_eq!(bar_look(raw).background, ShellColor::key("accent"));
         let raw = "[hyprland]\nactive-border = \"rgba(89b4faee) rgba(cba6f7ee) 45deg\"\n[bar]\nbackground = \"hyprland.active-border\"\n";
         assert_eq!(bar_look(raw).background, ShellColor::hex("#89b4fa", 0xee as f32 / 255.0));
+    }
+
+    #[test]
+    fn literal_strings_and_commented_headers() {
+        let raw = "[bar] # top bar\nbackground = '#161616' # dark\nbackground-alpha = 0.9 # glass\ntext = \"#eeeeee\" # ink\n";
+        let bar = bar_look(raw);
+        assert_eq!(bar.background, ShellColor::hex("#161616", 1.0));
+        assert_eq!(bar.background_alpha, 0.9);
+        assert_eq!(bar.text, ShellColor::hex("#eeeeee", 1.0));
     }
 
     #[test]
