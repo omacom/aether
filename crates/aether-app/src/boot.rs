@@ -1,6 +1,6 @@
 use aether_core::{
     EditorCore,
-    omarchy::{SupportStatus, ThemeSummary, editor_theme_from_toml, list_override_apps, list_theme_summaries, parse_theme_tagline},
+    omarchy::{SupportStatus, ThemeSummary, apply_hyprland, bar_look, editor_theme_from_toml, list_override_apps, list_theme_summaries, parse_theme_tagline},
 };
 use rune::AppHandle;
 
@@ -50,6 +50,10 @@ pub fn fixture_core(slug: &str) -> EditorCore {
     theme.wallpapers = vec![fixture_path(slug)];
     theme.active_wallpaper = fixture_path(slug);
     theme.is_writable = true;
+    if slug == "infrared-snooze" {
+        apply_hyprland(&mut theme.desktop, include_str!("../fixtures/infrared-snooze/hyprland.lua"));
+        theme.desktop.bar = bar_look(include_str!("../fixtures/infrared-snooze/shell.toml"));
+    }
     EditorCore::in_memory(theme)
 }
 

@@ -1,12 +1,13 @@
 use std::time::Duration;
 
+use aether_core::omarchy::{BarLook, ShellColor};
 use rune::{Color, Cursor, El, SurfaceFit, TextStyle, Tx, col, el, row, text};
 
 use crate::{
     actions,
-    assets::{ICON_BATTERY, ICON_POWER, ICON_VOLUME, ICON_WIFI},
+    assets::{ICON_BLUETOOTH, ICON_OMARCHY, ICON_POWER, ICON_SUN, ICON_VOLUME, ICON_WIFI},
     bus::Bus,
-    color_math::color,
+    color_math::{color, get},
     motion,
     preview_data::{
         BTOP_METERS, BTOP_PROCS, CodeRow, DESKTOP_CODE_ROWS, DESKTOP_CURSOR_ROW,
@@ -199,34 +200,58 @@ pub fn neovim(v: &V, rows: &[CodeRow], cursor_row: usize, m: &Mock, h: f32) -> E
     surface(v, "background").w_full().h_full().child(col().w_full().h_full().child(buf).child(status))
 }
 
+/// The color an app gets for `key`: the stage app's own override, else the theme's.
+pub fn app_hex(v: &V, key: &str) -> String {
+    let s = v.s;
+    s.ui.stage_app
+        .and_then(|a| s.snap.app_overrides.get(a))
+        .and_then(|o| o.get(key).cloned())
+        .unwrap_or_else(|| get(&s.snap.colors, key).to_owned())
+}
+
+fn lerp(a: Color, b: Color, t: f32) -> Color {
+    Color { r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t, a: 1.0 }
+}
+
+/// btop's three-stop gradient (`*_start`, `*_mid`, `*_end`) sampled at `t`.
+fn ramp([a, b, c]: [Color; 3], t: f32) -> Color {
+    if t <= 0.5 { lerp(a, b, t / 0.5) } else { lerp(b, c, (t - 0.5) / 0.5) }
+}
+
+/// btop as Omarchy's `btop.theme` template dresses it: magenta, green and accent box outlines, a
+/// cyan to blue to magenta CPU graph colored by height, meters over a selection track, and the
+/// selected process in accent on selection.
 pub fn btop(v: &V, m: &Mock, [w, h]: [f32; 2]) -> El {
-    let outline = |e: El| e.border(1.0, Color::TRANSPARENT).live_border(v.s.bus.app_key("muted").smooth(motion::COLOR));
+    let outline = |e: El, key: &'static str| e.border(1.0, Color::TRANSPARENT).live_border(v.s.bus.app_key(key).smooth(motion::COLOR));
     let title = |t: &str| run(v, t, Some(Role::Fg), m, true, false);
     let bars_n = ((w - 16.0) / 4.0).max(4.0) as usize;
     let bar_h = (h * 0.42 - m.line - 10.0).max(8.0);
+    let cpu_ramp = [color(&app_hex(v, "cyan")), color(&app_hex(v, "blue")), color(&app_hex(v, "magenta"))];
     let mut bars = row().gap(1.0).h(bar_h).items_end();
-    for (i, pct) in cpu_bars(bars_n.min(48)).iter().enumerate() {
-        let key = if *pct > 0.75 { "red" } else if *pct > 0.5 { "yellow" } else { "green" };
-        let _ = i;
-        bars = bars.child(block(v, key).w(3.0).h((bar_h * pct).max(1.0)));
+    for pct in cpu_bars(bars_n.min(48)) {
+        let mut stops = vec![(0.0, cpu_ramp[0])];
+        if pct > 0.5 {
+            stops.push((0.5 / pct, cpu_ramp[1]));
+        }
+        stops.push((1.0, ramp(cpu_ramp, pct)));
+        bars = bars.child(link(el().w(3.0).h((bar_h * pct).max(1.0)).linear_gradient(0.0, stops), "blue"));
     }
-    let cpu = outline(col().padding(4.0).gap(2.0).w_full())
-        .child(title("cpu"))
-        .child(bars);
-    let mut mem = outline(col().padding(4.0).gap(2.0).w_full()).child(title("mem"));
+    let cpu = outline(col().padding(4.0).gap(2.0).w_full(), "magenta").child(title("cpu")).child(bars);
+    let mut mem = outline(col().padding(4.0).gap(2.0).w_full(), "green").child(title("mem"));
     for meter in BTOP_METERS {
         let track_w = (w * 0.5).max(20.0);
-        let mut seg = row().w(track_w * meter.pct).h(m.line * 0.45);
+        let mut seg = row().w(track_w * meter.pct).h_full();
         for r in meter.roles {
             seg = seg.child(block(v, r.palette_key().unwrap_or("green")).grow(1.0).h_full());
         }
+        let track = link(row().w(track_w).h(m.line * 0.45).live_fill(v.s.bus.app_key("selection").smooth(motion::COLOR)), "selection");
         mem = mem.child(
             row()
                 .h(m.line)
                 .gap(m.cell)
                 .items_center()
                 .child(run(v, meter.label, Some(Role::Muted), m, false, false))
-                .child(seg),
+                .child(track.child(seg)),
         );
     }
     let inner_h = h - 6.0;
@@ -238,11 +263,11 @@ pub fn btop(v: &V, m: &Mock, [w, h]: [f32; 2]) -> El {
     if proc_rows < 2 {
         return surface(v, "background").w_full().h_full().child(body);
     }
-    let mut procs = outline(col().padding(4.0).w_full().grow(1.0).min_h(0.0)).child(title("proc"));
+    let mut procs = outline(col().padding(4.0).w_full().grow(1.0).min_h(0.0), "accent").child(title("proc"));
     for (pid, name, cpu, sel) in BTOP_PROCS.iter().take(proc_rows) {
         let r = row().h(m.line).w_full().gap(m.cell).items_center();
         let (r, ink) = if *sel {
-            (link(r.live_fill(v.s.bus.app_key("selection").smooth(motion::COLOR)), "selection"), Role::SelectionFg)
+            (link(r.live_fill(v.s.bus.app_key("selection").smooth(motion::COLOR)), "selection"), Role::Accent)
         } else {
             (r, Role::Fg)
         };
@@ -256,8 +281,40 @@ pub fn btop(v: &V, m: &Mock, [w, h]: [f32; 2]) -> El {
     surface(v, "background").w_full().h_full().child(body.child(procs))
 }
 
-fn window(v: &V, body: El, active: bool, frame_w: f32) -> El {
-    let frame = el().padding(frame_w).clip_rounded(0.0);
+/// A shell color as it paints right now: literals as written, palette keys from the edited theme.
+fn shell_static(v: &V, c: &ShellColor) -> Color {
+    match c {
+        ShellColor::Key(k) => color(get(&v.s.snap.colors, k)),
+        ShellColor::Hex { hex, alpha } => color(hex).alpha(*alpha),
+    }
+}
+
+/// Paints `c` as `e`'s fill: palette keys ride the live bus and stay clickable; literals the theme
+/// wrote into its `shell.toml` stay put while the palette changes, as they do on the desktop.
+fn shell_fill(v: &V, e: El, c: &ShellColor, alpha: f32) -> El {
+    match c {
+        ShellColor::Key(k) => {
+            let key = crate::bus::canonical(k).unwrap_or("background");
+            link(e.live_fill(v.s.bus.app_key(key).smooth(motion::COLOR)).opacity(alpha), key)
+        }
+        ShellColor::Hex { .. } => e.fill(shell_static(v, c).alpha(shell_static(v, c).a * alpha)),
+    }
+}
+
+fn shell_ink(v: &V, e: El, c: &ShellColor) -> El {
+    match c {
+        ShellColor::Key(k) => {
+            let key = crate::bus::canonical(k).unwrap_or("foreground");
+            link(e.live_text_color(v.s.bus.app_key(key).smooth(motion::COLOR)), key)
+        }
+        ShellColor::Hex { .. } => e.color(shell_static(v, c)),
+    }
+}
+
+/// A Hyprland window: the border (solid or the active gradient), `rounding` corners and the
+/// `decoration.shadow` glow when the theme turns it on.
+fn window(v: &V, body: El, active: bool, frame_w: f32, round: f32, shadow: Option<(f32, Color)>) -> El {
+    let frame = el().padding(frame_w).radius(round).clip_rounded(round);
     let frame = if active {
         let (angle, stops) = sync::border_stops(v.s, &v.s.snap.colors);
         if stops.len() > 1 {
@@ -270,44 +327,82 @@ fn window(v: &V, body: El, active: bool, frame_w: f32) -> El {
     } else {
         frame.live_fill(v.s.bus.inactive_border.smooth(motion::COLOR))
     };
-    frame.child(el().w_full().h_full().clip_rounded(0.0).child(body))
+    let frame = match shadow {
+        Some((blur, c)) if c.a > 0.0 && blur > 0.0 => frame.box_shadow(rune::Shadow { blur, color: c, ..Default::default() }),
+        _ => frame,
+    };
+    let inner = (round - frame_w).max(0.0);
+    frame.child(el().w_full().h_full().radius(inner).clip_rounded(inner).child(body))
+}
+
+/// Omarchy 4's Quattro bar in its stock layout: the menu mark and workspaces on the left, the
+/// clock and weather in the middle, status widgets on the right. Colors come from the theme's
+/// `shell.toml` `[bar]` when it ships one, else from the palette like the generated file.
+fn quattro_bar(v: &V, bar: &BarLook, h: f32) -> El {
+    let size = (h * 0.42).round().max(4.0);
+    let m = Mock::tiny(size, h);
+    let ink = |e: El| shell_ink(v, e, &bar.text);
+    let label = |t: &str| ink(text(t.to_owned()).font(m.font));
+    let glyph = (size * 1.15).round();
+    let mut left = row().gap(m.cell * 2.2).items_center().child(ink(rune::icon(&ICON_OMARCHY, glyph)));
+    let mut spaces = row().gap(m.cell * 1.6).items_center();
+    for i in 1..=5 {
+        spaces = spaces.child(if i == 1 {
+            // The shown workspace wears its layout glyph (dwindle's square) instead of its number.
+            shell_fill(v, el().size(size * 0.62, size * 0.62).radius(1.0), &bar.text, 1.0)
+        } else {
+            label(&i.to_string()).opacity(if i <= 3 { 1.0 } else { 0.5 })
+        });
+    }
+    left = left.child(spaces);
+    let center = row()
+        .gap(m.cell * 2.0)
+        .items_center()
+        .child(label("Thursday 14:32"))
+        .child(row().gap(m.cell * 0.6).items_center().child(ink(rune::icon(&ICON_SUN, glyph))).child(label("16°")));
+    let mut status = row().gap(m.cell * 1.8).items_center();
+    for icon in [&ICON_BLUETOOTH, &ICON_VOLUME, &ICON_WIFI, &ICON_POWER] {
+        status = status.child(ink(rune::icon(icon, glyph)));
+    }
+    let fill = shell_fill(v, el().pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)), &bar.background, bar.background_alpha);
+    el().h(h)
+        .w_full()
+        .child(fill)
+        .child(
+            row()
+                .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
+                .px(m.cell * 2.0)
+                .items_center()
+                .child(row().w(0.0).grow(1.0).child(left))
+                .child(center)
+                .child(row().w(0.0).grow(1.0).justify_end().child(status)),
+        )
 }
 
 pub fn desktop(v: &V, [w, h]: [f32; 2], hero: bool) -> El {
     let s = v.s;
+    let look = &s.snap.desktop;
+    // Desktop pixels to preview points: the hero shows a 26 px bar about 26 points tall.
+    let px = if hero { (w / 602.0).max(0.8) } else { 0.54 };
     let k = w / 602.0;
-    let bar_h = if hero { 26.0 * k.max(0.8) } else { 14.0 };
-    let (outer, inner) = if hero { (10.0 * k, 8.0 * k) } else { (5.0, 4.0) };
+    let bar_h = (look.bar.height * px).round();
+    let outer = look.gaps_out * px;
+    let inner = 2.0 * look.gaps_in * px;
+    let border = if look.border_size > 0.0 { (look.border_size * px).round().max(1.0) } else { 0.0 };
+    let round = look.rounding * px;
     let m = if hero { Mock::tiny(8.5 * k.max(0.85), 11.5 * k.max(0.85)) } else { Mock::tiny(4.6, 6.2) };
     let bm = if hero { Mock::tiny(10.0 * k.max(0.85), bar_h) } else { Mock::tiny(6.5, bar_h) };
+    let shadow = |active: bool| {
+        look.shadow.as_ref().map(|sh| {
+            let c = if active { &sh.color } else { sh.color_inactive.as_ref().unwrap_or(&sh.color) };
+            (sh.range * px * 2.0, shell_static(v, c))
+        })
+    };
 
     let wall = match s.images.walls.get(&s.snap.active_wallpaper) {
         Some(px) => el().pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).pixels_fit(px, SurfaceFit::Fill),
         None => el().pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).live_fill(s.bus.app_key("darker_background").smooth(motion::COLOR)),
     };
-
-    let mut workspaces = row().gap(bm.cell * 1.2).items_center();
-    for i in 1..=5 {
-        let role = if i == 1 { Role::Accent } else { Role::Fg };
-        workspaces = workspaces.child(run(v, &i.to_string(), Some(role), &bm, i == 1, false));
-    }
-    let glyph = (bm.cell * 2.0).round();
-    let mut status = row().gap(bm.cell * 1.4).items_center();
-    for icon in [&ICON_WIFI, &ICON_VOLUME, &ICON_BATTERY, &ICON_POWER] {
-        status = status.child(link(
-            rune::icon(icon, glyph).live_text_color(s.bus.app_key("foreground").smooth(motion::COLOR)),
-            "foreground",
-        ));
-    }
-    let waybar = surface(v, "background")
-        .h(bar_h)
-        .w_full()
-        .px(bm.cell * 1.5)
-        .items_center()
-        .justify_between()
-        .child(workspaces)
-        .child(run(v, "Mon 08 Dec  14:32", Some(Role::Fg), &bm, false, false))
-        .child(status);
 
     let tiled_w = w - 2.0 * outer;
     let tiled_h = h - bar_h - 2.0 * outer;
@@ -315,11 +410,10 @@ pub fn desktop(v: &V, [w, h]: [f32; 2], hero: bool) -> El {
     let right_w = tiled_w - inner - left_w;
     let top_h = ((tiled_h - inner) * 0.58).floor();
     let bottom_h = tiled_h - inner - top_h;
-    let border = if hero { 2.0 } else { 1.0 };
 
-    let term = window(v, terminal(v, DESKTOP_TERMINAL_ROWS, &m, tiled_h - 2.0 * border), true, border).size(left_w, tiled_h);
-    let nvim = window(v, neovim(v, DESKTOP_CODE_ROWS, DESKTOP_CURSOR_ROW, &m, top_h - 2.0 * border), false, border).size(right_w, top_h);
-    let top = window(v, btop(v, &m, [right_w, bottom_h - 2.0 * border]), false, border).size(right_w, bottom_h);
+    let term = window(v, terminal(v, DESKTOP_TERMINAL_ROWS, &m, tiled_h - 2.0 * border), true, border, round, shadow(true)).size(left_w, tiled_h);
+    let nvim = window(v, neovim(v, DESKTOP_CODE_ROWS, DESKTOP_CURSOR_ROW, &m, top_h - 2.0 * border), false, border, round, shadow(false)).size(right_w, top_h);
+    let top = window(v, btop(v, &m, [right_w, bottom_h - 2.0 * border]), false, border, round, shadow(false)).size(right_w, bottom_h);
 
     let tiles = row()
         .absolute(outer, bar_h + outer)
@@ -332,15 +426,16 @@ pub fn desktop(v: &V, [w, h]: [f32; 2], hero: bool) -> El {
         .size(w, h)
         .clip_rounded(0.0)
         .child(wall)
-        .child(waybar)
+        .child(quattro_bar(v, &look.bar, bar_h))
         .child(tiles);
     if hero {
         let note = link(
             el().live_fill(s.bus.app_key("background").smooth(motion::COLOR))
                 .border(2.0, Color::TRANSPARENT)
                 .live_border(s.bus.app_key("accent").smooth(motion::COLOR))
-                .absolute(w - 20.0 - 210.0 * k, bar_h + 20.0)
+                .absolute(w - outer - 10.0 * k - 210.0 * k, bar_h + outer + 10.0 * k)
                 .size(210.0 * k, 36.0 * k)
+                .radius(round)
                 .px(10.0)
                 .center_y()
                 .child(run(v, "Theme applied", Some(Role::Fg), &bm, false, false)),
@@ -350,4 +445,3 @@ pub fn desktop(v: &V, [w, h]: [f32; 2], hero: bool) -> El {
     }
     d
 }
-

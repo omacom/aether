@@ -5,7 +5,7 @@
 use rune::{Color, El, col, el, row};
 
 use crate::{
-    color_math::{color, get, mix_hex},
+    color_math::{color, mix_hex},
     motion,
     preview_data::{APP_CODE_ROWS, APP_CURSOR_ROW, DESKTOP_TERMINAL_ROWS, Role, TermRow},
     tokens::mock_mono,
@@ -13,22 +13,13 @@ use crate::{
 
 use super::{
     V,
-    previews::{Mock, block, btop, code_row, link, neovim, run, surface, term_row},
+    previews::{Mock, app_hex, block, btop, code_row, link, neovim, run, surface, term_row},
 };
 
 fn mock(h: f32) -> Mock {
     let line = (h / 18.0).clamp(12.0, 18.0).floor();
     let size = (line * 0.72).round();
     Mock { font: mock_mono(size, line), line, pad: 12.0, cell: size * 0.6 }
-}
-
-/// The app's value for a key as hex, for colors the app derives (Chromium's lighter tab strip).
-fn app_hex(v: &V, key: &str) -> String {
-    let s = v.s;
-    s.ui.stage_app
-        .and_then(|a| s.snap.app_overrides.get(a))
-        .and_then(|o| o.get(key).cloned())
-        .unwrap_or_else(|| get(&s.snap.colors, key).to_owned())
 }
 
 const ANSI_ROWS: [[&str; 8]; 2] = [

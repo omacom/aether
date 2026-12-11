@@ -92,5 +92,13 @@ stroke_icon!(ICON_PAIR, "pair", r#"<circle cx="9.5" cy="12" r="5.5"/><circle cx=
 stroke_icon!(ICON_RESTORE, "restore", r#"<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>"#);
 stroke_icon!(ICON_WIFI, "wifi", r#"<path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/>"#);
 stroke_icon!(ICON_VOLUME, "volume", r#"<path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.8"/>"#);
-stroke_icon!(ICON_BATTERY, "battery", r#"<rect width="16" height="10" x="2" y="7" rx="2"/><path d="M22 11v2"/><path d="M6 11v2"/><path d="M10 11v2"/>"#);
+stroke_icon!(ICON_BLUETOOTH, "bluetooth", r#"<path d="m7 7 10 10-5 5V2l5 5L7 17"/>"#);
 stroke_icon!(ICON_POWER, "power", r#"<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>"#);
+
+/// The "O" of the Omarchy wordmark (`/usr/share/omarchy/logo.svg`), centred in a square: the
+/// Quattro bar's menu button.
+pub static ICON_OMARCHY: Icon = Icon {
+    name: "omarchy",
+    view: 270.0,
+    body: r#"<path transform="translate(67.5 0)" fill="currentColor" fill-rule="evenodd" d="m105 30.002h15v14.997h15v180.001h-15v15h-15v15.002h-75v-15.002h-15v-15h-15v-180.001h15v-14.997h15v-15.002h75zm-60 194.998h45v-179.998h-45z"/>"#,
+};

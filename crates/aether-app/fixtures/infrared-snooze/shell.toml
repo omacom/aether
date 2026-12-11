@@ -1,0 +1,21 @@
+[bar]
+# Alpha companions (where present) range from 0 (invisible) to 1 (opaque).
+background       = "#150b0b"
+background-alpha = 0.78
+text             = "#c2a08e"
+# Modules calling attention to themselves (recording, voxtype, alerts, updates)
+active           = "#cc432e"
+# Cross-axis size at font base-size 12. size-horizontal is the height of
+# top/bottom bars; size-vertical is the width of left/right bars. With
+# scale-with-font enabled, these grow/shrink with [font] base-size.
+scale-with-font  = true
+size-horizontal  = 26
+size-vertical    = 28
+
+[hyprland]
+# Shared Hyprland-derived border tokens. Surface sections reference these so
+# lock, notifications, popups, and menu-style cards stay aligned with the
+# current Hyprland active-border gradient.
+active-border            = "rgba(9e2418dd) rgba(cc432edd) rgba(cc432edd) rgba(d27a3abb) 45deg"
+active-border-foreground = "rgba(cc432e88) rgba(3d1f1cff) 45deg"
+
