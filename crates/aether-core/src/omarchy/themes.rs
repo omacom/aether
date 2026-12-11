@@ -7,7 +7,7 @@ use std::{
 };
 
 use super::{
-    AppOverrides, hand_written_apps, load_app_overrides,
+    AppOverrides, DesktopLook, desktop_look, hand_written_apps, load_app_overrides,
     toml_edit::{
         ALIASES, canonical_key, declared_mode, palette, parse_colors_kv, parse_native_colors,
     },
@@ -40,6 +40,8 @@ pub struct EditorTheme {
     pub is_current: bool,
     pub app_overrides: AppOverrides,
     pub hand_written_apps: Vec<String>,
+    #[serde(default)]
+    pub desktop: DesktopLook,
 }
 
 pub(crate) fn nullable_wallpapers<S: serde::Serializer>(
@@ -346,6 +348,7 @@ pub fn editor_theme_from_toml(name: &str, content: &str) -> EditorTheme {
         is_current: false,
         app_overrides: AppOverrides::new(),
         hand_written_apps: vec![],
+        desktop: DesktopLook::default(),
     }
 }
 
@@ -473,6 +476,7 @@ pub(crate) fn load_editor_theme_with_hash(name_or_path: &str) -> Result<(EditorT
             is_writable: is_path_writable(&dir),
             app_overrides: load_app_overrides(&dir),
             hand_written_apps: hand_written_apps(&dir),
+            desktop: desktop_look(&dir),
             name,
             dir: text(dir),
             colors_path: text(path),

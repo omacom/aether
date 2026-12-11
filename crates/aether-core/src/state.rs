@@ -15,7 +15,7 @@ use crate::{
         audit_palette,
     },
     omarchy::{
-        AppOverrides, EditorTheme,
+        AppOverrides, DesktopLook, EditorTheme,
         themes::{nullable_wallpapers, read_wallpapers},
     },
     session::{DebouncedSessionSaver, SESSION_VERSION, SessionMeta, SessionStore, ThemeDraft},
@@ -67,6 +67,8 @@ pub struct EditorSnapshot {
     pub active_variant: String,
     pub app_overrides: AppOverrides,
     pub hand_written_apps: Vec<String>,
+    #[serde(default)]
+    pub desktop: DesktopLook,
     pub dirty: bool,
     pub audit: AuditReport,
     pub restored_from_draft: bool,
@@ -236,6 +238,7 @@ impl EditorCore {
             active_variant: edit.active_variant.clone(),
             app_overrides: edit.app_overrides.clone(),
             hand_written_apps: self.disk.hand_written_apps.clone(),
+            desktop: self.disk.desktop.clone(),
             dirty: self.is_dirty(),
             audit: audit_palette(&edit.colors, AuditOptions::default()),
             restored_from_draft: self.restored_from_draft,
