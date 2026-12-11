@@ -209,13 +209,31 @@ pub fn app_hex(v: &V, key: &str) -> String {
         .unwrap_or_else(|| get(&s.snap.colors, key).to_owned())
 }
 
-fn lerp(a: Color, b: Color, t: f32) -> Color {
-    Color { r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t, a: 1.0 }
-}
-
-/// btop's three-stop gradient (`*_start`, `*_mid`, `*_end`) sampled at `t`.
-fn ramp([a, b, c]: [Color; 3], t: f32) -> Color {
-    if t <= 0.5 { lerp(a, b, t / 0.5) } else { lerp(b, c, (t - 0.5) / 0.5) }
+/// btop's CPU graph: `cpu_start` (cyan) at the floor through `cpu_mid` (blue) to `cpu_end`
+/// (magenta) at the top, colored by height like btop's rows. The ramp is stacked bands of live
+/// colors, each a blend of two stops by opacity, so it follows drags and peeks like every other
+/// swatch; background-colored covers above each bar and in the gaps carve out the bars.
+fn cpu_graph(v: &V, n: usize, h: f32) -> El {
+    const BANDS: usize = 8;
+    let live = |key: &'static str| v.s.bus.app_key(key).smooth(motion::COLOR);
+    let mut ramp = col().pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0));
+    for i in (0..BANDS).rev() {
+        let t = (i as f32 + 0.5) / BANDS as f32;
+        let (lo, hi, mix) = if t < 0.5 { ("cyan", "blue", t / 0.5) } else { ("blue", "magenta", (t - 0.5) / 0.5) };
+        ramp = ramp.child(
+            el().w_full().grow(1.0).live_fill(live(lo)).child(el().pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0)).live_fill(live(hi)).opacity(mix)),
+        );
+    }
+    let cover = |e: El| e.live_fill(live("background"));
+    let mut bars = row().pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0));
+    for (i, pct) in cpu_bars(n).into_iter().enumerate() {
+        if i > 0 {
+            bars = bars.child(cover(el().w(1.0).h_full()));
+        }
+        bars = bars.child(cover(el().w(3.0).h((h * (1.0 - pct)).min(h - 1.0))));
+    }
+    let width = n as f32 * 4.0 - 1.0;
+    link(el().w(width).h(h).child(ramp).child(bars.child(cover(el().grow(1.0).h_full()))), "blue")
 }
 
 /// btop as Omarchy's `btop.theme` template dresses it: magenta, green and accent box outlines, a
@@ -226,17 +244,8 @@ pub fn btop(v: &V, m: &Mock, [w, h]: [f32; 2]) -> El {
     let title = |t: &str| run(v, t, Some(Role::Fg), m, true, false);
     let bars_n = ((w - 16.0) / 4.0).max(4.0) as usize;
     let bar_h = (h * 0.42 - m.line - 10.0).max(8.0);
-    let cpu_ramp = [color(&app_hex(v, "cyan")), color(&app_hex(v, "blue")), color(&app_hex(v, "magenta"))];
-    let mut bars = row().gap(1.0).h(bar_h).items_end();
-    for pct in cpu_bars(bars_n.min(48)) {
-        let mut stops = vec![(0.0, cpu_ramp[0])];
-        if pct > 0.5 {
-            stops.push((0.5 / pct, cpu_ramp[1]));
-        }
-        stops.push((1.0, ramp(cpu_ramp, pct)));
-        bars = bars.child(link(el().w(3.0).h((bar_h * pct).max(1.0)).linear_gradient(0.0, stops), "blue"));
-    }
-    let cpu = outline(col().padding(4.0).gap(2.0).w_full(), "magenta").child(title("cpu")).child(bars);
+    let cpu = cpu_graph(v, bars_n.min(48), bar_h);
+    let cpu = outline(col().padding(4.0).gap(2.0).w_full(), "magenta").child(title("cpu")).child(cpu);
     let mut mem = outline(col().padding(4.0).gap(2.0).w_full(), "green").child(title("mem"));
     for meter in BTOP_METERS {
         let track_w = (w * 0.5).max(20.0);
