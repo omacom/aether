@@ -27,6 +27,7 @@ pub const SCENES: &[(&str, fn(&mut State))] = &[
     ("wallpaper-tray", wallpaper_tray),
     ("draft-popover", draft_popover),
     ("app-overrides", app_overrides),
+    ("btop", btop),
     ("compact", heavy_cream),
     ("audit-popover", audit_popover),
     ("theme-switcher", theme_switcher),
@@ -195,6 +196,12 @@ fn app_overrides(s: &mut State) {
     st.ui.tool = Tool::Color;
     actions::refresh(&mut st, How::Snap);
     *s = st;
+}
+
+/// Btop alone on stage, dressed the way Omarchy's `btop.theme` template dresses it.
+fn btop(s: &mut State) {
+    *s = heavy_cream_state();
+    s.ui.stage_app = Some("btop");
 }
 
 fn theme_switcher(s: &mut State) {
