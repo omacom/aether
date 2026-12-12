@@ -1,4 +1,5 @@
 <script lang="ts">
+    import PaletteStrip from './PaletteStrip.svelte';
     import {tick} from 'svelte';
     import type {Command} from '$lib/commands/commands.svelte';
     import type {Blueprint} from '$lib/types/theme';
@@ -263,17 +264,10 @@
                                             >{disabledReason}</span
                                         >
                                     {:else if cmd.colors?.length}
-                                        <span
-                                            class="flex shrink-0"
-                                            aria-hidden="true"
-                                        >
-                                            {#each cmd.colors.slice(0, 8) as color}
-                                                <span
-                                                    class="h-3 w-2.5"
-                                                    style:background={color}
-                                                ></span>
-                                            {/each}
-                                        </span>
+                                        <PaletteStrip
+                                            colors={cmd.colors}
+                                            class="h-4 w-20 shrink-0"
+                                        />
                                     {:else if cmd.shortcut}
                                         <kbd
                                             class="text-fg-dimmed shrink-0 font-mono text-[10.5px] font-medium"

@@ -1,6 +1,6 @@
 <script lang="ts">
     import ExpandableSection from '$lib/components/shared/ExpandableSection.svelte';
-    import {setPalette} from '$lib/stores/theme.svelte';
+    import {setGeneratedPalette} from '$lib/stores/theme.svelte';
     import {showToast} from '$lib/stores/ui.svelte';
 
     let baseColor = $state('#89b4fa');
@@ -12,7 +12,7 @@
                 '../../../../wailsjs/go/main/App'
             );
             const result = await GeneratePaletteFromColor(baseColor);
-            setPalette(result);
+            setGeneratedPalette(result);
             showToast('Generated palette from color');
         } catch {
             showToast('Failed to generate palette');

@@ -15,6 +15,7 @@
         setPaletteCurvePoints,
         getHistorySnapshot,
         getThemeRevision,
+        hasAnySelection,
     } from '$lib/stores/theme.svelte';
     import {pushState} from '$lib/stores/history.svelte';
     import {ADJUSTMENT_LIMITS} from '$lib/constants/colors';
@@ -280,7 +281,11 @@
     </div>
 
     <p class="text-fg-secondary text-[12px] leading-normal">
-        Shadows, highlights, gamma and 5 more live under Fine-tune. Changes
-        apply to all 16 colors. Locked colors are kept.
+        {#if hasAnySelection()}
+            Adjustments affect only the selected colors.
+        {:else}
+            Shift-click colors to adjust them together.
+        {/if}
+        Locked colors stay the same.
     </p>
 </section>

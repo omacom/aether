@@ -14,6 +14,7 @@
         type ExtractionModeGroup,
     } from '$lib/constants/colors';
     import ExpandableSection from '$lib/components/shared/ExpandableSection.svelte';
+    import PaletteStrip from '$lib/components/shared/PaletteStrip.svelte';
 
     // `list` is the grouped list. `cards` shows 8 mode cards and an `All`
     // button that opens the grouped list below them.
@@ -121,6 +122,7 @@
     }
 
     function handleModeChange(mode: string) {
+        showAll = false;
         if (mode === selectedMode) return;
         void extractColors({mode});
     }
@@ -142,19 +144,12 @@
                         : 'text-fg-secondary hover:bg-bg-hover hover:text-fg-primary'}"
                 >
                     <span class="min-w-0 flex-1 truncate">{mode.label}</span>
-                    <span
-                        class="outline-border flex h-2 w-14 shrink-0 overflow-hidden outline outline-1"
-                        aria-hidden="true"
-                    >
-                        {#if strip}
-                            {#each [0, 1, 2, 3, 4, 5, 6, 7] as i}
-                                <span
-                                    class="flex-1"
-                                    style:background-color={strip[i]}
-                                ></span>
-                            {/each}
-                        {/if}
-                    </span>
+                    {#if getWallpaperPath()}
+                        <PaletteStrip
+                            colors={strip}
+                            class="outline-border h-3 w-16 shrink-0 outline outline-1"
+                        />
+                    {/if}
                 </button>
             </li>
         {/each}
@@ -203,45 +198,42 @@
                 class="text-fg-secondary hover:text-fg-primary px-1 py-0.5 text-[11.5px] transition-colors"
                 aria-expanded={showAll}
                 onclick={toggleAll}
-                title="Show all {EXTRACTION_MODES.length} extraction modes"
+                title={showAll
+                    ? 'Show popular modes'
+                    : `Show all ${EXTRACTION_MODES.length} extraction modes`}
             >
-                All {EXTRACTION_MODES.length}
+                {showAll ? 'Show fewer' : `All ${EXTRACTION_MODES.length}`}
             </button>
         </div>
-        <div class="grid grid-cols-2 gap-1.5">
-            {#each cardModes as mode (mode.value)}
-                {@const isActive = selectedMode === mode.value}
-                {@const strip = getStrip(mode.value)}
-                <button
-                    type="button"
-                    onclick={() => handleModeChange(mode.value)}
-                    title={mode.description}
-                    aria-pressed={isActive}
-                    class="flex flex-col gap-[7px] border px-2 pb-[9px] pt-2 text-left text-[12px] font-medium transition-colors duration-100 {isActive
-                        ? 'border-accent bg-bg-elevated text-fg-primary'
-                        : 'border-border bg-bg-surface text-fg-secondary hover:border-border-focus hover:text-fg-primary'}"
-                >
-                    <span
-                        class="bg-bg-elevated flex h-2.5 w-full"
-                        aria-hidden="true"
-                    >
-                        {#if strip}
-                            {#each [0, 1, 2, 3, 4, 5, 6, 7] as i}
-                                <span
-                                    class="flex-1"
-                                    style:background-color={strip[i]}
-                                ></span>
-                            {/each}
-                        {/if}
-                    </span>
-                    <span>{mode.label}</span>
-                </button>
-            {/each}
-        </div>
         {#if showAll}
-            <div class="border-border border-t pt-1">
-                {@render groupedList()}
+            {@render groupedList()}
+        {:else}
+            <div class="grid grid-cols-2 gap-1.5">
+                {#each cardModes as mode (mode.value)}
+                    {@const isActive = selectedMode === mode.value}
+                    {@const strip = getStrip(mode.value)}
+                    <button
+                        type="button"
+                        onclick={() => handleModeChange(mode.value)}
+                        title={mode.description}
+                        aria-pressed={isActive}
+                        class="flex min-w-0 flex-col gap-[7px] border px-2 pb-[9px] pt-2 text-left text-[12px] font-medium transition-colors duration-100 {isActive
+                            ? 'border-accent bg-bg-elevated text-fg-primary'
+                            : 'border-border bg-bg-surface text-fg-secondary hover:border-border-focus hover:text-fg-primary'}"
+                    >
+                        {#if getWallpaperPath()}
+                            <PaletteStrip colors={strip} class="h-3.5 w-full" />
+                        {/if}
+                        <span>{mode.label}</span>
+                    </button>
+                {/each}
             </div>
+            {#if !cardModes.some(mode => mode.value === selectedMode)}
+                <button
+                    class="border-accent bg-accent-muted text-fg-primary border px-2 py-2 text-left text-[12px]"
+                    onclick={toggleAll}>Selected: {selectedLabel}</button
+                >
+            {/if}
         {/if}
     </section>
 {:else}

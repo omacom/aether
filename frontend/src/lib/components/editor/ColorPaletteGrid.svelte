@@ -8,7 +8,7 @@
         hasAnySelection,
         clearColorSelection,
         shufflePalette,
-        setPalette,
+        setGeneratedPalette,
         getSelectedExtColors,
     } from '$lib/stores/theme.svelte';
     import {
@@ -42,18 +42,26 @@
     );
 
     let gridEl = $state<HTMLDivElement | null>(null);
-    let focusedIndex = $state(0);
+    let focusedIndex = $state(4);
 
-    // 8 cols × 2 rows; top row 0..7, bottom row 8..15.
+    // A narrow editor wraps the final four normal and bright pairs below the first four.
     function nextIndex(idx: number, key: string): number | null {
-        if (key === 'ArrowRight')
-            return idx === 7 ? 0 : idx === 15 ? 8 : idx + 1;
-        if (key === 'ArrowLeft')
-            return idx === 0 ? 7 : idx === 8 ? 15 : idx - 1;
-        if (key === 'ArrowDown') return idx < 8 ? idx + 8 : idx - 8;
-        if (key === 'ArrowUp') return idx >= 8 ? idx - 8 : idx + 8;
-        if (key === 'Home') return idx < 8 ? 0 : 8;
-        if (key === 'End') return idx < 8 ? 7 : 15;
+        const wrapped =
+            gridEl &&
+            getComputedStyle(gridEl).gridTemplateColumns.split(' ').length ===
+                4;
+        const rows = wrapped ? [0, 8, 4, 12] : [0, 8];
+        const columns = 16 / rows.length;
+        const col = idx % columns;
+        const start = idx - col;
+        const row = rows.indexOf(start);
+        if (key === 'ArrowRight') return start + ((col + 1) % columns);
+        if (key === 'ArrowLeft') return start + ((col + columns - 1) % columns);
+        if (key === 'ArrowDown') return rows[(row + 1) % rows.length] + col;
+        if (key === 'ArrowUp')
+            return rows[(row + rows.length - 1) % rows.length] + col;
+        if (key === 'Home') return start;
+        if (key === 'End') return start + columns - 1;
         return null;
     }
 
@@ -79,21 +87,14 @@
             return;
         }
 
+        if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
         if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             openColorPicker(idx);
-        } else if (
-            (e.key === 'l' || e.key === 'L') &&
-            !e.ctrlKey &&
-            !e.metaKey
-        ) {
+        } else if (e.key.toLowerCase() === 'l') {
             e.preventDefault();
             setLockedColor(idx, !locked[idx]);
-        } else if (
-            (e.key === 'c' || e.key === 'C') &&
-            !e.ctrlKey &&
-            !e.metaKey
-        ) {
+        } else if (e.key.toLowerCase() === 'c') {
             e.preventDefault();
             copyColor(palette[idx]);
         }
@@ -109,7 +110,7 @@
                 '../../../../wailsjs/go/main/App'
             );
             const result = await GeneratePaletteFromColor(seed);
-            setPalette(result);
+            setGeneratedPalette(result);
             showToast(`Random palette from ${seed}`);
         } catch {
             showToast('Couldn’t generate a random palette');
@@ -117,7 +118,10 @@
     }
 </script>
 
-<section class="flex flex-col gap-2.5" aria-labelledby="palette-heading">
+<section
+    class="@container flex flex-col gap-2"
+    aria-labelledby="palette-heading"
+>
     <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <div class="flex min-w-0 flex-wrap items-baseline gap-x-2.5">
             <h2
@@ -129,7 +133,7 @@
             <span class="text-fg-secondary text-[12px]">
                 {hasSelect
                     ? `${selectedCount} selected`
-                    : '16 colors · click to edit · drag onto an app to override'}
+                    : '16 colors · Click to edit'}
             </span>
         </div>
         <div class="flex shrink-0 items-center gap-1">
@@ -142,32 +146,38 @@
             <button
                 class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary h-7 px-2.5 text-[12px] transition-colors"
                 onclick={shufflePalette}
-                title="Shuffle ANSI color roles (experimental)">Shuffle</button
+                title="Reorder unlocked color pairs">Shuffle</button
             >
             <button
                 class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary h-7 px-2.5 text-[12px] transition-colors"
                 onclick={randomPalette}
-                title="Generate palette from a random shade (experimental)"
+                title="Generate a new palette and keep locked colors"
                 >Randomize</button
             >
         </div>
     </div>
 
     <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <!-- 8 columns. Each column has a label, the normal color, and the bright color. -->
+    <!-- Each column has a label, the normal color and its bright counterpart. -->
     <div
         bind:this={gridEl}
-        class="grid grid-cols-8 gap-1.5"
+        class="@[452px]:grid-cols-8 grid grid-cols-4 gap-1.5"
         role="grid"
         tabindex={-1}
-        aria-label="Palette colours"
+        aria-label="Palette colors"
         onkeydown={handleGridKey}
     >
         {#each PALETTE_COLUMN_NAMES as column, i}
             <div class="flex min-w-0 flex-col gap-1.5">
                 <span
-                    class="text-fg-secondary select-none whitespace-nowrap text-[10px] min-[1100px]:text-[11.5px]"
-                    title={column}>{column}</span
+                    class="text-fg-secondary select-none truncate text-[11.5px]"
+                    title={column}
+                    >{#if i === 0 || i === 7}<span
+                            class="@[452px]:inline @[620px]:hidden hidden"
+                            >{i === 0 ? 'BG' : 'FG'}</span
+                        ><span class="@[452px]:hidden @[620px]:inline"
+                            >{column}</span
+                        >{:else}{column}{/if}</span
                 >
                 {#each [i, i + 8] as idx}
                     <ColorSwatch
@@ -181,7 +191,10 @@
                         selected={selected[idx] || false}
                         active={activeIndex === idx}
                         focused={focusedIndex === idx}
-                        onclick={() => openColorPicker(idx)}
+                        onclick={() => {
+                            focusedIndex = idx;
+                            openColorPicker(idx);
+                        }}
                     />
                 {/each}
             </div>

@@ -847,15 +847,66 @@ export const PRESET_THEMES: Record<string, string[]> = {
     ],
 };
 
-export const EXTENDED_COLOR_ROLES = [
-    {key: 'accent', label: 'Accent'},
-    {key: 'cursor', label: 'Cursor'},
-    {key: 'selection_foreground', label: 'Selection FG'},
-    {key: 'selection_background', label: 'Selection BG'},
+export const THEME_COLOR_GROUPS = [
+    {
+        label: 'Accents',
+        roles: [
+            {key: 'accent', label: 'Accent', name: 'Accent'},
+            {key: 'orange', label: 'Orange', name: 'Orange'},
+            {key: 'brown', label: 'Brown', name: 'Brown'},
+        ],
+    },
+    {
+        label: 'Selection',
+        roles: [
+            {key: 'selection', label: 'Fill', name: 'Selection fill'},
+            {key: 'selection_foreground', label: 'Text', name: 'Selected text'},
+        ],
+    },
+    {
+        label: 'Templates',
+        roles: [
+            {key: 'cursor', label: 'Cursor', name: 'Cursor'},
+            {
+                key: 'selection_background',
+                label: 'Selection',
+                name: 'Selection background',
+            },
+        ],
+    },
+    {
+        label: 'Background',
+        roles: [
+            {key: 'darker_bg', label: 'Darker', name: 'Darker background'},
+            {key: 'dark_bg', label: 'Dark', name: 'Dark background'},
+            {key: 'lighter_bg', label: 'Lighter', name: 'Lighter background'},
+        ],
+    },
+    {
+        label: 'Foreground',
+        roles: [
+            {key: 'muted', label: 'Muted', name: 'Muted text'},
+            {key: 'dark_fg', label: 'Dark', name: 'Dark foreground'},
+            {key: 'light_fg', label: 'Light', name: 'Light foreground'},
+            {key: 'bright_fg', label: 'Bright', name: 'Bright foreground'},
+        ],
+    },
 ] as const;
 
-export const EXTENDED_COLOR_LABELS: Record<string, string> = Object.fromEntries(
-    EXTENDED_COLOR_ROLES.map(r => [r.key, r.label])
+export const EXTENDED_COLOR_LABELS: Record<string, string> = {};
+for (const group of THEME_COLOR_GROUPS) {
+    for (const role of group.roles) EXTENDED_COLOR_LABELS[role.key] = role.name;
+}
+
+// The four base roles have independent values even before the first edit.
+export const SHADE_KEYS = Object.keys(EXTENDED_COLOR_LABELS).filter(
+    key =>
+        ![
+            'accent',
+            'cursor',
+            'selection_foreground',
+            'selection_background',
+        ].includes(key)
 );
 
 export type ExtractionModeGroup =

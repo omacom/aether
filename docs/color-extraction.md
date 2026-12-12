@@ -65,7 +65,8 @@ Open the `Adjust` tab in the left panel to tune all 16 colors non-destructively.
 
 Additional editing controls:
 
-- Press `L` on a swatch or click **Lock** in the right inspector to keep a slot unchanged during adjustments and re-extraction.
+- To keep a color during adjustments and extraction, select its swatch and choose **Lock** in the inspector.
 - Shift-click swatches to limit adjustments to selected colors only.
-- Use the **Accessibility** panel in `Adjust` and the **Contrast** card in the inspector to check WCAG AA and AAA contrast against slot 0.
+- Use **Accessibility** in **Adjust** to check the seven text colors against the background.
+- The inspector checks the background against the foreground. It checks selected text against the selection fill.
 - Click **Reset adjustments** to return all sliders to defaults.

@@ -17,6 +17,9 @@ export interface PendingAdjustment {
 export interface Snapshot {
     wallpaperPath: string;
     wallpaperBlur: boolean;
+    lastExtractedPath: string;
+    lightMode: boolean;
+    nativeColors: Record<string, string>;
     palette: string[];
     basePalette: string[];
     extendedColors: Record<string, string>;
@@ -51,6 +54,9 @@ export function copySnapshot(snapshot: Snapshot): Snapshot {
     return {
         wallpaperPath: snapshot.wallpaperPath,
         wallpaperBlur: snapshot.wallpaperBlur,
+        lastExtractedPath: snapshot.lastExtractedPath,
+        lightMode: snapshot.lightMode,
+        nativeColors: {...snapshot.nativeColors},
         palette: [...snapshot.palette],
         basePalette: [...snapshot.basePalette],
         extendedColors: {...snapshot.extendedColors},

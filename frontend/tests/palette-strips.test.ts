@@ -166,17 +166,15 @@ test('AC-W.24: 4 of 12 cards in view call the preview method, 1 at a time, and e
     const all = strips();
     for (let i = 0; i < 4; i++) {
         expect(segments(all[i]).map(s => s.style.backgroundColor)).toHaveLength(
-            7
+            16
         );
     }
     const first = segments(all[0]).map(s => s.style.backgroundColor);
-    const expected = palette(0)
-        .slice(0, 7)
-        .map(hex => {
-            const probe = document.createElement('span');
-            probe.style.backgroundColor = hex;
-            return probe.style.backgroundColor;
-        });
+    const expected = palette(0).map(hex => {
+        const probe = document.createElement('span');
+        probe.style.backgroundColor = hex;
+        return probe.style.backgroundColor;
+    });
     expect(first).toEqual(expected);
     // A card out of view keeps the empty strip.
     expect(segments(all[5])).toHaveLength(0);
@@ -281,5 +279,5 @@ test('T-7: Retry preview on a GitHub card with a failed thumbnail loads the thum
 
     expect(GetGitHubThumbnail).toHaveBeenCalledTimes(2);
     expect(PreviewExtractColorsFromData).toHaveBeenCalledTimes(1);
-    expect(segments(stripEl())).toHaveLength(7);
+    expect(segments(stripEl())).toHaveLength(16);
 });

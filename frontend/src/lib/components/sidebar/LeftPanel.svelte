@@ -2,6 +2,13 @@
     import ExtractTab from './ExtractTab.svelte';
     import AdjustTab from './AdjustTab.svelte';
     import PresetsTab from './PresetsTab.svelte';
+    import ColorPickerDialog from '$lib/components/color-picker/ColorPickerDialog.svelte';
+    import {
+        getColorPickerOpen,
+        setColorPickerOpen,
+    } from '$lib/stores/ui.svelte';
+
+    let {withInspector = false}: {withInspector?: boolean} = $props();
 
     const TABS = [
         {id: 'extract', label: 'Extract'},
@@ -10,22 +17,30 @@
     ] as const;
     type TabId = (typeof TABS)[number]['id'];
 
-    let active = $state<TabId>('extract');
+    let tabs = $derived(
+        withInspector ? [...TABS, {id: 'color', label: 'Color'} as const] : TABS
+    );
+    let tool = $state<TabId>('extract');
+    let active = $derived(
+        withInspector && getColorPickerOpen() ? 'color' : tool
+    );
     let tabEls = $state<HTMLButtonElement[]>([]);
 
     function select(index: number, focus = false) {
-        active = TABS[index].id;
+        const next = tabs[index].id;
+        if (withInspector) setColorPickerOpen(next === 'color');
+        if (next !== 'color') tool = next;
         if (focus) tabEls[index]?.focus();
     }
 
     function handleKeydown(e: KeyboardEvent) {
-        const current = TABS.findIndex(t => t.id === active);
+        const current = tabs.findIndex(t => t.id === active);
         let next = -1;
-        if (e.key === 'ArrowRight') next = (current + 1) % TABS.length;
+        if (e.key === 'ArrowRight') next = (current + 1) % tabs.length;
         else if (e.key === 'ArrowLeft')
-            next = (current - 1 + TABS.length) % TABS.length;
+            next = (current - 1 + tabs.length) % tabs.length;
         else if (e.key === 'Home') next = 0;
-        else if (e.key === 'End') next = TABS.length - 1;
+        else if (e.key === 'End') next = tabs.length - 1;
         if (next < 0) return;
         e.preventDefault();
         select(next, true);
@@ -37,10 +52,10 @@
     <div
         class="border-border flex shrink-0 border-b px-2"
         role="tablist"
-        aria-label="Left panel"
+        aria-label="Theme tools"
         onkeydown={handleKeydown}
     >
-        {#each TABS as tab, i (tab.id)}
+        {#each tabs as tab, i (tab.id)}
             {@const selected = active === tab.id}
             <button
                 bind:this={tabEls[i]}
@@ -68,12 +83,16 @@
     </div>
 
     <div
-        class="min-h-0 flex-1 overflow-y-auto pb-6"
+        class="min-h-0 flex-1 {active === 'color'
+            ? 'flex flex-col'
+            : 'overflow-y-auto pb-6'}"
         role="tabpanel"
         id="left-panel-{active}"
         aria-labelledby="left-tab-{active}"
     >
-        {#if active === 'extract'}
+        {#if active === 'color'}
+            <ColorPickerDialog />
+        {:else if active === 'extract'}
             <ExtractTab />
         {:else if active === 'adjust'}
             <AdjustTab />

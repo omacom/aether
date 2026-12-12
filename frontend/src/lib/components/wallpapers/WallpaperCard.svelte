@@ -1,6 +1,6 @@
 <script lang="ts">
     import {untrack} from 'svelte';
-    import PaletteStrip from './PaletteStrip.svelte';
+    import PaletteStrip from '$lib/components/shared/PaletteStrip.svelte';
     import WallpaperThumb from './WallpaperThumb.svelte';
     import {
         getAdditionalImages,

@@ -4,7 +4,8 @@
     import FoundInWallpaper from './FoundInWallpaper.svelte';
     import {
         getLightMode,
-        setLightMode,
+        changePaletteMode,
+        isWallpaperSource,
         getWallpaperPath,
         getIsExtracting,
     } from '$lib/stores/theme.svelte';
@@ -15,8 +16,8 @@
     let extracting = $derived(getIsExtracting());
 
     const paletteModes = [
-        {value: 'dark', label: 'Dark', title: 'Generate a dark palette'},
-        {value: 'light', label: 'Light', title: 'Generate a light palette'},
+        {value: 'dark', label: 'Dark', title: 'Use a dark background'},
+        {value: 'light', label: 'Light', title: 'Use a light background'},
     ] as const;
 </script>
 
@@ -25,16 +26,23 @@
         <h3
             class="text-fg-secondary text-[11px] font-semibold uppercase tracking-[0.08em]"
         >
-            Base
+            Theme mode
         </h3>
         <Segmented
             options={paletteModes}
             value={lightMode ? 'light' : 'dark'}
-            onchange={mode => setLightMode(mode === 'light')}
+            onchange={mode => changePaletteMode(mode === 'light')}
             label="Palette mode"
             fill
         />
     </section>
+
+    {#if !hasWallpaper}
+        <p class="text-fg-secondary text-[12px]">
+            Add a wallpaper to preview extraction modes. Use Presets to start
+            with a palette instead.
+        </p>
+    {/if}
 
     <ExtractionModeSelect variant="cards" />
 
@@ -63,6 +71,10 @@
             <path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path>
             <path d="M21 3v5h-5"></path>
         </svg>
-        {extracting ? 'Extracting…' : 'Re-extract from wallpaper'}
+        {extracting
+            ? 'Extracting…'
+            : isWallpaperSource()
+              ? 'Re-extract from wallpaper'
+              : 'Extract from wallpaper'}
     </button>
 </div>

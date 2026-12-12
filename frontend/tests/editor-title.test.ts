@@ -2,6 +2,7 @@ import {beforeEach, expect, test, vi} from 'vitest';
 import {flushSync} from 'svelte';
 import EditorScreen from '../src/lib/components/screens/EditorScreen.svelte';
 import * as theme from '../src/lib/stores/theme.svelte';
+import {dismissOnboarding} from '../src/lib/stores/ui.svelte';
 import {
     reloadSavedThemeFolders,
     setSavedThemeFolder,
@@ -20,6 +21,7 @@ vi.mock('../src/lib/stores/omarchy.svelte', () => ({
 vi.mock('../wailsjs/go/main/App', () => ({}));
 
 beforeEach(() => {
+    dismissOnboarding();
     theme.reset();
     reloadSavedThemeFolders();
 });

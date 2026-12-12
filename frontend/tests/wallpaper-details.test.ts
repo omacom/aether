@@ -38,7 +38,10 @@ vi.mock('../wailsjs/go/main/App', () => ({
     ReadImageAsDataURL: vi.fn().mockResolvedValue('data:image/png;base64,AA=='),
 }));
 
-const PALETTE = Array.from({length: 16}, (_, i) => `#${i}${i}${i}${i}${i}${i}`);
+const PALETTE = Array.from(
+    {length: 16},
+    (_, i) => `#${i.toString(16).repeat(6)}`
+);
 
 const wallhavenWallpaper = {
     id: 'w1',

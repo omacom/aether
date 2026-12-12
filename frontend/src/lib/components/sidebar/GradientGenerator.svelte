@@ -1,6 +1,6 @@
 <script lang="ts">
     import ExpandableSection from '$lib/components/shared/ExpandableSection.svelte';
-    import {setPalette} from '$lib/stores/theme.svelte';
+    import {setGeneratedPalette} from '$lib/stores/theme.svelte';
     import {showToast} from '$lib/stores/ui.svelte';
 
     let startColor = $state('#1e1e2e');
@@ -15,16 +15,14 @@
             );
             preview = await GenerateGradient(startColor, endColor);
         } catch {
-            preview = Array.from({length: 16}, (_, i) => {
-                const r = i / 15;
-                return `hsl(${220 + r * 40}, 50%, ${10 + r * 80}%)`;
-            });
+            preview = [];
+            showToast('Could not generate the gradient. Try again.');
         }
     }
 
     function applyGradient() {
         if (preview.length === 16) {
-            setPalette(preview);
+            setGeneratedPalette(preview);
             showToast('Applied gradient palette');
         }
     }

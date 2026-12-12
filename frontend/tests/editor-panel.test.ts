@@ -127,7 +127,9 @@ test('AC-E.11: All 23 opens the grouped list with every mode', () => {
 test('AC-E.12: Re-extract is disabled with no wallpaper and while extracting', async () => {
     const {target} = render(LeftPanel, {});
     const reextract = () =>
-        button(target, 'Re-extract') ?? button(target, 'Extracting');
+        button(target, 'Extract from wallpaper') ??
+        button(target, 'Re-extract') ??
+        button(target, 'Extracting');
     expect(theme.getWallpaperPath()).toBe('');
     expect(reextract().disabled).toBe(true);
 
@@ -146,6 +148,7 @@ test('AC-E.12: Re-extract is disabled with no wallpaper and while extracting', a
     reextract().click();
     await vi.waitFor(() => expect(ExtractColors).toHaveBeenCalledTimes(1));
     expect(vi.mocked(ExtractColors).mock.calls[0][0]).toBe('/wall.png');
+    expect(button(target, 'Re-extract from wallpaper')).toBeTruthy();
 });
 
 test('AC-E.14 and AC-E.15: the Adjust tab keeps Fine-tune mounted and the Presets tab lists 40 presets', () => {
@@ -172,7 +175,7 @@ test('AC-E.14 and AC-E.15: the Adjust tab keeps Fine-tune mounted and the Preset
         ])
     );
     expect(text(target)).toContain(
-        'Shadows, highlights, gamma and 5 more live under Fine-tune. Changes apply to all 16 colors. Locked colors are kept.'
+        'Shift-click colors to adjust them together. Locked colors stay the same.'
     );
     button(target, 'Fine-tune').click();
     flushSync();
@@ -185,7 +188,9 @@ test('AC-E.14 and AC-E.15: the Adjust tab keeps Fine-tune mounted and the Preset
     );
     expect(presets).toHaveLength(Object.keys(PRESET_THEMES).length);
     expect(presets).toHaveLength(40);
-    expect(presets[0].querySelectorAll('span[style]')).toHaveLength(8);
+    expect(presets[0].querySelectorAll('[data-strip-segment]')).toHaveLength(
+        16
+    );
     presets[1].click();
     flushSync();
     expect(theme.getPalette()).toEqual(
@@ -197,7 +202,7 @@ test('AC-E.19 and AC-E.20: the palette grid has 8 labeled columns and named swat
     theme.setPalette([...DEFAULT_PALETTE]);
     const {target} = render(ColorPaletteGrid, {});
     const column = (el: Element) =>
-        el.querySelector(':scope > span')?.textContent;
+        el.querySelector(':scope > span')?.getAttribute('title');
     expect(
         [...target.querySelectorAll('[role="grid"] > div')].map(column)
     ).toEqual([
@@ -247,7 +252,7 @@ test('AC-E.19 and AC-E.20: the palette grid has 8 labeled columns and named swat
     const header =
         target.querySelector('#palette-heading')!.parentElement!.parentElement!;
     expect(header.textContent?.replace(/\s+/g, ' ')).toContain(
-        'Palette 16 colors · click to edit · drag onto an app to override Shuffle Randomize'
+        'Palette 16 colors · Click to edit Shuffle Randomize'
     );
 });
 
@@ -272,12 +277,13 @@ test('AC-E.16, AC-E.17 and AC-E.33: the hero shows the file name, the size text 
     const onedit = vi.fn();
     const {target} = render(WallpaperHero, {onedit});
     await settle();
-    const hero = target.querySelector<HTMLElement>('.border-border')!;
-    expect(hero.className).toContain('h-[232px]');
     expect(target.querySelector('span.font-mono')?.textContent?.trim()).toBe(
         'aether-dark.jpg'
     );
-    expect(target.textContent).toContain('used for extraction');
+    expect(target.textContent).toContain('Wallpaper only');
+    theme.setLastExtractedPath(theme.getWallpaperPath());
+    flushSync();
+    expect(target.textContent).toContain('Palette source');
     expect(button(target, 'Extract')).toBeUndefined();
     const edit = button(target, 'Edit image');
     const change = button(target, 'Change');

@@ -39,6 +39,9 @@ test('repeated Enter cannot bypass overwrite confirmation, and Override saves th
     theme.setWallpaperPath('/original.png');
     theme.setWallpaperBlur(true, true);
     theme.setAppOverride('kitty', 'background', '#123456');
+    theme.setLockedColor(9, true);
+    theme.setNativeColors({custom: '#bcdefa'});
+    theme.setExtendedColor('selection', '#ee5577');
     const originalPalette = [...theme.getPalette()];
     const onsave = vi.fn();
     const {target} = render(SaveDialog, {open: true, onclose: vi.fn(), onsave});
@@ -53,6 +56,9 @@ test('repeated Enter cannot bypass overwrite confirmation, and Override saves th
     // Even programmatic edits while the name check is pending cannot retarget it.
     setName(target, 'Different');
     theme.setColor(0, '#abcdef');
+    theme.setLockedColor(9, false);
+    theme.setNativeColors({});
+    theme.setExtendedColor('selection', '#112233');
     theme.setWallpaperPath('/different.png');
     theme.setAppOverride('kitty', 'background', '#ffffff');
     exists.resolve(true);
@@ -73,6 +79,9 @@ test('repeated Enter cannot bypass overwrite confirmation, and Override saves th
             wallpaperPath: '/original.png',
             wallpaperBlur: true,
             appOverrides: {kitty: {background: '#123456'}},
+            lockedColors: [9],
+            nativeColors: {custom: '#bcdefa'},
+            extendedColors: expect.objectContaining({selection: '#ee5577'}),
         })
     );
     expect(onsave).not.toHaveBeenCalled();

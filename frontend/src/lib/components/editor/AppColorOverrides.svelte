@@ -1,26 +1,29 @@
 <script lang="ts">
     import {
-        getPalette,
-        getExtendedColors,
-        getLightMode,
+        getThemeColors,
         clearAppOverridesForApp,
         removeAppOverride,
         setAppOverride,
     } from '$lib/stores/theme.svelte';
     import {
         openOverrideColorPicker,
+        closeColorPicker,
+        getColorPickerOverrideApp,
+        getColorPickerOverrideRole,
         getColorDrag,
         setColorDrag,
     } from '$lib/stores/ui.svelte';
-    import {isLightColor, copyColor} from '$lib/utils/color';
+    import {bestInk, copyColor} from '$lib/utils/color';
+    import {onMount} from 'svelte';
     import ContextMenu from '$lib/components/shared/ContextMenu.svelte';
     import {appLabel} from '$lib/constants/apps';
     import {getNativeAppOverrides} from '$lib/actions/themeActions';
     import {loadTemplateColors} from '$lib/stores/templateColors.svelte';
 
-    let selectedApp = $state('');
+    let selectedApp = $state(getColorPickerOverrideApp());
     let templateColors = $state<Record<string, string[]>>({});
-    let computedVars = $state<Record<string, string>>({});
+    let loaded = $state(false);
+    let colors = $derived(getThemeColors(selectedApp));
 
     // Short labels for the few ANSI colours that don't fit in a 60px swatch.
     // Anything not listed falls back to the raw role name (truncated by CSS).
@@ -38,9 +41,6 @@
         bright_fg: 'br fg',
     };
 
-    let palette = $derived(getPalette());
-    let extColors = $derived(getExtendedColors());
-    let lightMode = $derived(getLightMode());
     let overrides = $derived(getNativeAppOverrides());
     let appOverrides = $derived(
         selectedApp ? overrides[selectedApp] || {} : {}
@@ -57,52 +57,11 @@
     let appOverrideCount = $derived(Object.keys(appOverrides).length);
     let appColors = $derived(templateColors[selectedApp] || []);
 
-    let paletteKey = $derived(
-        palette.join(',') + JSON.stringify(extColors) + lightMode
-    );
-    let lastPaletteKey = $state('');
-
-    async function loadTemplateColorMap() {
-        // The shared store makes 1 GetTemplateColors call for each session.
+    onMount(async () => {
         templateColors = await loadTemplateColors();
-        if (!selectedApp && Object.keys(templateColors).length > 0) {
-            selectedApp = Object.keys(templateColors).sort()[0];
-        }
-    }
-
-    async function loadComputedVars() {
-        try {
-            const {ComputeVariables} = await import(
-                '../../../../wailsjs/go/main/App'
-            );
-            const result = await ComputeVariables(
-                palette,
-                extColors,
-                lightMode
-            );
-            computedVars = result || {};
-            lastPaletteKey = paletteKey;
-        } catch {
-            // ignore
-        }
-    }
-
-    // Request the template list once. An empty result must not start the
-    // request again on every state change.
-    let templatesRequested = false;
-    $effect(() => {
-        if (!templatesRequested) {
-            templatesRequested = true;
-            loadTemplateColorMap();
-        }
-        if (paletteKey !== lastPaletteKey) {
-            loadComputedVars();
-        }
+        if (!templateColors[selectedApp]) selectedApp = apps[0] ?? '';
+        loaded = true;
     });
-
-    function getDisplayColor(role: string): string {
-        return appOverrides[role] || computedVars[role] || '#000000';
-    }
 
     function getRoleLabel(role: string): string {
         return SHORT_LABELS[role] || role.replace(/_/g, ' ');
@@ -147,7 +106,7 @@
             {
                 kind: 'item' as const,
                 label: 'Copy hex',
-                onSelect: () => copyColor(getDisplayColor(role)),
+                onSelect: () => copyColor(colors[role]),
             },
             ...(isOverridden
                 ? [
@@ -165,7 +124,9 @@
 </script>
 
 <section class="bg-bg-secondary border-border border">
-    <div class="border-border flex items-center gap-2 border-b px-3.5 py-3">
+    <div
+        class="border-border flex flex-wrap items-center gap-2 border-b px-3.5 py-3"
+    >
         <h3 class="text-fg-primary text-[13px] font-semibold">
             App color overrides
         </h3>
@@ -189,7 +150,12 @@
     </div>
 
     <div class="flex flex-col gap-3 px-3.5 pb-3.5 pt-3">
-        <!-- App chip picker -->
+        {#if apps.length}
+            <p class="text-fg-secondary text-[12px]">
+                Choose an app. Click a color or drag a palette color onto it to
+                change only this app.
+            </p>
+        {/if}
         <div class="flex flex-wrap gap-1">
             {#each apps as app}
                 {@const count = overrides[app]
@@ -203,7 +169,11 @@
                         : count > 0
                           ? 'border-accent/45 text-fg-secondary hover:border-border-focus'
                           : 'border-border text-fg-secondary hover:border-border-focus'}"
-                    onclick={() => (selectedApp = app)}
+                    onclick={() => {
+                        if (app !== selectedApp && getColorPickerOverrideApp())
+                            closeColorPicker();
+                        selectedApp = app;
+                    }}
                     aria-pressed={active}
                 >
                     {appLabel(app)}
@@ -223,16 +193,23 @@
                 class="grid gap-[5px] [grid-template-columns:repeat(auto-fill,minmax(68px,1fr))]"
             >
                 {#each appColors as role}
-                    {@const display = getDisplayColor(role)}
+                    {@const display = colors[role]}
                     {@const isOverridden = !!appOverrides[role]}
-                    {@const light = isLightColor(display)}
+                    {@const active =
+                        getColorPickerOverrideApp() === selectedApp &&
+                        getColorPickerOverrideRole() === role}
                     <button
-                        class="flex h-[38px] cursor-pointer items-end overflow-hidden px-1.5 pb-1 transition-transform duration-100 hover:-translate-y-px
+                        class="flex h-[38px] cursor-pointer items-end overflow-hidden px-1.5 pb-1 transition-transform duration-100 hover:-translate-y-px {active
+                            ? 'outline-fg-primary outline-2 outline-offset-1'
+                            : ''}
                         {dragOverRole === role ? 'z-[1] scale-[1.06]' : ''}"
                         style:background-color={display}
-                        style:color={light
-                            ? 'rgba(10,10,16,0.86)'
-                            : 'rgba(255,255,255,0.92)'}
+                        style:color={bestInk(display)}
+                        aria-pressed={active}
+                        aria-label="{appLabel(selectedApp)} {role.replace(
+                            /_/g,
+                            ' '
+                        )} {display}{isOverridden ? ', custom' : ''}"
                         style:box-shadow={isOverridden || dragOverRole === role
                             ? 'inset 0 0 0 2px var(--color-accent)'
                             : 'inset 0 0 0 1px rgba(128,128,128,0.2)'}
@@ -247,7 +224,7 @@
                             : ` · computed ${display}`}\nClick edit · Right-click for menu · Drag palette color to override"
                     >
                         <span
-                            class="block w-full select-none truncate text-left text-[9.5px] leading-none opacity-85"
+                            class="block w-full select-none truncate text-left text-[10.5px] leading-none"
                             >{getRoleLabel(role)}</span
                         >
                     </button>
@@ -256,6 +233,10 @@
         {:else if selectedApp}
             <p class="text-fg-dimmed text-[11.5px]">
                 No color variables in this template.
+            </p>
+        {:else if loaded}
+            <p class="text-fg-secondary text-[12px]">
+                No app templates are available.
             </p>
         {:else}
             <p class="text-fg-dimmed text-[11.5px]">Loading templates…</p>

@@ -2,7 +2,6 @@ import {
     DEFAULT_PALETTE,
     DEFAULT_ADJUSTMENTS,
     type Adjustments,
-    type ColorRoles,
 } from '$lib/types/theme';
 import {
     pushState,
@@ -12,7 +11,13 @@ import {
     type Snapshot,
 } from '$lib/stores/history.svelte';
 import {debounce} from '$lib/utils/debounce';
-import {showToast} from '$lib/stores/ui.svelte';
+import {
+    showToast,
+    closeColorPicker,
+    getColorPickerNativeKey,
+} from '$lib/stores/ui.svelte';
+import {completePalette, isLightColor, isValidHex} from '$lib/utils/color';
+import {resolveThemeColors} from '$lib/utils/preview-roles';
 import {buildCurveLUT, applyCurveToColors} from '$lib/utils/canvas-filters';
 
 // Extraction follows this revision. Adjustment jobs are invalidated separately
@@ -53,48 +58,47 @@ let paletteCurvePoints = $state<[number, number][]>([]);
 // previous palette).
 let lastExtractedPath = $state<string>('');
 
-// Extended colors — independent from palette, initialized from palette on extract/load
-let extendedColors = $state<Record<string, string>>({
-    accent: DEFAULT_PALETTE[4],
-    cursor: DEFAULT_PALETTE[7],
-    selection_foreground: DEFAULT_PALETTE[0],
-    selection_background: DEFAULT_PALETTE[7],
-});
-let baseExtendedColors = $state<Record<string, string>>({
-    accent: DEFAULT_PALETTE[4],
-    cursor: DEFAULT_PALETTE[7],
-    selection_foreground: DEFAULT_PALETTE[0],
-    selection_background: DEFAULT_PALETTE[7],
-});
+function initialRoles(
+    slots: string[],
+    colors: Record<string, string> = {}
+): Record<string, string> {
+    return {
+        ...colors,
+        accent: colors.accent || slots[4],
+        cursor: colors.cursor || slots[7],
+        selection_foreground: colors.selection_foreground || slots[0],
+        selection_background: colors.selection_background || slots[7],
+    };
+}
+
+let extendedColors = $state(initialRoles(DEFAULT_PALETTE));
+let baseExtendedColors = $state(initialRoles(DEFAULT_PALETTE));
 
 // --- Derived ---
-let colorRoles = $derived<ColorRoles>(buildColorRoles(palette, extendedColors));
+let themeColors = $derived(
+    resolveThemeColors(palette, extendedColors, lightMode)
+);
 
-function buildColorRoles(p: string[], ext: Record<string, string>): ColorRoles {
-    return {
-        background: p[0],
-        foreground: p[7],
-        black: p[0],
-        red: p[1],
-        green: p[2],
-        yellow: p[3],
-        blue: p[4],
-        magenta: p[5],
-        cyan: p[6],
-        white: p[7],
-        bright_black: p[8],
-        bright_red: p[9],
-        bright_green: p[10],
-        bright_yellow: p[11],
-        bright_blue: p[12],
-        bright_magenta: p[13],
-        bright_cyan: p[14],
-        bright_white: p[15],
-        accent: ext.accent,
-        cursor: ext.cursor,
-        selection_foreground: ext.selection_foreground,
-        selection_background: ext.selection_background,
-    };
+export function getThemeColors(app = ''): Record<string, string> {
+    const overrides = app && appOverrides[app];
+    return overrides
+        ? resolveThemeColors(palette, extendedColors, lightMode, overrides)
+        : themeColors;
+}
+
+export function isWallpaperSource(): boolean {
+    return !!wallpaperPath && wallpaperPath === lastExtractedPath;
+}
+
+export function hasThemeContent(): boolean {
+    return (
+        !!wallpaperPath ||
+        lightMode ||
+        palette.some((c, i) => c !== DEFAULT_PALETTE[i]) ||
+        !sameSerialized(extendedColors, initialRoles(DEFAULT_PALETTE)) ||
+        Object.keys(nativeColors).length > 0 ||
+        Object.keys(appOverrides).length > 0
+    );
 }
 
 // --- Getters ---
@@ -286,6 +290,9 @@ export function getHistorySnapshot(): Snapshot {
     return copySnapshot({
         wallpaperPath,
         wallpaperBlur,
+        lastExtractedPath,
+        lightMode,
+        nativeColors,
         palette,
         basePalette,
         extendedColors,
@@ -304,6 +311,9 @@ export function restoreHistorySnapshot(snapshot: Snapshot): void {
     const restored = copySnapshot(snapshot);
     wallpaperPath = restored.wallpaperPath;
     wallpaperBlur = restored.wallpaperBlur;
+    lastExtractedPath = restored.lastExtractedPath;
+    lightMode = restored.lightMode;
+    setNativeColors(restored.nativeColors);
     blurPreview = null;
     wallpaperRevision++;
     // An undo can bring back a main wallpaper whose filename matches an
@@ -339,6 +349,7 @@ export function adjustPalette(
     next: Adjustments,
     points: [number, number][] = paletteCurvePoints
 ): void {
+    endColorEditSessions();
     const previous = pendingAdjustment;
     invalidateThemeRequests(false);
     pendingAdjustment = {
@@ -516,7 +527,9 @@ export function setAppOverride(
     appOverrides = {...appOverrides, [app]: {...current, [role]: hex}};
 }
 export function removeAppOverride(app: string, role: string): void {
-    if (!appOverrides[app]) return;
+    if (!appOverrides[app]?.[role]) return;
+    endColorEditSessions();
+    pushState(getHistorySnapshot());
     const {[role]: _, ...rest} = appOverrides[app];
     if (Object.keys(rest).length === 0) {
         const {[app]: __, ...remaining} = appOverrides;
@@ -526,6 +539,9 @@ export function removeAppOverride(app: string, role: string): void {
     }
 }
 export function clearAppOverridesForApp(app: string): void {
+    if (!appOverrides[app]) return;
+    endColorEditSessions();
+    pushState(getHistorySnapshot());
     const {[app]: _, ...remaining} = appOverrides;
     appOverrides = remaining;
 }
@@ -547,23 +563,31 @@ export function setPalette(colors: string[], skipHistory = false): void {
     }
     invalidateThemeRequests();
     endColorEditSessions();
-    basePalette = [...colors];
-    palette = [...colors];
+    palette = completePalette(colors);
+    basePalette = [...palette];
     adjustments = {...DEFAULT_ADJUSTMENTS};
     paletteCurvePoints = [];
     if (!skipHistory) {
+        lastExtractedPath = '';
+        selectedColors = {};
+        selectedExtColors = {};
         // Initial state supplies its own extended colors.
-        const ext = {
-            accent: colors[4] || extendedColors.accent,
-            cursor: colors[7] || extendedColors.cursor,
-            selection_foreground:
-                colors[0] || extendedColors.selection_foreground,
-            selection_background:
-                colors[7] || extendedColors.selection_background,
-        };
-        baseExtendedColors = {...ext};
-        extendedColors = {...ext};
+        baseExtendedColors = initialRoles(palette);
+        extendedColors = {...baseExtendedColors};
     }
+}
+
+// A generated palette respects locks. A full theme import supplies its own slots.
+export function setGeneratedPalette(colors: string[]): void {
+    if (colors.length !== 16 || !colors.every(isValidHex)) {
+        throw new Error('Expected 16 hex colors');
+    }
+    setPalette(colors.map((hex, i) => (lockedColors[i] ? palette[i] : hex)));
+}
+
+export function loadPreset(colors: string[]): void {
+    setGeneratedPalette(colors);
+    setLightMode(isLightColor(palette[0]));
 }
 
 // setAdjustedPalette sets only the display palette (from adjustment results).
@@ -576,12 +600,13 @@ export function setAdjustedPalette(colors: string[]): void {
 // override hex values were chosen relative to the prior palette and tend
 // to look out of place on a different wallpaper.
 export function setPaletteFromExtraction(path: string, colors: string[]): void {
-    if (path && lastExtractedPath && path !== lastExtractedPath) {
+    const previous = lastExtractedPath;
+    setGeneratedPalette(colors);
+    if (path && previous && path !== previous) {
         appOverrides = {};
     }
     lastExtractedPath = path;
-    nativeColors = {};
-    setPalette(colors);
+    setNativeColors({});
 }
 
 export function setLastExtractedPath(path: string): void {
@@ -600,19 +625,15 @@ export function setAdjustedExtendedColors(
 // explicit roles such as an imported accent instead of the ANSI blue fallback.
 export function setExtendedColors(colors: Record<string, string>): void {
     invalidateThemeRequests();
-    const next = {
-        accent: colors.accent || palette[4],
-        cursor: colors.cursor || palette[7],
-        selection_foreground: colors.selection_foreground || palette[0],
-        selection_background: colors.selection_background || palette[7],
-        ...colors,
-    };
+    const next = initialRoles(palette, colors);
     extendedColors = next;
     baseExtendedColors = {...next};
 }
 
 export function setNativeColors(colors: Record<string, string>): void {
     nativeColors = colors ? {...colors} : {};
+    const key = getColorPickerNativeKey();
+    if (key && !isValidHex(nativeColors[key])) closeColorPicker();
 }
 
 // Window after the last edit during which subsequent edits are folded
@@ -622,49 +643,78 @@ const EDIT_SESSION_TIMEOUT_MS = 1000;
 
 // Debounced history push for individual color edits (picker drag)
 let colorEditTimer: ReturnType<typeof setTimeout> | null = null;
-let colorEditSnapshotPushed = false;
+let editTarget = '';
 
-export function setColor(index: number, hex: string): void {
-    // Push history once at the start of a color edit session, not on every drag tick
-    if (!colorEditSnapshotPushed) {
+function beginColorEdit(target: string): void {
+    if (target !== editTarget) {
         pushState(getHistorySnapshot());
-        colorEditSnapshotPushed = true;
+        editTarget = target;
     }
     if (colorEditTimer) clearTimeout(colorEditTimer);
-    colorEditTimer = setTimeout(() => {
-        colorEditSnapshotPushed = false;
-    }, EDIT_SESSION_TIMEOUT_MS);
+    colorEditTimer = setTimeout(endColorEditSessions, EDIT_SESSION_TIMEOUT_MS);
+}
 
+function endColorEditSessions(): void {
+    if (colorEditTimer) clearTimeout(colorEditTimer);
+    colorEditTimer = null;
+    editTarget = '';
+}
+
+export function setColor(index: number, hex: string): void {
+    beginColorEdit(`slot:${index}`);
     invalidateThemeRequests();
+    // Keep the automatic selection pair attached to the two anchors.
+    if (
+        (index === 0 || index === 7) &&
+        extendedColors.selection_foreground === palette[0] &&
+        extendedColors.selection_background === palette[7]
+    ) {
+        const key =
+            index === 0 ? 'selection_foreground' : 'selection_background';
+        extendedColors[key] = baseExtendedColors[key] = hex;
+    }
     palette[index] = hex;
     basePalette[index] = hex;
     palette = [...palette];
     basePalette = [...basePalette];
 }
 
-let extEditSnapshotPushed = false;
-let extEditTimer: ReturnType<typeof setTimeout> | null = null;
+export function editNativeColor(key: string, hex: string): void {
+    if (!isValidHex(nativeColors[key]) || !isValidHex(hex)) return;
+    beginColorEdit(`native:${key}`);
+    invalidateThemeRequests();
+    nativeColors = {...nativeColors, [key]: hex};
+}
 
-function endColorEditSessions(): void {
-    if (colorEditTimer) clearTimeout(colorEditTimer);
-    if (extEditTimer) clearTimeout(extEditTimer);
-    colorEditTimer = null;
-    extEditTimer = null;
-    colorEditSnapshotPushed = false;
-    extEditSnapshotPushed = false;
+export function editAppOverride(app: string, role: string, hex: string): void {
+    beginColorEdit(`override:${app}:${role}`);
+    setAppOverride(app, role, hex);
 }
 
 export function setExtendedColor(key: string, hex: string): void {
-    if (!extEditSnapshotPushed) {
-        pushState(getHistorySnapshot());
-        extEditSnapshotPushed = true;
-    }
-    if (extEditTimer) clearTimeout(extEditTimer);
-    extEditTimer = setTimeout(() => {
-        extEditSnapshotPushed = false;
-    }, EDIT_SESSION_TIMEOUT_MS);
-
+    beginColorEdit(`extended:${key}`);
     invalidateThemeRequests();
+    // The stored default pair differs from the visible pair. Preserve the
+    // other half when the user edits the text or its template background.
+    if (key === 'selection_foreground' || key === 'selection_background') {
+        const other =
+            key === 'selection_foreground'
+                ? 'selection_background'
+                : 'selection_foreground';
+        const base = resolveThemeColors(
+            basePalette,
+            baseExtendedColors,
+            lightMode
+        );
+        // Omarchy uses the actual selection fill for the text, even in
+        // light mode where the template background has a different default.
+        const companion =
+            other === 'selection_background' && !extendedColors.selection
+                ? 'selection'
+                : other;
+        extendedColors[other] = themeColors[companion];
+        baseExtendedColors[other] = base[companion];
+    }
     extendedColors = {...extendedColors, [key]: hex};
     baseExtendedColors = {...baseExtendedColors, [key]: hex};
 }
@@ -678,6 +728,7 @@ export function clearExtendedColors(keys: string[]): void {
         k => k in extendedColors || k in baseExtendedColors
     );
     if (present.length === 0) return;
+    endColorEditSessions();
     pushState(getHistorySnapshot());
     invalidateThemeRequests();
     const next = {...extendedColors};
@@ -707,6 +758,36 @@ export function setWallpaperPath(path: string): void {
 export function setLightMode(enabled: boolean): void {
     invalidateThemeRequests(false);
     lightMode = enabled;
+}
+
+// A manual mode change swaps the base colors without a new extraction.
+export function changePaletteMode(light: boolean): void {
+    if (light === lightMode) return;
+    endColorEditSessions();
+    pushState(getHistorySnapshot());
+    invalidateThemeRequests();
+    lightMode = light;
+    if (
+        isLightColor(palette[0]) === light ||
+        lockedColors[0] ||
+        lockedColors[7]
+    )
+        return;
+    function swap(colors: string[], ext: Record<string, string>) {
+        if (
+            ext.selection_foreground === colors[0] &&
+            ext.selection_background === colors[7]
+        ) {
+            [ext.selection_foreground, ext.selection_background] = [
+                colors[7],
+                colors[0],
+            ];
+        }
+        if (ext.cursor === colors[7]) ext.cursor = colors[0];
+        [colors[0], colors[7]] = [colors[7], colors[0]];
+    }
+    swap(palette, extendedColors);
+    swap(basePalette, baseExtendedColors);
 }
 export function setLockedColor(index: number, locked: boolean): void {
     invalidateThemeRequests();
@@ -832,8 +913,11 @@ export function applyBackendState(state: BackendStatePayload): void {
 // Locked colors are excluded from the shuffle.
 export function shufflePalette(): void {
     const indices = [1, 2, 3, 4, 5, 6];
-    const unlocked = indices.filter(i => !lockedColors[i]);
+    const unlocked = indices.filter(
+        i => !lockedColors[i] && !lockedColors[i + 8]
+    );
     if (unlocked.length < 2) return; // nothing to shuffle
+    endColorEditSessions();
     pushState(getHistorySnapshot());
     invalidateThemeRequests();
 
@@ -857,6 +941,7 @@ export function shufflePalette(): void {
 
 // --- Reset ---
 export function reset(): void {
+    closeColorPicker();
     invalidateThemeRequests();
     endColorEditSessions();
     clearHistory();
@@ -874,14 +959,8 @@ export function reset(): void {
     extractionMode = 'normal';
     pendingExtractionMode = null;
     additionalImages = [];
-    const ext = {
-        accent: DEFAULT_PALETTE[4],
-        cursor: DEFAULT_PALETTE[7],
-        selection_foreground: DEFAULT_PALETTE[0],
-        selection_background: DEFAULT_PALETTE[7],
-    };
-    extendedColors = {...ext};
-    baseExtendedColors = {...ext};
+    extendedColors = initialRoles(DEFAULT_PALETTE);
+    baseExtendedColors = {...extendedColors};
     appOverrides = {};
     nativeColors = {};
     paletteCurvePoints = [];

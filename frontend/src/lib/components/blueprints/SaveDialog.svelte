@@ -4,6 +4,7 @@
     import {showToast} from '$lib/stores/ui.svelte';
     import {
         getPalette,
+        getLockedColors,
         getWallpaperPath,
         getWallpaperBlur,
         getLightMode,
@@ -84,7 +85,9 @@
             wallpaperBlur: getWallpaperBlur(),
             lightMode: getLightMode(),
             additionalImages: [...getAdditionalImages()],
-            lockedColors: [],
+            lockedColors: Object.keys(getLockedColors())
+                .map(Number)
+                .filter(index => getLockedColors()[index]),
             extendedColors: {...getExtendedColors()},
             nativeColors: {...getNativeColors()},
             appOverrides: Object.fromEntries(
@@ -185,9 +188,9 @@
                 <h3 class="text-fg-primary mb-1 text-[14px] font-semibold">
                     Save blueprint
                 </h3>
-                <p class="text-fg-dimmed text-[12px] leading-relaxed">
-                    Saves the current palette, adjustments, overrides, and
-                    wallpaper so you can load them again later.
+                <p class="text-fg-secondary text-[12px] leading-relaxed">
+                    Save the palette, adjustments, app overrides and wallpaper
+                    in the Library. Your desktop stays the same.
                 </p>
             </div>
             <label class="flex flex-col gap-1.5">

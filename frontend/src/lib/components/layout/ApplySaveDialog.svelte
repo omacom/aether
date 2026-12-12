@@ -134,8 +134,9 @@
                     > already exists. Update this folder and apply the captured theme?
                 </p>
             {:else}
-                <p class="text-fg-dimmed text-[12px] leading-relaxed">
-                    Use lowercase letters, digits, and hyphens.
+                <p class="text-fg-secondary text-[12px] leading-relaxed">
+                    Aether saves this theme in an Omarchy folder and applies it
+                    to your desktop.
                 </p>
             {/if}
         </div>
@@ -160,6 +161,10 @@
                     aria-label="Theme folder name"
                     disabled={busy}
                 />
+                <span class="text-fg-secondary text-[11.5px]"
+                    >Start with a letter or digit. Use lowercase letters, digits
+                    and hyphens.</span
+                >
             </label>
         {/if}
         {#if error}<p class="text-destructive text-[12px]" role="alert">

@@ -10,7 +10,7 @@ Aether integrates with [wallhaven.cc](https://wallhaven.cc) in the **Wallpapers*
 - Category filter for General, Anime, and People
 - Purity filter for SFW, Sketchy, and NSFW
 - Sort by Latest, Relevance, Random, Views, Favorites, or Top List in ascending or descending order
-- 7-color palette strips on every card and a 16-color palette preview plus Wallhaven tags in the right details panel
+- 16-color palette strips on every card and a palette preview with Wallhaven tags in the details panel
 
 ## Setup
 
@@ -35,7 +35,7 @@ Get your key from [wallhaven.cc/settings/account](https://wallhaven.cc/settings/
 
 ## Workflow
 
-1. Browse or filter Wallhaven cards. Each card shows a 7-color palette strip computed from the cached thumbnail.
+1. Browse or filter Wallhaven cards. Each card shows 16 colors from the cached thumbnail.
 2. Click a card to inspect its resolution, tags, and 16-color palette preview in the details panel.
 3. Click **Use and extract palette** to download the full image to `~/.local/share/aether/wallpapers/`, open **Editor**, and extract colors.
 4. Click **Set as wallpaper only** to download and change only the Omarchy desktop background.

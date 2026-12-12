@@ -91,7 +91,7 @@ When generating Omarchy `colors.toml` from a Base16 scheme:
 | `selection` | Lightened background in dark mode, darkened background in light mode |
 | `selection_foreground` | Derived `bright_foreground` in dark mode, background in light mode |
 
-Pin any semantic color in the **Semantic colors** section of the **Editor** screen to override its derived value.
+To pin a shade, edit its value in **Theme colors**. To restore the automatic value, choose **Reset to auto**.
 
 ## Troubleshooting
 

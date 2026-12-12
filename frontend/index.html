@@ -67,6 +67,7 @@
                                     ')'
                             );
                         }
+                        root.classList.toggle('light-mode', isLightBg);
                         document.body.style.background = colors.background;
                     }
                     if (colors.foreground) {
@@ -113,25 +114,19 @@
                     var accent = colors.accent || colors.blue;
                     if (accent) {
                         root.style.setProperty('--color-accent', accent);
-                        // Pick contrast-correct text color for content
-                        // sitting on bg-accent. Mirrors App.svelte logic.
-                        var ac = accent.replace('#', '');
-                        if (ac.length === 6) {
-                            var ar = parseInt(ac.slice(0, 2), 16);
-                            var ag = parseInt(ac.slice(2, 4), 16);
-                            var ab = parseInt(ac.slice(4, 6), 16);
-                            var aLight =
-                                (ar * 299 + ag * 587 + ab * 114) / 1000 > 128;
-                            root.style.setProperty(
-                                '--color-accent-fg',
-                                aLight ? '#111116' : '#ffffff'
-                            );
-                        }
+                        root.style.setProperty(
+                            '--color-accent-fg',
+                            bestInk(accent)
+                        );
                     }
                     if (colors.red) {
                         root.style.setProperty(
                             '--color-destructive',
                             colors.red
+                        );
+                        root.style.setProperty(
+                            '--color-destructive-fg',
+                            bestInk(colors.red)
                         );
                     }
                     if (colors.green) {

@@ -41,7 +41,7 @@
                 : 'text-[11.5px] font-medium'}
                 {value === opt.value
                 ? 'bg-bg-elevated text-fg-primary'
-                : 'text-fg-dimmed hover:text-fg-secondary'} {fill
+                : 'text-fg-secondary hover:text-fg-primary'} {fill
                 ? 'flex-1'
                 : ''} {itemClass}"
             aria-pressed={value === opt.value}

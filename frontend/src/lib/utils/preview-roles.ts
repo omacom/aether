@@ -48,17 +48,56 @@ const SLOT_NAMES = [
     'bright_white',
 ];
 
-/**
- * Port of the Go role math, decision 022. Each role equals the value that
- * Aether writes for the same key in colors.toml: buildColorRoles in app.go,
- * then BuildVariables in internal/template/variables.go.
- */
-export function previewRoles(
+// Match BuildVariables and RecomputeDerived in internal/template/variables.go.
+// App overrides change the inputs, but explicit shade values take precedence.
+function derive(
+    v: Record<string, string>,
+    lightMode: boolean,
+    pins: Record<string, string>,
+    app = false
+) {
+    const orange = lightenRGB(v.red, 15);
+    const shades: Record<string, string> = {
+        bg: v.background,
+        fg: v.foreground,
+        dark_bg: darkenRGB(v.background, 75),
+        darker_bg: darkenRGB(v.background, 50),
+        lighter_bg: lightenRGB(v.background, 10),
+        dark_fg: darkenRGB(v.foreground, 75),
+        light_fg: lightenRGB(v.foreground, 15),
+        bright_fg: lightenRGB(v.foreground, 25),
+        muted: v.bright_black,
+        orange,
+        brown: darkenRGB(orange, 60),
+    };
+    for (const [key, value] of Object.entries(shades)) {
+        if (!pins[key]) v[key] = value;
+    }
+
+    const defaultPair =
+        v.selection_foreground === v.background &&
+        v.selection_background === v.foreground;
+    if (!pins.selection) {
+        v.selection = !defaultPair
+            ? v.selection_background
+            : lightMode
+              ? darkenRGB(v.background, 85)
+              : lightenRGB(v.background, 10);
+    }
+    if (defaultPair && !lightMode) {
+        if (!app || !pins.selection_foreground)
+            v.selection_foreground = v.bright_fg;
+        if (!app || !pins.selection_background)
+            v.selection_background = v.selection;
+    }
+}
+
+export function resolveThemeColors(
     palette: string[],
     extended: Record<string, string>,
-    lightMode: boolean
-): PreviewRoles {
-    // Step 1: the base variables from the 16 slots.
+    lightMode: boolean,
+    overrides?: Record<string, string>
+): Record<string, string> {
     const v: Record<string, string> = {};
     SLOT_NAMES.forEach((name, i) => {
         v[name] = palette[i] ?? '';
@@ -70,31 +109,23 @@ export function previewRoles(
     v.selection_foreground = extended.selection_foreground || palette[0] || '';
     v.selection_background = extended.selection_background || palette[7] || '';
 
-    // Step 2: the derived shades of BuildVariables.
-    v.dark_bg = darkenRGB(v.background, 75);
-    v.lighter_bg = lightenRGB(v.background, 10);
-    v.dark_fg = darkenRGB(v.foreground, 75);
-    v.bright_fg = lightenRGB(v.foreground, 25);
-    v.muted = v.bright_black;
-    v.orange = lightenRGB(v.red, 15);
-    // Go derives the fallback only when the selection pair is the default pair.
-    if (
-        v.selection_foreground === v.background &&
-        v.selection_background === v.foreground
-    ) {
-        v.selection = lightMode
-            ? darkenRGB(v.background, 85)
-            : lightenRGB(v.background, 10);
-    } else {
-        v.selection = v.selection_background;
-    }
-
-    // Step 3: each non-empty extended color wins over the result.
     for (const [key, value] of Object.entries(extended)) {
         if (value) v[key] = value;
     }
+    derive(v, lightMode, extended);
+    if (overrides && Object.keys(overrides).length) {
+        Object.assign(v, overrides);
+        derive(v, lightMode, {...extended, ...overrides}, true);
+    }
+    return v;
+}
 
-    // Step 4: role names map to the colors.toml keys.
+export function previewRoles(
+    palette: string[],
+    extended: Record<string, string>,
+    lightMode: boolean
+): PreviewRoles {
+    const v = resolveThemeColors(palette, extended, lightMode);
     const bg = v.background;
     const fg = v.foreground;
     return {

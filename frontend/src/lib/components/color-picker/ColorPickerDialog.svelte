@@ -2,6 +2,7 @@
     import {
         getColorPickerIndex,
         getColorPickerExtKey,
+        getColorPickerNativeKey,
         getColorPickerOverrideApp,
         getColorPickerOverrideRole,
         closeColorPicker,
@@ -14,20 +15,22 @@
     } from '$lib/stores/ui.svelte';
     import {
         getPalette,
-        setColor,
+        getWallpaperPath,
+        getThemeColors,
+        getNativeColors,
         getLockedColors,
         setLockedColor,
         getExtendedColors,
-        setExtendedColor,
+        clearExtendedColor,
         getAppOverrides,
-        setAppOverride,
         removeAppOverride,
     } from '$lib/stores/theme.svelte';
     import {
         SWATCH_NAMES,
-        ANSI_SLOT_ROLES,
+        SHADE_KEYS,
         EXTENDED_COLOR_LABELS,
     } from '$lib/constants/colors';
+    import {applyInspectorColor} from '$lib/actions/colorActions';
     import {appLabel} from '$lib/constants/apps';
     import {onDestroy, untrack} from 'svelte';
     import {
@@ -41,7 +44,7 @@
         contrastRatio,
         contrastLevel,
         copyColor,
-        contrastInk,
+        bestInk,
     } from '$lib/utils/color';
     import {
         getRecentColors,
@@ -75,24 +78,14 @@
         bright_magenta: 'Bright Magenta',
         bright_cyan: 'Bright Cyan',
         bright_white: 'Bright White',
-        accent: 'Accent',
-        cursor: 'Cursor',
-        selection_foreground: 'Selection FG',
-        selection_background: 'Selection BG',
-        dark_bg: 'Dark BG',
-        darker_bg: 'Darker BG',
-        lighter_bg: 'Lighter BG',
-        dark_fg: 'Dark FG',
-        light_fg: 'Light FG',
-        bright_fg: 'Bright FG',
-        muted: 'Muted',
-        orange: 'Orange',
-        brown: 'Brown',
-        selection: 'Selection',
+        ...EXTENDED_COLOR_LABELS,
     };
 
     let idx = $derived(getColorPickerIndex());
     let extKey = $derived(getColorPickerExtKey());
+    let nativeKey = $derived(getColorPickerNativeKey());
+    let isShade = $derived(SHADE_KEYS.includes(extKey));
+    let isPinned = $derived(isShade && !!getExtendedColors()[extKey]);
     let overrideApp = $derived(getColorPickerOverrideApp());
     let overrideRole = $derived(getColorPickerOverrideRole());
     let isExtended = $derived(extKey !== '');
@@ -102,84 +95,55 @@
         isOverride ? getAppOverrides()[overrideApp]?.[overrideRole] || '' : ''
     );
 
-    let computedVars = $state<Record<string, string>>({});
-
-    // Cache the import promise so each effect tick reuses the same module
-    // instance instead of allocating a new resolution chain.
-    const appModule = import('../../../../wailsjs/go/main/App');
-
-    // Token guards against stale ComputeVariables resolves clobbering newer
-    // results when the user flips between overrides quickly.
-    let computeToken = 0;
-    $effect(() => {
-        if (!isOverride) return;
-        const token = ++computeToken;
-        appModule
-            .then(({ComputeVariables}) =>
-                ComputeVariables(getPalette(), getExtendedColors(), false)
-            )
-            .then(result => {
-                if (token === computeToken) computedVars = result || {};
-            })
-            .catch(() => {});
-    });
-
-    function getOverrideBaseColor(): string {
-        return computedVars[overrideRole] || '#000000';
-    }
-
+    let colors = $derived(getThemeColors(overrideApp));
     let currentColor = $derived(
-        isOverride
-            ? overrideValue || getOverrideBaseColor()
-            : isExtended
-              ? getExtendedColors()[extKey] || '#000000'
-              : getPalette()[idx] || '#000000'
+        nativeKey
+            ? getNativeColors()[nativeKey]
+            : isOverride || isExtended
+              ? colors[overrideRole || extKey]
+              : getPalette()[idx]
     );
 
-    let isAnsi = $derived(!isExtended && !isOverride);
+    let isAnsi = $derived(idx >= 0);
     let locked = $derived(isAnsi ? getLockedColors()[idx] || false : false);
 
     let title = $derived(
-        isOverride
-            ? ROLE_LABELS[overrideRole] || overrideRole
-            : isExtended
-              ? EXTENDED_COLOR_LABELS[extKey] || extKey
-              : SWATCH_NAMES[idx] || ''
+        nativeKey
+            ? nativeKey.replace(/[_-]/g, ' ')
+            : isOverride
+              ? ROLE_LABELS[overrideRole] || overrideRole
+              : isExtended
+                ? EXTENDED_COLOR_LABELS[extKey] || extKey
+                : SWATCH_NAMES[idx] || ''
     );
     // The mono label under the name: `colorN` for a palette slot.
     let subtitle = $derived(
-        isOverride
-            ? `${appLabel(overrideApp)} override · ${overrideValue ? 'custom' : 'computed'}`
-            : isExtended
-              ? extKey
-              : `color${idx}`
+        nativeKey
+            ? `Imported · ${nativeKey}`
+            : isOverride
+              ? `${appLabel(overrideApp)} override · ${overrideValue ? 'custom' : 'computed'}`
+              : isExtended
+                ? `${extKey}${isShade ? (isPinned ? ' · pinned' : ' · automatic') : ''}`
+                : `color${idx}`
     );
 
     let eyedropperActive = $derived(getEyedropperActive());
+    let hasWallpaper = $derived(!!getWallpaperPath());
 
     let hexInput = $state('');
     let isValid = $derived(isValidHex(hexInput));
     let rgb = $derived(hexToRgb(currentColor));
 
-    $effect(() => {
-        hexInput = currentColor;
-    });
-
     function applyColor(hex: string) {
         if (locked) return;
         hexInput = hex;
-        if (isOverride) setAppOverride(overrideApp, overrideRole, hex);
-        else if (isExtended) setExtendedColor(extKey, hex);
-        else setColor(idx, hex);
+        applyInspectorColor(hex);
     }
 
     function handleHexInput(value: string) {
-        hexInput = value;
-        if (!locked && isValidHex(value)) {
-            if (isOverride) setAppOverride(overrideApp, overrideRole, value);
-            else if (isExtended) setExtendedColor(extKey, value);
-            else setColor(idx, value);
-        }
+        const hex = value.trim();
+        hexInput = /^[0-9a-f]{6}$/i.test(hex) ? `#${hex}` : hex;
+        if (isValidHex(hexInput)) applyColor(hexInput);
     }
 
     function handleRgbChange(channel: 'r' | 'g' | 'b', value: number) {
@@ -194,11 +158,13 @@
     let authoredHex = '';
     let authoredModel: ColorModel | null = null;
     let colorTarget = $derived(
-        isOverride
-            ? `override:${overrideApp}:${overrideRole}`
-            : isExtended
-              ? `extended:${extKey}`
-              : `ansi:${idx}`
+        nativeKey
+            ? `native:${nativeKey}`
+            : isOverride
+              ? `override:${overrideApp}:${overrideRole}`
+              : isExtended
+                ? `extended:${extKey}`
+                : `ansi:${idx}`
     );
 
     // Preserve the user's model coordinates while converting through the
@@ -207,6 +173,7 @@
     $effect(() => {
         const target = colorTarget;
         const hex = currentColor;
+        hexInput = hex;
         const authoredUpdate = target === syncedTarget && hex === authoredHex;
         if (!authoredUpdate || authoredModel !== 'hsl') {
             hsl = hexToHsl(hex);
@@ -292,28 +259,38 @@
         if (recordTimer) clearTimeout(recordTimer);
     });
 
-    // For overrides, prefer the role map's computed bg/fg so the ratio
-    // reflects what the target app will actually render against. ANSI
-    // palette anchors fall back to slots 0/15 (black/white by convention).
-    let contrastBg = $derived(
-        (isOverride && computedVars['background']) ||
-            getPalette()[0] ||
-            '#000000'
-    );
-    let contrastFg = $derived(
-        (isOverride && computedVars['foreground']) ||
-            getPalette()[15] ||
-            '#ffffff'
-    );
-
-    let ratioBg = $derived(contrastRatio(currentColor, contrastBg));
-    let ratioFg = $derived(contrastRatio(currentColor, contrastFg));
-
-    // The ratio is against the background. The palette slot 0 is the
-    // background, so it is tested against the foreground.
-    let againstForeground = $derived(isAnsi && idx === 0);
-    let contrastAnchor = $derived(againstForeground ? contrastFg : contrastBg);
-    let ratio = $derived(againstForeground ? ratioFg : ratioBg);
+    let contrast = $derived.by(() => {
+        const key = overrideRole || extKey;
+        if (key === 'selection_foreground')
+            return {
+                anchor: colors.selection,
+                label: 'selection fill',
+                fill: false,
+            };
+        if (key === 'selection' || key === 'selection_background')
+            return {
+                anchor: colors.selection_foreground,
+                label: 'selected text',
+                fill: true,
+            };
+        if (
+            idx === 0 ||
+            key === 'background' ||
+            key === 'bg' ||
+            key.endsWith('_bg')
+        )
+            return {
+                anchor: colors.foreground,
+                label: 'foreground color',
+                fill: true,
+            };
+        return {
+            anchor: colors.background,
+            label: 'background color',
+            fill: false,
+        };
+    });
+    let ratio = $derived(contrastRatio(currentColor, contrast.anchor));
     let level = $derived(contrastLevel(ratio));
 
     const LEVEL_CHIP: Record<ReturnType<typeof contrastLevel>, string> = {
@@ -414,21 +391,20 @@
     >
 {/snippet}
 
-<!--
-    From 1190 px the inspector is 1 column. Under 1190 px it spans the full
-    width and shows 3 columns: header, color block and Hex; OKLCH and
-    Contrast; Shades and More color tools.
--->
-<div
-    class="grid min-h-0 grid-cols-3 gap-x-6 gap-y-5 p-4 min-[1190px]:flex min-[1190px]:h-full min-[1190px]:flex-col min-[1190px]:gap-5 min-[1190px]:overflow-y-auto min-[1190px]:px-4 min-[1190px]:py-[18px]"
->
+<div class="flex min-h-0 flex-col gap-5 overflow-y-auto px-4 py-[18px]">
     <div class="flex min-w-0 flex-col gap-5">
         <header class="flex items-start gap-2">
             <div class="min-w-0 flex-1">
-                <div class="text-fg-primary truncate text-[14px] font-semibold">
+                <div
+                    class="text-fg-primary truncate text-[14px] font-semibold"
+                    {title}
+                >
                     {title}
                 </div>
-                <div class="text-fg-secondary truncate font-mono text-[11px]">
+                <div
+                    class="text-fg-secondary truncate font-mono text-[11px]"
+                    title={subtitle}
+                >
                     {subtitle}
                 </div>
             </div>
@@ -445,16 +421,28 @@
                     <LockIcon {locked} size="h-[13px] w-[13px]" />
                     {locked ? 'Locked' : 'Lock'}
                 </button>
+            {:else if isPinned}
+                <button
+                    class="border-border hover:bg-bg-hover text-fg-primary h-[30px] shrink-0 border px-2 text-[12px]"
+                    onclick={() => clearExtendedColor(extKey)}
+                    title="Use the automatic shade">Reset to auto</button
+                >
+            {:else if overrideValue}
+                <button
+                    class="border-border hover:bg-bg-hover text-fg-primary h-[30px] shrink-0 border px-2 text-[12px]"
+                    onclick={handleResetOverride}
+                    title="Use the theme color">Reset override</button
+                >
             {/if}
         </header>
 
         <div
-            class="border-border relative h-24 shrink-0 border"
+            class="border-border relative h-[clamp(56px,9vh,96px)] shrink-0 border"
             style:background-color={currentColor}
         >
             <span
                 class="absolute bottom-2 left-2.5 select-none text-[20px] font-semibold leading-none"
-                style:color={contrastInk(currentColor)}
+                style:color={bestInk(currentColor)}
                 aria-hidden="true">Aa</span
             >
         </div>
@@ -471,6 +459,12 @@
                     data-color-hex-input
                     value={hexInput}
                     oninput={e => handleHexInput(e.currentTarget.value)}
+                    onkeydown={e => {
+                        if (e.key === 'Escape') hexInput = currentColor;
+                    }}
+                    onblur={() => {
+                        if (!isValid) hexInput = currentColor;
+                    }}
                     maxlength={7}
                     spellcheck={false}
                     disabled={locked}
@@ -502,14 +496,18 @@
                 </button>
                 <button
                     type="button"
-                    class="border-border flex h-[34px] w-[34px] shrink-0 items-center justify-center border transition-colors {eyedropperActive
+                    class="border-border flex h-[34px] w-[34px] shrink-0 items-center justify-center border transition-colors disabled:cursor-not-allowed disabled:opacity-40 {eyedropperActive
                         ? 'text-accent bg-accent-muted'
                         : 'text-fg-secondary hover:text-fg-primary hover:bg-bg-hover'}"
                     onclick={() => setEyedropperActive(!eyedropperActive)}
-                    disabled={locked}
+                    disabled={locked || !hasWallpaper}
                     aria-label="Pick color from wallpaper"
                     aria-pressed={eyedropperActive}
-                    title="Pick from wallpaper"
+                    title={!hasWallpaper
+                        ? 'Choose a wallpaper first'
+                        : locked
+                          ? 'Unlock this color first'
+                          : 'Pick from wallpaper'}
                 >
                     <svg
                         class="h-[15px] w-[15px]"
@@ -614,8 +612,10 @@
             >
                 <span
                     class="flex h-9 w-12 shrink-0 items-center justify-center text-[18px] font-semibold"
-                    style:background-color={contrastAnchor}
-                    style:color={currentColor}
+                    style:background-color={contrast.fill
+                        ? currentColor
+                        : contrast.anchor}
+                    style:color={contrast.fill ? contrast.anchor : currentColor}
                     aria-hidden="true">Aa</span
                 >
                 <span
@@ -630,7 +630,10 @@
                 >
             </div>
             <span class="text-fg-secondary text-[11px]"
-                >On the {againstForeground ? 'foreground' : 'background'} color</span
+                >{`${contrast.fill ? 'Contrast with the' : 'On the'} ${contrast.label}`}{level ===
+                'AA-L'
+                    ? ' · Large text only'
+                    : ''}</span
             >
         </section>
     </div>
@@ -714,17 +717,6 @@
                         aria-label="Native color picker"
                     />
                 </label>
-
-                {#if isOverride && overrideValue}
-                    <button
-                        type="button"
-                        class="text-destructive hover:bg-bg-hover h-[30px] self-start px-2 text-[12px] transition-colors"
-                        onclick={handleResetOverride}
-                        title="Reset override to computed value"
-                    >
-                        Reset override
-                    </button>
-                {/if}
             </div>
         </ExpandableSection>
     </div>

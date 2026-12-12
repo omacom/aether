@@ -1,4 +1,5 @@
 import {showToast} from '$lib/stores/ui.svelte';
+import {DEFAULT_PALETTE} from '$lib/types/theme';
 
 /**
  * Determine if a hex color is perceptually light (for choosing text contrast).
@@ -74,6 +75,19 @@ export function lightenRGB(hex: string, percent: number): string {
 
 export function isValidHex(hex: string): boolean {
     return typeof hex === 'string' && /^#[0-9a-fA-F]{6}$/.test(hex);
+}
+
+// Older theme files can omit slots. Prefer the corresponding hue in the
+// other row before falling back to Aether's default for that slot.
+export function completePalette(colors: string[]): string[] {
+    return DEFAULT_PALETTE.map((fallback, i) => {
+        if (isValidHex(colors[i])) return colors[i];
+        if (i === 8 && isValidHex(colors[0]) && isValidHex(colors[7])) {
+            return mixColors(colors[0], colors[7], 0.5);
+        }
+        const pair = colors[i < 8 ? i + 8 : i - 8];
+        return i !== 0 && i !== 8 && isValidHex(pair) ? pair : fallback;
+    });
 }
 
 export function hexToRgb(hex: string): {r: number; g: number; b: number} {

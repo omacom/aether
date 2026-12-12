@@ -62,12 +62,13 @@ function writeBoolPref(key: string, value: boolean): void {
     } catch {}
 }
 let colorPickerOpen = $state<boolean>(false);
+let saveBlueprintOpen = $state(false);
 let colorDrag = $state<{color: string; x: number; y: number} | null>(null);
-// The inspector target. The inspector is always visible and starts on
-// palette index 4.
+// The inspector starts on blue. Compact layouts show it in the Color tab.
 const DEFAULT_INSPECTOR_INDEX = 4;
 let colorPickerIndex = $state<number>(DEFAULT_INSPECTOR_INDEX);
 let colorPickerExtKey = $state<string>(''); // non-empty = editing an extended color
+let colorPickerNativeKey = $state('');
 let colorPickerOverrideApp = $state<string>(''); // non-empty = editing an app override
 let colorPickerOverrideRole = $state<string>(''); // the color role being overridden
 let eyedropperActive = $state<boolean>(false);
@@ -120,11 +121,24 @@ export function getToastVisible(): boolean {
 export function getColorPickerOpen(): boolean {
     return colorPickerOpen;
 }
+export function setColorPickerOpen(open: boolean): void {
+    colorPickerOpen = open;
+    if (!open) eyedropperActive = false;
+}
+export function getSaveBlueprintOpen(): boolean {
+    return saveBlueprintOpen;
+}
+export function setSaveBlueprintOpen(open: boolean): void {
+    saveBlueprintOpen = open;
+}
 export function getColorPickerIndex(): number {
     return colorPickerIndex;
 }
 export function getColorPickerExtKey(): string {
     return colorPickerExtKey;
+}
+export function getColorPickerNativeKey(): string {
+    return colorPickerNativeKey;
 }
 export function getColorPickerOverrideApp(): string {
     return colorPickerOverrideApp;
@@ -146,6 +160,10 @@ export function setColorPickerModel(m: ColorModel): void {
 // Opening a screen clears the Settings anchor, so a later visit to Settings
 // does not scroll to a section.
 export function setScreen(next: Screen): void {
+    if (next !== 'editor') {
+        eyedropperActive = false;
+        saveBlueprintOpen = false;
+    }
     screen = next;
     if (next !== 'settings') settingsAnchor = '';
 }
@@ -296,36 +314,34 @@ export function reloadOnboardingDismissed(): void {
 }
 
 export function openColorPicker(index: number): void {
+    eyedropperActive = false;
     colorPickerIndex = index;
     colorPickerExtKey = '';
+    colorPickerNativeKey = '';
     colorPickerOverrideApp = '';
     colorPickerOverrideRole = '';
     colorPickerOpen = true;
 }
 
 export function openExtendedColorPicker(key: string): void {
-    colorPickerIndex = -1;
+    openColorPicker(-1);
     colorPickerExtKey = key;
-    colorPickerOverrideApp = '';
-    colorPickerOverrideRole = '';
-    colorPickerOpen = true;
+}
+
+export function openNativeColorPicker(key: string): void {
+    openColorPicker(-1);
+    colorPickerNativeKey = key;
 }
 
 export function openOverrideColorPicker(app: string, role: string): void {
-    colorPickerIndex = -1;
-    colorPickerExtKey = '';
+    openColorPicker(-1);
     colorPickerOverrideApp = app;
     colorPickerOverrideRole = role;
-    colorPickerOpen = true;
 }
 
 export function closeColorPicker(): void {
+    openColorPicker(DEFAULT_INSPECTOR_INDEX);
     colorPickerOpen = false;
-    colorPickerIndex = DEFAULT_INSPECTOR_INDEX;
-    colorPickerExtKey = '';
-    colorPickerOverrideApp = '';
-    colorPickerOverrideRole = '';
-    eyedropperActive = false;
 }
 
 export function setEyedropperActive(v: boolean): void {

@@ -3,12 +3,14 @@
     import ExportThemeDialog from '$lib/components/layout/ExportThemeDialog.svelte';
     import SaveDialog from '$lib/components/blueprints/SaveDialog.svelte';
     import ConfirmDialog from '$lib/components/shared/ConfirmDialog.svelte';
-    import KbdInverse from '$lib/components/shared/KbdInverse.svelte';
     import Kbd from '$lib/components/shared/Kbd.svelte';
     import Switch from '$lib/components/shared/Switch.svelte';
     import SearchIcon from '$lib/components/shared/SearchIcon.svelte';
     import {
         getIsApplying,
+        getIsExtracting,
+        getIsAdjusting,
+        isWallpaperSource,
         getWallpaperPath,
         getAdjustments,
         getExtractionMode,
@@ -25,6 +27,8 @@
         setLiveApply,
         getLivePending,
         openCommandPalette,
+        getSaveBlueprintOpen,
+        setSaveBlueprintOpen,
     } from '$lib/stores/ui.svelte';
     import {
         applyTheme,
@@ -39,7 +43,6 @@
     let showApplyMenu = $state(false);
     let showMoreMenu = $state(false);
     let showExportDialog = $state(false);
-    let showSaveDialog = $state(false);
     let confirmKind = $state<'revert' | 'reset' | null>(null);
 
     const CONFIRM_CONFIG = {
@@ -78,7 +81,7 @@
     });
     let subtitleText = $derived(
         wallpaperPath
-            ? `from ${fileName} · ${modeLabel}${adjusted ? ' · adjusted' : ''}`
+            ? `${fileName}${isWallpaperSource() ? ` · ${modeLabel}` : ''}${adjusted ? ' · adjusted' : ''}`
             : 'No wallpaper'
     );
 
@@ -87,6 +90,7 @@
     let liveApply = $derived(getLiveApply());
     let livePending = $derived(getLivePending());
     let applying = $derived(getIsApplying());
+    let busy = $derived(applying || getIsAdjusting() || getIsExtracting());
     let dirty = $derived(isDirty());
     let menuOpen = $derived(showApplyMenu || showMoreMenu);
 
@@ -203,7 +207,7 @@
                 title="The desktop does not have these changes yet."
             >
                 <span class="bg-warning h-1.5 w-1.5" aria-hidden="true"></span>
-                Unsaved
+                Not applied
             </span>
         {/if}
     {/snippet}
@@ -227,7 +231,7 @@
         )}
         <button
             type="button"
-            class="bg-bg-surface border-border text-fg-secondary hover:border-border-focus flex h-[34px] min-w-0 items-center gap-2 border pl-2.5 pr-1.5 text-[12px] transition-colors xl:w-[232px]"
+            class="bg-bg-surface border-border text-fg-secondary hover:border-border-focus flex h-[34px] min-w-0 items-center gap-2 border px-2.5 text-[12px] transition-colors min-[975px]:pr-1.5 xl:w-[232px]"
             onclick={openCommandPalette}
             aria-label="Search commands"
             title="Search commands (Ctrl+P)"
@@ -236,7 +240,7 @@
             <span class="hidden flex-1 truncate text-left xl:inline"
                 >Search commands…</span
             >
-            <Kbd class="text-fg-secondary">Ctrl P</Kbd>
+            <span class="hidden min-[975px]:inline"><Kbd>Ctrl P</Kbd></span>
         </button>
         {@render divider()}
         <Switch
@@ -264,10 +268,12 @@
         </Switch>
         <button
             type="button"
-            class="border-border text-fg-primary hover:bg-bg-hover hover:border-border-focus h-[34px] border px-3 text-[12px] font-medium transition-colors"
+            class="border-border text-fg-primary hover:bg-bg-hover hover:border-border-focus h-[34px] border px-3 text-[12px] font-medium transition-colors disabled:opacity-50"
+            title="Save a copy in the Library (Ctrl+S)"
+            disabled={busy}
             onclick={() => {
                 closeMenus();
-                showSaveDialog = true;
+                setSaveBlueprintOpen(true);
             }}>Save blueprint</button
         >
         <div class="relative">
@@ -334,15 +340,12 @@
                 type="button"
                 class="bg-accent text-accent-fg hover:bg-accent-hover flex h-[34px] items-center gap-2.5 px-3.5 text-[12px] font-semibold transition-colors disabled:opacity-50"
                 onclick={requestThemeApply}
-                disabled={applying}
-                title={dirty
-                    ? 'Apply updates to the saved theme folder (Ctrl+Enter applies only)'
-                    : 'Apply theme (Ctrl+Enter applies only)'}
+                disabled={busy}
+                title={getSavedThemeFolders()[wallpaperPath]
+                    ? `Update ${title} and apply it to your desktop`
+                    : 'Save a theme folder and apply it to your desktop'}
             >
                 <span>{applying ? 'Applying…' : 'Apply theme'}</span>
-                {#if !applying}
-                    <KbdInverse>Ctrl ↵</KbdInverse>
-                {/if}
             </button>
             <button
                 type="button"
@@ -352,7 +355,7 @@
                     closeMenus();
                     showApplyMenu = open;
                 }}
-                disabled={applying}
+                disabled={busy}
                 aria-label="More apply options"
                 aria-haspopup="menu"
                 aria-expanded={showApplyMenu}
@@ -390,9 +393,9 @@
 />
 
 <SaveDialog
-    open={showSaveDialog}
-    onclose={() => (showSaveDialog = false)}
-    onsave={() => (showSaveDialog = false)}
+    open={getSaveBlueprintOpen()}
+    onclose={() => setSaveBlueprintOpen(false)}
+    onsave={() => setSaveBlueprintOpen(false)}
 />
 
 {#if confirmKind}

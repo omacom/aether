@@ -15,10 +15,8 @@
         setImageEditorOpen,
         setActiveTab,
         showToast,
-        getColorPickerIndex,
-        getColorPickerExtKey,
-        getColorPickerOverrideApp,
-        getColorPickerOverrideRole,
+        getOnboardingDismissed,
+        setSaveBlueprintOpen,
         getEyedropperActive,
         setEyedropperActive,
         getCommandPaletteOpen,
@@ -56,10 +54,10 @@
         setPalette,
         setExtendedColors,
         setNativeColors,
-        setColor,
-        getLockedColors,
-        setExtendedColor,
-        setAppOverride,
+        setLightMode,
+        setLockedColor,
+        setAdditionalImages,
+        setAppOverrides,
         applyBackendState,
         getThemeSnapshot,
         getThemeSignature,
@@ -71,11 +69,12 @@
         type BackendStatePayload,
     } from '$lib/stores/theme.svelte';
     import {debounce} from '$lib/utils/debounce';
+    import {applyInspectorColor} from '$lib/actions/colorActions';
     import {STORAGE_KEYS} from '$lib/constants/storage';
     import {
         applyTheme,
         applyThemeLive,
-        requestThemeApply,
+        extractColors,
         saveThemeAsNew,
         undoAction,
         redoAction,
@@ -97,7 +96,6 @@
         hexToRgb,
         isLightRgb,
         wcagAlphaForContrast,
-        contrastInk,
         bestInk,
     } from '$lib/utils/color';
     import {prefersReducedMotion} from '$lib/utils/browser';
@@ -240,8 +238,10 @@
             const {HandleDroppedFiles} = await import('../wailsjs/go/main/App');
             const path = await HandleDroppedFiles(paths);
             setActiveTab('editor');
+            const firstImage = !getOnboardingDismissed();
             setWallpaperPath(path);
-            showToast('Wallpaper changed — click Re-extract from wallpaper');
+            if (firstImage) await extractColors();
+            else showToast('Wallpaper changed. The palette stays the same.');
         } catch {
             showToast('Drop an image file to use as wallpaper');
         }
@@ -314,6 +314,13 @@
             if (s?.nativeColors) {
                 setNativeColors(s.nativeColors);
             }
+            if (s?.lightMode !== undefined) setLightMode(s.lightMode);
+            if (s?.appOverrides) setAppOverrides(s.appOverrides);
+            for (const [index, locked] of Object.entries(
+                s?.lockedColors ?? {}
+            )) {
+                if (locked) setLockedColor(Number(index), true);
+            }
             if (s?.wallpaperPath) {
                 setWallpaperPath(s.wallpaperPath);
                 // Treat the restored wallpaper as already-extracted so a
@@ -321,6 +328,7 @@
                 setLastExtractedPath(s.wallpaperPath);
             }
             setWallpaperBlur(!!s?.wallpaperBlur, true);
+            if (s?.additionalImages) setAdditionalImages(s.additionalImages);
         } catch (e) {
             console.warn('GetInitialState failed:', e);
         }
@@ -336,7 +344,17 @@
 
         // Ctrl+S - Save blueprint
         registerShortcut('ctrl+s', () => {
-            showToast('Use Save blueprint to save');
+            if (
+                getScreen() === 'editor' &&
+                getOnboardingDismissed() &&
+                !getImageEditorOpen() &&
+                !getIsApplying() &&
+                !getIsExtracting() &&
+                !getIsAdjusting() &&
+                !document.querySelector('[role="dialog"]')
+            ) {
+                setSaveBlueprintOpen(true);
+            }
         });
 
         // Shift+C - Copy hex from active color picker
@@ -367,21 +385,11 @@
                     showToast('Clipboard is not a valid hex color');
                     return;
                 }
-                const overrideApp = getColorPickerOverrideApp();
-                const overrideRole = getColorPickerOverrideRole();
-                const extKey = getColorPickerExtKey();
-                if (overrideApp && overrideRole) {
-                    setAppOverride(overrideApp, overrideRole, hex);
-                } else if (extKey) {
-                    setExtendedColor(extKey, hex);
-                } else {
-                    if (getLockedColors()[getColorPickerIndex()]) {
-                        showToast('Color is locked');
-                        return;
-                    }
-                    setColor(getColorPickerIndex(), hex);
-                }
-                showToast(`Pasted ${hex}`);
+                showToast(
+                    applyInspectorColor(hex)
+                        ? `Pasted ${hex}`
+                        : 'Color is locked'
+                );
             });
         });
 
@@ -427,6 +435,7 @@
                     if (colors.background) {
                         const bg = hexToRgb(colors.background);
                         const isLightBg = isLightRgb(bg.r, bg.g, bg.b);
+                        root.classList.toggle('light-mode', isLightBg);
                         const shift = isLightBg
                             ? -BG_SECONDARY_SHIFT
                             : BG_SECONDARY_SHIFT;
@@ -491,11 +500,9 @@
                     const accent = colors.accent || colors.blue;
                     if (accent) {
                         root.style.setProperty('--color-accent', accent);
-                        // Pick black or white text for content sitting on
-                        // the accent button, based on accent luminance.
                         root.style.setProperty(
                             '--color-accent-fg',
-                            contrastInk(accent)
+                            bestInk(accent)
                         );
                     }
                     if (colors.red) {
@@ -503,13 +510,9 @@
                             '--color-destructive',
                             colors.red
                         );
-                        // Same black/white-by-luminance choice as accent-fg,
-                        // so text on a destructive button stays legible on an
-                        // arbitrary extracted red (light pink needs dark text,
-                        // deep red needs white).
                         root.style.setProperty(
                             '--color-destructive-fg',
-                            contrastInk(colors.red)
+                            bestInk(colors.red)
                         );
                     }
                     if (colors.green) {

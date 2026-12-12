@@ -1,6 +1,7 @@
 import {setActiveTab, showToast} from '$lib/stores/ui.svelte';
 import {noteLoaded} from '$lib/stores/activeTheme.svelte';
 import {applyTheme} from '$lib/actions/themeActions';
+import {isValidHex} from '$lib/utils/color';
 import type {base16, omarchy} from '../../../wailsjs/go/models';
 import {
     setPalette,
@@ -45,12 +46,12 @@ export async function importThemeFile(
     try {
         const {ImportFileDialog} = await import('../../../wailsjs/go/main/App');
         const result = await ImportFileDialog(fileType);
-        if (!(result?.colors?.length >= 16)) {
+        if (!result?.colors?.some(isValidHex)) {
             showToast('Import returned no colors');
             return false;
         }
         applyImportResult(result);
-        showToast(`Imported: ${result.name || fileType}`);
+        showImportResult(`Imported: ${result.name || fileType}`, result.colors);
         return true;
     } catch (e: any) {
         // The dialog reports a cancel as an error. That is not a failure.
@@ -61,11 +62,23 @@ export async function importThemeFile(
     }
 }
 
+function showImportResult(message: string, colors: string[]) {
+    const missing = 16 - colors.slice(0, 16).filter(isValidHex).length;
+    showToast(
+        missing
+            ? `${message}. Aether filled ${missing} missing ${missing === 1 ? 'color' : 'colors'}.`
+            : message
+    );
+}
+
 // The `Edit` button of a system theme card. It copies the colors and the
 // wallpapers into the editor. It writes no file in the theme folder.
 // Returns true when the editor received the colors.
 export function loadSystemThemeIntoEditor(theme: omarchy.Theme): boolean {
-    if (!(theme.colors?.length >= 16)) return false;
+    if (!theme.colors?.some(isValidHex)) {
+        showToast('This theme has no editable colors.');
+        return false;
+    }
     setPalette(theme.colors);
     setExtendedColors(theme.extendedColors ?? {});
     setNativeColors(theme.nativeColors ?? {});
@@ -74,7 +87,7 @@ export function loadSystemThemeIntoEditor(theme: omarchy.Theme): boolean {
     setAdditionalImages(theme.wallpapers?.slice(1) ?? []);
     setAppOverrides({});
     setActiveTab('editor');
-    showToast(`Loaded theme: ${theme.name}`);
+    showImportResult(`Loaded theme: ${theme.name}`, theme.colors);
     return true;
 }
 

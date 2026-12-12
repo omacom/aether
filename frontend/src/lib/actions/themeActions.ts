@@ -299,7 +299,9 @@ export async function changeWallpaper(): Promise<void> {
         const path = await OpenFileDialog();
         if (path) {
             setWallpaperPath(path);
-            showToast('Wallpaper changed — click Re-extract from wallpaper');
+            showToast(
+                'Wallpaper changed. Choose Extract from wallpaper to replace the palette.'
+            );
         }
     } catch {
         showToast('Couldn’t open the wallpaper picker');

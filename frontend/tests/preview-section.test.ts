@@ -39,11 +39,10 @@ const tabs = (t: HTMLElement) => [
     ...t.querySelectorAll<HTMLElement>('[role="tab"]'),
 ];
 
-test('AC-E.37: heading, hint and 3 tabs with Desktop open first', async () => {
+test('AC-E.37: heading and 3 tabs with Desktop open first', async () => {
     const {target} = render(PreviewSection, {});
     await settle();
     expect(target.querySelector('h2')?.textContent?.trim()).toBe('Preview');
-    expect(target.textContent).toContain('How the palette lands in your apps');
     expect(tabs(target).map(t => t.textContent?.trim())).toEqual([
         'Desktop',
         'Terminal',

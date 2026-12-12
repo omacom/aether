@@ -11,8 +11,7 @@
     } from '$lib/stores/ui.svelte';
     import {
         setWallpaperPath,
-        setPalette,
-        setLightMode,
+        loadPreset,
         getIsExtracting,
     } from '$lib/stores/theme.svelte';
     import {extractColors} from '$lib/actions/themeActions';
@@ -23,24 +22,25 @@
     } from '$lib/stores/local.svelte';
     import {PRESET_THEMES} from '$lib/constants/colors';
     import LazyImage from '$lib/components/shared/LazyImage.svelte';
+    import PaletteStrip from '$lib/components/shared/PaletteStrip.svelte';
     import Kbd from '$lib/components/shared/Kbd.svelte';
     import aetherLogo from '../../../assets/aether-logo.png';
 
     const STARTER_PRESETS = [
-        {name: 'Tokyo Night', light: false},
-        {name: 'Catppuccin Mocha', light: false},
-        {name: 'Gruvbox Dark', light: false},
-        {name: 'Catppuccin Latte', light: true},
+        'Tokyo Night',
+        'Catppuccin Mocha',
+        'Gruvbox Dark',
+        'Catppuccin Latte',
     ] as const;
 
     const STEPS = [
         {
-            title: 'Pick a wallpaper',
-            body: 'Drop a file, pick one above, or browse Wallpapers.',
+            title: 'Choose a starting point',
+            body: 'Extract colors from an image or load a preset.',
         },
         {
             title: 'Refine and preview',
-            body: 'Edit colors in the inspector and check the Omarchy preview.',
+            body: 'Select a color to edit it. Check the result in Preview.',
         },
         {
             title: 'Apply to Omarchy',
@@ -62,7 +62,18 @@
         const sorted = [...list].sort(
             (a, b) => Number(isBundled(b)) - Number(isBundled(a))
         );
-        return sorted.slice(0, 4);
+        const seen = new Set<string>();
+        return sorted
+            .filter(wp => {
+                const variant = wp.name
+                    .match(/^aether-(dark|light)(?:-\d+k)?\./i)?.[1]
+                    ?.toLowerCase();
+                if (!variant) return true;
+                if (seen.has(variant)) return false;
+                seen.add(variant);
+                return true;
+            })
+            .slice(0, 4);
     });
 
     onMount(() => {
@@ -87,11 +98,10 @@
         }
     }
 
-    function startFromPreset(name: string, light: boolean) {
+    function startFromPreset(name: string) {
         const colors = PRESET_THEMES[name];
         if (!colors) return;
-        setLightMode(light);
-        setPalette(colors);
+        loadPreset(colors);
         dismissOnboarding();
         showToast(`Loaded ${name} preset`);
     }
@@ -128,11 +138,11 @@
 </script>
 
 <section
-    class="@container flex min-h-full items-start justify-center px-6 py-7 min-[1190px]:items-center"
+    class="@container flex min-h-full items-center justify-center px-6 py-7"
     aria-labelledby="onboarding-heading"
     data-onboarding
 >
-    <div class="flex w-full max-w-[620px] flex-col gap-6">
+    <div class="flex w-full max-w-[720px] flex-col gap-6">
         <header class="flex items-start justify-between gap-4">
             <div class="flex min-w-0 items-start gap-3">
                 <img
@@ -141,17 +151,17 @@
                     class="mt-0.5 h-7 w-7 shrink-0 object-contain"
                 />
                 <div class="min-w-0">
-                    <h2
+                    <h1
                         id="onboarding-heading"
-                        class="text-fg-primary text-[18px] font-semibold leading-[1.25] tracking-[-0.015em]"
+                        class="text-fg-primary text-[22px] font-semibold leading-[1.25] tracking-[-0.015em]"
                     >
-                        Build an Omarchy theme from any wallpaper
-                    </h2>
+                        Create an Omarchy theme
+                    </h1>
                     <p
                         class="text-fg-secondary mt-1 text-[12.5px] leading-[1.5]"
                     >
-                        Drop an image on this window, choose a starter below, or
-                        skip straight to the editor.
+                        Start with a wallpaper or a preset. Choose Skip to edit
+                        the default palette.
                     </p>
                 </div>
             </div>
@@ -209,13 +219,18 @@
                     </span>
                 </div>
                 <div
-                    class="@[460px]:grid-cols-4 grid grid-cols-2 gap-2"
+                    class="grid grid-cols-2 gap-2 {starterWallpapers.length ===
+                    4
+                        ? '@[460px]:grid-cols-4'
+                        : starterWallpapers.length === 3
+                          ? '@[460px]:grid-cols-3'
+                          : ''}"
                     data-starter-wallpapers
                 >
                     {#each starterWallpapers as wp (wp.path)}
                         <button
                             type="button"
-                            class="border-border hover:border-accent group relative aspect-[16/10] w-full overflow-hidden border bg-black text-left transition-colors disabled:opacity-60"
+                            class="border-border hover:border-accent group relative aspect-[16/10] max-h-[148px] w-full overflow-hidden border bg-black text-left transition-colors disabled:opacity-60"
                             onclick={() => void startFromWallpaper(wp.path)}
                             disabled={extracting || !!busyPath}
                             title="Use {wp.name} and extract palette"
@@ -241,30 +256,21 @@
                 class="@[540px]:grid-cols-4 grid grid-cols-2 gap-2"
                 data-starter-presets
             >
-                {#each STARTER_PRESETS as preset (preset.name)}
-                    {@const colors = PRESET_THEMES[preset.name]}
+                {#each STARTER_PRESETS as preset (preset)}
                     <button
                         type="button"
                         class="border-border bg-bg-secondary hover:border-border-focus hover:bg-bg-hover flex flex-col gap-2 border p-2 text-left transition-colors"
-                        onclick={() =>
-                            startFromPreset(preset.name, preset.light)}
-                        data-starter-preset={preset.name}
+                        onclick={() => startFromPreset(preset)}
+                        data-starter-preset={preset}
                     >
-                        <span
-                            class="border-border flex h-2.5 w-full border"
-                            aria-hidden="true"
-                        >
-                            {#each colors.slice(0, 8) as color, idx (idx)}
-                                <span
-                                    class="flex-1"
-                                    style:background-color={color}
-                                ></span>
-                            {/each}
-                        </span>
+                        <PaletteStrip
+                            colors={PRESET_THEMES[preset]}
+                            class="border-border h-6 w-full border"
+                        />
                         <span
                             class="text-fg-primary truncate text-[11.5px] font-medium"
                         >
-                            {preset.name}
+                            {preset}
                         </span>
                     </button>
                 {/each}
@@ -290,9 +296,8 @@
                     </div>
                     <p class="text-fg-secondary text-[12px] leading-[1.45]">
                         {#if i === 2}
-                            Click Apply theme or press <Kbd
-                                class="text-fg-primary text-[10px]">Ctrl ↵</Kbd
-                            > to update your desktop.
+                            Choose Apply theme to save a theme folder and update
+                            your desktop.
                         {:else}
                             {step.body}
                         {/if}

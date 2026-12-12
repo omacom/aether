@@ -23,7 +23,11 @@
     class="bg-bg-secondary border-border flex min-h-[56px] shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b py-2 pl-5 pr-4"
     style="--wails-draggable:drag"
 >
-    <div class="min-w-[160px] shrink">
+    <div
+        class="min-w-[min(160px,100%)] max-w-full {children
+            ? 'shrink'
+            : 'flex-[1_1_160px]'}"
+    >
         <div class="flex min-w-0 items-center gap-2">
             <h1
                 class="text-fg-primary min-w-0 truncate text-[14px] font-semibold leading-[1.3]"
@@ -53,7 +57,7 @@
     {/if}
     {#if actions}
         <div
-            class="ml-auto flex items-center gap-2"
+            class="ml-auto flex max-w-full flex-wrap items-center gap-2"
             style="--wails-draggable:no-drag"
         >
             {@render actions()}

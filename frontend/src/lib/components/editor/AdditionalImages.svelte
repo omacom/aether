@@ -49,7 +49,9 @@
                         : 'Skipped: the theme already has a wallpaper with that filename'
                 );
             }
-        } catch {}
+        } catch {
+            showToast('Could not open the image. Choose another file.');
+        }
     }
 
     function handleRemove(path: string) {
@@ -70,12 +72,14 @@
         <h3 class="text-fg-primary text-[13px] font-semibold">
             Additional images
         </h3>
-        <span class="text-fg-dimmed truncate text-[11.5px]"
-            >Blended by Extract all</span
+        <span class="text-fg-secondary truncate text-[11.5px]"
+            >Blend colors with Extract all</span
         >
     </div>
 
-    <div class="grid grid-cols-2 gap-2 px-3.5 pb-3.5 pt-3">
+    <div
+        class="grid gap-2 px-3.5 pb-3.5 pt-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))]"
+    >
         <!-- Unkeyed on purpose. A keyed each throws on a repeated path,
              and that error stopped every later effect (issue #130). -->
         {#each getAdditionalImages() as img}
@@ -110,7 +114,7 @@
             </div>
         {/each}
         <button
-            class="border-border-focus text-fg-dimmed hover:bg-bg-hover hover:text-fg-primary flex aspect-video flex-col items-center justify-center gap-[5px] border border-dashed text-[11.5px] transition-colors"
+            class="border-border-focus text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex min-h-10 items-center justify-center gap-1.5 border border-dashed text-[12px] transition-colors"
             onclick={handleAdd}
             title="Add an image to blend into Extract all"
         >

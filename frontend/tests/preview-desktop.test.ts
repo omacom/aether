@@ -240,7 +240,7 @@ test('AC-O.59: window 3 holds 3 rounded SVG frames and the selected row', async 
     expect(sel.style.color).toBe(rgb('#ff9e3b'));
 });
 
-test('AC-O.60: the notification card with the title of the apply toast', async () => {
+test('the preview notification never claims the theme was applied', async () => {
     const t = await open();
     const card = all(t, 'notification')[0];
     expect(card.style.backgroundColor).toBe(rgb(P[0]));
@@ -248,8 +248,8 @@ test('AC-O.60: the notification card with the title of the apply toast', async (
     const glyph = card.querySelectorAll('svg');
     expect(glyph.length).toBe(1);
     expect(glyph[0].parentElement!.style.color).toBe(rgb('#ff9e3b'));
-    expect(norm(card.textContent)).toBe(THEME_APPLIED);
-    expect(card.textContent?.trim()).toBe('Theme applied');
+    expect(norm(card.textContent)).not.toBe(THEME_APPLIED);
+    expect(card.textContent?.trim()).toBe('Theme preview');
     expect(card.style.color).toBe(rgb(P[7]));
 });
 

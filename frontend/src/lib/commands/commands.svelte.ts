@@ -6,7 +6,7 @@ import {
 import {
     getWallpaperPath,
     getLightMode,
-    setLightMode,
+    changePaletteMode,
     getIsApplying,
     getBasePalette,
     getBaseExtendedColors,
@@ -99,10 +99,10 @@ export function buildCommands(): Command[] {
 
         {
             id: 'theme.apply',
-            label: 'Apply theme',
+            label: 'Apply only',
             category: 'Theme',
             shortcut: 'Ctrl+Enter',
-            keywords: 'publish install',
+            keywords: 'apply theme publish install',
             run: applyTheme,
             disabled: () =>
                 getIsApplying() ? 'A theme is being applied' : undefined,
@@ -119,10 +119,10 @@ export function buildCommands(): Command[] {
         },
         {
             id: 'theme.toggleLight',
-            label: 'Toggle light / dark mode',
+            label: 'Switch between light and dark mode',
             category: 'Theme',
             keywords: 'invert appearance',
-            run: () => setLightMode(!getLightMode()),
+            run: () => changePaletteMode(!getLightMode()),
         },
         {
             id: 'theme.resetAdjustments',

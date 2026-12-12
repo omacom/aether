@@ -2,10 +2,7 @@
     import {
         getWallpaperPath,
         getIsExtracting,
-        setColor,
-        getLockedColors,
-        setExtendedColor,
-        setAppOverride,
+        isWallpaperSource,
         getAdditionalImages,
         getBlurredWallpaperPath,
         setBlurredWallpaper,
@@ -14,14 +11,11 @@
         getWallpaperRevision,
     } from '$lib/stores/theme.svelte';
     import {extractColors} from '$lib/actions/themeActions';
+    import {applyInspectorColor} from '$lib/actions/colorActions';
     import {
         showToast,
         getEyedropperActive,
         setEyedropperActive,
-        getColorPickerIndex,
-        getColorPickerExtKey,
-        getColorPickerOverrideApp,
-        getColorPickerOverrideRole,
         setScreen,
     } from '$lib/stores/ui.svelte';
     import {
@@ -43,14 +37,18 @@
     let wallpaperName = $derived(wallpaperPath.split('/').pop() || '');
     let naturalSize = $state('');
     let wallpaperMeta = $derived(
-        [naturalSize, 'used for extraction'].filter(Boolean).join(' · ')
+        [naturalSize, isWallpaperSource() ? 'Palette source' : 'Wallpaper only']
+            .filter(Boolean)
+            .join(' · ')
     );
     let loading = $derived(isPending(displayPath));
     let blurred = $derived(getWallpaperBlur());
     let isBlurring = $state(false);
     let previewOpen = $state(false);
     let eyedropperActive = $derived(getEyedropperActive());
-    let containerHeight = $derived(expanded ? 'h-[70vh]' : 'h-[232px]');
+    let containerHeight = $derived(
+        expanded ? 'h-[65vh]' : 'h-[clamp(140px,21vh,232px)]'
+    );
     let objectFit = $derived(expanded ? 'object-contain' : 'object-cover');
     let extraCount = $derived(getAdditionalImages().length);
     let extracting = $derived(getIsExtracting());
@@ -79,6 +77,12 @@
 
     $effect(() => {
         if (!eyedropperActive) loupeVisible = false;
+        else if (!loading && !wallpaperImage) {
+            setEyedropperActive(false);
+            showToast(
+                'No preview available. Choose another wallpaper to pick a color.'
+            );
+        }
     });
 
     // The hero grows while the eyedropper is on. Bring it into view, also
@@ -89,22 +93,6 @@
             heroEl.scrollIntoView?.({block: 'nearest', behavior: 'smooth'});
         }
     });
-
-    // Returns false when the target color is locked and nothing changed.
-    function applySampledColor(hex: string): boolean {
-        const overrideApp = getColorPickerOverrideApp();
-        const overrideRole = getColorPickerOverrideRole();
-        const extKey = getColorPickerExtKey();
-        if (overrideApp && overrideRole) {
-            setAppOverride(overrideApp, overrideRole, hex);
-        } else if (extKey) {
-            setExtendedColor(extKey, hex);
-        } else {
-            if (getLockedColors()[getColorPickerIndex()]) return false;
-            setColor(getColorPickerIndex(), hex);
-        }
-        return true;
-    }
 
     type SourceCoords = {
         source: HTMLImageElement;
@@ -165,7 +153,7 @@
     function handleSampleMove(e: MouseEvent) {
         if (!eyedropperActive || !loupeCanvas) return;
         const mapped = mapEventToSource(e);
-        if (!mapped) return;
+        if (!mapped) return handleSampleLeave();
 
         const ctx = loupeCanvas.getContext('2d', {willReadFrequently: true});
         if (!ctx) return;
@@ -238,7 +226,7 @@
                 '#' +
                 [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
             showToast(
-                applySampledColor(hex) ? `Picked ${hex}` : 'Color is locked'
+                applyInspectorColor(hex) ? `Picked ${hex}` : 'Color is locked'
             );
         } catch {
             showToast('Failed to sample pixel');
@@ -333,7 +321,7 @@
     </button>
 {/snippet}
 
-<div class="group relative" bind:this={heroEl}>
+<div class="@container group relative" bind:this={heroEl}>
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <div
@@ -372,7 +360,7 @@
 
         {#if eyedropperActive}
             <div
-                class="border-white/12 pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 border bg-[rgba(10,10,14,0.72)] px-3 py-1.5 text-[11.5px] font-medium text-white backdrop-blur-[10px]"
+                class="border-white/12 pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 whitespace-nowrap border bg-[rgba(10,10,14,0.72)] px-3 py-1.5 text-[11.5px] font-medium text-white backdrop-blur-[10px]"
             >
                 Click to pick a color · Esc to cancel
             </div>
@@ -381,10 +369,10 @@
 
     {#if !eyedropperActive}
         <div
-            class="pointer-events-none absolute inset-x-[1px] bottom-[1px] flex items-end justify-between gap-3 bg-[linear-gradient(to_top,rgba(0,0,0,0.72),rgba(0,0,0,0))] pb-3 pl-4 pr-3 pt-10"
+            class="@[490px]:flex-row @[490px]:items-end pointer-events-none absolute inset-x-[1px] bottom-[1px] flex flex-col items-start justify-between gap-2 bg-[linear-gradient(to_top,rgba(0,0,0,0.88),rgba(0,0,0,0))] px-3 pb-3 pt-10"
         >
             <div
-                class="pointer-events-auto flex min-w-0 flex-col gap-0.5 text-white"
+                class="pointer-events-auto flex min-w-0 max-w-full flex-col gap-0.5 text-white"
             >
                 <span
                     class="truncate font-mono text-[12px] font-medium text-white"
@@ -399,7 +387,9 @@
                 {/if}
             </div>
 
-            <div class="pointer-events-auto flex shrink-0 items-center gap-1">
+            <div
+                class="pointer-events-auto flex shrink-0 flex-wrap items-center gap-1"
+            >
                 {#if wallpaperImage}
                     <div class="bg-overlay flex backdrop-blur-[10px]">
                         {@render toolButton(

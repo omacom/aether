@@ -2,6 +2,7 @@
     import {
         setLockedColor,
         toggleColorSelection,
+        getWallpaperPath,
     } from '$lib/stores/theme.svelte';
     import {copyColor, contrastRatio, contrastLevel} from '$lib/utils/color';
     import {setEyedropperActive, setColorDrag} from '$lib/stores/ui.svelte';
@@ -75,7 +76,7 @@
         {
             kind: 'item' as const,
             label: 'Pick from wallpaper',
-            disabled: locked,
+            disabled: locked || !getWallpaperPath(),
             onSelect: () => {
                 onclick();
                 setEyedropperActive(true);
@@ -88,10 +89,7 @@
     );
     let level = $derived(contrastAgainst ? contrastLevel(ratio) : 'fail');
     // Skip the badge for the background slot itself (BG vs BG = 1:1, useless).
-    let showBadge = $derived(
-        !!contrastAgainst &&
-            color.toLowerCase() !== contrastAgainst.toLowerCase()
-    );
+    let showBadge = $derived(!!contrastAgainst && index !== 0);
 
     function toggleLock(event: MouseEvent) {
         event.stopPropagation();
@@ -134,8 +132,6 @@
               ? 'inset 0 0 0 2px var(--color-accent)'
               : 'inset 0 0 0 1px rgba(128,128,128,0.18)'
     );
-    // The `main` contrast badge flags a failing ratio with a red `!`. The
-    // marker shows in the same case.
     let lowContrast = $derived(showBadge && level === 'fail');
     let ariaLabel = $derived(
         `${name} ${color.toUpperCase()}${locked ? ', locked' : ''}${
@@ -223,10 +219,7 @@
 <!-- Keyboard handling lives on the parent ColorPaletteGrid (roving tabindex). -->
 <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
 <div
-    class="focus-visible:outline-accent group relative h-[62px] w-full transition-transform duration-[120ms] focus:outline-none focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2
-    {locked
-        ? 'cursor-default'
-        : 'cursor-pointer hover:z-[2] hover:-translate-y-0.5'}
+    class="@[720px]:h-[58px] group relative h-[52px] w-full cursor-pointer transition-transform duration-[120ms] hover:z-[2] hover:-translate-y-px focus:outline-none focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-current
     {active ? 'z-[1]' : ''}
     {isDragging ? 'opacity-60' : ''}"
     style:background-color={color}
@@ -245,23 +238,25 @@
     }\nClick edit · Ctrl+click copy · Shift+click select · Right-click for menu\nDrag to copy into a template override\n← → ↑ ↓ navigate · Enter open · L lock · C copy`}
 >
     {#if lowContrast}
-        <span
-            class="pointer-events-none absolute right-1.5 top-1.5 h-2 w-2"
-            style:background-color={ink}
-            title="Low contrast on background"
-            aria-hidden="true"
-        ></span>
+        <svg
+            class="pointer-events-none absolute right-1 top-1 h-3.5 w-3.5"
+            viewBox="0 0 16 16"
+            stroke="currentColor"
+            stroke-width="1.5"
+            fill="none"
+            aria-hidden="true"><path d="M8 2 15 14H1z M8 6v4 M8 11.5V13" /></svg
+        >
     {/if}
 
     <span
         class="absolute left-1 top-1 z-10 flex h-5 w-5 cursor-pointer items-center justify-center
       {locked
             ? 'opacity-90 hover:opacity-100'
-            : 'opacity-0 transition-opacity hover:!opacity-100 group-hover:opacity-40'}"
+            : 'opacity-0 transition-opacity hover:!opacity-100 group-hover:opacity-70'}"
         onclick={toggleLock}
         onkeydown={onActivate(toggleLockBare)}
         role="button"
-        tabindex="0"
+        tabindex="-1"
         title={locked ? 'Unlock color' : 'Lock color'}
         aria-label={locked ? 'Unlock color' : 'Lock color'}
     >
@@ -270,10 +265,14 @@
 
     {#if role}
         <span
-            class="pointer-events-none absolute bottom-1.5 left-[7px] select-none font-mono text-[10.5px] font-medium leading-none"
+            class="@[452px]:block @[488px]:hidden pointer-events-none absolute bottom-1.5 left-1.5 hidden select-none font-mono text-[10.5px] font-medium leading-none"
         >
             {role}
         </span>
+        <span
+            class="@[452px]:hidden @[488px]:block @[560px]:text-[11px] pointer-events-none absolute bottom-1.5 left-1.5 select-none font-mono text-[10.5px] font-medium leading-none"
+            >{color.toUpperCase()}</span
+        >
     {/if}
 </div>
 

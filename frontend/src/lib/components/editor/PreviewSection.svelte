@@ -45,9 +45,6 @@
             >
                 Preview
             </h2>
-            <span class="text-fg-secondary text-[12px]"
-                >How the palette lands in your apps</span
-            >
         </div>
         <!-- svelte-ignore a11y_interactive_supports_focus -->
         <div

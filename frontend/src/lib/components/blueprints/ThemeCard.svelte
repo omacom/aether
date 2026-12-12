@@ -1,6 +1,7 @@
 <script lang="ts">
     import type {Snippet} from 'svelte';
     import TerminalArt from './TerminalArt.svelte';
+    import {completePalette, isValidHex} from '$lib/utils/color';
 
     // One card of the Library: the art with a terminal sample, the 16-color
     // strip, the name, the meta line and the actions. Blueprint cards and
@@ -40,9 +41,8 @@
     let confirmingDelete = $state(false);
     let cancelButton = $state<HTMLButtonElement | null>(null);
     let deleteButton = $state<HTMLButtonElement | null>(null);
-    let palette = $derived(
-        colors.length >= 16 ? colors : [...colors, ...Array(16).fill('#000000')]
-    );
+    let hasColors = $derived(colors.some(isValidHex));
+    let palette = $derived(completePalette(colors));
 
     $effect(() => {
         if (confirmingDelete) cancelButton?.focus();
@@ -64,7 +64,9 @@
 >
     <div
         class="relative h-[168px] shrink-0 overflow-hidden"
-        style:background-color={palette[0]}
+        style:background-color={hasColors
+            ? palette[0]
+            : 'var(--color-bg-surface)'}
     >
         {#if thumbnail}
             <img
@@ -73,7 +75,19 @@
                 class="absolute inset-0 h-full w-full object-cover"
             />
         {/if}
-        <TerminalArt colors={palette} {slug} topOffset={thumbnail ? 72 : 40} />
+        {#if hasColors}
+            <TerminalArt
+                colors={palette}
+                {slug}
+                topOffset={thumbnail ? 72 : 40}
+            />
+        {:else if !thumbnail}
+            <div
+                class="text-fg-secondary flex h-full items-center justify-center text-[12px]"
+            >
+                No palette available
+            </div>
+        {/if}
         {#if active}
             <span
                 class="bg-overlay text-overlay-fg absolute left-2.5 top-2.5 inline-flex items-center gap-1.5 px-2 py-[3px] text-[11px] font-semibold"
@@ -86,7 +100,7 @@
     </div>
 
     <div class="flex h-2" aria-hidden="true" data-color-strip>
-        {#each palette.slice(0, 16) as color, i (i)}
+        {#each hasColors ? palette : [] as color, i (i)}
             <span class="flex-1" style:background-color={color}></span>
         {/each}
     </div>
@@ -167,9 +181,12 @@
                 {/if}
                 <button
                     type="button"
-                    class="border-border text-fg-primary hover:bg-bg-hover hover:border-border-focus h-[30px] border px-2.5 text-[12px] transition-colors"
+                    class="border-border text-fg-primary hover:bg-bg-hover hover:border-border-focus h-[30px] border px-2.5 text-[12px] transition-colors disabled:opacity-50"
                     onclick={onedit}
-                    title={editTitle}>Edit</button
+                    disabled={!hasColors}
+                    title={hasColors
+                        ? editTitle
+                        : 'No editable colors in this theme'}>Edit</button
                 >
                 <button
                     type="button"

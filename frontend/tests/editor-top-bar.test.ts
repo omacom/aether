@@ -25,23 +25,24 @@ test('the subtitle reads the file, the lower case mode and adjusted', async () =
     expect(subtitle(target)).toBe('No wallpaper');
     theme.setWallpaperPath('/home/u/Pictures/aether-dark.jpg');
     flushSync();
-    expect(subtitle(target)).toBe('from aether-dark.jpg · auto detect');
+    expect(subtitle(target)).toBe('aether-dark.jpg');
+    theme.setLastExtractedPath(theme.getWallpaperPath());
+    flushSync();
+    expect(subtitle(target)).toBe('aether-dark.jpg · auto detect');
     theme.setAdjustments({...DEFAULT_ADJUSTMENTS, brightness: 5});
     flushSync();
-    expect(subtitle(target)).toBe(
-        'from aether-dark.jpg · auto detect · adjusted'
-    );
+    expect(subtitle(target)).toBe('aether-dark.jpg · auto detect · adjusted');
 });
 
-test('the Unsaved marker shows only when the theme is dirty', async () => {
+test('the editor marks changes that are missing from the desktop', async () => {
     const {target} = render(EditorTopBar, {});
-    expect(target.textContent).not.toContain('Unsaved');
+    expect(target.textContent).not.toContain('Not applied');
     theme.markApplied();
     flushSync();
-    expect(target.textContent).not.toContain('Unsaved');
+    expect(target.textContent).not.toContain('Not applied');
     theme.setColor(1, '#abcdef');
     flushSync();
-    expect(target.textContent).toContain('Unsaved');
+    expect(target.textContent).toContain('Not applied');
 });
 
 test('the controls are in the order of the spec', async () => {
@@ -58,7 +59,7 @@ test('the controls are in the order of the spec', async () => {
         'Live apply',
         'Save blueprint',
         'More actions',
-        'Apply theme Ctrl ↵',
+        'Apply theme',
         'More apply options',
     ]);
 });

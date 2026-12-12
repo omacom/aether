@@ -18,13 +18,14 @@ Aether is a desktop theming application for [Omarchy](https://omarchy.org). Extr
 - Pure Go OKLab median-cut extraction with 23 extraction modes across Auto, Style, Color Theory, Mood, and Practical groups
 - Dark and light base modes with automatic anchor swapping and readable dark selection defaults
 - `Found in wallpaper` dominant-color strip and multi-image palette blending
-- Always-visible right color inspector with OKLCH, HSL, and RGB sliders, shade ramp, WCAG AA and AAA contrast readout, color locking, and in-image eyedropper
+- 16 ANSI colors and 14 theme colors, including the selection fill, selected text, and muted text
+- Color inspector with OKLCH, HSL, and RGB sliders, a shade ramp, WCAG contrast checks, color locks, and a wallpaper eyedropper
 - 12 non-destructive palette adjustment sliders, palette tone curve, 50-step undo and redo history, and live `Desktop`, `Terminal`, and `Neovim` previews styled after Omarchy
 
 ### Wallpapers and Image Editor
 
 - Unified **Wallpapers** screen with `All`, `Wallhaven`, `GitHub`, `Local`, and `Favorites` sources
-- Shared wallpaper cards with 7-color palette strips, hue filtering, Wallhaven tags, and a right details panel with a 16-color palette preview
+- Shared wallpaper cards with 16-color palette strips, hue filters, Wallhaven tags, and a details panel with a palette preview
 - Full-page **Edit image** workspace with 19 built-in looks, custom looks, grouped sliders, RGB and per-channel tone curves, palette grading, crop ratios with `Match my monitor`, zoom controls, live `Palette impact`, and `Save as copy`
 - Heavy-blur wallpaper toggle that keeps color extraction on the original image
 - Export filtered favorites as a `.zip` archive with a `favorites.json` manifest
@@ -67,10 +68,14 @@ wails build -tags webkit2_41 -ldflags "-X 'aether/internal/update.packageUpdateC
 
 ### Basic Usage
 
-1. On first launch, choose a starter wallpaper or starter preset, drop an image onto the window, or click **Skip** to open the editor.
-2. To pick another wallpaper, open **Wallpapers**, select an image, and click **Use and extract palette**. To drop a file directly, drag it onto **Editor** and click **Re-extract from wallpaper** in the `Extract` tab.
-3. Refine colors in the right inspector, adjust sliders in the `Adjust` tab, and check the live **Preview**.
-4. Click **Apply theme** in the top bar or press `Ctrl+Enter`.
+1. Choose a starter wallpaper or preset on first launch. To use the default palette, choose **Skip**.
+2. To replace the wallpaper and palette, select an image in **Wallpapers**. Choose **Use and extract palette**.
+3. Select a swatch in **Palette** or **Theme colors**. In compact windows, the **Color** tab opens automatically.
+4. Check the result in **Preview**.
+5. To save a copy in the Library, choose **Save blueprint** or press `Ctrl+S`.
+6. To save a theme folder and update the desktop, choose **Apply theme**. For **Apply only**, press `Ctrl+Enter`.
+
+When you drop an image on the open editor, Aether keeps the current palette. To replace it, choose **Extract from wallpaper** in **Extract**.
 
 Aether does not set the icon theme. Omarchy 4.5.x sets `Yaru-blue`, and Omarchy 4.6 and later set `Adwaita`.
 

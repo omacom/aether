@@ -188,10 +188,11 @@ test('Contrast shows the ratio and the level, against color 0 for slots other th
     const chip = target.querySelector('[data-contrast-level]')!;
     expect(chip.classList.contains('text-success-fg')).toBe(true);
     expect(chip.className).not.toContain('#111116');
-    // Slot 0 is tested against color 15.
+    // Slot 0 is tested against the foreground, not bright white.
+    theme.setColor(15, '#000000');
     ui.openColorPicker(0);
     await settle();
-    expect(target.textContent).toContain('On the foreground color');
+    expect(target.textContent).toContain('Contrast with the foreground color');
     expect(target.querySelector('[data-contrast-ratio]')!.textContent).toBe(
         '21.0 : 1'
     );

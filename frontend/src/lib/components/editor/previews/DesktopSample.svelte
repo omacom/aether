@@ -4,10 +4,10 @@
         getLightMode,
         getPalette,
         getWallpaperPath,
+        getBlurredWallpaperPath,
     } from '$lib/stores/theme.svelte';
     import {getCachedFullImage} from '$lib/stores/imagecache.svelte';
     import {previewRoles} from '$lib/utils/preview-roles';
-    import {THEME_APPLIED} from '$lib/constants/messages';
     import {
         BTOP_METERS,
         BTOP_PROC,
@@ -30,7 +30,7 @@
     let r = $derived(
         previewRoles(palette, getExtendedColors(), getLightMode())
     );
-    let wallpaper = $derived(getWallpaperPath());
+    let wallpaper = $derived(getBlurredWallpaperPath() || getWallpaperPath());
     let image = $derived(wallpaper ? getCachedFullImage(wallpaper) : undefined);
 </script>
 
@@ -483,7 +483,7 @@
         >
         <b
             class="text-[12px] font-bold leading-4"
-            data-part="notification-title">{THEME_APPLIED}</b
+            data-part="notification-title">Theme preview</b
         >
     </div>
 </div>
