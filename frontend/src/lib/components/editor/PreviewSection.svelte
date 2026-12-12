@@ -8,6 +8,8 @@
         type PreviewTab,
     } from '$lib/stores/ui.svelte';
 
+    let {onchooseneovim}: {onchooseneovim?: () => void} = $props();
+
     const TABS: {id: PreviewTab; label: string}[] = [
         {id: 'desktop', label: 'Desktop'},
         {id: 'terminal', label: 'Terminal'},
@@ -82,6 +84,29 @@
         {:else if active === 'terminal'}
             <TerminalSample />
         {:else}
+            {#if onchooseneovim}
+                <div
+                    class="text-fg-secondary mb-2 flex flex-wrap items-center justify-between gap-x-3 text-[12px]"
+                >
+                    <span>The sample uses the editor palette.</span>
+                    <button
+                        type="button"
+                        class="text-accent flex h-7 items-center gap-1 hover:underline"
+                        onclick={onchooseneovim}
+                    >
+                        Choose colorscheme
+                        <svg
+                            class="h-3.5 w-3.5"
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                            aria-hidden="true"
+                            ><path d="M8 2v12m-5-5 5 5 5-5" /></svg
+                        >
+                    </button>
+                </div>
+            {/if}
             <NeovimSample />
         {/if}
     </div>

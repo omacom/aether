@@ -6,10 +6,14 @@ import * as ui from '../src/lib/stores/ui.svelte';
 import {STORAGE_KEYS} from '../src/lib/constants/storage';
 import {PRESET_THEMES} from '../src/lib/constants/colors';
 import {DEFAULT_PALETTE} from '../src/lib/types/theme';
+import {NEOVIM_PRESETS} from '../src/lib/constants/neovim-presets';
+import {captureApplyRequest} from '../src/lib/actions/themeActions';
+import {initOmarchyCapabilities} from '../src/lib/stores/omarchy.svelte';
 import {
     ExtractColors,
     OpenFileDialog,
     ScanLocalWallpapers,
+    SaveSettings,
 } from '../wailsjs/go/main/App';
 import {render, settle} from './setup';
 
@@ -21,9 +25,13 @@ vi.mock('../wailsjs/go/main/App', () => ({
     GeneratePaletteFromColor: vi.fn(),
     GetOmarchyCapabilities: vi.fn().mockResolvedValue({
         available: true,
-        overrideApps: ['kitty', 'btop'],
+        overrideApps: ['kitty', 'btop', 'neovim'],
     }),
-    GetTemplateColors: vi.fn().mockResolvedValue({}),
+    GetTemplateColors: vi
+        .fn()
+        .mockResolvedValue({kitty: ['red'], neovim: ['blue']}),
+    GetSettings: vi.fn().mockResolvedValue({}),
+    SaveSettings: vi.fn().mockResolvedValue(undefined),
     ComputeVariables: vi.fn().mockResolvedValue({}),
     GetDominantColors: vi.fn().mockResolvedValue([]),
     OpenFileDialog: vi.fn(),
@@ -133,6 +141,44 @@ test('clicking Skip dismisses onboarding, opens the editor and persists across r
     await settle();
     expect(second.target.querySelector('[data-onboarding]')).toBeNull();
     expect(second.target.querySelector('#palette-heading')).not.toBeNull();
+});
+
+test('the Neovim preview links to the scheme chooser and explains override precedence', async () => {
+    await initOmarchyCapabilities();
+    ui.dismissOnboarding();
+    const {target} = render(ThemeEditor, {});
+    await settle();
+    target.querySelector<HTMLButtonElement>('#preview-tab-neovim')!.click();
+    flushSync();
+    button(target, 'Choose colorscheme').click();
+    await settle();
+    const select = target.querySelector<HTMLSelectElement>(
+        'select[aria-describedby="neovim-scheme-hint"]'
+    )!;
+    expect(document.activeElement).toBe(select);
+    expect(select.options).toHaveLength(NEOVIM_PRESETS.length + 1);
+    const choose = (name: string) => {
+        select.value = name;
+        select.dispatchEvent(new Event('change', {bubbles: true}));
+        flushSync();
+    };
+    choose('Tokyo Night');
+    await settle();
+    const config = NEOVIM_PRESETS.find(p => p.name === 'Tokyo Night')!.config;
+    expect(SaveSettings).toHaveBeenCalledWith(
+        expect.objectContaining({selectedNeovimConfig: config})
+    );
+    expect(captureApplyRequest().settings.selectedNeovimConfig).toBe(config);
+    theme.setAppOverride('neovim', 'blue', '#335577');
+    flushSync();
+    expect(select.disabled).toBe(true);
+    button(target, 'Reset Neovim').click();
+    flushSync();
+    expect(select.disabled).toBe(false);
+    expect(select.value).toBe('Tokyo Night');
+    choose('');
+    expect(captureApplyRequest().settings.selectedNeovimConfig).toBe('');
+    expect(captureApplyRequest().settings.includedApps.neovim).toBeUndefined();
 });
 
 test('clicking a starter wallpaper extracts colors and completes onboarding', async () => {

@@ -8,10 +8,6 @@ vi.mock(
     () => import('./Empty.svelte')
 );
 vi.mock(
-    '../src/lib/components/sidebar/NeovimThemes.svelte',
-    () => import('./Empty.svelte')
-);
-vi.mock(
     '../src/lib/components/layout/AboutView.svelte',
     () => import('./Empty.svelte')
 );
@@ -25,12 +21,13 @@ const text = (target: HTMLElement) =>
     target.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 
 // AC-O.24
-test('Settings shows Wallpapers, Neovim and About, with no App templates section', async () => {
+test('Settings keeps wallpaper preferences and About separate from editor overrides', async () => {
     const {target} = render(SettingsScreen, {});
     await settle();
     expect(
         [...target.querySelectorAll('h2')].map(h => h.textContent?.trim())
-    ).toEqual(['Wallpapers', 'Neovim', 'About']);
+    ).toEqual(['Wallpapers', 'About']);
+    expect(text(target)).not.toContain('Neovim');
     expect(text(target)).not.toContain('App templates');
 });
 

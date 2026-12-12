@@ -62,10 +62,6 @@ vi.mock(
     () => import('./Empty.svelte')
 );
 vi.mock(
-    '../src/lib/components/sidebar/NeovimThemes.svelte',
-    () => import('./Empty.svelte')
-);
-vi.mock(
     '../src/lib/components/shared/Toast.svelte',
     () => import('./Empty.svelte')
 );

@@ -77,6 +77,8 @@ wails build -tags webkit2_41 -ldflags "-X 'aether/internal/update.packageUpdateC
 
 When you drop an image on the open editor, Aether keeps the current palette. To replace it, choose **Extract from wallpaper** in **Extract**.
 
+To choose a Neovim colorscheme, open **Editor → App color overrides → Neovim**. Custom Neovim colors take priority. To use a colorscheme again, choose **Reset Neovim**.
+
 Aether does not set the icon theme. Omarchy 4.5.x sets `Yaru-blue`, and Omarchy 4.6 and later set `Adwaita`.
 
 ## CLI

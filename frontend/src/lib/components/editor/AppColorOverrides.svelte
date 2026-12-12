@@ -14,11 +14,13 @@
         setColorDrag,
     } from '$lib/stores/ui.svelte';
     import {bestInk, copyColor} from '$lib/utils/color';
-    import {onMount} from 'svelte';
+    import {onMount, tick} from 'svelte';
     import ContextMenu from '$lib/components/shared/ContextMenu.svelte';
     import {appLabel} from '$lib/constants/apps';
     import {getNativeAppOverrides} from '$lib/actions/themeActions';
     import {loadTemplateColors} from '$lib/stores/templateColors.svelte';
+    import {getSettings, setNeovimConfig} from '$lib/stores/settings.svelte';
+    import {NEOVIM_PRESETS} from '$lib/constants/neovim-presets';
 
     let selectedApp = $state(getColorPickerOverrideApp());
     let templateColors = $state<Record<string, string[]>>({});
@@ -46,7 +48,20 @@
         selectedApp ? overrides[selectedApp] || {} : {}
     );
 
-    let apps = $derived(Object.keys(templateColors).sort());
+    // Neovim presets work even when the template has no editable colors.
+    let apps = $derived(Object.keys({neovim: [], ...templateColors}).sort());
+    const schemes = [...NEOVIM_PRESETS].sort((a, b) =>
+        a.name.localeCompare(b.name)
+    );
+    let config = $derived(getSettings().selectedNeovimConfig);
+    let scheme = $derived(schemes.find(preset => preset.config === config));
+    let schemeField = $state<HTMLSelectElement>();
+    let resetButton = $state<HTMLButtonElement>();
+
+    function chooseScheme(name: string) {
+        const preset = schemes.find(s => s.name === name);
+        setNeovimConfig(preset?.config ?? '');
+    }
 
     let totalOverrideCount = $derived(
         Object.values(overrides).reduce(
@@ -59,9 +74,23 @@
 
     onMount(async () => {
         templateColors = await loadTemplateColors();
-        if (!templateColors[selectedApp]) selectedApp = apps[0] ?? '';
+        if (!apps.includes(selectedApp)) selectedApp = apps[0];
         loaded = true;
     });
+
+    function selectApp(app: string) {
+        if (app !== selectedApp && getColorPickerOverrideApp())
+            closeColorPicker();
+        selectedApp = app;
+    }
+
+    export async function focusNeovim() {
+        selectApp('neovim');
+        await tick();
+        const target = appOverrideCount ? resetButton : schemeField;
+        target?.focus({preventScroll: true});
+        target?.scrollIntoView?.({block: 'center'});
+    }
 
     function getRoleLabel(role: string): string {
         return SHORT_LABELS[role] || role.replace(/_/g, ' ');
@@ -140,6 +169,7 @@
         <span class="flex-1"></span>
         {#if appOverrideCount > 0}
             <button
+                bind:this={resetButton}
                 class="text-destructive text-[11.5px] hover:underline"
                 onclick={() => clearAppOverridesForApp(selectedApp)}
                 title="Reset all overrides for {appLabel(selectedApp)}"
@@ -150,12 +180,10 @@
     </div>
 
     <div class="flex flex-col gap-3 px-3.5 pb-3.5 pt-3">
-        {#if apps.length}
-            <p class="text-fg-secondary text-[12px]">
-                Choose an app. Click a color or drag a palette color onto it to
-                change only this app.
-            </p>
-        {/if}
+        <p class="text-fg-secondary text-[12px]">
+            Choose an app. Click a color or drag a palette color onto it to
+            change only this app.
+        </p>
         <div class="flex flex-wrap gap-1">
             {#each apps as app}
                 {@const count = overrides[app]
@@ -169,11 +197,7 @@
                         : count > 0
                           ? 'border-accent/45 text-fg-secondary hover:border-border-focus'
                           : 'border-border text-fg-secondary hover:border-border-focus'}"
-                    onclick={() => {
-                        if (app !== selectedApp && getColorPickerOverrideApp())
-                            closeColorPicker();
-                        selectedApp = app;
-                    }}
+                    onclick={() => selectApp(app)}
                     aria-pressed={active}
                 >
                     {appLabel(app)}
@@ -186,6 +210,60 @@
                 </button>
             {/each}
         </div>
+
+        {#if selectedApp === 'neovim'}
+            <div class="flex flex-col gap-1.5">
+                <label class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                    <span class="text-fg-primary text-[12.5px] font-medium"
+                        >Neovim colorscheme</span
+                    >
+                    <span class="relative min-w-0 flex-[1_1_210px]">
+                        <select
+                            bind:this={schemeField}
+                            class="!bg-bg-primary !border-border-input text-fg-primary focus:!border-accent h-8 w-full truncate border pl-2.5 pr-8 text-[12px] disabled:opacity-60"
+                            aria-describedby="neovim-scheme-hint"
+                            disabled={appOverrideCount > 0}
+                            value={scheme?.name ?? (config ? 'custom' : '')}
+                            onchange={e => chooseScheme(e.currentTarget.value)}
+                        >
+                            <option value="">Omarchy default</option>
+                            {#if config && !scheme}
+                                <option value="custom" disabled
+                                    >Custom configuration</option
+                                >
+                            {/if}
+                            {#each schemes as preset (preset.name)}
+                                <option value={preset.name}
+                                    >{preset.name} · {preset.author}</option
+                                >
+                            {/each}
+                        </select>
+                        <svg
+                            class="text-fg-secondary pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                            aria-hidden="true"><path d="m3 6 5 5 5-5" /></svg
+                        >
+                    </span>
+                </label>
+                <p
+                    id="neovim-scheme-hint"
+                    class="text-fg-secondary text-[12px]"
+                >
+                    {#if appOverrideCount}
+                        Your Neovim colors take priority. Choose <strong
+                            class="text-fg-primary font-medium"
+                            >Reset Neovim</strong
+                        > to use a colorscheme.
+                    {:else}
+                        Aether remembers this choice for each theme you apply.
+                        Custom colors below take priority.
+                    {/if}
+                </p>
+            </div>
+        {/if}
 
         <!-- Color swatches for this app's template variables -->
         {#if appColors.length > 0}
@@ -230,15 +308,11 @@
                     </button>
                 {/each}
             </div>
-        {:else if selectedApp}
+        {:else if selectedApp && selectedApp !== 'neovim'}
             <p class="text-fg-dimmed text-[11.5px]">
                 No color variables in this template.
             </p>
-        {:else if loaded}
-            <p class="text-fg-secondary text-[12px]">
-                No app templates are available.
-            </p>
-        {:else}
+        {:else if !loaded}
             <p class="text-fg-dimmed text-[11.5px]">Loading templates…</p>
         {/if}
     </div>

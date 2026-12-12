@@ -27,6 +27,7 @@
     let width = $state(0);
     let combined = $derived(width < 1120 && sidebarVisible);
     let stacked = $derived(width < 650);
+    let overrides = $state<AppColorOverrides>();
 
     $effect(() => {
         if (!getOnboardingDismissed() && hasContent) {
@@ -65,8 +66,10 @@
                 {/if}
                 <ColorPaletteGrid />
                 <SemanticColors />
-                <PreviewSection />
-                <AppColorOverrides />
+                <PreviewSection
+                    onchooseneovim={() => overrides?.focusNeovim()}
+                />
+                <AppColorOverrides bind:this={overrides} />
                 <AdditionalImages />
             </div>
         </div>

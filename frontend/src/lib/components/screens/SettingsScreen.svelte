@@ -2,7 +2,6 @@
     import {onMount, tick} from 'svelte';
     import TopBar from '$lib/components/layout/TopBar.svelte';
     import SettingsView from '$lib/components/settings/SettingsView.svelte';
-    import NeovimThemes from '$lib/components/sidebar/NeovimThemes.svelte';
     import AboutView from '$lib/components/layout/AboutView.svelte';
     import {getSettingsAnchor} from '$lib/stores/ui.svelte';
 
@@ -38,22 +37,6 @@
                     Choose where Aether finds local wallpapers.
                 </p>
                 <SettingsView />
-            </section>
-
-            <section aria-labelledby="settings-neovim">
-                <h2
-                    id="settings-neovim"
-                    class="text-fg-primary text-[14px] font-semibold"
-                >
-                    Neovim
-                </h2>
-                <p class="text-fg-secondary mb-3 mt-0.5 text-[12px]">
-                    Choose which Neovim colorscheme Aether writes with the
-                    theme.
-                </p>
-                <div class="border-border bg-bg-secondary border">
-                    <NeovimThemes open />
-                </div>
             </section>
 
             <section aria-labelledby="settings-about" bind:this={aboutSection}>

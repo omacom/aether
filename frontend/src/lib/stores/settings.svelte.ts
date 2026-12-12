@@ -1,5 +1,4 @@
 import type {Settings} from '$lib/types/theme';
-import {SPECIAL_APP_FLAGS} from '$lib/constants/apps';
 
 const defaults: Settings = {
     wallpaperFolder: '',
@@ -71,17 +70,13 @@ export function updateSettings(partial: Partial<Settings>): void {
     persist();
 }
 
-export function setAppIncluded(app: string, enabled: boolean): void {
-    const current = {...(settings.includedApps ?? {})};
-    if (enabled) {
-        current[app] = enabled;
-    } else {
-        delete current[app];
-    }
-
-    const flag = SPECIAL_APP_FLAGS[app];
+export function setNeovimConfig(config: string): void {
+    const includedApps = {...settings.includedApps};
+    if (config) includedApps.neovim = true;
+    else delete includedApps.neovim;
     updateSettings({
-        includedApps: current,
-        ...(flag ? {[flag]: enabled} : {}),
+        selectedNeovimConfig: config,
+        includeNeovim: !!config,
+        includedApps,
     });
 }
