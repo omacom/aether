@@ -91,29 +91,22 @@ jobs:
 
           CHANGELOG=""
 
-          while IFS='|' read -r hash title author email || [ -n "$hash" ]; do
+          while IFS='|' read -r hash title || [ -n "$hash" ]; do
             short_hash="${hash:0:7}"
-            username=$(gh api "repos/${GITHUB_REPO}/commits/$hash" --jq '.author.login' 2>/dev/null || echo "")
-
-            if [ -n "$username" ]; then
-              author_info="$author (@$username)"
-            else
-              author_info="$author"
-            fi
 
             if [[ "$title" =~ ^Merge\ pull\ request\ \#([0-9]+) ]]; then
               pr_number="${BASH_REMATCH[1]}"
               pr_title=$(gh pr view "$pr_number" --json title --jq '.title' 2>/dev/null || echo "$title")
-              CHANGELOG="${CHANGELOG}- $pr_title (#$pr_number) by $author_info ([\`$short_hash\`](https://github.com/${GITHUB_REPO}/commit/$hash))"$'\n'
-            else
-              CHANGELOG="${CHANGELOG}- $title by $author_info ([\`$short_hash\`](https://github.com/${GITHUB_REPO}/commit/$hash))"$'\n'
+              title="$pr_title (#$pr_number)"
             fi
-          done < <(git log "$PREVIOUS_TAG".."$TAG_NAME" --pretty=format:"%H|%s|%an|%ae")
+            CHANGELOG="${CHANGELOG}- $title ([\`$short_hash\`](https://github.com/${GITHUB_REPO}/commit/$hash))"$'\n'
+          done < <(git log "$PREVIOUS_TAG".."$TAG_NAME" --pretty=format:"%H|%s")
 
-          echo "$CHANGELOG" > changelog.md
-          echo "changelog<<EOF" >> "$GITHUB_OUTPUT"
-          echo "$CHANGELOG" >> "$GITHUB_OUTPUT"
-          echo "EOF" >> "$GITHUB_OUTPUT"
+          {
+            echo "changelog<<EOF"
+            echo "$CHANGELOG"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Calculate SHA256 of source archive
         id: archive

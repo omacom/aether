@@ -6,6 +6,16 @@
 - **webkit2gtk-4.1** for the GUI runtime.
 - **Go** 1.25+, **Node.js** 22.22.2+ or 24.15+ LTS, and **Wails v2** when building from source.
 
+## Upgrade from Aether 4
+
+**Aether 5 requires Omarchy 4.5 or later.** To check your version, run `omarchy version`. If your version is older, run `omarchy-update` before you upgrade Aether.
+
+For standalone Linux or Debian packages, use [Aether v4.33.0](https://github.com/omacom/aether/releases/tag/v4.33.0). This is the last release with standalone support and `.deb` files.
+
+Omarchy now controls the desktop icon theme. Remove `--icon-theme` from your scripts. You can still load existing blueprints. Aether ignores their icon theme setting.
+
+`aether --current-theme` now reads the active Omarchy theme from `~/.local/state/omarchy/current/theme/colors.toml`.
+
 ## Arch Linux AUR
 
 ```bash
