@@ -10,6 +10,14 @@ Aether is a desktop theming application for [Omarchy](https://omarchy.org). Extr
 
 > **Requirement:** Aether requires Omarchy 4.5 or later. On any other system, Aether shows a blocking message and performs no action. To update Omarchy, run `omarchy-update`.
 
+## Screenshots
+
+[![Aether editor with the Bright palette, theme colors, color inspector, and desktop preview](docs/screenshots/editor.png)](docs/screenshots/editor.png)
+
+| Wallpapers | Image editor | Neovim in light mode |
+| --- | --- | --- |
+| [![Local wallpapers and a palette preview for the selected image](docs/screenshots/wallpapers.png)](docs/screenshots/wallpapers.png) | [![Split view of a wallpaper before and after the Dramatic preset](docs/screenshots/image-editor.png)](docs/screenshots/image-editor.png) | [![Neovim preview, colorscheme chooser, and app color overrides](docs/screenshots/neovim.png)](docs/screenshots/neovim.png) |
+
 ## Features
 
 ### Editor and Color Extraction
