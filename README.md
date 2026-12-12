@@ -2,13 +2,17 @@
   <img src="icon.png" alt="Aether Icon" width="256" height="256">
 </p>
 
-https://github.com/user-attachments/assets/58bb3de6-d425-4f8e-a01c-79da7a26a9f0
-
 # Aether
 
 Aether is a desktop theming application for [Omarchy](https://omarchy.org). Extract 16-color palettes from wallpapers, preview them on an Omarchy desktop, and apply cohesive themes across your system.
 
 > **Requirement:** Aether requires Omarchy 4.5 or later. On any other system, Aether shows a blocking message and performs no action. To update Omarchy, run `omarchy-update`.
+
+[![Aether 5 launch video: Create an Omarchy theme from a wallpaper](docs/screenshots/aether-launch.jpg)][launch-video]
+
+**[Download the Aether 5 launch video][launch-video]** · 32 seconds · MP4 · 19 MB
+
+[launch-video]: https://github.com/omacom/aether/releases/download/v5.0.0/aether-launch.mp4
 
 ## Screenshots
 
