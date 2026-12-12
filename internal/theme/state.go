@@ -56,7 +56,7 @@ func NewThemeState() *ThemeState {
 		Adjustments:      color.DefaultAdjustments(),
 		ExtendedColors:   make(map[string]string),
 		NativeColors:     make(map[string]string),
-		ExtractionMode:   "auto",
+		ExtractionMode:   "normal",
 		AdditionalImages: []string{},
 		AppOverrides:     make(map[string]map[string]string),
 	}

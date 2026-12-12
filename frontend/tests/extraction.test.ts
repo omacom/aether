@@ -199,3 +199,30 @@ test('a failed mode request restores the displayed selection without changing pa
     expect(theme.getPendingExtractionMode()).toBe(null);
     expect(theme.getIsExtracting()).toBe(false);
 });
+
+test('remote extraction, adjustment and slot edits keep the correct source and base colors', () => {
+    const original = [...theme.getPalette()];
+    const remote = original.with(1, '#123456');
+    theme.applyBackendState({
+        origin: 'extract',
+        wallpaper: '/remote.jpg',
+        palette: remote,
+        extendedColors: {},
+    });
+    expect(theme.isWallpaperSource()).toBe(true);
+    const adjusted = remote.with(1, '#567890');
+    theme.applyBackendState({origin: 'adjust', palette: adjusted});
+    theme.applyBackendState({
+        origin: 'set-color',
+        palette: adjusted.with(2, '#ddeeff'),
+    });
+    expect(theme.getBasePalette()).toEqual(remote.with(2, '#ddeeff'));
+    expect(theme.isWallpaperSource()).toBe(true);
+    undoAction();
+    expect(theme.getPalette()).toEqual(adjusted);
+    undoAction();
+    expect(theme.getPalette()).toEqual(remote);
+    undoAction();
+    expect(theme.getPalette()).toEqual(original);
+    expect(theme.getWallpaperPath()).toBe('/original.png');
+});

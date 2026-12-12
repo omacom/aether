@@ -204,7 +204,9 @@ test('AC-E.19 and AC-E.20: the palette grid has 8 labeled columns and named swat
     const column = (el: Element) =>
         el.querySelector(':scope > span')?.getAttribute('title');
     expect(
-        [...target.querySelectorAll('[role="grid"] > div')].map(column)
+        [...target.querySelectorAll('[aria-label="Palette colors"] > div')].map(
+            column
+        )
     ).toEqual([
         'Background',
         'Red',

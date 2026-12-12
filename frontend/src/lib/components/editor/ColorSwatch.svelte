@@ -22,6 +22,7 @@
         active = false,
         focused = false,
         onclick,
+        onkeydown,
     }: {
         color: string;
         index: number;
@@ -38,6 +39,7 @@
         active?: boolean;
         focused?: boolean;
         onclick: () => void;
+        onkeydown?: (event: KeyboardEvent) => void;
     } = $props();
 
     let menu = $state({open: false, x: 0, y: 0});
@@ -216,8 +218,6 @@
     });
 </script>
 
-<!-- Keyboard handling lives on the parent ColorPaletteGrid (roving tabindex). -->
-<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
 <div
     class="@[720px]:h-[58px] group relative h-[52px] w-full cursor-pointer transition-transform duration-[120ms] hover:z-[2] hover:-translate-y-px focus:outline-none focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-current
     {active ? 'z-[1]' : ''}
@@ -231,6 +231,7 @@
     aria-pressed={active || selected}
     data-swatch-idx={index}
     onclick={handleClick}
+    {onkeydown}
     onmousedown={onMouseDown}
     oncontextmenu={handleContextMenu}
     title={`${label}${role ? ` · ${role}` : ''}\n${color}${

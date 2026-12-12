@@ -10,6 +10,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"aether/internal/base16"
@@ -172,6 +173,15 @@ func (a *App) CloseIPC() {
 // Color Extraction
 // ---------------------------------------------------------------------------
 
+// A fresh palette replaces the previous theme's pins and adjustments. Imports
+// use SetPalette directly to keep their explicit colors.
+func (a *App) replacePalette(palette [16]string) {
+	a.state.ExtendedColors = map[string]string{}
+	a.state.NativeColors = map[string]string{}
+	a.state.Adjustments = color.DefaultAdjustments()
+	a.state.SetPalette(palette)
+}
+
 // ExtractColors extracts a 16-color ANSI palette from an image.
 func (a *App) ExtractColors(path string, lightMode bool, mode string) ([16]string, error) {
 	if !theme.IsImageFile(path) {
@@ -181,8 +191,7 @@ func (a *App) ExtractColors(path string, lightMode bool, mode string) ([16]strin
 	if err != nil {
 		return palette, err
 	}
-	a.state.SetPalette(palette)
-	a.state.NativeColors = map[string]string{}
+	a.replacePalette(palette)
 	if a.state.WallpaperPath != path {
 		a.state.WallpaperBlur = false
 	}
@@ -262,8 +271,7 @@ func (a *App) ExtractColorsFromImages(paths []string, lightMode bool, mode strin
 	if err != nil {
 		return ExtractFromImagesResult{}, err
 	}
-	a.state.SetPalette(palette)
-	a.state.NativeColors = map[string]string{}
+	a.replacePalette(palette)
 	a.state.LightMode = lightMode
 	a.state.ExtractionMode = mode
 	return ExtractFromImagesResult{
@@ -310,6 +318,9 @@ type SyncStateRequest struct {
 // changes. Uses SetAdjustedPalette so BasePalette from the last extraction
 // is preserved as the "pristine" reference.
 func (a *App) SyncState(req SyncStateRequest) error {
+	if req.ExtendedColors != nil {
+		a.state.ExtendedColors = req.ExtendedColors
+	}
 	if len(req.Palette) >= 16 {
 		var p [16]string
 		for i := 0; i < 16; i++ {
@@ -320,9 +331,6 @@ func (a *App) SyncState(req SyncStateRequest) error {
 	a.state.WallpaperPath = req.WallpaperPath
 	a.state.WallpaperBlur = req.WallpaperBlur
 	a.state.LightMode = req.LightMode
-	if req.ExtendedColors != nil {
-		a.state.ExtendedColors = req.ExtendedColors
-	}
 	if req.NativeColors != nil {
 		a.state.NativeColors = req.NativeColors
 	}
@@ -1476,6 +1484,7 @@ func (a *App) GetTemplateColors() map[string][]string {
 			colors = append(colors, v)
 		}
 		if len(colors) > 0 {
+			sort.Strings(colors)
 			result[app] = colors
 		}
 	}
@@ -1509,7 +1518,7 @@ func (a *App) HandleIPC(req ipc.Request) ipc.Response {
 		if mode == "" {
 			mode = a.state.ExtractionMode
 		}
-		if mode == "" {
+		if mode == "" || mode == "auto" {
 			mode = "normal"
 		}
 		lightMode := a.state.LightMode
@@ -1519,27 +1528,43 @@ func (a *App) HandleIPC(req ipc.Request) ipc.Response {
 		if _, err := a.ExtractColors(req.Path, lightMode, mode); err != nil {
 			return ipc.Response{OK: false, Error: err.Error()}
 		}
-		a.emitIPCStateChanged()
+		a.emitEditorChange("extract")
 		return a.ipcStatus()
 
 	case "set-color":
-		if req.Value == "" {
-			return ipc.Response{OK: false, Error: "set-color requires a value"}
+		if len(req.Value) != 7 || !color.IsHexColor(req.Value) {
+			return ipc.Response{OK: false, Error: "set-color requires a six-digit hex color"}
 		}
 		if req.Index < 0 || req.Index > 15 {
 			return ipc.Response{OK: false, Error: "index must be 0-15"}
 		}
+		// Keep an automatic selection pair attached to the palette anchors.
+		ext := a.state.ExtendedColors
+		if ext["selection_foreground"] == a.state.Palette[idxBlack] && ext["selection_background"] == a.state.Palette[idxWhite] {
+			switch req.Index {
+			case idxBlack:
+				ext["selection_foreground"] = req.Value
+			case idxWhite:
+				ext["selection_background"] = req.Value
+			}
+		}
 		a.state.SetColor(req.Index, req.Value)
-		a.emitIPCStateChanged()
+		a.state.BasePalette[req.Index] = req.Value
+		a.emitEditorChange("set-color")
 		return a.ipcStatus()
 
 	case "set-palette":
-		if len(req.Palette) < 16 {
+		if len(req.Palette) != 16 {
 			return ipc.Response{OK: false, Error: "palette requires 16 colors"}
 		}
+		for i, hex := range req.Palette {
+			if len(hex) != 7 || !color.IsHexColor(hex) {
+				return ipc.Response{OK: false, Error: fmt.Sprintf("color %d must be a six-digit hex color", i)}
+			}
+		}
 		var p [16]string
-		copy(p[:], req.Palette[:16])
-		a.state.SetPalette(p)
+		copy(p[:], req.Palette)
+		a.replacePalette(p)
 		a.emitIPCStateChanged()
 		return a.ipcStatus()
 
@@ -1550,7 +1575,7 @@ func (a *App) HandleIPC(req ipc.Request) ipc.Response {
 		copy(p[:], adjusted)
 		a.state.SetAdjustedPalette(p)
 		a.state.Adjustments = adj
-		a.emitIPCStateChanged()
+		a.emitEditorChange("adjust")
 		return a.ipcStatus()
 
 	case "set-mode":
@@ -1654,10 +1679,15 @@ func (a *App) ipcStatus() ipc.Response {
 }
 
 func (a *App) emitIPCStateChanged() {
+	a.emitEditorChange("")
+}
+
+func (a *App) emitEditorChange(origin string) {
 	if a.ctx == nil {
 		return
 	}
 	wailsrt.EventsEmit(a.ctx, "ipc-state-changed", map[string]interface{}{
+		"origin":           origin,
 		"palette":          a.state.Palette[:],
 		"extendedColors":   a.state.ExtendedColors,
 		"nativeColors":     a.state.NativeColors,

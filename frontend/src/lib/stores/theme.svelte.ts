@@ -853,6 +853,7 @@ export function swapMainWithAdditional(path: string): void {
 // Shape of the editor snapshot the Go backend pushes over the
 // `ipc-state-changed` Wails event for IPC remote control.
 export interface BackendStatePayload {
+    origin?: 'extract' | 'adjust' | 'set-color' | '';
     palette?: string[];
     extendedColors?: Record<string, string>;
     nativeColors?: Record<string, string>;
@@ -874,8 +875,23 @@ export function applyBackendState(state: BackendStatePayload): void {
         state.palette.length >= 16 &&
         !sameSerialized(state.palette, palette)
     ) {
-        setPalette(state.palette);
+        if (state.origin === 'adjust' || state.origin === 'set-color') {
+            // A remote edit keeps the extraction source and the unadjusted
+            // values of the other slots. Only a new palette resets them.
+            endColorEditSessions();
+            pushState(getHistorySnapshot());
+            invalidateThemeRequests();
+            if (state.origin === 'set-color') {
+                basePalette = state.palette.map((hex, index) =>
+                    hex === palette[index] ? basePalette[index] : hex
+                );
+            }
+            setAdjustedPalette(state.palette);
+        } else {
+            setPalette(state.palette);
+        }
     }
+    if (state.origin === 'extract') lastExtractedPath = state.wallpaper ?? '';
     if (
         state.extendedColors &&
         !sameSerialized(state.extendedColors, extendedColors)
@@ -888,8 +904,10 @@ export function applyBackendState(state: BackendStatePayload): void {
     ) {
         setNativeColors(state.nativeColors);
     }
-    if (state.lightMode !== undefined) setLightMode(state.lightMode);
-    if (state.mode) setExtractionMode(state.mode);
+    if (state.lightMode !== undefined && state.lightMode !== lightMode)
+        setLightMode(state.lightMode);
+    if (state.mode && state.mode !== extractionMode)
+        setExtractionMode(state.mode);
     if (state.wallpaper !== undefined && state.wallpaper !== wallpaperPath) {
         setWallpaperPath(state.wallpaper);
     }

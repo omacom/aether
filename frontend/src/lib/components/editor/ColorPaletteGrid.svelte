@@ -157,15 +157,12 @@
         </div>
     </div>
 
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
     <!-- Each column has a label, the normal color and its bright counterpart. -->
     <div
         bind:this={gridEl}
         class="@[452px]:grid-cols-8 grid grid-cols-4 gap-1.5"
-        role="grid"
-        tabindex={-1}
+        role="group"
         aria-label="Palette colors"
-        onkeydown={handleGridKey}
     >
         {#each PALETTE_COLUMN_NAMES as column, i}
             <div class="flex min-w-0 flex-col gap-1.5">
@@ -191,6 +188,7 @@
                         selected={selected[idx] || false}
                         active={activeIndex === idx}
                         focused={focusedIndex === idx}
+                        onkeydown={handleGridKey}
                         onclick={() => {
                             focusedIndex = idx;
                             openColorPicker(idx);
