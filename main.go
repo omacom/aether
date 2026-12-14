@@ -21,6 +21,12 @@ import (
 //go:embed all:frontend/dist
 var assets embed.FS
 
+// maxWindowSize is larger than any monitor. When MaxWidth and MaxHeight are
+// 0, Wails on Linux sets the max size to the monitor size that GTK reports at
+// startup. The window then cannot grow past that size, and a tiling
+// compositor leaves it smaller than its tile on a larger monitor.
+const maxWindowSize = 32767
+
 // ipcCommands are the bare subcommands that route to a running instance.
 var ipcCommands = map[string]bool{
 	"status": true, "extract": true, "set-color": true, "set-palette": true,
@@ -102,6 +108,8 @@ func main() {
 		Title:       "Aether",
 		Width:       900,
 		Height:      700,
+		MaxWidth:    maxWindowSize,
+		MaxHeight:   maxWindowSize,
 		StartHidden: true,
 		AssetServer: &assetserver.Options{
 			Assets: assets,

@@ -260,7 +260,7 @@ func pngHeader(width, height uint32) []byte {
 }
 
 func TestImageHeaderLimits(t *testing.T) {
-	for _, size := range [][2]uint32{{16384, 1}, {8000, 5000}, {16385, 1}, {1, 16385}, {8000, 5001}} {
+	for _, size := range [][2]uint32{{16384, 1}, {8160, 6144}, {12000, 10000}, {16385, 1}, {1, 16385}, {12000, 10001}} {
 		path := filepath.Join(t.TempDir(), "header.png")
 		if err := os.WriteFile(path, pngHeader(size[0], size[1]), 0600); err != nil {
 			t.Fatal(err)

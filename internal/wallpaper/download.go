@@ -32,7 +32,9 @@ const (
 	// MaxImageBytes limits remotely imported wallpapers.
 	MaxImageBytes     int64 = 50 << 20
 	maxImageDimension       = 16384
-	maxImagePixels          = 40_000_000
+	// maxImagePixels accepts 8K and larger wallpapers and 100 MP camera
+	// images. It still rejects headers that decode to gigabytes of pixels.
+	maxImagePixels = 120_000_000
 )
 
 // webImportsDir returns ~/.cache/aether/web-imports/, creating it if missing.

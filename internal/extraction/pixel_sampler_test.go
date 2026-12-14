@@ -33,7 +33,7 @@ func TestLoadAndSamplePixelsWebP(t *testing.T) {
 }
 
 func TestLoadAndSamplePixelsRejectsUnsafeHeader(t *testing.T) {
-	for _, size := range [][2]uint32{{16385, 1}, {1, 16385}, {10000, 5000}} {
+	for _, size := range [][2]uint32{{16385, 1}, {1, 16385}, {16384, 8192}} {
 		// A header alone exercises the allocation guard without a giant image.
 		data := make([]byte, 33)
 		copy(data, "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
