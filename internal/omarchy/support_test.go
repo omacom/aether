@@ -136,12 +136,44 @@ func TestCheckSupportUnreadableTextLeavesOutputEmpty(t *testing.T) {
 	}
 }
 
-func runGit(t *testing.T, dir string, args ...string) {
+func isolatedGitEnv() []string {
+	env := make([]string, 0, len(os.Environ())+4)
+	for _, entry := range os.Environ() {
+		key, _, _ := strings.Cut(entry, "=")
+		switch key {
+		case "GIT_CONFIG", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM",
+			"GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT",
+			"GIT_DIR", "GIT_WORK_TREE":
+			continue
+		}
+		env = append(env, entry)
+	}
+	return append(env,
+		"GIT_CONFIG_GLOBAL=/dev/null",
+		"GIT_CONFIG_SYSTEM=/dev/null",
+		"GIT_CONFIG_NOSYSTEM=1",
+		"GIT_TERMINAL_PROMPT=0",
+	)
+}
+
+func runGitCmd(t *testing.T, args ...string) {
 	t.Helper()
-	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
+	cmdArgs := append([]string{
+		"-c", "commit.gpgsign=false",
+		"-c", "tag.gpgsign=false",
+		"-c", "core.hooksPath=/dev/null",
+		"-c", "init.defaultBranch=main",
+	}, args...)
+	cmd := exec.Command("git", cmdArgs...)
+	cmd.Env = isolatedGitEnv()
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("git %v failed: %v\n%s", args, err, out)
 	}
+}
+
+func runGit(t *testing.T, dir string, args ...string) {
+	t.Helper()
+	runGitCmd(t, append([]string{"-C", dir}, args...)...)
 }
 
 func initGitRepo(t *testing.T, tags ...string) string {
@@ -213,10 +245,7 @@ func TestCheckSupportLinkedCheckout(t *testing.T) {
 		runGit(t, origin, "commit", "-am", "second")
 
 		shallow := filepath.Join(t.TempDir(), "shallow")
-		cmd := exec.Command("git", "clone", "--depth=1", "file://"+origin, shallow)
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("git clone --depth=1 failed: %v\n%s", err, out)
-		}
+		runGitCmd(t, "clone", "--depth=1", "file://"+origin, shallow)
 
 		fakeOmarchy(t, "echo 'dev (abc1234)'")
 		t.Setenv("OMARCHY_PATH", shallow)
@@ -229,10 +258,7 @@ func TestCheckSupportLinkedCheckout(t *testing.T) {
 	t.Run("shallow clone with supported tag on HEAD passes", func(t *testing.T) {
 		origin := initGitRepo(t, "v4.6.0")
 		shallow := filepath.Join(t.TempDir(), "shallow")
-		cmd := exec.Command("git", "clone", "--depth=1", "--branch", "v4.6.0", "file://"+origin, shallow)
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("git clone --depth=1 failed: %v\n%s", err, out)
-		}
+		runGitCmd(t, "clone", "--depth=1", "--branch", "v4.6.0", "file://"+origin, shallow)
 
 		fakeOmarchy(t, "echo 'dev (abc1234)'")
 		t.Setenv("OMARCHY_PATH", shallow)
@@ -284,6 +310,26 @@ esac
 		}
 		if strings.Contains(strings.Join(got.Lines, "\n"), "omarchy-update") {
 			t.Errorf("unverified lines unexpectedly recommend omarchy-update: %q", got.Lines)
+		}
+	})
+
+	t.Run("git fixtures ignore local signing and hooks config", func(t *testing.T) {
+		hooksDir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(hooksDir, "pre-commit"), []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		globalCfg := filepath.Join(t.TempDir(), "gitconfig")
+		cfgBody := "[commit]\n\tgpgsign = true\n[tag]\n\tgpgsign = true\n[gpg]\n\tprogram = /nonexistent-gpg\n[core]\n\thooksPath = " + hooksDir + "\n"
+		if err := os.WriteFile(globalCfg, []byte(cfgBody), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("GIT_CONFIG_GLOBAL", globalCfg)
+
+		checkout := initGitRepo(t, "v4.5.0")
+		fakeOmarchy(t, "echo 'dev (37c13fc9b1)'")
+		t.Setenv("OMARCHY_PATH", checkout)
+		if got := CheckSupport(); got.State != SupportSupported {
+			t.Fatalf("state = %q, want supported", got.State)
 		}
 	})
 }
