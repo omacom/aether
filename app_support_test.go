@@ -14,6 +14,7 @@ func TestStartupBlockedCreatesNothing(t *testing.T) {
 		omarchy.SupportOld,
 		omarchy.SupportUnreadable,
 		omarchy.SupportNotFound,
+		omarchy.SupportUnverified,
 	}
 	for _, state := range states {
 		t.Run(string(state), func(t *testing.T) {

@@ -32,6 +32,12 @@ func TestPrintSupportMessage(t *testing.T) {
 				"Aether cannot find Omarchy on this system.\n" +
 				"Install Omarchy 4.5 or later. Then start Aether again.\n",
 		},
+		{
+			"unverified", omarchy.SupportUnverified, "dev (37c13fc9b1)",
+			"Aether needs Omarchy 4.5 or later\n" +
+				"Aether cannot verify compatibility for the linked Omarchy checkout.\n" +
+				"Make sure the linked Omarchy checkout is a 4.5 or later git checkout, or unlink it. Then start Aether again.\n",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

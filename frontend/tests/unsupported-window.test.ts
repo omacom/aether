@@ -62,6 +62,15 @@ const NOT_FOUND = {
         'Install Omarchy 4.5 or later. Then start Aether again.',
     ],
 };
+const UNVERIFIED = {
+    state: 'unverified',
+    output: 'dev (37c13fc9b1)',
+    lines: [
+        LINE_1,
+        'Aether cannot verify compatibility for the linked Omarchy checkout.',
+        'Make sure the linked Omarchy checkout is a 4.5 or later git checkout, or unlink it. Then start Aether again.',
+    ],
+};
 
 const GUARDED = [
     ApplyTheme,
@@ -145,6 +154,20 @@ test('not found shows its line 2 and the install line, with no code', async () =
     );
     expect(paragraphs(target)[1]).toBe(
         'Install Omarchy 4.5 or later. Then start Aether again.'
+    );
+    expect(target.querySelectorAll('code')).toHaveLength(0);
+    expect(appLoads.count).toBe(0);
+});
+
+test('unverified linked checkout shows its message with no update code', async () => {
+    const {target} = await start(UNVERIFIED);
+
+    expectOnlyMessage(target, UNVERIFIED.lines);
+    expect(paragraphs(target)[0]).toBe(
+        'Aether cannot verify compatibility for the linked Omarchy checkout.'
+    );
+    expect(paragraphs(target)[1]).toBe(
+        'Make sure the linked Omarchy checkout is a 4.5 or later git checkout, or unlink it. Then start Aether again.'
     );
     expect(target.querySelectorAll('code')).toHaveLength(0);
     expect(appLoads.count).toBe(0);
