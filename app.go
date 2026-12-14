@@ -6,7 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"image"
+	"io"
 	"log"
 	"os"
 	"path/filepath"
@@ -216,30 +216,26 @@ func (a *App) PreviewExtractColors(path string, lightMode bool, mode string) ([1
 // of the sampled pixels. The source is a local image path or a base64 image data
 // URL. It writes no file, keeps no cache and changes no app state.
 func (a *App) GetDominantColors(source string) ([]extraction.WeightedColor, error) {
-	var img image.Image
-	if strings.HasPrefix(source, "data:") {
-		data, err := wallpaper.DecodeDataURL(source, wallpaper.MaxDataURLBytes)
-		if err != nil {
-			return nil, err
-		}
-		img, err = wallpaper.DecodeImage(bytes.NewReader(data))
-		if err != nil {
-			return nil, fmt.Errorf("failed to decode image: %w", err)
-		}
-	} else {
+	if !strings.HasPrefix(source, "data:") {
 		if !theme.IsImageFile(source) {
 			return nil, fmt.Errorf("unsupported image file: %s", source)
 		}
-		f, err := os.Open(source)
+		// The palette extraction of the same file shares this sample.
+		pixels, err := extraction.LoadAndSamplePixels(source)
 		if err != nil {
-			return nil, fmt.Errorf("failed to open image: %w", err)
+			return nil, err
 		}
-		defer f.Close()
-		img, err = wallpaper.DecodeImage(f)
-		if err != nil {
-			return nil, fmt.Errorf("failed to decode image: %w", err)
-		}
+		return extraction.DominantColorWeights(pixels, 6)
 	}
+	data, err := wallpaper.DecodeDataURL(source, wallpaper.MaxDataURLBytes)
+	if err != nil {
+		return nil, err
+	}
+	img, release, err := wallpaper.DecodeImage(bytes.NewReader(data))
+	if err != nil {
+		return nil, fmt.Errorf("failed to decode image: %w", err)
+	}
+	defer release()
 	return extraction.DominantColorWeights(extraction.SamplePixels(img), 6)
 }
 
@@ -250,10 +246,11 @@ func (a *App) PreviewExtractColorsFromData(dataURL string, lightMode bool, mode 
 	if err != nil {
 		return [16]string{}, err
 	}
-	img, err := wallpaper.DecodeImage(bytes.NewReader(data))
+	img, release, err := wallpaper.DecodeImage(bytes.NewReader(data))
 	if err != nil {
 		return [16]string{}, fmt.Errorf("failed to decode image: %w", err)
 	}
+	defer release()
 	return extraction.PaletteFromPixels(extraction.SamplePixels(img), lightMode, mode)
 }
 
@@ -1085,7 +1082,12 @@ func (a *App) ReadImageAsDataURL(path string) (string, error) {
 		return "", fmt.Errorf("unsupported image file: %s", path)
 	}
 
-	data, err := os.ReadFile(path)
+	f, err := os.Open(path)
+	if err != nil {
+		return "", fmt.Errorf("read file: %w", err)
+	}
+	defer f.Close()
+	info, err := f.Stat()
 	if err != nil {
 		return "", fmt.Errorf("read file: %w", err)
 	}
@@ -1104,8 +1106,20 @@ func (a *App) ReadImageAsDataURL(path string) (string, error) {
 		mime = "image/bmp"
 	}
 
-	encoded := base64.StdEncoding.EncodeToString(data)
-	return fmt.Sprintf("data:%s;base64,%s", mime, encoded), nil
+	// Encode the file into one buffer of the final size. A large photo then
+	// is in memory once, not as file bytes, base64 and the joined string.
+	prefix := "data:" + mime + ";base64,"
+	var b strings.Builder
+	b.Grow(len(prefix) + base64.StdEncoding.EncodedLen(int(info.Size())))
+	b.WriteString(prefix)
+	enc := base64.NewEncoder(base64.StdEncoding, &b)
+	if _, err := io.Copy(enc, f); err != nil {
+		return "", fmt.Errorf("read file: %w", err)
+	}
+	if err := enc.Close(); err != nil {
+		return "", fmt.Errorf("encode file: %w", err)
+	}
+	return b.String(), nil
 }
 
 // SaveDataURLToFile saves a base64 data URL as a file.

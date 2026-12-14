@@ -49,11 +49,11 @@ func GetThumbnail(imagePath string) (string, error) {
 		return "", fmt.Errorf("failed to create thumbnail directory: %w", err)
 	}
 
-	src, err := loadImage(imagePath)
+	src, release, err := loadImage(imagePath)
 	if err != nil {
 		return "", fmt.Errorf("failed to load image %s: %w", imagePath, err)
 	}
-
+	defer release()
 	thumb := scaleThumbnail(src, thumbnailSize)
 
 	if err := writePNG(thumbPath, thumb); err != nil {
@@ -82,11 +82,11 @@ func GetPreview(imagePath string) (string, error) {
 		return "", fmt.Errorf("failed to create preview directory: %w", err)
 	}
 
-	src, err := loadImage(imagePath)
+	src, release, err := loadImage(imagePath)
 	if err != nil {
 		return "", fmt.Errorf("failed to load image: %w", err)
 	}
-
+	defer release()
 	preview := scaleThumbnail(src, previewSize)
 	if err := writePNG(previewPath, preview); err != nil {
 		return "", fmt.Errorf("failed to write preview: %w", err)
@@ -109,11 +109,12 @@ func IsPreviewCached(imagePath string) bool {
 	return pInfo.ModTime().After(srcInfo.ModTime())
 }
 
-// loadImage opens and decodes an image file.
-func loadImage(path string) (image.Image, error) {
+// loadImage opens and decodes an image file. Call release when the image is
+// no longer used.
+func loadImage(path string) (img image.Image, release func(), err error) {
 	f, err := os.Open(path)
 	if err != nil {
-		return nil, err
+		return nil, func() {}, err
 	}
 	defer f.Close()
 

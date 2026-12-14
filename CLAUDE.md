@@ -102,6 +102,10 @@ frontend/
 
 `extraction.ExtractColorsFromImages(paths, lightMode, mode)` blends multiple images by concatenating `LoadAndSamplePixels` outputs before step 3. Skips non-image entries via `theme.IsImageFile`.
 
+`LoadAndSamplePixels` keeps the samples of the last 8 files in memory (`sample_cache.go`, keyed by path, size and mtime). Concurrent calls for one file share one decode. The 23 mode previews of the editor and `GetDominantColors` depend on this: without it, a 50 MP photo costs 40 s of CPU.
+
+`wallpaper.DecodeImage` returns a `release` function. Call it as soon as the downscaled result exists. `decode_gate.go` limits the pixels in use to a quarter of the available memory, because Wails runs each binding call in its own goroutine.
+
 ## Eyedropper specifics
 
 - Full-res image cache returns data URLs (same-origin, never CORS-tainted).

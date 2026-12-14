@@ -73,12 +73,13 @@ func CreateBlurredVariant(srcPath, destDir string) (string, error) {
 		return outPath, nil
 	}
 
-	src, err := loadImage(srcPath)
+	src, release, err := loadImage(srcPath)
 	if err != nil {
 		return "", fmt.Errorf("load image: %w", err)
 	}
-
+	defer release()
 	blurred := heavyGaussianBlur(src)
+	release() // The full-size source is not needed for the encode.
 
 	if err := platform.EnsureDir(destDir); err != nil {
 		return "", fmt.Errorf("create blur cache dir: %w", err)

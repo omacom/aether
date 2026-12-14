@@ -45,11 +45,12 @@ func TestPaletteFromPixelsEqualsExtractColors(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer f.Close()
-	img, err := wallpaper.DecodeImage(f)
+	img, release, err := wallpaper.DecodeImage(f)
 	if err != nil {
 		t.Fatal(err)
 	}
 	pixels := SamplePixels(img)
+	release()
 
 	for _, mode := range []string{"normal", "pastel", "muted"} {
 		for _, light := range []bool{false, true} {

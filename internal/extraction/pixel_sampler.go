@@ -14,7 +14,8 @@ import (
 
 // LoadAndSamplePixels loads an image, scales it to ImageScaleSize (preserving aspect ratio),
 // and samples up to MaxPixelsToSample pixels, skipping transparent pixels (alpha < 128).
-// Returns a slice of color.RGB values.
+// Returns a slice of color.RGB values. The sample of a recent file stays in
+// memory, so a second call for the same file content does not decode it again.
 func LoadAndSamplePixels(imagePath string) ([]color.RGB, error) {
 	f, err := os.Open(imagePath)
 	if err != nil {
@@ -22,12 +23,20 @@ func LoadAndSamplePixels(imagePath string) ([]color.RGB, error) {
 	}
 	defer f.Close()
 
-	src, err := wallpaper.DecodeImage(f)
+	// Stat the open file, so the key matches the content that is decoded.
+	info, err := f.Stat()
 	if err != nil {
-		return nil, fmt.Errorf("failed to decode image: %w", err)
+		return nil, fmt.Errorf("failed to open image: %w", err)
 	}
-
-	return SamplePixels(src), nil
+	key := sampleKey{path: imagePath, size: info.Size(), modTime: info.ModTime().UnixNano()}
+	return cachedSample(key, func() ([]color.RGB, error) {
+		src, release, err := wallpaper.DecodeImage(f)
+		if err != nil {
+			return nil, fmt.Errorf("failed to decode image: %w", err)
+		}
+		defer release()
+		return SamplePixels(src), nil
+	})
 }
 
 // SamplePixels scales a decoded image to ImageScaleSize (preserving aspect ratio)

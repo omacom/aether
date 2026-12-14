@@ -160,33 +160,49 @@ func ValidateImageFile(filePath string) error {
 	}
 	defer f.Close()
 
-	return validateImageHeader(f)
+	_, err = validateImageHeader(f)
+	return err
 }
 
 // DecodeImage checks the image header before allocating pixel storage, then
 // rewinds and decodes the same open source to avoid a path replacement race.
-func DecodeImage(r io.ReadSeeker) (image.Image, error) {
-	if err := validateImageHeader(r); err != nil {
-		return nil, err
+// It waits while other decoded images use the pixel budget of decodeGate.
+// Call release when the image is no longer used. release is never nil.
+func DecodeImage(r io.ReadSeeker) (img image.Image, release func(), err error) {
+	config, err := validateImageHeader(r)
+	if err != nil {
+		return nil, func() {}, err
 	}
 	if _, err := r.Seek(0, io.SeekStart); err != nil {
-		return nil, fmt.Errorf("rewind image: %w", err)
+		return nil, func() {}, fmt.Errorf("rewind image: %w", err)
 	}
-	img, _, err := image.Decode(r)
-	return img, err
+	release = decodeGate().acquire(int64(config.Width) * int64(config.Height))
+	decoded := false
+	defer func() {
+		// Free the pixels also when the decoder panics.
+		if !decoded {
+			release()
+		}
+	}()
+	img, _, err = image.Decode(r)
+	if err != nil {
+		return nil, func() {}, err
+	}
+	decoded = true
+	return img, release, nil
 }
 
-func validateImageHeader(r io.Reader) error {
+func validateImageHeader(r io.Reader) (image.Config, error) {
 	config, _, err := image.DecodeConfig(r)
 	if err != nil {
-		return fmt.Errorf("decode image header: %w", err)
+		return config, fmt.Errorf("decode image header: %w", err)
 	}
 	if config.Width <= 0 || config.Height <= 0 ||
 		config.Width > maxImageDimension || config.Height > maxImageDimension ||
 		int64(config.Width)*int64(config.Height) > maxImagePixels {
-		return fmt.Errorf("unsafe image dimensions %dx%d", config.Width, config.Height)
+		return config, fmt.Errorf("unsafe image dimensions %dx%d", config.Width, config.Height)
 	}
-	return nil
+	return config, nil
 }
 
 // NewPublicHTTPClient enforces public-address dialing and safe HTTPS redirects.

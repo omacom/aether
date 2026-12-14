@@ -271,7 +271,7 @@ func TestImageHeaderLimits(t *testing.T) {
 			t.Errorf("header %dx%d: error %v, want rejection %v", size[0], size[1], err, unsafe)
 		}
 		if unsafe {
-			if _, err := loadImage(path); err == nil || !strings.Contains(err.Error(), "unsafe image dimensions") {
+			if _, _, err := loadImage(path); err == nil || !strings.Contains(err.Error(), "unsafe image dimensions") {
 				t.Errorf("loadImage %dx%d: error %v; want dimension limit", size[0], size[1], err)
 			}
 		}

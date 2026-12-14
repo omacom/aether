@@ -57,7 +57,9 @@ func TestWritePNGAtomicPublication(t *testing.T) {
 		if info.Mode().Perm() != 0600 {
 			t.Errorf("published PNG mode = %04o (existing: %t); want 0600", info.Mode().Perm(), existing)
 		}
-		if _, err := loadImage(dest); err != nil {
+		_, release, err := loadImage(dest)
+		release()
+		if err != nil {
 			t.Fatalf("published PNG is incomplete: %v", err)
 		}
 		data, err := os.ReadFile(dest)
@@ -106,7 +108,8 @@ func TestThumbnailAndPreview(t *testing.T) {
 			if info.Mode().Perm() != 0600 {
 				t.Errorf("generated image mode = %04o; want 0600", info.Mode().Perm())
 			}
-			img, err := loadImage(path)
+			img, release, err := loadImage(path)
+			release()
 			if err != nil {
 				t.Fatal(err)
 			}
