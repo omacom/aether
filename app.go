@@ -862,7 +862,7 @@ func (a *App) favoriteItems(paths []string) []favexport.Item {
 // App Settings (template toggles, neovim config)
 // ---------------------------------------------------------------------------
 
-const wallpaperFolderSetting = "wallpaperFolder"
+const wallpaperFolderSetting = wallpaper.FolderSetting
 
 // GetSettings reads saved app settings from ~/.config/aether/settings.json.
 func (a *App) GetSettings() map[string]interface{} {
@@ -870,7 +870,7 @@ func (a *App) GetSettings() map[string]interface{} {
 	if config == nil {
 		config = make(map[string]interface{})
 	}
-	config[wallpaperFolderSetting] = wallpaperFolderFromConfig(config)
+	config[wallpaperFolderSetting] = wallpaper.ResolveDir(config)
 	return config
 }
 
@@ -882,7 +882,7 @@ func (a *App) SaveSettings(config map[string]interface{}) error {
 // ChooseWallpaperFolder opens a native directory picker and saves the selected
 // path as the local wallpaper library.
 func (a *App) ChooseWallpaperFolder() (string, error) {
-	defaultDir := wallpaperFolderFromConfig(readConfigJSON("settings.json"))
+	defaultDir := wallpaper.ConfiguredDir()
 	if info, err := os.Stat(defaultDir); err != nil || !info.IsDir() {
 		defaultDir = platform.WallpaperDir()
 		if err := platform.EnsureDir(defaultDir); err != nil {
@@ -1005,18 +1005,7 @@ func (a *App) DownloadWallpaper(imageURL string) (string, error) {
 
 // ScanLocalWallpapers scans the configured local wallpaper directory.
 func (a *App) ScanLocalWallpapers() ([]wallpaper.WallpaperInfo, error) {
-	dir := wallpaperFolderFromConfig(readConfigJSON("settings.json"))
-	if dir == platform.WallpaperDir() {
-		return wallpaper.ScanDefaultDirs()
-	}
-	info, err := os.Stat(dir)
-	if err != nil {
-		return nil, fmt.Errorf("access wallpaper folder: %w", err)
-	}
-	if !info.IsDir() {
-		return nil, fmt.Errorf("wallpaper folder is not a directory: %s", dir)
-	}
-	return wallpaper.ScanDirectory(dir)
+	return wallpaper.ScanConfiguredDir()
 }
 
 // GetThumbnail returns a thumbnail path for an image.
@@ -1768,11 +1757,4 @@ func readConfigJSON(filename string) map[string]interface{} {
 
 func writeConfigJSON(filename string, v interface{}) error {
 	return platform.WriteJSON(filepath.Join(platform.ConfigDir(), filename), v)
-}
-
-func wallpaperFolderFromConfig(config map[string]interface{}) string {
-	if folder, ok := config[wallpaperFolderSetting].(string); ok && strings.TrimSpace(folder) != "" {
-		return folder
-	}
-	return platform.WallpaperDir()
 }

@@ -1,12 +1,17 @@
 package wallpaper
 
 import (
+	"fmt"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"strings"
 
 	"aether/internal/platform"
 )
+
+// FolderSetting is the settings.json key that overrides the local wallpaper directory.
+const FolderSetting = "wallpaperFolder"
 
 // WallpaperInfo describes a local wallpaper image file.
 type WallpaperInfo struct {
@@ -77,6 +82,60 @@ func ScanDefaultDirs() ([]WallpaperInfo, error) {
 	dir := platform.WallpaperDir()
 	if err := platform.EnsureDir(dir); err != nil {
 		return nil, err
+	}
+	return ScanDirectory(dir)
+}
+
+// ResolveDir returns the local wallpaper folder configured in settings, or
+// platform.WallpaperDir() when the setting is absent or blank. A leading "~"
+// or "~/" is expanded against the current user's home directory, and the
+// resulting path is cleaned.
+func ResolveDir(settings map[string]interface{}) string {
+	folder, ok := settings[FolderSetting].(string)
+	if !ok {
+		return platform.WallpaperDir()
+	}
+	folder = strings.TrimSpace(folder)
+	if folder == "" {
+		return platform.WallpaperDir()
+	}
+	if folder == "~" || strings.HasPrefix(folder, "~/") {
+		if home, err := os.UserHomeDir(); err == nil {
+			if folder == "~" {
+				folder = home
+			} else {
+				folder = filepath.Join(home, folder[2:])
+			}
+		}
+	}
+	return filepath.Clean(folder)
+}
+
+// ConfiguredDir reads settings.json from the Aether config directory and
+// resolves the effective local wallpaper folder.
+func ConfiguredDir() string {
+	settings, err := platform.ReadJSON[map[string]interface{}](filepath.Join(platform.ConfigDir(), "settings.json"))
+	if err != nil {
+		return platform.WallpaperDir()
+	}
+	return ResolveDir(settings)
+}
+
+// ScanConfiguredDir scans the configured wallpaper folder recursively.
+// When no custom folder is configured, it falls back to ScanDefaultDirs
+// (creating ~/Wallpapers if needed). When a custom folder is configured, it is
+// neither created if missing nor replaced with ~/Wallpapers.
+func ScanConfiguredDir() ([]WallpaperInfo, error) {
+	dir := ConfiguredDir()
+	if dir == platform.WallpaperDir() {
+		return ScanDefaultDirs()
+	}
+	info, err := os.Stat(dir)
+	if err != nil {
+		return nil, fmt.Errorf("access wallpaper folder: %w", err)
+	}
+	if !info.IsDir() {
+		return nil, fmt.Errorf("wallpaper folder is not a directory: %s", dir)
 	}
 	return ScanDirectory(dir)
 }
