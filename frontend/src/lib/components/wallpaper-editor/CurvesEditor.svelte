@@ -3,6 +3,7 @@
     import {getLightMode} from '$lib/stores/theme.svelte';
     import {isLightColor} from '$lib/utils/color';
     import {CURVE_CHANNEL_COLORS} from '$lib/constants/colors';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     const W = 256;
     const PAD = 0;
@@ -285,7 +286,7 @@
 </script>
 
 <div class="space-y-1.5">
-    <div class="relative">
+    <div class="relative" dir="ltr">
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <canvas
             bind:this={canvasEl}
@@ -294,7 +295,9 @@
             tabindex="0"
             class="border-border bg-bg-primary focus:border-accent block w-full cursor-crosshair border outline-none"
             style="height: {H}px; image-rendering: auto;"
-            title="Click to add a point. Drag to adjust. Right-click to remove."
+            title={t(
+                'Click to add a point. Drag to adjust. Right-click to remove.'
+            )}
             onmousedown={handleMouseDown}
             onmousemove={handleMouseMove}
             onmouseup={handleMouseUp}
@@ -313,11 +316,19 @@
         <div class="flex items-center justify-between gap-2">
             <span class="text-fg-secondary text-[10px] leading-snug">
                 {#if selected !== null}
-                    Point {selected + 1} selected · ← ↑ ↓ → nudge · Shift×10 · Del
-                    remove
+                    {t(
+                        'Point {number} selected · {arrows} nudge · {shift}×10 · {delete} remove',
+                        {
+                            number: selected + 1,
+                            arrows: '← ↑ ↓ →',
+                            shift: 'Shift',
+                            delete: 'Del',
+                        }
+                    )}
                 {:else}
-                    Click to add · drag to adjust · click a point then arrow
-                    keys to nudge
+                    {t(
+                        'Click to add · drag to adjust · click a point then arrow keys to nudge'
+                    )}
                 {/if}
             </span>
             {#if points.length > 0 && !compact}
@@ -329,8 +340,8 @@
                         selected = null;
                         onchange();
                     }}
-                    title="Clear all curve points"
-                    aria-label="Reset curve">Reset</button
+                    title={t('Clear all curve points')}
+                    aria-label={t('Reset curve')}>{t('Reset')}</button
                 >
             {/if}
         </div>

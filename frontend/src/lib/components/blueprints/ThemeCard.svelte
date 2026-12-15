@@ -2,6 +2,7 @@
     import type {Snippet} from 'svelte';
     import TerminalArt from './TerminalArt.svelte';
     import {completePalette, isValidHex} from '$lib/utils/color';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     // One card of the Library: the art with a terminal sample, the 16-color
     // strip, the name, the meta line and the actions. Blueprint cards and
@@ -16,7 +17,7 @@
         active = false,
         editTitle = '',
         onedit,
-        applyLabel = 'Apply',
+        applyLabel,
         applyDisabled = false,
         applyTitle = '',
         onapply,
@@ -85,21 +86,21 @@
             <div
                 class="text-fg-secondary flex h-full items-center justify-center text-[12px]"
             >
-                No palette available
+                {t('No palette available')}
             </div>
         {/if}
         {#if active}
             <span
-                class="bg-overlay text-overlay-fg absolute left-2.5 top-2.5 inline-flex items-center gap-1.5 px-2 py-[3px] text-[11px] font-semibold"
+                class="bg-overlay text-overlay-fg absolute start-2.5 top-2.5 inline-flex items-center gap-1.5 px-2 py-[3px] text-[11px] font-semibold"
                 data-active-badge
             >
                 <span class="bg-success h-1.5 w-1.5" aria-hidden="true"></span>
-                Active
+                {t('Active')}
             </span>
         {/if}
     </div>
 
-    <div class="flex h-2" aria-hidden="true" data-color-strip>
+    <div class="flex h-2" dir="ltr" aria-hidden="true" data-color-strip>
         {#each hasColors ? palette : [] as color, i (i)}
             <span class="flex-1" style:background-color={color}></span>
         {/each}
@@ -108,7 +109,7 @@
     {#if confirmingDelete}
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
-            class="flex items-center gap-2 py-3 pl-3.5 pr-3"
+            class="flex items-center gap-2 py-3 pe-3 ps-3.5"
             onkeydown={e => {
                 if (e.key === 'Escape') {
                     e.stopPropagation();
@@ -117,13 +118,13 @@
             }}
         >
             <span class="text-fg-primary min-w-0 flex-1 truncate text-[12.5px]"
-                >Delete "{name}"?</span
+                >{t('Delete "{name}"?', {name})}</span
             >
             <button
                 type="button"
                 bind:this={cancelButton}
                 class="border-border text-fg-secondary hover:bg-bg-hover hover:text-fg-primary h-[30px] border px-2.5 text-[12px] transition-colors"
-                onclick={cancelDelete}>Cancel</button
+                onclick={cancelDelete}>{t('Cancel')}</button
             >
             <button
                 type="button"
@@ -131,12 +132,12 @@
                 onclick={() => {
                     confirmingDelete = false;
                     ondelete?.();
-                }}>Delete</button
+                }}>{t('Delete')}</button
             >
         </div>
     {:else}
         <div
-            class="@[280px]:flex-row @[280px]:items-center flex flex-col gap-2.5 py-3 pl-3.5 pr-3"
+            class="@[280px]:flex-row @[280px]:items-center flex flex-col gap-2.5 py-3 pe-3 ps-3.5"
         >
             <div class="min-w-0 flex-1">
                 <h2
@@ -161,8 +162,8 @@
                         bind:this={deleteButton}
                         class="text-fg-secondary hover:text-destructive hover:bg-bg-hover flex h-[30px] w-[30px] items-center justify-center transition-colors"
                         onclick={() => (confirmingDelete = true)}
-                        aria-label="Delete {name}"
-                        title="Delete"
+                        aria-label={t('Delete {name}', {name})}
+                        title={t('Delete')}
                     >
                         <svg
                             class="h-3.5 w-3.5"
@@ -186,14 +187,15 @@
                     disabled={!hasColors}
                     title={hasColors
                         ? editTitle
-                        : 'No editable colors in this theme'}>Edit</button
+                        : t('No editable colors in this theme')}
+                    >{t('Edit')}</button
                 >
                 <button
                     type="button"
                     class="bg-accent text-accent-fg hover:bg-accent-hover disabled:bg-bg-elevated disabled:text-fg-secondary h-[30px] px-3 text-[12px] font-semibold transition-colors disabled:cursor-default"
                     onclick={onapply}
                     disabled={applyDisabled}
-                    title={applyTitle}>{applyLabel}</button
+                    title={applyTitle}>{applyLabel ?? t('Apply')}</button
                 >
             </div>
         </div>

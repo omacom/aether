@@ -27,24 +27,30 @@
         setFocusAfterSave,
         setLibraryQuery,
     } from '$lib/stores/library.svelte';
+    import {t, N_, formatNumber} from '$lib/i18n/i18n.svelte';
 
     const TABS: {id: LibraryTab; label: string}[] = [
-        {id: 'blueprints', label: 'My blueprints'},
-        {id: 'system', label: 'System themes'},
-        {id: 'base16', label: 'Base16 presets'},
+        {id: 'blueprints', label: N_('My blueprints')},
+        {id: 'system', label: N_('System themes')},
+        {id: 'base16', label: N_('Base16 presets')},
     ];
 
     const DESCRIPTIONS: Partial<Record<LibraryTab, string>> = {
-        blueprints:
-            'Blueprints save the full theme: wallpaper, 16 colors, adjustments and per-app overrides.',
-        system: 'Themes installed by Omarchy. Apply one directly, or open it in the editor to remix.',
-        base16: 'Classic Base16 schemes. Import one into the editor as a starting point.',
+        blueprints: N_(
+            'Blueprints save the full theme: wallpaper, 16 colors, adjustments and per-app overrides.'
+        ),
+        system: N_(
+            'Themes installed by Omarchy. Apply one directly, or open it in the editor to remix.'
+        ),
+        base16: N_(
+            'Classic Base16 schemes. Import one into the editor as a starting point.'
+        ),
     };
 
     const importOptions = [
         {type: 'base16', label: 'Base16', ext: '.yaml'},
-        {type: 'toml', label: 'Colors', ext: '.toml'},
-        {type: 'blueprint', label: 'Blueprint', ext: '.json'},
+        {type: 'toml', label: N_('Colors'), ext: '.toml'},
+        {type: 'blueprint', label: N_('Blueprint'), ext: '.json'},
     ] as const;
     let showImportMenu = $state(false);
     let showSaveDialog = $state(false);
@@ -71,7 +77,7 @@
         const step =
             e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
         if (!step) return;
-        const index = TABS.findIndex(t => t.id === shownTab);
+        const index = TABS.findIndex(entry => entry.id === shownTab);
         const next = TABS[(index + step + TABS.length) % TABS.length];
         e.preventDefault();
         setLibraryTab(next.id);
@@ -100,31 +106,31 @@
 />
 
 <div class="flex h-full min-w-0 flex-1 flex-col">
-    <TopBar title="Library">
+    <TopBar title={t('Library')}>
         <div
             class="flex items-center gap-1"
             role="tablist"
-            aria-label="Library"
+            aria-label={t('Library')}
             tabindex="-1"
             onkeydown={onTabKeydown}
         >
-            {#each TABS as t}
-                {@const count = counts[t.id]}
+            {#each TABS as entry}
+                {@const count = counts[entry.id]}
                 <button
                     type="button"
                     role="tab"
-                    id="library-tab-{t.id}"
+                    id="library-tab-{entry.id}"
                     aria-controls="library-panel"
                     class="flex h-[34px] items-center gap-[7px] px-3 text-[12px] font-medium transition-colors
-                        {shownTab === t.id
+                        {shownTab === entry.id
                         ? 'text-fg-primary shadow-[inset_0_-2px_0_var(--color-accent)]'
                         : 'text-fg-secondary hover:text-fg-primary'}"
-                    aria-selected={shownTab === t.id}
-                    tabindex={shownTab === t.id ? 0 : -1}
-                    onclick={() => setLibraryTab(t.id)}
-                    >{t.label}{#if count !== null}<span
+                    aria-selected={shownTab === entry.id}
+                    tabindex={shownTab === entry.id ? 0 : -1}
+                    onclick={() => setLibraryTab(entry.id)}
+                    >{t(entry.label)}{#if count !== null}<span
                             class="text-fg-secondary font-mono text-[11px]"
-                            data-tab-count>{count.toLocaleString()}</span
+                            data-tab-count>{formatNumber(count)}</span
                         >{/if}</button
                 >
             {/each}
@@ -137,8 +143,8 @@
                 <input
                     type="search"
                     class="text-fg-primary min-w-0 flex-1 bg-transparent text-[13px] outline-none"
-                    placeholder="Search themes"
-                    aria-label="Search themes"
+                    placeholder={t('Search themes')}
+                    aria-label={t('Search themes')}
                     value={query}
                     oninput={e => setLibraryQuery(e.currentTarget.value)}
                 />
@@ -150,7 +156,7 @@
                     onclick={() => (showImportMenu = !showImportMenu)}
                     aria-haspopup="menu"
                     aria-expanded={showImportMenu}
-                    >Import<svg
+                    >{t('Import')}<svg
                         class="h-[11px] w-[11px]"
                         viewBox="0 0 24 24"
                         fill="none"
@@ -170,23 +176,23 @@
                         role="presentation"
                     ></div>
                     <div
-                        class="bg-bg-secondary border-border shadow-(--shadow-panel) absolute right-0 top-[calc(100%+8px)] z-40 min-w-[200px] border py-1"
+                        class="bg-bg-secondary border-border shadow-(--shadow-panel) absolute end-0 top-[calc(100%+8px)] z-40 min-w-[200px] border py-1"
                         role="menu"
                     >
                         {#each importOptions as option}
                             <button
                                 type="button"
-                                class="text-fg-primary hover:bg-bg-hover flex h-[30px] w-full items-center justify-between gap-4 px-3 text-left text-[12px] transition-colors"
+                                class="text-fg-primary hover:bg-bg-hover flex h-[30px] w-full items-center justify-between gap-4 px-3 text-start text-[12px] transition-colors"
                                 role="menuitem"
                                 onclick={() => {
                                     showImportMenu = false;
                                     importThemeFile(option.type);
                                 }}
                             >
-                                <span>{option.label}</span>
+                                <span>{t(option.label)}</span>
                                 <span
                                     class="text-fg-secondary font-mono text-[10.5px] font-medium"
-                                    >{option.ext}</span
+                                    dir="ltr">{option.ext}</span
                                 >
                             </button>
                         {/each}
@@ -197,7 +203,7 @@
                 type="button"
                 class="bg-accent text-accent-fg hover:bg-accent-hover h-[34px] px-4 text-[12.5px] font-semibold transition-colors"
                 onclick={() => (showSaveDialog = true)}
-                >Save current theme</button
+                >{t('Save current theme')}</button
             >
         {/snippet}
     </TopBar>
@@ -208,12 +214,12 @@
             class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
         >
             <p class="text-fg-secondary max-w-[640px] text-[12.5px]">
-                {DESCRIPTIONS[shownTab]}
+                {t(DESCRIPTIONS[shownTab] ?? '')}
             </p>
             <div class="flex items-center gap-3">
                 {#if shownTab === 'blueprints'}
                     <span class="text-fg-secondary text-[12px]"
-                        >Sorted by last applied</span
+                        >{t('Sorted by last applied')}</span
                     >
                 {/if}
                 <CardSizeToggle scope="library" />

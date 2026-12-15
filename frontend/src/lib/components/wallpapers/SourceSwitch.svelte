@@ -12,13 +12,14 @@
         getFavorites,
         getFavoritesLoaded,
     } from '$lib/stores/favorites.svelte';
+    import {formatNumber, N_, t} from '$lib/i18n/i18n.svelte';
 
     const SOURCES: {id: WallpaperSource; label: string}[] = [
-        {id: 'all', label: 'All'},
+        {id: 'all', label: N_('All')},
         {id: 'wallhaven', label: 'Wallhaven'},
         {id: 'github', label: 'GitHub'},
-        {id: 'local', label: 'Local'},
-        {id: 'favorites', label: 'Favorites'},
+        {id: 'local', label: N_('Local')},
+        {id: 'favorites', label: N_('Favorites')},
     ];
 
     let source = $derived(getWallpaperSource());
@@ -51,7 +52,7 @@
         queueMicrotask(() =>
             document
                 .querySelector<HTMLElement>(
-                    '[aria-label="Source"] [aria-selected="true"]'
+                    '[data-source-switch] [aria-selected="true"]'
                 )
                 ?.focus()
         );
@@ -61,7 +62,8 @@
 <div
     class="border-border flex shrink-0 gap-[2px] border p-[2px]"
     role="tablist"
-    aria-label="Source"
+    aria-label={t('Source')}
+    data-source-switch
     tabindex="-1"
     onkeydown={onKeydown}
 >
@@ -78,10 +80,10 @@
             tabindex={source === opt.id ? 0 : -1}
             onclick={() => setWallpaperSource(opt.id)}
         >
-            {opt.label}
+            {t(opt.label)}
             {#if count !== null}
                 <span class="text-fg-secondary font-mono text-[11px]"
-                    >{count.toLocaleString()}</span
+                    >{formatNumber(count)}</span
                 >
             {/if}
         </button>

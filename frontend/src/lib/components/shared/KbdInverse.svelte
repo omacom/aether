@@ -5,6 +5,7 @@
 </script>
 
 <kbd
+    dir="ltr"
     class="inline-flex items-center border border-current px-[5px] py-px font-mono text-[10px] font-medium leading-[1.3] opacity-55"
     aria-hidden="true"
 >

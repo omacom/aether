@@ -1,4 +1,6 @@
 <script lang="ts">
+    import {t} from '$lib/i18n/i18n.svelte';
+
     let {
         src,
         alt = '',
@@ -35,8 +37,11 @@
 </script>
 
 {#if open}
+    <!-- The arrow keys page left and right, so the buttons keep their
+         physical sides in a right-to-left language. -->
     <!-- svelte-ignore a11y_no_static_element_interactions a11y_click_events_have_key_events -->
     <div
+        dir="ltr"
         class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(5,5,9,0.86)] p-12"
         onclick={e => {
             if (e.target === e.currentTarget) onclose();
@@ -47,7 +52,7 @@
         <button
             class="border-white/14 absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center border bg-[rgba(12,12,16,0.5)] text-white/80 backdrop-blur-[8px] transition-colors hover:bg-[rgba(12,12,16,0.78)] hover:text-white"
             onclick={onclose}
-            aria-label="Close preview"
+            aria-label={t('Close preview')}
         >
             <svg
                 class="h-4 w-4"
@@ -68,7 +73,7 @@
             <button
                 class="border-white/14 absolute left-4 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center border bg-[rgba(12,12,16,0.5)] text-white/80 backdrop-blur-[8px] transition-colors hover:bg-[rgba(12,12,16,0.78)] hover:text-white"
                 onclick={onprev}
-                aria-label="Previous image"
+                aria-label={t('Previous image')}
             >
                 <svg
                     class="h-5 w-5"
@@ -89,7 +94,7 @@
             <button
                 class="border-white/14 absolute right-4 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center border bg-[rgba(12,12,16,0.5)] text-white/80 backdrop-blur-[8px] transition-colors hover:bg-[rgba(12,12,16,0.78)] hover:text-white"
                 onclick={onnext}
-                aria-label="Next image"
+                aria-label={t('Next image')}
             >
                 <svg
                     class="h-5 w-5"

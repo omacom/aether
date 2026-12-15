@@ -46,8 +46,8 @@
         'settings',
         'about',
     ] as const;
-    const isValidTab = (t: string): t is Tab =>
-        (VALID_TABS as readonly string[]).includes(t);
+    const isValidTab = (tab: string): tab is Tab =>
+        (VALID_TABS as readonly string[]).includes(tab);
     import {
         setWallpaperPath,
         setWallpaperBlur,
@@ -102,6 +102,7 @@
     import {buildCommands} from '$lib/commands/commands.svelte';
     import type {main} from '../wailsjs/go/models';
     import {initOmarchyCapabilities} from '$lib/stores/omarchy.svelte';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     let screen = $derived(getScreen());
     let commands = $derived(buildCommands());
@@ -241,9 +242,9 @@
             const firstImage = !getOnboardingDismissed();
             setWallpaperPath(path);
             if (firstImage) await extractColors();
-            else showToast('Wallpaper changed. The palette stays the same.');
+            else showToast(t('Wallpaper changed. The palette stays the same.'));
         } catch {
-            showToast('Drop an image file to use as wallpaper');
+            showToast(t('Drop an image file to use as wallpaper'));
         }
     }
 
@@ -367,7 +368,7 @@
             const hex = input?.value || '';
             if (hex) {
                 navigator.clipboard.writeText(hex).then(() => {
-                    showToast(`Copied ${hex}`);
+                    showToast(t('Copied {hex}', {hex}));
                 });
             }
         });
@@ -382,13 +383,13 @@
                     hex = '#' + hex;
                 }
                 if (!/^#[0-9a-fA-F]{6}$/.test(hex)) {
-                    showToast('Clipboard is not a valid hex color');
+                    showToast(t('Clipboard is not a valid hex color'));
                     return;
                 }
                 showToast(
                     applyInspectorColor(hex)
-                        ? `Pasted ${hex}`
-                        : 'Color is locked'
+                        ? t('Pasted {hex}', {hex})
+                        : t('Color is locked')
                 );
             });
         });

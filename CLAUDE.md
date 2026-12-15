@@ -75,6 +75,17 @@ frontend/
   Throw-away `_` / `__` / `___` names are the established pattern (see `CurvesEditor.svelte`, `WallpaperEditor.svelte`).
 - Single-use `$derived` is fine to inline. Multi-use or non-trivial expressions get a named derived.
 
+## Translations (i18n)
+
+Aether follows the Omarchy language (`~/.config/omarchy/language`, polled by `language.go`) in all 50 Omarchy languages. User guide: `docs/translations.md`.
+
+- Wrap every visible string with `t('English text')` from `$lib/i18n/i18n.svelte`. The English text is the key. Placeholders are named: `t('Saved: {name}', {name})`. Counts use `tn('{count} file', '{count} files', n)`. Labels in static lists use `N_('Label')` and render with `t(label)`. A word with 2 meanings gets a context: `tc('image editor section', 'Light')`.
+- The first argument must be 1 string literal: `scripts/i18n.mjs` extracts keys with a regex.
+- Call `t()` where the text renders (markup, `$derived`, action time), never 1 time at module load: the language switches live.
+- After a string change, run `npm run i18n` in `frontend/`. It rewrites `locales/en.json` and prunes stale keys. `tests/i18n.test.ts` fails when `en.json` is out of step or a catalog has bad placeholders or plural forms.
+- RTL (ar, fa, he, ur) sets `<html dir="rtl">`. Use logical classes (`ms-`, `pe-`, `start-`, `text-start`, `border-s`) in chrome. Image, canvas, color and preview surfaces keep `dir="ltr"` and physical positions.
+- Go error text and the CLI stay English.
+
 ## Theming & styles
 
 - Theme tokens in `frontend/src/app.css` under `@theme { ... }` (dark) and `:root.light-mode { ... }` (overrides). Tokens: `bg-bg-primary/secondary/surface/elevated/hover`, `text-fg-primary/secondary/dimmed`, `border-border/border-focus`, `text-accent`, `bg-accent-muted`, `text-destructive/success/warning`.

@@ -3,6 +3,7 @@
 // persists changes back to both localStorage and the config file.
 
 import type {wallhaven} from '../../../wailsjs/go/models';
+import {N_, t} from '$lib/i18n/i18n.svelte';
 
 type WallpaperInfo = wallhaven.WallpaperInfo;
 
@@ -128,7 +129,7 @@ export function getHasMore(): boolean {
     return totalPages > 0 && page < totalPages;
 }
 export function getSearchError(): string {
-    return searchError;
+    return searchError && t(searchError);
 }
 
 // --- Setters (all persist) ---
@@ -252,8 +253,9 @@ async function doSearch(append: boolean): Promise<void> {
     } catch (e) {
         if (request !== searchRequest) return;
         console.error('Wallhaven search failed:', e);
-        searchError =
-            'Could not reach Wallhaven. Check your connection and filters, then retry.';
+        searchError = N_(
+            'Could not reach Wallhaven. Check your connection and filters, then retry.'
+        );
     } finally {
         if (request === searchRequest) {
             isLoadingMore = false;

@@ -1,20 +1,24 @@
+import {N_} from '$lib/i18n/i18n.svelte';
+
+// The labels and names in this file are marked English strings. Show them
+// with t() where they render.
 export const ANSI_COLOR_NAMES = [
-    'Black (0)',
-    'Red (1)',
-    'Green (2)',
-    'Yellow (3)',
-    'Blue (4)',
-    'Magenta (5)',
-    'Cyan (6)',
-    'White (7)',
-    'Bright Black (8)',
-    'Bright Red (9)',
-    'Bright Green (10)',
-    'Bright Yellow (11)',
-    'Bright Blue (12)',
-    'Bright Magenta (13)',
-    'Bright Cyan (14)',
-    'Bright White (15)',
+    N_('Black (0)'),
+    N_('Red (1)'),
+    N_('Green (2)'),
+    N_('Yellow (3)'),
+    N_('Blue (4)'),
+    N_('Magenta (5)'),
+    N_('Cyan (6)'),
+    N_('White (7)'),
+    N_('Bright Black (8)'),
+    N_('Bright Red (9)'),
+    N_('Bright Green (10)'),
+    N_('Bright Yellow (11)'),
+    N_('Bright Blue (12)'),
+    N_('Bright Magenta (13)'),
+    N_('Bright Cyan (14)'),
+    N_('Bright White (15)'),
 ];
 
 // Short code printed on each palette swatch, in slot order.
@@ -40,34 +44,34 @@ export const SWATCH_SHORT_CODES = [
 // Column names above the palette grid. Row 1 holds slots 0 to 7 and row 2
 // holds slots 8 to 15.
 export const PALETTE_COLUMN_NAMES = [
-    'Background',
-    'Red',
-    'Green',
-    'Yellow',
-    'Blue',
-    'Magenta',
-    'Cyan',
-    'Foreground',
+    N_('Background'),
+    N_('Red'),
+    N_('Green'),
+    N_('Yellow'),
+    N_('Blue'),
+    N_('Magenta'),
+    N_('Cyan'),
+    N_('Foreground'),
 ] as const;
 
 // Names for the swatch `aria-label`, in slot order.
 export const SWATCH_NAMES = [
-    'Background',
-    'Red',
-    'Green',
-    'Yellow',
-    'Blue',
-    'Magenta',
-    'Cyan',
-    'Foreground',
-    'Bright black',
-    'Bright red',
-    'Bright green',
-    'Bright yellow',
-    'Bright blue',
-    'Bright magenta',
-    'Bright cyan',
-    'Bright white',
+    N_('Background'),
+    N_('Red'),
+    N_('Green'),
+    N_('Yellow'),
+    N_('Blue'),
+    N_('Magenta'),
+    N_('Cyan'),
+    N_('Foreground'),
+    N_('Bright black'),
+    N_('Bright red'),
+    N_('Bright green'),
+    N_('Bright yellow'),
+    N_('Bright blue'),
+    N_('Bright magenta'),
+    N_('Bright cyan'),
+    N_('Bright white'),
 ] as const;
 
 // The 8 modes that show as cards in the Extract tab, in display order.
@@ -849,46 +853,62 @@ export const PRESET_THEMES: Record<string, string[]> = {
 
 export const THEME_COLOR_GROUPS = [
     {
-        label: 'Accents',
+        label: N_('Accents'),
         roles: [
-            {key: 'accent', label: 'Accent', name: 'Accent'},
-            {key: 'orange', label: 'Orange', name: 'Orange'},
-            {key: 'brown', label: 'Brown', name: 'Brown'},
+            {key: 'accent', label: N_('Accent'), name: N_('Accent')},
+            {key: 'orange', label: N_('Orange'), name: N_('Orange')},
+            {key: 'brown', label: N_('Brown'), name: N_('Brown')},
         ],
     },
     {
-        label: 'Selection',
+        label: N_('Selection'),
         roles: [
-            {key: 'selection', label: 'Fill', name: 'Selection fill'},
-            {key: 'selection_foreground', label: 'Text', name: 'Selected text'},
-        ],
-    },
-    {
-        label: 'Templates',
-        roles: [
-            {key: 'cursor', label: 'Cursor', name: 'Cursor'},
+            {key: 'selection', label: N_('Fill'), name: N_('Selection fill')},
             {
-                key: 'selection_background',
-                label: 'Selection',
-                name: 'Selection background',
+                key: 'selection_foreground',
+                label: N_('Text'),
+                name: N_('Selected text'),
             },
         ],
     },
     {
-        label: 'Background',
+        label: N_('Templates'),
         roles: [
-            {key: 'darker_bg', label: 'Darker', name: 'Darker background'},
-            {key: 'dark_bg', label: 'Dark', name: 'Dark background'},
-            {key: 'lighter_bg', label: 'Lighter', name: 'Lighter background'},
+            {key: 'cursor', label: N_('Cursor'), name: N_('Cursor')},
+            {
+                key: 'selection_background',
+                label: N_('Selection'),
+                name: N_('Selection background'),
+            },
         ],
     },
     {
-        label: 'Foreground',
+        label: N_('Background'),
         roles: [
-            {key: 'muted', label: 'Muted', name: 'Muted text'},
-            {key: 'dark_fg', label: 'Dark', name: 'Dark foreground'},
-            {key: 'light_fg', label: 'Light', name: 'Light foreground'},
-            {key: 'bright_fg', label: 'Bright', name: 'Bright foreground'},
+            {
+                key: 'darker_bg',
+                label: N_('Darker'),
+                name: N_('Darker background'),
+            },
+            {key: 'dark_bg', label: N_('Dark'), name: N_('Dark background')},
+            {
+                key: 'lighter_bg',
+                label: N_('Lighter'),
+                name: N_('Lighter background'),
+            },
+        ],
+    },
+    {
+        label: N_('Foreground'),
+        roles: [
+            {key: 'muted', label: N_('Muted'), name: N_('Muted text')},
+            {key: 'dark_fg', label: N_('Dark'), name: N_('Dark foreground')},
+            {key: 'light_fg', label: N_('Light'), name: N_('Light foreground')},
+            {
+                key: 'bright_fg',
+                label: N_('Bright'),
+                name: N_('Bright foreground'),
+            },
         ],
     },
 ] as const;
@@ -926,145 +946,147 @@ export interface ExtractionMode {
 export const EXTRACTION_MODES: ExtractionMode[] = [
     {
         value: 'normal',
-        label: 'Auto Detect',
+        label: N_('Auto Detect'),
         group: 'auto',
-        description: 'Picks monochrome or chromatic based on image analysis',
+        description: N_(
+            'Picks monochrome or chromatic based on image analysis'
+        ),
     },
 
     {
         value: 'monochromatic',
-        label: 'Monochromatic',
+        label: N_('Monochromatic'),
         group: 'theory',
-        description: 'Single hue across all slots, varying lightness',
+        description: N_('Single hue across all slots, varying lightness'),
     },
     {
         value: 'analogous',
-        label: 'Analogous',
+        label: N_('Analogous'),
         group: 'theory',
-        description: 'Hues within ±30° of the dominant color',
+        description: N_('Hues within ±30° of the dominant color'),
     },
     {
         value: 'complementary',
-        label: 'Complementary',
+        label: N_('Complementary'),
         group: 'theory',
-        description: 'Base hue alternating with its 180° opposite',
+        description: N_('Base hue alternating with its 180° opposite'),
     },
     {
         value: 'triadic',
-        label: 'Triadic',
+        label: N_('Triadic'),
         group: 'theory',
-        description: 'Three hues evenly spaced at 120°',
+        description: N_('Three hues evenly spaced at 120°'),
     },
     {
         value: 'split-complementary',
-        label: 'Split-Complementary',
+        label: N_('Split-Complementary'),
         group: 'theory',
-        description: 'Base hue plus 150° and 210° (softer complement)',
+        description: N_('Base hue plus 150° and 210° (softer complement)'),
     },
     {
         value: 'tetradic',
-        label: 'Tetradic',
+        label: N_('Tetradic'),
         group: 'theory',
-        description: 'Four hues at 90° on the color wheel',
+        description: N_('Four hues at 90° on the color wheel'),
     },
 
     {
         value: 'pastel',
-        label: 'Pastel',
+        label: N_('Pastel'),
         group: 'style',
-        description: 'Soft, low chroma, high lightness',
+        description: N_('Soft, low chroma, high lightness'),
     },
     {
         value: 'muted',
-        label: 'Muted',
+        label: N_('Muted'),
         group: 'style',
-        description: 'Subdued, low chroma, lightness-staggered',
+        description: N_('Subdued, low chroma, lightness-staggered'),
     },
     {
         value: 'bright',
-        label: 'Bright',
+        label: N_('Bright'),
         group: 'style',
-        description: 'High lightness with healthy chroma',
+        description: N_('High lightness with healthy chroma'),
     },
     {
         value: 'colorful',
-        label: 'Colorful',
+        label: N_('Colorful'),
         group: 'style',
-        description: 'Vivid, high chroma, mid lightness',
+        description: N_('Vivid, high chroma, mid lightness'),
     },
     {
         value: 'material',
-        label: 'Material',
+        label: N_('Material'),
         group: 'style',
-        description: 'Material Design-inspired with fixed bg/fg',
+        description: N_('Material Design-inspired with fixed bg/fg'),
     },
 
     {
         value: 'fire',
-        label: 'Fire',
+        label: N_('Fire'),
         group: 'mood',
-        description: 'Bonfire warmth — deep dark, warm ANSI',
+        description: N_('Bonfire warmth — deep dark, warm ANSI'),
     },
     {
         value: 'ocean',
-        label: 'Ocean',
+        label: N_('Ocean'),
         group: 'mood',
-        description: 'Deep blue-black, cool-shifted ANSI',
+        description: N_('Deep blue-black, cool-shifted ANSI'),
     },
     {
         value: 'forest',
-        label: 'Forest',
+        label: N_('Forest'),
         group: 'mood',
-        description: 'Dark green-black, sage-shifted ANSI',
+        description: N_('Dark green-black, sage-shifted ANSI'),
     },
     {
         value: 'earthtone',
-        label: 'Earthtone',
+        label: N_('Earthtone'),
         group: 'mood',
-        description: 'Warm browns and beiges, very low chroma',
+        description: N_('Warm browns and beiges, very low chroma'),
     },
     {
         value: 'neon',
-        label: 'Neon',
+        label: N_('Neon'),
         group: 'mood',
-        description: 'Cyberpunk: very dark bg, max chroma',
+        description: N_('Cyberpunk: very dark bg, max chroma'),
     },
     {
         value: 'sunset',
-        label: 'Sunset',
+        label: N_('Sunset'),
         group: 'mood',
-        description: 'Warm dark with magenta cast, peach fg',
+        description: N_('Warm dark with magenta cast, peach fg'),
     },
     {
         value: 'vaporwave',
-        label: 'Vaporwave',
+        label: N_('Vaporwave'),
         group: 'mood',
-        description: 'Pinks, purples, cyans on a soft dark',
+        description: N_('Pinks, purples, cyans on a soft dark'),
     },
     {
         value: 'midnight',
-        label: 'Midnight',
+        label: N_('Midnight'),
         group: 'mood',
-        description: 'Peaceful deep indigo, subdued silver',
+        description: N_('Peaceful deep indigo, subdued silver'),
     },
     {
         value: 'aurora',
-        label: 'Aurora',
+        label: N_('Aurora'),
         group: 'mood',
-        description: 'Shimmery green-cyan glow on deep blue-night',
+        description: N_('Shimmery green-cyan glow on deep blue-night'),
     },
 
     {
         value: 'high-contrast',
-        label: 'High Contrast',
+        label: N_('High Contrast'),
         group: 'practical',
-        description: 'WCAG AAA (7:1) for maximum readability',
+        description: N_('WCAG AAA (7:1) for maximum readability'),
     },
     {
         value: 'duotone',
-        label: 'Duotone',
+        label: N_('Duotone'),
         group: 'practical',
-        description: 'Two hues only at varying lightness',
+        description: N_('Two hues only at varying lightness'),
     },
 ];
 
@@ -1073,11 +1095,11 @@ export const EXTRACTION_MODE_GROUPS: {
     label: string;
     defaultOpen: boolean;
 }[] = [
-    {id: 'auto', label: 'Auto', defaultOpen: true},
-    {id: 'style', label: 'Style', defaultOpen: true},
-    {id: 'theory', label: 'Color Theory', defaultOpen: false},
-    {id: 'mood', label: 'Mood', defaultOpen: false},
-    {id: 'practical', label: 'Practical', defaultOpen: false},
+    {id: 'auto', label: N_('Auto'), defaultOpen: true},
+    {id: 'style', label: N_('Style'), defaultOpen: true},
+    {id: 'theory', label: N_('Color Theory'), defaultOpen: false},
+    {id: 'mood', label: N_('Mood'), defaultOpen: false},
+    {id: 'practical', label: N_('Practical'), defaultOpen: false},
 ];
 
 /** Fixed data colors of the R, G and B tone curves. The curve plot uses them. */

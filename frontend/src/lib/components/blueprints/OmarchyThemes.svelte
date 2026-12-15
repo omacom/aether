@@ -28,11 +28,12 @@
     } from '$lib/stores/library.svelte';
     import {clearActive} from '$lib/stores/activeTheme.svelte';
     import {loadSystemThemeIntoEditor} from '$lib/actions/importActions';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     type Theme = omarchy.Theme;
 
     let allThemes = $derived(getSystemThemes());
-    let themes = $derived(filterByQuery(allThemes, t => t.name));
+    let themes = $derived(filterByQuery(allThemes, theme => theme.name));
     let query = $derived(getLibraryQuery());
     let isLoading = $derived(getSystemThemesLoading());
     let applyingName = $state('');
@@ -69,14 +70,14 @@
             clearActive();
             await refreshOmarchyCapabilities();
             await loadSystemThemes();
-            showToast(`Applied theme: ${theme.name}`);
+            showToast(t('Applied theme: {name}', {name: theme.name}));
         } catch (error: unknown) {
             const message =
                 typeof error === 'string'
                     ? error
                     : error instanceof Error
                       ? error.message
-                      : 'Failed to apply theme';
+                      : t('Failed to apply theme');
             showToast(message);
         } finally {
             applyingName = '';
@@ -104,8 +105,8 @@
     </div>
 {:else if allThemes.length > 0 && themes.length === 0}
     <EmptyState
-        title={`No themes match "${query.trim()}"`}
-        actionLabel="Clear"
+        title={t('No themes match "{query}"', {query: query.trim()})}
+        actionLabel={t('Clear')}
         onaction={() => setLibraryQuery('')}
     >
         {#snippet icon()}
@@ -114,8 +115,8 @@
     </EmptyState>
 {:else if themes.length === 0}
     <EmptyState
-        title="No system themes found"
-        body={capabilities.themesDir || 'Install a theme with Omarchy.'}
+        title={t('No system themes found')}
+        body={capabilities.themesDir || t('Install a theme with Omarchy.')}
     >
         {#snippet icon()}
             <svg
@@ -149,22 +150,22 @@
                 colors={theme.colors || []}
                 thumbnail={preview ? getCachedThumbnail(preview) || '' : ''}
                 slug={slugOf(theme.name)}
-                meta="Omarchy · installed"
+                meta={t('Omarchy · installed')}
                 active={!!theme.isCurrentTheme}
-                editTitle="Open its colors in the editor"
+                editTitle={t('Open its colors in the editor')}
                 onedit={() => loadSystemThemeIntoEditor(theme)}
                 applyLabel={applyingName === theme.name
-                    ? 'Applying...'
-                    : 'Apply'}
+                    ? t('Applying...')
+                    : t('Apply')}
                 applyDisabled={!!applyingName || !theme.canApply}
                 applyTitle={theme.canApply
-                    ? 'Apply with Omarchy'
-                    : 'This theme is available for editing only'}
+                    ? t('Apply with Omarchy')
+                    : t('This theme is available for editing only')}
                 onapply={() => handleApply(theme)}
             >
                 {#snippet tags()}
                     {#if theme.isOverlay}
-                        {@render tag('Overlay')}
+                        {@render tag(t('Overlay'))}
                     {/if}
                     {#if theme.isAetherGenerated}
                         {@render tag('Aether')}

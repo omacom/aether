@@ -7,6 +7,7 @@
     } from '$lib/actions/themeActions';
     import Modal from '$lib/components/shared/Modal.svelte';
     import DialogFooter from '$lib/components/shared/DialogFooter.svelte';
+    import {t, splitAt} from '$lib/i18n/i18n.svelte';
 
     let {open, onclose}: {open: boolean; onclose: () => void} = $props();
     let name = $state('');
@@ -97,8 +98,9 @@
             if (!open || id !== revision) return;
             if (saved) onclose();
             else
-                error =
-                    'Could not save the theme. Check the error message and try again.';
+                error = t(
+                    'Could not save the theme. Check the error message and try again.'
+                );
         } catch (failure: unknown) {
             if (id === revision)
                 error =
@@ -109,6 +111,16 @@
             if (id === revision) busy = false;
         }
     }
+
+    // The folder name sits inside the sentence.
+    let exists = $derived(
+        splitAt(
+            t(
+                'A theme folder named {name} already exists. Update this folder and apply the captured theme?'
+            ),
+            '{name}'
+        )
+    );
 </script>
 
 <Modal
@@ -119,36 +131,38 @@
     }}
     bare
     panelClass="w-[420px]"
-    label={pending ? 'Update theme folder' : 'Save theme folder'}
+    label={pending ? t('Update theme folder') : t('Save theme folder')}
 >
     <div class="flex flex-col gap-3.5 px-5 pb-5 pt-[18px]">
         <div>
             <h3 class="text-fg-primary mb-1 text-[14px] font-semibold">
-                {pending ? 'Update theme folder' : 'Save theme folder'}
+                {pending ? t('Update theme folder') : t('Save theme folder')}
             </h3>
             {#if pending}
                 <p class="text-fg-secondary text-[12px] leading-relaxed">
-                    A theme folder named <strong
+                    {exists[0]}<strong
                         class="text-fg-primary font-semibold"
-                        >{pending.name}</strong
-                    > already exists. Update this folder and apply the captured theme?
+                        dir="ltr">{pending.name}</strong
+                    >{exists[1]}
                 </p>
             {:else}
                 <p class="text-fg-secondary text-[12px] leading-relaxed">
-                    Aether saves this theme in an Omarchy folder and applies it
-                    to your desktop.
+                    {t(
+                        'Aether saves this theme in an Omarchy folder and applies it to your desktop.'
+                    )}
                 </p>
             {/if}
         </div>
         {#if !pending}
             <label class="flex flex-col gap-1.5">
                 <span class="text-fg-secondary text-[12px] font-medium"
-                    >Folder name</span
+                    >{t('Folder name')}</span
                 >
                 <input
                     bind:this={nameInput}
                     bind:value={name}
                     type="text"
+                    dir="ltr"
                     maxlength="64"
                     class="bg-bg-primary text-fg-primary h-[34px] border px-2.5 font-mono text-[13px] outline-none disabled:opacity-60 {name &&
                     !validName(name)
@@ -158,12 +172,13 @@
                         (name = name
                             .replace(/[^a-zA-Z0-9-]/g, '')
                             .toLowerCase())}
-                    aria-label="Theme folder name"
+                    aria-label={t('Theme folder name')}
                     disabled={busy}
                 />
                 <span class="text-fg-secondary text-[11.5px]"
-                    >Start with a letter or digit. Use lowercase letters, digits
-                    and hyphens.</span
+                    >{t(
+                        'Start with a letter or digit. Use lowercase letters, digits and hyphens.'
+                    )}</span
                 >
             </label>
         {/if}
@@ -176,7 +191,7 @@
             type="button"
             class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary h-8 px-3.5 text-[12px] transition-colors disabled:opacity-50"
             onclick={handleClose}
-            disabled={busy}>{pending ? 'Back' : 'Cancel'}</button
+            disabled={busy}>{pending ? t('Back') : t('Cancel')}</button
         >
         <button
             type="button"
@@ -184,10 +199,10 @@
             onclick={() => save(!!pending)}
             disabled={busy || (!pending && !validName(name))}
             >{busy
-                ? 'Please wait…'
+                ? t('Please wait…')
                 : pending
-                  ? 'Update and Apply'
-                  : 'Save and Apply'}</button
+                  ? t('Update and Apply')
+                  : t('Save and Apply')}</button
         >
     </DialogFooter>
 </Modal>

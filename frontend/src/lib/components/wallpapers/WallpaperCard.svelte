@@ -34,6 +34,7 @@
         sourceName,
         type WallpaperItem,
     } from '$lib/utils/wallpaper-items';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     // 1 card for the 4 sources. The card body is a button that selects the
     // item. The heart is a second button on top of the image.
@@ -119,7 +120,7 @@
 >
     <button
         type="button"
-        class="flex w-full min-w-0 flex-col text-left"
+        class="flex w-full min-w-0 flex-col text-start"
         aria-pressed={selected}
         onclick={onselect}
     >
@@ -148,25 +149,25 @@
 
     {#if isAdded}
         <span
-            class="bg-overlay text-overlay-fg pointer-events-none absolute left-2 top-2 z-[1] flex h-[26px] items-center px-2 text-[11px] font-medium"
-            aria-hidden="true">Extra</span
+            class="bg-overlay text-overlay-fg pointer-events-none absolute start-2 top-2 z-[1] flex h-[26px] items-center px-2 text-[11px] font-medium"
+            aria-hidden="true">{t('Extra')}</span
         >
     {/if}
 
     {#if previewFailed && item.thumb.kind === 'github'}
         <button
             type="button"
-            class="bg-overlay text-overlay-fg absolute bottom-[70px] left-2 z-[1] h-[26px] px-2 text-[11px] font-medium"
-            onclick={() => void retryPreview()}>Retry preview</button
+            class="bg-overlay text-overlay-fg absolute bottom-[70px] start-2 z-[1] h-[26px] px-2 text-[11px] font-medium"
+            onclick={() => void retryPreview()}>{t('Retry preview')}</button
         >
     {/if}
 
     <button
         type="button"
-        class="bg-overlay text-overlay-fg absolute right-2 top-2 z-[1] flex h-[30px] w-[30px] items-center justify-center backdrop-blur-[8px] transition-colors hover:bg-black/80"
-        aria-label="Favorite {item.name}"
+        class="bg-overlay text-overlay-fg absolute end-2 top-2 z-[1] flex h-[30px] w-[30px] items-center justify-center backdrop-blur-[8px] transition-colors hover:bg-black/80"
+        aria-label={t('Favorite {name}', {name: item.name})}
         aria-pressed={favorited}
-        title={favorited ? 'Remove from favorites' : 'Add to favorites'}
+        title={favorited ? t('Remove from favorites') : t('Add to favorites')}
         onclick={() => void toggleItemFavorite(item)}
     >
         <svg

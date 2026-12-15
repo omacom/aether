@@ -122,6 +122,10 @@ export function GetInitialState() {
   return window['go']['main']['App']['GetInitialState']();
 }
 
+export function GetLanguage() {
+  return window['go']['main']['App']['GetLanguage']();
+}
+
 export function GetOmarchyCapabilities() {
   return window['go']['main']['App']['GetOmarchyCapabilities']();
 }

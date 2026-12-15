@@ -8,6 +8,7 @@
     } from '$lib/stores/imagecache.svelte';
     import {observeIntersection} from '$lib/utils/intersection';
     import type {ThumbRef} from '$lib/utils/wallpaper-items';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     // The image of a card or of the details panel. A card loads its image
     // when it comes into view. The panel passes `eager`.
@@ -67,7 +68,9 @@
     {:else}
         <span
             class="text-fg-secondary flex h-full w-full items-center justify-center font-mono text-[10px]"
-            >{githubFailed ? 'Preview unavailable' : 'Loading preview…'}</span
+            >{githubFailed
+                ? t('Preview unavailable')
+                : t('Loading preview…')}</span
         >
     {/if}
 </div>

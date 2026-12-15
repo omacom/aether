@@ -335,7 +335,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="absolute inset-0 z-10" style="pointer-events: none;">
+<div class="absolute inset-0 z-10" style="pointer-events: none;" dir="ltr">
     <!-- Crop area with dark mask -->
     <div
         class="absolute border border-white/70"

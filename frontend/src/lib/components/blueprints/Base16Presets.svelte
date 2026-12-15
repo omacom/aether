@@ -22,6 +22,7 @@
         applyBase16Preset,
         editBase16Preset,
     } from '$lib/actions/importActions';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     let presets = $derived(getBase16Presets());
     let shown = $derived(filterByQuery(presets, p => p.name));
@@ -53,11 +54,11 @@
         {/each}
     </div>
 {:else if presets.length === 0}
-    <EmptyState title="No Base16 presets found" />
+    <EmptyState title={t('No Base16 presets found')} />
 {:else if shown.length === 0}
     <EmptyState
-        title={`No themes match "${query.trim()}"`}
-        actionLabel="Clear"
+        title={t('No themes match "{query}"', {query: query.trim()})}
+        actionLabel={t('Clear')}
         onaction={() => setLibraryQuery('')}
     >
         {#snippet icon()}
@@ -75,11 +76,13 @@
                 name={preset.name}
                 colors={preset.colors}
                 slug={slugOf(preset.name)}
-                meta="Base16 · import to edit"
+                meta={t('Base16 · import to edit')}
                 {active}
-                editTitle="Load the colors into the editor. Nothing is applied until you click Apply theme."
+                editTitle={t(
+                    'Load the colors into the editor. Nothing is applied until you click Apply theme.'
+                )}
                 onedit={() => editBase16Preset(preset)}
-                applyLabel={active ? 'Applied' : 'Apply'}
+                applyLabel={active ? t('Applied') : t('Apply')}
                 applyDisabled={active || getIsApplying()}
                 onapply={() => applyBase16Preset(preset)}
             />

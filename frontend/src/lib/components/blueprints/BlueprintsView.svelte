@@ -30,6 +30,7 @@
         forgetBlueprint,
         sortBlueprints,
     } from '$lib/stores/activeTheme.svelte';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     let {onsave}: {onsave: () => void} = $props();
 
@@ -65,9 +66,9 @@
             await DeleteBlueprint(name);
             removeBlueprint(name);
             forgetBlueprint(name);
-            showToast(`Deleted: ${name}`);
+            showToast(t('Deleted: {name}', {name}));
         } catch {
-            showToast('Couldn’t delete that theme');
+            showToast(t('Couldn’t delete that theme'));
         }
     }
 
@@ -75,7 +76,7 @@
         try {
             loadBlueprintIntoEditor(bp);
         } catch {
-            showToast('Couldn’t load that blueprint');
+            showToast(t('Couldn’t load that blueprint'));
         }
     }
 </script>
@@ -93,11 +94,13 @@
     </div>
 {:else if blueprints.length === 0}
     <EmptyState
-        title="No blueprints yet"
-        body="A blueprint saves the full theme. Save the current theme, or import a file."
-        actionLabel="Save current theme"
+        title={t('No blueprints yet')}
+        body={t(
+            'A blueprint saves the full theme. Save the current theme, or import a file.'
+        )}
+        actionLabel={t('Save current theme')}
         onaction={onsave}
-        secondaryLabel="Import"
+        secondaryLabel={t('Import')}
         onsecondary={() => importThemeFile('blueprint')}
     >
         {#snippet icon()}
@@ -118,8 +121,8 @@
     </EmptyState>
 {:else if shown.length === 0}
     <EmptyState
-        title={`No themes match "${query.trim()}"`}
-        actionLabel="Clear"
+        title={t('No themes match "{query}"', {query: query.trim()})}
+        actionLabel={t('Clear')}
         onaction={() => setLibraryQuery('')}
     >
         {#snippet icon()}

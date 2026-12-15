@@ -142,6 +142,7 @@ Prerequisites: Go 1.25+, Node.js 22.22.2+ or 24.15+ LTS, [Wails v2](https://wail
 | [Protocol Handler](docs/protocol-handler.md) | Register the `aether://` URL handler |
 | [Web Handler](docs/web-handler.md) | `aether://apply` link parameters and security rules |
 | [Omarchy Shell Plugins](docs/quickshell.md) | Native Omarchy wallpaper and blueprint selectors |
+| [Translations](docs/translations.md) | The 50 Omarchy languages, catalogs, and how to fix a translation |
 | [Troubleshooting](docs/troubleshooting.md) | Common setup and runtime fixes |
 
 ## Complementary Projects

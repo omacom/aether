@@ -1,4 +1,5 @@
 import type {Blueprint} from '$lib/types/theme';
+import {t, tn} from '$lib/i18n/i18n.svelte';
 import {setActiveTab, setLiveApply, showToast} from '$lib/stores/ui.svelte';
 import {noteLoaded} from '$lib/stores/activeTheme.svelte';
 import {applyTheme} from '$lib/actions/themeActions';
@@ -34,7 +35,8 @@ export function loadBlueprintIntoEditor(
         colors?.length !== 16 ||
         colors.some(color => !/^#[0-9a-f]{6}$/i.test(color))
     ) {
-        throw new Error('Blueprint must contain 16 valid hex colors');
+        // The command palette shows the message of a failed command.
+        throw new Error(t('Blueprint must contain 16 valid hex colors'));
     }
 
     // Loading is a review action, never an implicit desktop apply. The saved
@@ -69,8 +71,15 @@ export function loadBlueprintIntoEditor(
     if (toast) {
         showToast(
             skippedImages > 0
-                ? `Loaded: ${bp.name}. Skipped ${skippedImages} duplicate wallpaper${skippedImages === 1 ? '' : 's'}.`
-                : `Loaded: ${bp.name}. Review, then apply when ready.`
+                ? tn(
+                      'Loaded: {name}. Skipped {count} duplicate wallpaper.',
+                      'Loaded: {name}. Skipped {count} duplicate wallpapers.',
+                      skippedImages,
+                      {name: bp.name}
+                  )
+                : t('Loaded: {name}. Review, then apply when ready.', {
+                      name: bp.name,
+                  })
         );
     }
 }
@@ -82,7 +91,7 @@ export async function applyBlueprintFromLibrary(bp: Blueprint): Promise<void> {
     try {
         loadBlueprintIntoEditor(bp, {navigate: false, toast: false});
     } catch {
-        showToast('Couldn’t load that blueprint');
+        showToast(t('Couldn’t load that blueprint'));
         return;
     }
     await applyTheme();

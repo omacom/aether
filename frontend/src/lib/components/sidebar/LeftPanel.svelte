@@ -7,18 +7,21 @@
         getColorPickerOpen,
         setColorPickerOpen,
     } from '$lib/stores/ui.svelte';
+    import {t, N_} from '$lib/i18n/i18n.svelte';
 
     let {withInspector = false}: {withInspector?: boolean} = $props();
 
     const TABS = [
-        {id: 'extract', label: 'Extract'},
-        {id: 'adjust', label: 'Adjust'},
-        {id: 'presets', label: 'Presets'},
+        {id: 'extract', label: N_('Extract')},
+        {id: 'adjust', label: N_('Adjust')},
+        {id: 'presets', label: N_('Presets')},
     ] as const;
     type TabId = (typeof TABS)[number]['id'];
 
     let tabs = $derived(
-        withInspector ? [...TABS, {id: 'color', label: 'Color'} as const] : TABS
+        withInspector
+            ? [...TABS, {id: 'color', label: N_('Color')} as const]
+            : TABS
     );
     let tool = $state<TabId>('extract');
     let active = $derived(
@@ -34,7 +37,7 @@
     }
 
     function handleKeydown(e: KeyboardEvent) {
-        const current = tabs.findIndex(t => t.id === active);
+        const current = tabs.findIndex(tab => tab.id === active);
         let next = -1;
         if (e.key === 'ArrowRight') next = (current + 1) % tabs.length;
         else if (e.key === 'ArrowLeft')
@@ -52,7 +55,7 @@
     <div
         class="border-border flex shrink-0 border-b px-2"
         role="tablist"
-        aria-label="Theme tools"
+        aria-label={t('Theme tools')}
         onkeydown={handleKeydown}
     >
         {#each tabs as tab, i (tab.id)}
@@ -71,7 +74,7 @@
                     : 'text-fg-secondary hover:text-fg-primary'}"
                 onclick={() => select(i)}
             >
-                {tab.label}
+                {t(tab.label)}
                 {#if selected}
                     <span
                         class="bg-accent absolute inset-x-0 bottom-[-1px] h-0.5"

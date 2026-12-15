@@ -1,6 +1,7 @@
 // The Local scan list. It lives in a store so that more than one view can
 // read it. The search text of the Local source lives here too.
 import type {wallpaper} from '../../../wailsjs/go/models';
+import {N_, t} from '$lib/i18n/i18n.svelte';
 
 let wallpapers = $state.raw<wallpaper.WallpaperInfo[]>([]);
 let isLoading = $state(true);
@@ -18,8 +19,10 @@ export function getLocalIsLoading(): boolean {
 export function getLocalLoaded(): boolean {
     return loaded;
 }
+// The error is a Go message, shown as it is, or a marked English string that
+// shows in the active language.
 export function getLocalError(): string {
-    return loadError;
+    return loadError && t(loadError);
 }
 export function getLocalQuery(): string {
     return query;
@@ -41,7 +44,9 @@ export async function loadLocalWallpapers(): Promise<void> {
     } catch (err) {
         wallpapers = [];
         loadError =
-            err instanceof Error ? err.message : 'Wallpaper folder unavailable';
+            err instanceof Error
+                ? err.message
+                : N_('Wallpaper folder unavailable');
     } finally {
         isLoading = false;
     }

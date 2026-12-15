@@ -25,6 +25,7 @@
     } from '$lib/stores/wallhaven.svelte';
     import {getNameFilter, setNameFilter} from '$lib/stores/github.svelte';
     import {getLocalQuery, setLocalQuery} from '$lib/stores/local.svelte';
+    import {t, tn, N_} from '$lib/i18n/i18n.svelte';
 
     let source = $derived(getWallpaperSource());
 
@@ -39,20 +40,20 @@
     // The search field binds the store of the source. Favorites has no field.
     const FIELDS = {
         all: {
-            placeholder: 'Filter by name…',
-            label: 'Filter wallpapers',
+            placeholder: N_('Filter by name…'),
+            label: N_('Filter wallpapers'),
         },
         wallhaven: {
-            placeholder: 'Search Wallhaven: mountains, dusk…',
-            label: 'Search wallpapers',
+            placeholder: N_('Search Wallhaven: mountains, dusk…'),
+            label: N_('Search wallpapers'),
         },
         local: {
-            placeholder: 'Search name or folder…',
-            label: 'Search local wallpapers',
+            placeholder: N_('Search name or folder…'),
+            label: N_('Search local wallpapers'),
         },
         github: {
-            placeholder: 'Filter by name…',
-            label: 'Filter repository files',
+            placeholder: N_('Filter by name…'),
+            label: N_('Filter repository files'),
         },
     } as const;
 
@@ -68,12 +69,21 @@
     );
 
     // N is the number of cards. T shows when Wallhaven results loaded.
+    // The 2 counts are separate items.
     let shownText = $derived(
-        `${getVisibleItems().length.toLocaleString()} shown` +
-            ((source === 'wallhaven' || source === 'all') &&
+        [
+            tn('{count} shown', '{count} shown', getVisibleItems().length),
+            ...((source === 'wallhaven' || source === 'all') &&
             getWallhavenResults().length > 0
-                ? ` · ${getTotalResults().toLocaleString()} on Wallhaven`
-                : '')
+                ? [
+                      tn(
+                          '{count} on Wallhaven',
+                          '{count} on Wallhaven',
+                          getTotalResults()
+                      ),
+                  ]
+                : []),
+        ].join(' · ')
     );
 
     function onInput(value: string) {
@@ -91,7 +101,7 @@
 </script>
 
 <div class="flex h-full min-w-0 flex-1 flex-col">
-    <TopBar title="Wallpapers">
+    <TopBar title={t('Wallpapers')}>
         {#snippet badge()}
             <p
                 class="text-fg-secondary shrink-0 whitespace-nowrap font-mono text-[12px]"
@@ -110,8 +120,8 @@
                         <input
                             type="search"
                             class="text-fg-primary min-w-0 flex-1 bg-transparent text-[13px] outline-none"
-                            placeholder={field.placeholder}
-                            aria-label={field.label}
+                            placeholder={t(field.placeholder)}
+                            aria-label={t(field.label)}
                             value={text}
                             oninput={e => onInput(e.currentTarget.value)}
                         />

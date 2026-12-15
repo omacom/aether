@@ -1,8 +1,10 @@
 <script lang="ts">
+    import {N_, t} from '$lib/i18n/i18n.svelte';
+
     // Row of crop ratio buttons. It shows in the Crop tab and below the
     // canvas, and both places use this component.
     const CROP_RATIOS = [
-        {label: 'Free', ratio: 0},
+        {label: N_('Free'), ratio: 0},
         {label: '1:1', ratio: 1},
         {label: '16:9', ratio: 16 / 9},
         {label: '21:9', ratio: 21 / 9},
@@ -38,24 +40,28 @@
 <div
     class="flex flex-wrap items-center gap-1.5 {className}"
     role="group"
-    aria-label="Crop ratio"
+    aria-label={t('Crop ratio')}
 >
     {#each CROP_RATIOS as preset}
         <button
             type="button"
             class={chip(same(ratio, preset.ratio))}
             aria-pressed={same(ratio, preset.ratio)}
-            onclick={() => onselect(preset.ratio)}>{preset.label}</button
+            onclick={() => onselect(preset.ratio)}
+            >{preset.ratio === 0 ? t(preset.label) : preset.label}</button
         >
     {/each}
     {#if monitor}
         {@const monitorRatio = monitor.width / monitor.height}
         <button
             type="button"
-            class="{chip(same(ratio, monitorRatio))} ml-auto"
+            class="{chip(same(ratio, monitorRatio))} ms-auto"
             aria-pressed={same(ratio, monitorRatio)}
             onclick={() => onselect(monitorRatio)}
-            >Match my monitor · {monitor.width} × {monitor.height}</button
+            >{t('Match my monitor · {width} × {height}', {
+                width: String(monitor.width),
+                height: String(monitor.height),
+            })}</button
         >
     {/if}
 </div>

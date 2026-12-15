@@ -1,6 +1,9 @@
 <script lang="ts" generics="T extends string">
+    import {t} from '$lib/i18n/i18n.svelte';
+
     // Bordered segmented control: palette mode, color model, card size.
     // The active option gets the elevated surface; the rest stay dimmed.
+    // Labels can be English text marked with N_() or translated text.
     let {
         options,
         value,
@@ -28,8 +31,8 @@
         ? 'w-full'
         : 'shrink-0'}"
     role="group"
-    aria-label={label}
-    title={label}
+    aria-label={label && t(label)}
+    title={label && t(label)}
 >
     {#each options as opt}
         <button
@@ -45,8 +48,8 @@
                 ? 'flex-1'
                 : ''} {itemClass}"
             aria-pressed={value === opt.value}
-            title={opt.title}
-            onclick={() => onchange(opt.value)}>{opt.label}</button
+            title={opt.title && t(opt.title)}
+            onclick={() => onchange(opt.value)}>{t(opt.label)}</button
         >
     {/each}
 </div>

@@ -16,6 +16,7 @@
     import {getPalette} from '$lib/stores/theme.svelte';
     import {isLightColor} from '$lib/utils/color';
     import {showToast} from '$lib/stores/ui.svelte';
+    import {N_, t, tc, tn} from '$lib/i18n/i18n.svelte';
 
     const MAX_PALETTE_STOPS = 4;
 
@@ -55,50 +56,61 @@
         filters = {...filters, [key]: value};
     }
 
-    const GROUPS: {id: string; title: string; sliders: SliderDef[]}[] = [
+    // A title is a function, so it follows a live language switch.
+    const GROUPS: {id: string; title: () => string; sliders: SliderDef[]}[] = [
         {
             id: 'light',
-            title: 'Light',
+            title: () => tc('image editor section', 'Light'),
             sliders: [
-                {key: 'exposure', label: 'Exposure', min: -100, max: 100},
-                {key: 'brightness', label: 'Brightness', min: 0, max: 200},
-                {key: 'contrast', label: 'Contrast', min: 0, max: 200},
-                {key: 'highlights', label: 'Highlights', min: -100, max: 100},
-                {key: 'shadows', label: 'Shadows', min: -100, max: 100},
+                {key: 'exposure', label: N_('Exposure'), min: -100, max: 100},
+                {key: 'brightness', label: N_('Brightness'), min: 0, max: 200},
+                {key: 'contrast', label: N_('Contrast'), min: 0, max: 200},
+                {
+                    key: 'highlights',
+                    label: N_('Highlights'),
+                    min: -100,
+                    max: 100,
+                },
+                {key: 'shadows', label: N_('Shadows'), min: -100, max: 100},
             ],
         },
         {
             id: 'color',
-            title: 'Color',
+            title: () => t('Color'),
             sliders: [
-                {key: 'saturation', label: 'Saturation', min: 0, max: 200},
-                {key: 'temperature', label: 'Temperature', min: -100, max: 100},
-                {key: 'tint', label: 'Tint', min: -100, max: 100},
-                {key: 'hueRotate', label: 'Hue Shift', min: 0, max: 360},
-                {key: 'fade', label: 'Fade', min: 0, max: 100},
+                {key: 'saturation', label: N_('Saturation'), min: 0, max: 200},
+                {
+                    key: 'temperature',
+                    label: N_('Temperature'),
+                    min: -100,
+                    max: 100,
+                },
+                {key: 'tint', label: N_('Tint'), min: -100, max: 100},
+                {key: 'hueRotate', label: N_('Hue Shift'), min: 0, max: 360},
+                {key: 'fade', label: N_('Fade'), min: 0, max: 100},
             ],
         },
         {
             id: 'detail',
-            title: 'Detail',
+            title: () => t('Detail'),
             sliders: [
-                {key: 'blur', label: 'Blur', min: 0, max: 100},
-                {key: 'sharpen', label: 'Sharpen', min: 0, max: 100},
-                {key: 'clarity', label: 'Clarity', min: 0, max: 100},
-                {key: 'grain', label: 'Grain', min: 0, max: 10},
-                {key: 'vignette', label: 'Vignette', min: 0, max: 100},
-                {key: 'noise', label: 'Color Noise', min: 0, max: 100},
+                {key: 'blur', label: N_('Blur'), min: 0, max: 100},
+                {key: 'sharpen', label: N_('Sharpen'), min: 0, max: 100},
+                {key: 'clarity', label: N_('Clarity'), min: 0, max: 100},
+                {key: 'grain', label: N_('Grain'), min: 0, max: 10},
+                {key: 'vignette', label: N_('Vignette'), min: 0, max: 100},
+                {key: 'noise', label: N_('Color Noise'), min: 0, max: 100},
             ],
         },
         {
             id: 'effects',
-            title: 'Effects',
+            title: () => t('Effects'),
             sliders: [
-                {key: 'sepia', label: 'Sepia', min: 0, max: 100},
-                {key: 'posterize', label: 'Posterize', min: 0, max: 10},
-                {key: 'pixelate', label: 'Pixelate', min: 0, max: 100},
-                {key: 'oilPaint', label: 'Oil Paint', min: 0, max: 10},
-                {key: 'invert', label: 'Invert', min: 0, max: 100},
+                {key: 'sepia', label: N_('Sepia'), min: 0, max: 100},
+                {key: 'posterize', label: N_('Posterize'), min: 0, max: 10},
+                {key: 'pixelate', label: N_('Pixelate'), min: 0, max: 100},
+                {key: 'oilPaint', label: N_('Oil Paint'), min: 0, max: 10},
+                {key: 'invert', label: N_('Invert'), min: 0, max: 100},
             ],
         },
     ];
@@ -131,16 +143,16 @@
         if (histogram.length !== 256) return;
         const points = autoLevelsCurve(histogram);
         if (points.length === 0) {
-            showToast('Image already uses full tonal range');
+            showToast(t('Image already uses full tonal range'));
             return;
         }
         filters = {...filters, curvePoints: points};
-        showToast('Auto levels applied');
+        showToast(t('Auto levels applied'));
     }
 
     function handleAutoContrast() {
         filters = {...filters, curvePoints: autoContrastCurve()};
-        showToast('Auto contrast applied');
+        showToast(t('Auto contrast applied'));
     }
 
     function handleAutoWhiteBalance() {
@@ -149,11 +161,13 @@
             computeChannelHistograms(imgEl)
         );
         if (Math.abs(temperature) < 2 && Math.abs(tint) < 2) {
-            showToast('White balance already neutral');
+            showToast(t('White balance already neutral'));
             return;
         }
         filters = {...filters, temperature, tint};
-        showToast(`Auto WB · temp ${temperature}, tint ${tint}`);
+        showToast(
+            t('Auto WB · temp {temperature}, tint {tint}', {temperature, tint})
+        );
     }
 
     // Palette grade: the current theme colors become the stops of a ramp.
@@ -225,7 +239,7 @@
     <section class="border-border border-b px-4 py-3">
         <div class="space-y-2">
             <span class="text-fg-secondary text-[11px] font-medium"
-                >Auto enhance</span
+                >{t('Auto enhance')}</span
             >
             <div class="grid grid-cols-3 gap-1.5">
                 <button
@@ -233,34 +247,38 @@
                     class={autoButton}
                     onclick={handleAutoLevels}
                     disabled={histogram.length !== 256}
-                    title="Stretch tonal range by setting a curve from 0.5th to 99.5th percentile luminance"
-                    >Levels</button
+                    title={t(
+                        'Stretch tonal range by setting a curve from 0.5th to 99.5th percentile luminance'
+                    )}>{t('Levels')}</button
                 >
                 <button
                     type="button"
                     class={autoButton}
                     onclick={handleAutoContrast}
-                    title="Apply a mild S-curve to boost contrast"
-                    >Contrast</button
+                    title={t('Apply a mild S-curve to boost contrast')}
+                    >{t('Contrast')}</button
                 >
                 <button
                     type="button"
                     class={autoButton}
                     onclick={handleAutoWhiteBalance}
                     disabled={!imgEl}
-                    title="Auto white balance via gray-world assumption — equalize channel averages"
-                    >White Bal.</button
+                    title={t(
+                        'Auto white balance via gray-world assumption — equalize channel averages'
+                    )}>{t('White Bal.')}</button
                 >
             </div>
         </div>
         <SliderRow
-            label="Strength"
+            label={t('Strength')}
             value={filters.strength}
             defaultValue={100}
             min={0}
             max={100}
             raw
-            title="Scales all tonal and color adjustments proportionally. 100 = full effect; 0 = no change."
+            title={t(
+                'Scales all tonal and color adjustments proportionally. 100 = full effect; 0 = no change.'
+            )}
             onchange={v => update('strength', v)}
         />
     </section>
@@ -269,12 +287,12 @@
         <div class="mb-2 flex items-center justify-between">
             <span
                 class="text-fg-secondary text-[10px] font-semibold uppercase tracking-[0.14em]"
-                >Curve</span
+                >{t('Curve')}</span
             >
             <div
                 class="border-border flex gap-[2px] border p-[2px]"
                 role="group"
-                aria-label="Curve channel"
+                aria-label={t('Curve channel')}
             >
                 {#each CHANNELS as item (item.id)}
                     <button
@@ -303,15 +321,15 @@
     {#each GROUPS as group (group.id)}
         {@const n = changedIn(group.sliders)}
         <ExpandableSection
-            title={group.title}
+            title={group.title()}
             bind:expanded={open[group.id]}
-            suffix={n > 0 ? `${n} changed` : ''}
+            suffix={n > 0 ? tn('{count} changed', '{count} changed', n) : ''}
             suffixAccent
             contentClass="px-4 pb-3"
         >
             {#each group.sliders as s (s.key)}
                 <SliderRow
-                    label={s.label}
+                    label={t(s.label)}
                     value={values()[s.key]}
                     defaultValue={defaults[s.key]}
                     min={s.min}
@@ -323,20 +341,24 @@
     {/each}
 
     <ExpandableSection
-        title="Palette grade"
+        title={t('Palette grade')}
         bind:expanded={open.palette}
-        suffix={paletteGradeActive ? '1 changed' : ''}
+        suffix={paletteGradeActive
+            ? tn('{count} changed', '{count} changed', 1)
+            : ''}
         suffixAccent
         contentClass="px-4 pb-3"
     >
         <div class="space-y-3 pt-1">
             <p class="text-fg-secondary text-[11px] leading-relaxed">
-                Click up to {MAX_PALETTE_STOPS} theme colors to build a tone ramp
-                (shadows → highlights). Preserves original brightness; only repaints
-                hue and saturation.
+                {tn(
+                    'Click up to {count} theme color to build a tone ramp (shadows → highlights). Preserves original brightness; only repaints hue and saturation.',
+                    'Click up to {count} theme colors to build a tone ramp (shadows → highlights). Preserves original brightness; only repaints hue and saturation.',
+                    MAX_PALETTE_STOPS
+                )}
             </p>
 
-            <div class="grid grid-cols-8 gap-1">
+            <div class="grid grid-cols-8 gap-1" dir="ltr">
                 {#each paletteColors as hex}
                     {@const idx = stopIndex(hex)}
                     {@const picked = idx >= 0}
@@ -352,10 +374,17 @@
                             {capped ? 'opacity-30' : ''}"
                         style="background-color: {hex}"
                         title={picked
-                            ? `Stop ${idx + 1} · ${hex} — click to remove`
+                            ? t('Stop {number} · {hex} — click to remove', {
+                                  number: idx + 1,
+                                  hex,
+                              })
                             : capped
-                              ? `Max ${MAX_PALETTE_STOPS} stops`
-                              : `${hex} — click to add as stop`}
+                              ? tn(
+                                    'Max {count} stop',
+                                    'Max {count} stops',
+                                    MAX_PALETTE_STOPS
+                                )
+                              : t('{hex} — click to add as stop', {hex})}
                         aria-pressed={picked}
                         aria-label={hex}
                         disabled={capped}
@@ -377,23 +406,27 @@
                 <div class="flex items-center justify-between">
                     <span class="text-fg-secondary text-[11px]">
                         {filters.paletteStops.length === 0
-                            ? 'No stops selected'
+                            ? t('No stops selected')
                             : filters.paletteStops.length === 1
-                              ? '1 stop — pick one more'
-                              : `${filters.paletteStops.length} stops · auto-sorted`}
+                              ? t('1 stop — pick one more')
+                              : tn(
+                                    '{count} stop · auto-sorted',
+                                    '{count} stops · auto-sorted',
+                                    filters.paletteStops.length
+                                )}
                     </span>
                     {#if filters.paletteStops.length > 0}
                         <button
                             type="button"
                             class="text-fg-secondary hover:text-fg-primary text-[11px] transition-colors"
-                            onclick={clearPaletteStops}>Clear</button
+                            onclick={clearPaletteStops}>{t('Clear')}</button
                         >
                     {/if}
                 </div>
                 {#if filters.paletteStops.length >= 2 && rampPreviewUrl}
                     <img
                         src={rampPreviewUrl}
-                        alt="Effective LUT"
+                        alt={t('Effective LUT')}
                         class="border-border h-6 w-full border"
                         style="image-rendering: pixelated; object-fit: fill;"
                     />
@@ -405,16 +438,19 @@
                             : 'background: var(--color-bg-surface)'}
                     ></div>
                 {/if}
-                <div class="text-fg-secondary flex justify-between text-[10px]">
-                    <span>Shadows</span>
-                    <span>Midtones</span>
-                    <span>Highlights</span>
+                <div
+                    class="text-fg-secondary flex justify-between text-[10px]"
+                    dir="ltr"
+                >
+                    <span>{t('Shadows')}</span>
+                    <span>{t('Midtones')}</span>
+                    <span>{t('Highlights')}</span>
                 </div>
             </div>
 
             <div>
                 <SliderRow
-                    label="Strength"
+                    label={t('Strength')}
                     value={filters.paletteStrength}
                     defaultValue={DEFAULT_FILTERS.paletteStrength}
                     min={0}
@@ -424,8 +460,9 @@
                     onchange={v => update('paletteStrength', v)}
                 />
                 <p class="text-fg-secondary text-[10px] leading-snug">
-                    ≤ 50% reads as a tint · ≥ 60% rebuilds the image in the
-                    palette.
+                    {t(
+                        '≤ 50% reads as a tint · ≥ 60% rebuilds the image in the palette.'
+                    )}
                 </p>
             </div>
         </div>

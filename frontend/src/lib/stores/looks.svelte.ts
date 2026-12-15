@@ -3,15 +3,19 @@
 // STORAGE_KEYS.customPresets, in the same format as on `main`.
 
 import {STORAGE_KEYS} from '$lib/constants/storage';
+import {N_, t} from '$lib/i18n/i18n.svelte';
 import {DEFAULT_FILTERS, type Filters} from '$lib/utils/canvas-filters';
 
 export type Look = {name: string; values: Partial<Filters>};
+
+// The names of the built-in looks are marked English strings. Show them with
+// t(). The name of a custom look is the text that the user typed.
 
 /**
  * The look with no filter values. A click on it equals `Reset all`. It is a
  * built-in look, and it is the first one in the list.
  */
-export const ORIGINAL_LOOK: Look = {name: 'Original', values: {}};
+export const ORIGINAL_LOOK: Look = {name: N_('Original'), values: {}};
 
 export function isOriginalLook(look: Look): boolean {
     return look === ORIGINAL_LOOK;
@@ -20,23 +24,23 @@ export function isOriginalLook(look: Look): boolean {
 export const BUILT_IN_LOOKS: readonly Look[] = [
     ORIGINAL_LOOK,
     {
-        name: 'Muted',
+        name: N_('Muted'),
         values: {brightness: 95, contrast: 85, saturation: 60, exposure: -10},
     },
     {
-        name: 'Dramatic',
+        name: N_('Dramatic'),
         values: {brightness: 90, contrast: 130, saturation: 110},
     },
     {
-        name: 'Soft',
+        name: N_('Soft'),
         values: {brightness: 105, contrast: 90, saturation: 95, exposure: 10},
     },
     {
-        name: 'Vintage',
+        name: N_('Vintage'),
         values: {brightness: 95, contrast: 110, saturation: 70, sepia: 30},
     },
     {
-        name: 'Vibrant',
+        name: N_('Vibrant'),
         values: {
             brightness: 105,
             contrast: 115,
@@ -45,13 +49,13 @@ export const BUILT_IN_LOOKS: readonly Look[] = [
         },
     },
     {
-        name: 'Faded',
+        name: N_('Faded'),
         values: {brightness: 110, contrast: 75, saturation: 65, exposure: 20},
     },
-    {name: 'Cool', values: {contrast: 105, saturation: 95, hueRotate: 200}},
-    {name: 'Warm', values: {contrast: 105, saturation: 95, hueRotate: 20}},
+    {name: N_('Cool'), values: {contrast: 105, saturation: 95, hueRotate: 200}},
+    {name: N_('Warm'), values: {contrast: 105, saturation: 95, hueRotate: 20}},
     {
-        name: 'Cinematic',
+        name: N_('Cinematic'),
         values: {
             contrast: 120,
             saturation: 85,
@@ -61,7 +65,7 @@ export const BUILT_IN_LOOKS: readonly Look[] = [
         },
     },
     {
-        name: 'Film',
+        name: N_('Film'),
         values: {
             contrast: 95,
             saturation: 90,
@@ -71,11 +75,11 @@ export const BUILT_IN_LOOKS: readonly Look[] = [
         },
     },
     {
-        name: 'Crisp',
+        name: N_('Crisp'),
         values: {contrast: 110, saturation: 105, sharpen: 40, exposure: 5},
     },
     {
-        name: 'Portrait',
+        name: N_('Portrait'),
         values: {
             brightness: 102,
             contrast: 95,
@@ -85,11 +89,11 @@ export const BUILT_IN_LOOKS: readonly Look[] = [
         },
     },
     {
-        name: 'Golden Hour',
+        name: N_('Golden Hour'),
         values: {temperature: 40, brightness: 105, saturation: 115, fade: 10},
     },
     {
-        name: 'Nordic',
+        name: N_('Nordic'),
         values: {
             temperature: -30,
             contrast: 110,
@@ -99,7 +103,7 @@ export const BUILT_IN_LOOKS: readonly Look[] = [
         },
     },
     {
-        name: 'Retro',
+        name: N_('Retro'),
         values: {
             fade: 30,
             saturation: 70,
@@ -109,15 +113,15 @@ export const BUILT_IN_LOOKS: readonly Look[] = [
         },
     },
     {
-        name: 'Poster',
+        name: N_('Poster'),
         values: {posterize: 5, contrast: 130, saturation: 140},
     },
     {
-        name: 'Dreamy',
+        name: N_('Dreamy'),
         values: {blur: 15, brightness: 110, saturation: 80, fade: 20},
     },
     {
-        name: 'Noir',
+        name: N_('Noir'),
         values: {saturation: 0, contrast: 140, grain: 3, vignette: 40},
     },
 ];
@@ -202,7 +206,8 @@ export function exportCustomLooksJson(): string {
 /** Merge looks from a JSON text. Returns the number of valid looks. */
 export function importCustomLooksJson(text: string): number {
     const parsed = JSON.parse(text);
-    if (!Array.isArray(parsed)) throw new Error('Invalid format');
+    // The import toast shows this message.
+    if (!Array.isArray(parsed)) throw new Error(t('Invalid format'));
     const valid = parsed.filter(isLook);
     const merged = new Map(customLooks.map(l => [l.name, l]));
     for (const look of valid) merged.set(look.name, look);

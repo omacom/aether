@@ -43,6 +43,7 @@
     import {getSettings} from '$lib/stores/settings.svelte';
     import {fromLocal} from '$lib/utils/wallpaper-items';
     import {computeGridWindow} from '$lib/utils/grid-window';
+    import {N_, t, tn} from '$lib/i18n/i18n.svelte';
 
     let wallpapers = $derived(getLocalWallpapers());
     let isLoading = $derived(getLocalIsLoading());
@@ -67,9 +68,9 @@
     const BUFFER_ROWS = 3; // rows rendered above + below the viewport
 
     const SORT_OPTIONS = [
-        {value: 'date', label: 'Date', title: 'Newest first'},
-        {value: 'name', label: 'Name', title: 'A to Z'},
-        {value: 'size', label: 'Size', title: 'Largest first'},
+        {value: 'date', label: N_('Date'), title: N_('Newest first')},
+        {value: 'name', label: N_('Name'), title: N_('A to Z')},
+        {value: 'size', label: N_('Size'), title: N_('Largest first')},
     ] as const;
 
     let scrollContainer = $state<HTMLDivElement | null>(null);
@@ -101,7 +102,7 @@
     async function rescan() {
         await loadLocalWallpapers();
         showToast(
-            getLocalError() ? 'Failed to rescan' : 'Wallpapers rescanned'
+            getLocalError() ? t('Failed to rescan') : t('Wallpapers rescanned')
         );
     }
 
@@ -170,13 +171,23 @@
     let visibleSlice = $derived(
         items.slice(gridWindow.visibleStart, gridWindow.visibleEnd)
     );
+    let imageCount = $derived(
+        filterTag || query || hue
+            ? tn(
+                  '{shown} of {count} image',
+                  '{shown} of {count} images',
+                  wallpapers.length,
+                  {shown: filtered.length}
+              )
+            : tn('{count} image', '{count} images', wallpapers.length)
+    );
     let topSpacer = $derived(gridWindow.topSpacer);
     let bottomSpacer = $derived(gridWindow.bottomSpacer);
 
     function selectWallpaper(path: string) {
         setWallpaperPath(path);
         setScreen('editor');
-        showToast('Wallpaper selected — click Re-extract from wallpaper');
+        showToast(t('Wallpaper selected — click Re-extract from wallpaper'));
     }
 
     async function handleBrowse() {
@@ -240,35 +251,37 @@
         <HueFilter items={scanItems} />
         <span class="bg-border h-4 w-px"></span>
         <span
-            class="text-fg-secondary mr-2 min-w-0 max-w-[280px] truncate text-[12px]"
+            class="text-fg-secondary me-2 min-w-0 max-w-[280px] truncate text-[12px]"
             title={wallpaperFolder}
-            >{wallpaperFolder} · {filterTag || query || hue
-                ? `${filtered.length.toLocaleString()} of ${wallpapers.length.toLocaleString()}`
-                : wallpapers.length.toLocaleString()} images</span
+            ><bdi dir="ltr">{wallpaperFolder}</bdi> · {imageCount}</span
         >
 
         <FilterChip
-            label="Sort: {SORT_OPTIONS.find(o => o.value === sortBy)?.label}"
+            label={t('Sort: {order}', {
+                order: t(
+                    SORT_OPTIONS.find(o => o.value === sortBy)?.label ?? ''
+                ),
+            })}
             active={sortBy !== 'date'}
             width={200}
         >
             <div
                 class="-mx-3 -my-3 py-1"
                 role="group"
-                aria-label="Sort wallpapers"
+                aria-label={t('Sort wallpapers')}
             >
                 {#each SORT_OPTIONS as opt}
                     <button
                         type="button"
-                        class="hover:bg-bg-hover flex h-[30px] w-full items-center justify-between px-3 text-left text-[12px] transition-colors
+                        class="hover:bg-bg-hover flex h-[30px] w-full items-center justify-between px-3 text-start text-[12px] transition-colors
                             {sortBy === opt.value
                             ? 'text-fg-primary'
                             : 'text-fg-secondary'}"
                         aria-pressed={sortBy === opt.value}
-                        title={opt.title}
+                        title={t(opt.title)}
                         onclick={() => (sortBy = opt.value)}
                     >
-                        {opt.label}
+                        {t(opt.label)}
                         {#if sortBy === opt.value}
                             <svg
                                 class="text-accent h-3.5 w-3.5"
@@ -289,7 +302,7 @@
         {#if allLabels.length > 0}
             <span class="bg-border h-4 w-px"></span>
             <div class="flex flex-wrap items-center gap-1">
-                {@render chip(!filterTag, 'All', '', () => (filterTag = ''))}
+                {@render chip(!filterTag, t('All'), '', () => (filterTag = ''))}
                 {#each allLabels as label}
                     {@render chip(
                         filterTag === label.id,
@@ -302,24 +315,24 @@
             </div>
         {/if}
 
-        <div class="ml-auto flex shrink-0 items-center gap-2">
+        <div class="ms-auto flex shrink-0 items-center gap-2">
             <button
                 class="border-border text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] items-center gap-1.5 border px-3 text-[12px] font-medium transition-colors disabled:opacity-60"
                 onclick={rescan}
                 disabled={isLoading}
-                title="Scan the wallpaper folder again"
+                title={t('Scan the wallpaper folder again')}
             >
-                Rescan
+                {t('Rescan')}
             </button>
             <button
                 class="border-border text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] items-center gap-1.5 border px-3 text-[12px] font-medium transition-colors"
                 onclick={handleBrowse}
-                title="Browse local files"
+                title={t('Browse local files')}
             >
-                Browse files
+                {t('Browse files')}
             </button>
             <span class="text-fg-secondary text-[12px]"
-                >Palette preview on every card</span
+                >{t('Palette preview on every card')}</span
             >
             <CardSizeToggle />
         </div>
@@ -331,12 +344,17 @@
         onscroll={handleScroll}
     >
         {#if isLoading}
-            <LoadingState message={`Scanning ${wallpaperFolder}...`} />
+            <LoadingState
+                message={t('Scanning {folder}...', {folder: wallpaperFolder})}
+            />
         {:else if loadError}
             <EmptyState
-                title="Wallpaper folder unavailable"
-                body={`${wallpaperFolder} could not be read. Choose another folder in Settings.`}
-                actionLabel="Open settings"
+                title={t('Wallpaper folder unavailable')}
+                body={t(
+                    '{folder} could not be read. Choose another folder in Settings.',
+                    {folder: wallpaperFolder}
+                )}
+                actionLabel={t('Open settings')}
                 onaction={() => setActiveTab('settings')}
             >
                 {#snippet icon()}
@@ -360,12 +378,14 @@
             {#if query || filterTag || hue}
                 <EmptyState
                     title={query
-                        ? `No matches for "${query}"`
+                        ? t('No matches for "{query}"', {query})
                         : filterTag
-                          ? 'No wallpapers with this label'
-                          : 'No wallpapers with this color'}
-                    body="Adjust your search or filters to see more wallpapers."
-                    actionLabel="Clear filters"
+                          ? t('No wallpapers with this label')
+                          : t('No wallpapers with this color')}
+                    body={t(
+                        'Adjust your search or filters to see more wallpapers.'
+                    )}
+                    actionLabel={t('Clear filters')}
                     onaction={() => {
                         setLocalQuery('');
                         filterTag = '';
@@ -381,9 +401,12 @@
                 </EmptyState>
             {:else}
                 <EmptyState
-                    title="No wallpapers found"
-                    body={`Add images to ${wallpaperFolder} (or any subfolder), or browse to pick a single file.`}
-                    actionLabel="Browse for a file…"
+                    title={t('No wallpapers found')}
+                    body={t(
+                        'Add images to {folder} (or any subfolder), or browse to pick a single file.',
+                        {folder: wallpaperFolder}
+                    )}
+                    actionLabel={t('Browse for a file…')}
                     onaction={handleBrowse}
                 >
                     {#snippet icon()}

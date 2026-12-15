@@ -1,4 +1,6 @@
 <script lang="ts">
+    import {t} from '$lib/i18n/i18n.svelte';
+
     let {
         label,
         value,
@@ -62,7 +64,7 @@
 
 <!-- The row is as tall as the 14px track. The input and its 20px handle
      extend 3px above and below the track. -->
-<div class="flex h-[14px] items-center gap-2.5">
+<div class="flex h-[14px] items-center gap-2.5" dir="ltr">
     <span
         class="text-fg-dimmed w-3 shrink-0 font-mono text-[11px] font-semibold"
         >{label}</span
@@ -96,7 +98,7 @@
             onkeydown={handleKey}
             spellcheck={false}
             inputmode="decimal"
-            aria-label="Edit {label} value"
+            aria-label={t('Edit {channel} value', {channel: label})}
             class="text-fg-primary bg-bg-primary border-accent -my-[3px] h-5 w-12 shrink-0 border px-1 text-right font-mono text-[11px] font-medium tabular-nums outline-none"
         />
     {:else}
@@ -106,8 +108,9 @@
                 {disabled ? 'cursor-default' : 'hover:text-fg-primary'}"
             onclick={startEdit}
             {disabled}
-            title={disabled ? undefined : 'Click to type a value'}
-            aria-label="Edit {label} value">{display}</button
+            title={disabled ? undefined : t('Click to type a value')}
+            aria-label={t('Edit {channel} value', {channel: label})}
+            >{display}</button
         >
     {/if}
 </div>

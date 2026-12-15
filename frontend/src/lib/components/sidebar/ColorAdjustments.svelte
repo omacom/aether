@@ -22,6 +22,7 @@
     import {DEFAULT_ADJUSTMENTS} from '$lib/types/theme';
     import {debounce} from '$lib/utils/debounce';
     import {hexToRgb} from '$lib/utils/color';
+    import {t, tn, N_} from '$lib/i18n/i18n.svelte';
 
     let adj = $derived(getAdjustments());
     let fineTuneOpen = $state(false);
@@ -60,21 +61,21 @@
     }
 
     const mainSliderDefs = [
-        {key: 'vibrance', label: 'Vibrance'},
-        {key: 'temperature', label: 'Temperature'},
-        {key: 'hueShift', label: 'Hue shift'},
-        {key: 'contrast', label: 'Contrast'},
+        {key: 'vibrance', label: N_('Vibrance')},
+        {key: 'temperature', label: N_('Temperature')},
+        {key: 'hueShift', label: N_('Hue shift')},
+        {key: 'contrast', label: N_('Contrast')},
     ] as const;
 
     const fineSliderDefs = [
-        {key: 'saturation', label: 'Saturation'},
-        {key: 'brightness', label: 'Brightness'},
-        {key: 'shadows', label: 'Shadows'},
-        {key: 'highlights', label: 'Highlights'},
-        {key: 'tint', label: 'Tint'},
-        {key: 'blackPoint', label: 'Black point'},
-        {key: 'whitePoint', label: 'White point'},
-        {key: 'gamma', label: 'Gamma'},
+        {key: 'saturation', label: N_('Saturation')},
+        {key: 'brightness', label: N_('Brightness')},
+        {key: 'shadows', label: N_('Shadows')},
+        {key: 'highlights', label: N_('Highlights')},
+        {key: 'tint', label: N_('Tint')},
+        {key: 'blackPoint', label: N_('Black point')},
+        {key: 'whitePoint', label: N_('White point')},
+        {key: 'gamma', label: N_('Gamma')},
     ] as const;
 
     // Push before editing, so Undo works even while a debounce/RPC is pending.
@@ -148,29 +149,44 @@
     // The main row keeps the `main` nudges `Warm`, `Cool` and `+S`.
     const MAIN_NUDGES: Nudge[] = [
         {
-            label: 'Warmer',
-            title: 'Warmer (temperature +15)',
+            label: N_('Warmer'),
+            title: N_('Warmer (temperature +15)'),
             key: 'temperature',
             delta: 15,
         },
         {
-            label: 'Cooler',
-            title: 'Cooler (temperature −15)',
+            label: N_('Cooler'),
+            title: N_('Cooler (temperature −15)'),
             key: 'temperature',
             delta: -15,
         },
         {
-            label: 'More vivid',
-            title: 'Saturate 15%',
+            label: N_('More vivid'),
+            title: N_('Saturate 15%'),
             key: 'saturation',
             delta: 15,
         },
     ];
 
     const FINE_NUDGES: Nudge[] = [
-        {label: '−H', title: 'Shift hue −15°', key: 'hueShift', delta: -15},
-        {label: '+H', title: 'Shift hue +15°', key: 'hueShift', delta: 15},
-        {label: '−S', title: 'Desaturate 15%', key: 'saturation', delta: -15},
+        {
+            label: N_('−H'),
+            title: N_('Shift hue −15°'),
+            key: 'hueShift',
+            delta: -15,
+        },
+        {
+            label: N_('+H'),
+            title: N_('Shift hue +15°'),
+            key: 'hueShift',
+            delta: 15,
+        },
+        {
+            label: N_('−S'),
+            title: N_('Desaturate 15%'),
+            key: 'saturation',
+            delta: -15,
+        },
     ];
 
     function isChanged(key: AdjustmentKey): boolean {
@@ -184,7 +200,7 @@
 
 {#snippet slider(def: {key: AdjustmentKey; label: string})}
     <AdjustmentSlider
-        label={def.label}
+        label={t(def.label)}
         value={adj[def.key]}
         min={ADJUSTMENT_LIMITS[def.key].min}
         max={ADJUSTMENT_LIMITS[def.key].max}
@@ -200,8 +216,8 @@
         type="button"
         class="border-border text-fg-secondary hover:border-border-focus hover:text-fg-primary h-7 border px-2.5 text-[12px] transition-colors"
         onclick={() => nudge(v.key, v.delta)}
-        title={v.title}
-        aria-label={v.title}>{v.label}</button
+        title={t(v.title)}
+        aria-label={t(v.title)}>{t(v.label)}</button
     >
 {/snippet}
 
@@ -214,9 +230,9 @@
             type="button"
             class="text-fg-secondary hover:text-fg-primary h-7 px-2.5 text-[12px] transition-colors"
             onclick={resetAll}
-            title="Reset all adjustments and the curve"
+            title={t('Reset all adjustments and the curve')}
         >
-            Reset
+            {t('Reset')}
         </button>
     </div>
 
@@ -229,7 +245,7 @@
     <div class="flex flex-col">
         <button
             type="button"
-            class="text-fg-primary flex w-full items-center gap-2 text-left text-[12.5px] font-medium"
+            class="text-fg-primary flex w-full items-center gap-2 text-start text-[12.5px] font-medium"
             aria-expanded={fineTuneOpen}
             aria-controls="fine-tune-content"
             onclick={() => (fineTuneOpen = !fineTuneOpen)}
@@ -237,7 +253,7 @@
             <svg
                 class="text-fg-secondary h-3 w-3 shrink-0 transition-transform duration-150 {fineTuneOpen
                     ? 'rotate-90'
-                    : ''}"
+                    : 'rtl:rotate-180'}"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -246,10 +262,14 @@
                 stroke-linejoin="round"
                 aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg
             >
-            <span class="flex-1">Fine-tune</span>
+            <span class="flex-1">{t('Fine-tune')}</span>
             {#if fineChangedCount > 0}
                 <span class="text-accent text-[11px] font-normal"
-                    >{fineChangedCount} changed</span
+                    >{tn(
+                        '{count} changed',
+                        '{count} changed',
+                        fineChangedCount
+                    )}</span
                 >
             {/if}
         </button>
@@ -269,7 +289,7 @@
                 histogram={paletteHistogram}
                 onchange={handleCurveChange}
                 height={120}
-                label="Curve"
+                label={t('Curve')}
                 compact
             />
             <div class="flex flex-wrap items-center gap-1.5">
@@ -282,10 +302,10 @@
 
     <p class="text-fg-secondary text-[12px] leading-normal">
         {#if hasAnySelection()}
-            Adjustments affect only the selected colors.
+            {t('Adjustments affect only the selected colors.')}
         {:else}
-            Shift-click colors to adjust them together.
+            {t('Shift-click colors to adjust them together.')}
         {/if}
-        Locked colors stay the same.
+        {t('Locked colors stay the same.')}
     </p>
 </section>

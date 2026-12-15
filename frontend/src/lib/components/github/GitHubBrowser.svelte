@@ -43,6 +43,7 @@
         navigateToDir as storeNavigateToDir,
         goUp as storeGoUp,
     } from '$lib/stores/github.svelte';
+    import {t, tn} from '$lib/i18n/i18n.svelte';
 
     type ImageInfo = githubsource.ImageInfo;
 
@@ -76,7 +77,7 @@
                 JSON.stringify(repos.slice(0, 32))
             );
         } catch {
-            showToast('Could not save repository preferences');
+            showToast(t('Could not save repository preferences'));
         }
     }
 
@@ -134,6 +135,19 @@
     });
     let fileResults = $derived(filteredResults.filter(i => i.type === 'file'));
     let dirResults = $derived(filteredResults.filter(i => i.type === 'dir'));
+    let countText = $derived(
+        dirResults.length > 0
+            ? tn(
+                  '{shown} / {total}, {count} dir',
+                  '{shown} / {total}, {count} dirs',
+                  dirResults.length,
+                  {shown: fileResults.length, total: results.length}
+              )
+            : t('{shown} / {total}', {
+                  shown: fileResults.length,
+                  total: results.length,
+              })
+    );
 
     let selectedKey = $derived(getSelectedKey());
     let canGoUp = $derived(getCanGoUp());
@@ -203,7 +217,7 @@
         } catch {
             if (sequence === previewSequence) {
                 closePreview();
-                showToast('Could not load the wallpaper preview');
+                showToast(t('Could not load the wallpaper preview'));
             }
         }
     }
@@ -215,7 +229,7 @@
         const idx = repos.findIndex(r => r.url === current);
         if (idx >= 0) {
             repos.splice(idx, 1);
-            showToast('Removed from saved repos');
+            showToast(t('Removed from saved repos'));
         } else {
             let name = current.replace(/\/+$/, '');
             try {
@@ -231,7 +245,7 @@
                 }
             } catch {}
             repos.push({name, url: current});
-            showToast('Repo saved');
+            showToast(t('Repo saved'));
         }
         saveRepos(repos);
         savedRepos = repos;
@@ -262,8 +276,8 @@
             class="border-border text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] w-[30px] shrink-0 items-center justify-center border transition-colors disabled:opacity-35"
             onclick={handleGoUp}
             disabled={!canGoUp}
-            title="Go to parent directory"
-            aria-label="Go to parent directory"
+            title={t('Go to parent directory')}
+            aria-label={t('Go to parent directory')}
             ><svg
                 class="h-3.5 w-3.5"
                 viewBox="0 0 24 24"
@@ -276,8 +290,8 @@
             ></button
         >
         <FilterChip
-            label="Saved repos"
-            ariaLabel="Saved repositories"
+            label={t('Saved repos')}
+            ariaLabel={t('Saved repositories')}
             active={currentIsSaved}
             width={280}
             bind:open={savedReposOpen}
@@ -286,26 +300,26 @@
                 <div class="flex items-center justify-between px-3 pb-1 pt-1.5">
                     <span
                         class="text-fg-secondary text-[10px] font-semibold uppercase tracking-[0.14em]"
-                        >Saved repos</span
+                        >{t('Saved repos')}</span
                     >
                     <button
                         class="text-accent hover:text-accent-hover text-[11px] transition-colors"
                         onclick={toggleSaveRepo}
                         title={currentIsSaved
-                            ? 'Remove current from saved'
-                            : 'Save current repo'}
+                            ? t('Remove current from saved')
+                            : t('Save current repo')}
                     >
-                        {currentIsSaved ? 'Remove' : '+ Save current'}
+                        {currentIsSaved ? t('Remove') : t('+ Save current')}
                     </button>
                 </div>
                 {#if savedRepos.length === 0}
                     <div class="text-fg-secondary px-3 py-2.5 text-[11.5px]">
-                        No saved repos yet
+                        {t('No saved repos yet')}
                     </div>
                 {:else}
                     {#each savedRepos as repo}
                         <div
-                            class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] w-full cursor-pointer items-center gap-2 px-3 text-left text-[12px] transition-colors"
+                            class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] w-full cursor-pointer items-center gap-2 px-3 text-start text-[12px] transition-colors"
                             role="button"
                             tabindex="0"
                             onclick={() => loadSavedRepo(repo.url)}
@@ -325,8 +339,10 @@
                             <button
                                 class="text-fg-secondary hover:text-destructive flex h-5 w-5 shrink-0 items-center justify-center transition-colors"
                                 onclick={e => removeSavedRepo(e, repo.url)}
-                                aria-label="Remove {repo.name}"
-                                title="Remove"
+                                aria-label={t('Remove {name}', {
+                                    name: repo.name,
+                                })}
+                                title={t('Remove')}
                                 ><svg
                                     class="h-3 w-3"
                                     viewBox="0 0 24 24"
@@ -345,7 +361,8 @@
         </FilterChip>
         <input
             type="url"
-            aria-label="GitHub repository URL"
+            aria-label={t('GitHub repository URL')}
+            dir="ltr"
             bind:value={urlInput}
             placeholder="https://github.com/owner/repo"
             class="bg-bg-primary text-fg-primary border-border focus:border-accent h-[30px] min-w-[200px] flex-[2] border px-2.5 text-[12px] outline-none transition-colors"
@@ -356,26 +373,23 @@
             onclick={handleSubmit}
             disabled={isLoading || !urlInput.trim()}
         >
-            {isLoading ? 'Loading…' : 'Fetch'}
+            {isLoading ? t('Loading…') : t('Fetch')}
         </button>
         {#if currentFolder}
             <span
                 class="border-border text-fg-secondary flex h-[30px] max-w-[240px] items-center border px-2.5 font-mono text-[11.5px]"
                 title={currentFolder}
-                ><span class="truncate">{currentFolder}/</span></span
+                dir="ltr"><span class="truncate">{currentFolder}/</span></span
             >
         {/if}
-        <div class="ml-auto flex shrink-0 items-center gap-3">
+        <div class="ms-auto flex shrink-0 items-center gap-3">
             {#if results.length > 0}
                 <span class="text-fg-secondary text-[12px] tabular-nums"
-                    >{fileResults.length} / {results.length}{dirResults.length >
-                    0
-                        ? `, ${dirResults.length} dir${dirResults.length === 1 ? '' : 's'}`
-                        : ''}</span
+                    >{countText}</span
                 >
             {/if}
             <span class="text-fg-secondary text-[12px]"
-                >Palette preview on every card</span
+                >{t('Palette preview on every card')}</span
             >
             <CardSizeToggle />
         </div>
@@ -383,18 +397,20 @@
 
     <div bind:this={scrollEl} class="flex-1 overflow-y-auto p-5">
         {#if isLoading}
-            <LoadingState message="Fetching from GitHub…" />
+            <LoadingState message={t('Fetching from GitHub…')} />
         {:else if error}
             <EmptyState
-                title="Failed to load"
+                title={t('Failed to load')}
                 body={error}
-                actionLabel="Retry"
+                actionLabel={t('Retry')}
                 onaction={handleSubmit}
             />
         {:else if filteredResults.length === 0 && results.length === 0}
             <EmptyState
-                title="Nothing to show"
-                body="Enter a GitHub repository URL above and click Fetch to browse wallpapers and directories."
+                title={t('Nothing to show')}
+                body={t(
+                    'Enter a GitHub repository URL above and click Fetch to browse wallpapers and directories.'
+                )}
             >
                 {#snippet icon()}
                     <svg
@@ -415,9 +431,9 @@
             </EmptyState>
         {:else if filteredResults.length === 0 && results.length > 0}
             <EmptyState
-                title="No images match filter"
-                body="Try a different name or clear the filter."
-                actionLabel="Clear filter"
+                title={t('No images match filter')}
+                body={t('Try a different name or clear the filter.')}
+                actionLabel={t('Clear filter')}
                 onaction={() => {
                     setNameFilter('');
                     setHue('');
@@ -433,10 +449,12 @@
                 {#each filteredResults as item (item.path)}
                     {#if item.type === 'dir'}
                         <button
-                            class="bg-bg-secondary border-border hover:border-border-focus group flex cursor-pointer flex-col border text-left transition-colors duration-100"
+                            class="bg-bg-secondary border-border hover:border-border-focus group flex cursor-pointer flex-col border text-start transition-colors duration-100"
                             onclick={() => handleNavigate(item)}
                             type="button"
-                            aria-label="Open directory {item.name}"
+                            aria-label={t('Open directory {name}', {
+                                name: item.name,
+                            })}
                         >
                             <div
                                 class="bg-bg-primary text-fg-secondary group-hover:text-fg-primary flex aspect-[16/10] w-full items-center justify-center transition-colors"
@@ -460,11 +478,12 @@
                             >
                                 <span
                                     class="text-fg-primary truncate text-[13px] font-semibold"
-                                    title={item.name}>{item.name}/</span
+                                    title={item.name}
+                                    ><bdi dir="ltr">{item.name}/</bdi></span
                                 >
                                 <span
                                     class="text-fg-secondary font-mono text-[11px]"
-                                    >Folder</span
+                                    >{t('Folder')}</span
                                 >
                             </div>
                         </button>

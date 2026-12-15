@@ -6,6 +6,7 @@
         cancelPreview,
         getPreview,
     } from '$lib/stores/previews.svelte';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     type Dominant = {hex: string; weight: number};
 
@@ -39,19 +40,21 @@
 </script>
 
 {#if wallpaper}
-    <section class="flex flex-col gap-2.5" aria-label="Found in wallpaper">
+    <section class="flex flex-col gap-2.5" aria-label={t('Found in wallpaper')}>
         <h3
             class="text-fg-secondary text-[11px] font-semibold uppercase tracking-[0.08em]"
         >
-            Found in wallpaper
+            {t('Found in wallpaper')}
         </h3>
         <div
             class="bg-bg-surface flex h-[22px] w-full"
             data-found-bar
             role="img"
             aria-label={colors
-                ? `Dominant colors: ${colors.map(c => c.hex).join(', ')}`
-                : 'Dominant colors'}
+                ? t('Dominant colors: {colors}', {
+                      colors: colors.map(c => c.hex).join(', '),
+                  })
+                : t('Dominant colors')}
         >
             {#each colors ?? [] as c (c.hex)}
                 <span
@@ -66,8 +69,8 @@
         <div
             class="text-fg-secondary flex justify-between font-mono text-[10.5px]"
         >
-            <span>dominant</span>
-            <span>accents</span>
+            <span>{t('dominant')}</span>
+            <span>{t('accents')}</span>
         </div>
     </section>
 {/if}

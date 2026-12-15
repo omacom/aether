@@ -6,6 +6,7 @@ import type {
     wallpaper,
 } from '../../../wailsjs/go/models';
 import {formatFileSize} from './format';
+import {N_, t} from '$lib/i18n/i18n.svelte';
 
 export type SourceId = 'wallhaven' | 'github' | 'local' | 'favorites';
 
@@ -40,8 +41,8 @@ export interface WallpaperItem {
 const SOURCE_NAMES: Record<string, string> = {
     wallhaven: 'Wallhaven',
     github: 'GitHub',
-    local: 'Local',
-    favorites: 'Favorites',
+    local: N_('Local'),
+    favorites: N_('Favorites'),
 };
 
 export function isRemotePath(path: string): boolean {
@@ -52,8 +53,8 @@ export function isRemotePath(path: string): boolean {
 // A favorite shows the source where the user found it.
 export function sourceName(item: WallpaperItem): string {
     if (item.source === 'favorites')
-        return SOURCE_NAMES[item.favoriteType] ?? SOURCE_NAMES.favorites;
-    return SOURCE_NAMES[item.source];
+        return t(SOURCE_NAMES[item.favoriteType] ?? SOURCE_NAMES.favorites);
+    return t(SOURCE_NAMES[item.source]);
 }
 
 function parseResolution(
@@ -138,7 +139,7 @@ export function fromFavorite(fav: favoritesNs.Favorite): WallpaperItem {
     return {
         key: fav.path,
         source: 'favorites',
-        name: data.name || data.id || 'Wallpaper',
+        name: data.name || data.id || t('Wallpaper'),
         path: fav.path,
         remote,
         thumb,

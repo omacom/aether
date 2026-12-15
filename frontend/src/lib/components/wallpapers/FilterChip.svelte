@@ -70,7 +70,7 @@
         <div
             role="dialog"
             aria-label={ariaLabel ?? label}
-            class="bg-bg-secondary border-border shadow-(--shadow-panel) absolute left-0 top-full z-50 mt-1 max-w-[300px] border p-3"
+            class="bg-bg-secondary border-border shadow-(--shadow-panel) absolute start-0 top-full z-50 mt-1 max-w-[300px] border p-3"
             style:width="{width}px"
         >
             {@render children()}

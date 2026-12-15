@@ -25,8 +25,8 @@
 
 {#snippet chevron(sizeClass: string, strokeWidth: string)}
     <svg
-        class="{sizeClass} shrink-0 transition-transform duration-150 {expanded
-            ? 'rotate-90'
+        class="{sizeClass} shrink-0 transition-transform duration-150 rtl:-scale-x-100 {expanded
+            ? 'rotate-90 rtl:-rotate-90'
             : ''}"
         viewBox="0 0 24 24"
         fill="none"
@@ -47,7 +47,7 @@
             aria-expanded={expanded}
         >
             {@render chevron('h-2.5 w-2.5', '2.6')}
-            <span class="flex-1 text-left">{title}</span>
+            <span class="flex-1 text-start">{title}</span>
             {#if suffix}
                 <span
                     class="truncate font-medium normal-case tracking-normal {suffixAccent
@@ -64,7 +64,7 @@
     <section class="border-border border-b">
         <button
             type="button"
-            class="group flex w-full items-center gap-2 px-4 py-[11px] text-left"
+            class="group flex w-full items-center gap-2 px-4 py-[11px] text-start"
             onclick={() => (expanded = !expanded)}
             aria-expanded={expanded}
         >

@@ -1,4 +1,5 @@
 import {setActiveTab, showToast} from '$lib/stores/ui.svelte';
+import {t, tn} from '$lib/i18n/i18n.svelte';
 import {noteLoaded} from '$lib/stores/activeTheme.svelte';
 import {applyTheme} from '$lib/actions/themeActions';
 import {isValidHex} from '$lib/utils/color';
@@ -47,27 +48,55 @@ export async function importThemeFile(
         const {ImportFileDialog} = await import('../../../wailsjs/go/main/App');
         const result = await ImportFileDialog(fileType);
         if (!result?.colors?.some(isValidHex)) {
-            showToast('Import returned no colors');
+            showToast(t('Import returned no colors'));
             return false;
         }
         applyImportResult(result);
-        showImportResult(`Imported: ${result.name || fileType}`, result.colors);
+        showImportResult('imported', result.name || fileType, result.colors);
         return true;
     } catch (e: any) {
         // The dialog reports a cancel as an error. That is not a failure.
         if (e?.message?.includes('cancelled')) return false;
         console.error('Import error:', e);
-        showToast('Import failed: ' + (e?.message || JSON.stringify(e)));
+        showToast(
+            t('Import failed: {error}', {
+                error: e?.message || JSON.stringify(e),
+            })
+        );
         return false;
     }
 }
 
-function showImportResult(message: string, colors: string[]) {
+// The toast after an import or a theme load. It counts the colors that
+// Aether filled in.
+function showImportResult(
+    kind: 'imported' | 'loaded',
+    name: string,
+    colors: string[]
+) {
     const missing = 16 - colors.slice(0, 16).filter(isValidHex).length;
+    if (kind === 'imported') {
+        showToast(
+            missing
+                ? tn(
+                      'Imported: {name}. Aether filled {count} missing color.',
+                      'Imported: {name}. Aether filled {count} missing colors.',
+                      missing,
+                      {name}
+                  )
+                : t('Imported: {name}', {name})
+        );
+        return;
+    }
     showToast(
         missing
-            ? `${message}. Aether filled ${missing} missing ${missing === 1 ? 'color' : 'colors'}.`
-            : message
+            ? tn(
+                  'Loaded theme: {name}. Aether filled {count} missing color.',
+                  'Loaded theme: {name}. Aether filled {count} missing colors.',
+                  missing,
+                  {name}
+              )
+            : t('Loaded theme: {name}', {name})
     );
 }
 
@@ -76,7 +105,7 @@ function showImportResult(message: string, colors: string[]) {
 // Returns true when the editor received the colors.
 export function loadSystemThemeIntoEditor(theme: omarchy.Theme): boolean {
     if (!theme.colors?.some(isValidHex)) {
-        showToast('This theme has no editable colors.');
+        showToast(t('This theme has no editable colors.'));
         return false;
     }
     setPalette(theme.colors);
@@ -87,7 +116,7 @@ export function loadSystemThemeIntoEditor(theme: omarchy.Theme): boolean {
     setAdditionalImages(theme.wallpapers?.slice(1) ?? []);
     setAppOverrides({});
     setActiveTab('editor');
-    showImportResult(`Loaded theme: ${theme.name}`, theme.colors);
+    showImportResult('loaded', theme.name, theme.colors);
     return true;
 }
 
@@ -111,11 +140,11 @@ function loadBase16Preset(preset: base16.Preset): boolean {
 // The `Edit` button of a Base16 preset card.
 export function editBase16Preset(preset: base16.Preset): boolean {
     if (!loadBase16Preset(preset)) {
-        showToast('Import returned no colors');
+        showToast(t('Import returned no colors'));
         return false;
     }
     setActiveTab('editor');
-    showToast(`Imported: ${preset.name}`);
+    showToast(t('Imported: {name}', {name: preset.name}));
     return true;
 }
 
@@ -123,7 +152,7 @@ export function editBase16Preset(preset: base16.Preset): boolean {
 // stay on the Library, then run `Apply only`.
 export async function applyBase16Preset(preset: base16.Preset): Promise<void> {
     if (!loadBase16Preset(preset)) {
-        showToast('Import returned no colors');
+        showToast(t('Import returned no colors'));
         return;
     }
     await applyTheme();

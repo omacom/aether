@@ -19,6 +19,7 @@
         dismissOnboarding,
     } from '$lib/stores/ui.svelte';
     import {getCanUndo} from '$lib/stores/history.svelte';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     let wallpaper = $derived(getWallpaperPath());
     let hasContent = $derived(getCanUndo() || hasThemeContent());
@@ -46,8 +47,8 @@
     {:else}
         {#if sidebarVisible && !combined}
             <aside
-                class="bg-bg-secondary border-border flex w-[300px] shrink-0 flex-col border-r"
-                aria-label="Theme settings"
+                class="bg-bg-secondary border-border flex w-[300px] shrink-0 flex-col border-e"
+                aria-label={t('Theme settings')}
             >
                 <LeftPanel />
             </aside>
@@ -74,10 +75,10 @@
             </div>
         </div>
         <aside
-            aria-label={combined ? 'Theme tools' : 'Color inspector'}
+            aria-label={combined ? t('Theme tools') : t('Color inspector')}
             class="bg-bg-secondary border-border flex min-h-0 shrink-0 flex-col {stacked
                 ? 'h-[44%] border-t'
-                : 'w-[292px] border-l'} {stacked && getEyedropperActive()
+                : 'w-[292px] border-s'} {stacked && getEyedropperActive()
                 ? 'hidden'
                 : ''}"
         >

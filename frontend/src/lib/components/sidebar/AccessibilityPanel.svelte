@@ -7,18 +7,19 @@
         isValidHex,
         type ContrastLevel,
     } from '$lib/utils/color';
+    import {t, tn, N_} from '$lib/i18n/i18n.svelte';
 
     let expanded = $state(false);
 
     // Foreground and the six ANSI hues, each checked against the background.
     const ROWS = [
-        {index: 7, name: 'Foreground'},
-        {index: 1, name: 'Red'},
-        {index: 2, name: 'Green'},
-        {index: 3, name: 'Yellow'},
-        {index: 4, name: 'Blue'},
-        {index: 5, name: 'Magenta'},
-        {index: 6, name: 'Cyan'},
+        {index: 7, name: N_('Foreground')},
+        {index: 1, name: N_('Red')},
+        {index: 2, name: N_('Green')},
+        {index: 3, name: N_('Yellow')},
+        {index: 4, name: N_('Blue')},
+        {index: 5, name: N_('Magenta')},
+        {index: 6, name: N_('Cyan')},
     ] as const;
 
     let palette = $derived(getPalette());
@@ -36,7 +37,7 @@
     );
 
     function levelLabel(level: ContrastLevel): string {
-        return level === 'fail' ? 'Fail' : level;
+        return level === 'fail' ? t('Fail') : level;
     }
 
     function levelClass(level: ContrastLevel): string {
@@ -48,8 +49,13 @@
 </script>
 
 <ExpandableSection
-    title="Accessibility"
-    suffix="{passing} of {rows.length} pass AA"
+    title={t('Accessibility')}
+    suffix={tn(
+        '{count} of {total} pass AA',
+        '{count} of {total} pass AA',
+        passing,
+        {total: rows.length}
+    )}
     contentClass="px-4 pb-3.5"
     bind:expanded
 >
@@ -57,18 +63,21 @@
         {#each rows as row (row.index)}
             <div
                 class="flex h-6 items-center gap-2 text-[11.5px]"
-                title="{row.name} on background: {row.ratio.toFixed(2)}:1"
+                title={t('{color} on background: {ratio}:1', {
+                    color: t(row.name),
+                    ratio: row.ratio.toFixed(2),
+                })}
             >
                 <span
                     class="outline-border h-3 w-3 shrink-0 outline outline-1"
                     style:background-color={row.hex}
                 ></span>
-                <span class="text-fg-secondary flex-1">{row.name}</span>
+                <span class="text-fg-secondary flex-1">{t(row.name)}</span>
                 <span class="text-fg-dimmed font-mono text-[11px] font-medium"
                     >{row.ratio.toFixed(1)}:1</span
                 >
                 <span
-                    class="w-[34px] text-right font-mono text-[10.5px] font-semibold {levelClass(
+                    class="w-[34px] text-end font-mono text-[10.5px] font-semibold {levelClass(
                         row.level
                     )}">{levelLabel(row.level)}</span
                 >
@@ -81,14 +90,14 @@
             style:background-color={palette[0]}
             style:color={palette[7]}
         >
-            Sample
+            {t('Sample')}
         </div>
         <div
             class="outline-border flex h-6 flex-1 items-center justify-center text-[11px] outline outline-1"
             style:background-color={palette[7]}
             style:color={palette[0]}
         >
-            Sample
+            {t('Sample')}
         </div>
     </div>
 </ExpandableSection>

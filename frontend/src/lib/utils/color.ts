@@ -1,4 +1,5 @@
 import {showToast} from '$lib/stores/ui.svelte';
+import {t} from '$lib/i18n/i18n.svelte';
 import {DEFAULT_PALETTE} from '$lib/types/theme';
 
 /**
@@ -36,14 +37,14 @@ export function bestInk(hex: string): string {
     return contrastRatio(hex, dark) >= contrastRatio(hex, light) ? dark : light;
 }
 
-/** Mix color a toward color b by t in [0, 1], in sRGB. */
-export function mixColors(a: string, b: string, t: number): string {
+/** Mix color a toward color b by ratio in [0, 1], in sRGB. */
+export function mixColors(a: string, b: string, ratio: number): string {
     const x = hexToRgb(a);
     const y = hexToRgb(b);
     return rgbToHex(
-        Math.round(x.r + (y.r - x.r) * t),
-        Math.round(x.g + (y.g - x.g) * t),
-        Math.round(x.b + (y.b - x.b) * t)
+        Math.round(x.r + (y.r - x.r) * ratio),
+        Math.round(x.g + (y.g - x.g) * ratio),
+        Math.round(x.b + (y.b - x.b) * ratio)
     );
 }
 
@@ -148,12 +149,12 @@ export function hexToHsl(hex: string): {h: number; s: number; l: number} {
     return {h: h * 360, s: s * 100, l: l * 100};
 }
 
-function hue2rgb(p: number, q: number, t: number): number {
-    if (t < 0) t += 1;
-    if (t > 1) t -= 1;
-    if (t < 1 / 6) return p + (q - p) * 6 * t;
-    if (t < 1 / 2) return q;
-    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+function hue2rgb(p: number, q: number, h: number): number {
+    if (h < 0) h += 1;
+    if (h > 1) h -= 1;
+    if (h < 1 / 6) return p + (q - p) * 6 * h;
+    if (h < 1 / 2) return q;
+    if (h < 2 / 3) return p + (q - p) * (2 / 3 - h) * 6;
     return p;
 }
 
@@ -269,8 +270,8 @@ export function oklchToHex(l: number, c: number, h: number): string {
 export function copyColor(hex: string): void {
     navigator.clipboard
         .writeText(hex)
-        .then(() => showToast(`Copied ${hex}`))
-        .catch(() => showToast(`Failed to copy ${hex}`));
+        .then(() => showToast(t('Copied {hex}', {hex})))
+        .catch(() => showToast(t('Failed to copy {hex}', {hex})));
 }
 
 // WCAG 2.1 relative luminance — gamma-decode sRGB channels, then weight by

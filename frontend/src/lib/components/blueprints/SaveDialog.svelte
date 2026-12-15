@@ -16,6 +16,7 @@
     } from '$lib/stores/theme.svelte';
     import Modal from '$lib/components/shared/Modal.svelte';
     import DialogFooter from '$lib/components/shared/DialogFooter.svelte';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     let {
         open = true,
@@ -49,7 +50,7 @@
     });
 
     let nameError = $derived(
-        attemptedSubmit && !name.trim() ? 'Theme name is required' : ''
+        attemptedSubmit && !name.trim() ? t('Theme name is required') : ''
     );
 
     // Esc/backdrop dismissal goes through Modal's onclose, which we override
@@ -112,7 +113,7 @@
             }
             await doSave(request, id);
         } catch {
-            if (id === requestId) showToast('Failed to save');
+            if (id === requestId) showToast(t('Failed to save'));
         } finally {
             if (id === requestId) isSaving = false;
         }
@@ -134,10 +135,10 @@
             if (id !== requestId || !open) return;
             pendingSave = null;
             showOverrideConfirm = false;
-            showToast(`Saved: ${request.name}`);
+            showToast(t('Saved: {name}', {name: request.name}));
             onsave(request.name);
         } catch {
-            if (id === requestId) showToast('Failed to save');
+            if (id === requestId) showToast(t('Failed to save'));
         } finally {
             if (id === requestId) isSaving = false;
         }
@@ -151,9 +152,11 @@
     z="z-40"
     bare
     panelClass="w-[420px]"
-    label={showOverrideConfirm ? 'Override existing theme' : 'Save blueprint'}
+    label={showOverrideConfirm
+        ? t('Override existing theme')
+        : t('Save blueprint')}
 >
-    <div class="flex h-1.5" aria-hidden="true">
+    <div class="flex h-1.5" dir="ltr" aria-hidden="true">
         {#each getPalette() as color}
             <span class="flex-1" style:background-color={color}></span>
         {/each}
@@ -161,10 +164,12 @@
     {#if showOverrideConfirm}
         <div class="px-5 pb-5 pt-[18px]">
             <h3 class="text-fg-primary mb-1 text-[14px] font-semibold">
-                Override existing theme?
+                {t('Override existing theme?')}
             </h3>
             <p class="text-fg-dimmed text-[12px] leading-relaxed">
-                A theme named "{pendingSave?.name}" already exists.
+                {t('A theme named "{name}" already exists.', {
+                    name: pendingSave?.name ?? '',
+                })}
             </p>
         </div>
         <DialogFooter>
@@ -172,30 +177,31 @@
                 type="button"
                 class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary h-8 px-3.5 text-[12px] transition-colors disabled:opacity-50"
                 disabled={isSaving}
-                onclick={handleClose}>Cancel</button
+                onclick={handleClose}>{t('Cancel')}</button
             >
             <button
                 type="button"
                 class="bg-accent hover:bg-accent-hover text-accent-fg h-8 px-4 text-[12px] font-semibold transition-colors disabled:opacity-50"
                 onclick={handleOverride}
                 disabled={isSaving}
-                >{isSaving ? 'Saving...' : 'Override'}</button
+                >{isSaving ? t('Saving...') : t('Override')}</button
             >
         </DialogFooter>
     {:else}
         <div class="flex flex-col gap-3.5 px-5 pb-5 pt-[18px]">
             <div>
                 <h3 class="text-fg-primary mb-1 text-[14px] font-semibold">
-                    Save blueprint
+                    {t('Save blueprint')}
                 </h3>
                 <p class="text-fg-secondary text-[12px] leading-relaxed">
-                    Save the palette, adjustments, app overrides and wallpaper
-                    in the Library. Your desktop stays the same.
+                    {t(
+                        'Save the palette, adjustments, app overrides and wallpaper in the Library. Your desktop stays the same.'
+                    )}
                 </p>
             </div>
             <label class="flex flex-col gap-1.5">
                 <span class="text-fg-secondary text-[12px] font-medium"
-                    >Theme name</span
+                    >{t('Theme name')}</span
                 >
                 <input
                     bind:this={nameInput}
@@ -203,7 +209,7 @@
                     class="bg-bg-primary text-fg-primary h-[34px] border px-2.5 text-[13px] outline-none disabled:opacity-60 {nameError
                         ? 'border-destructive'
                         : 'border-border focus:border-accent'}"
-                    placeholder="e.g. Midnight Aurora"
+                    placeholder={t('e.g. Midnight Aurora')}
                     bind:value={name}
                     disabled={isSaving}
                     aria-invalid={!!nameError}
@@ -224,14 +230,14 @@
                 type="button"
                 class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary h-8 px-3.5 text-[12px] transition-colors disabled:opacity-50"
                 disabled={isSaving}
-                onclick={handleClose}>Cancel</button
+                onclick={handleClose}>{t('Cancel')}</button
             >
             <button
                 type="button"
                 class="bg-accent hover:bg-accent-hover text-accent-fg h-8 px-4 text-[12px] font-semibold transition-colors disabled:opacity-50"
                 onclick={handleSave}
                 disabled={!name.trim() || isSaving}
-                >{isSaving ? 'Saving...' : 'Save'}</button
+                >{isSaving ? t('Saving...') : t('Save')}</button
             >
         </DialogFooter>
     {/if}

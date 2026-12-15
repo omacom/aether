@@ -1,13 +1,50 @@
+import {getFormatLocale, t, tn} from '$lib/i18n/i18n.svelte';
+
+const numberFormats = new Map<string, Intl.NumberFormat>();
+
+// A number with a fixed count of decimals in the active language, without
+// group separators, as toFixed() writes it in English.
+function formatFixed(value: number, digits: number): string {
+    const locale = getFormatLocale();
+    const key = `${locale}:${digits}`;
+    let format = numberFormats.get(key);
+    if (!format) {
+        format = new Intl.NumberFormat(locale, {
+            minimumFractionDigits: digits,
+            maximumFractionDigits: digits,
+            useGrouping: false,
+        });
+        numberFormats.set(key, format);
+    }
+    return format.format(value);
+}
+
 // Formats a byte count for card metadata, such as "1.2 MB". Returns an
 // empty string for a missing or zero size.
 export function formatFileSize(bytes: number): string {
     if (!bytes) return '';
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    if (bytes < 1024) return `${formatFixed(bytes, 0)} B`;
+    if (bytes < 1024 * 1024) return `${formatFixed(bytes / 1024, 0)} KB`;
+    return `${formatFixed(bytes / (1024 * 1024), 1)} MB`;
 }
 
-const RELATIVE_TIME = new Intl.RelativeTimeFormat('en', {numeric: 'auto'});
+const relativeTimeFormats = new Map<string, Intl.RelativeTimeFormat>();
+
+// The relative time format of the active language.
+function relativeTime(): Intl.RelativeTimeFormat {
+    const locale = getFormatLocale();
+    let format = relativeTimeFormats.get(locale);
+    if (!format) {
+        format = new Intl.RelativeTimeFormat(locale, {numeric: 'auto'});
+        relativeTimeFormats.set(locale, format);
+    }
+    return format;
+}
+
+// The text "Saved {time}" for a relative time, such as "2 days ago".
+function savedAgo(value: number, unit: Intl.RelativeTimeFormatUnit): string {
+    return t('Saved {time}', {time: relativeTime().format(-value, unit)});
+}
 
 // Formats the save time of a blueprint for its card, such as "Saved 2 days
 // ago" or "Saved last week". Returns an empty string for a missing time.
@@ -15,21 +52,16 @@ const RELATIVE_TIME = new Intl.RelativeTimeFormat('en', {numeric: 'auto'});
 export function formatSavedAgo(timestamp: number, now = Date.now()): string {
     if (!timestamp) return '';
     const seconds = Math.max(0, Math.floor((now - timestamp) / 1000));
-    if (seconds < 60) return 'Saved just now';
+    if (seconds < 60) return t('Saved just now');
     const minutes = Math.floor(seconds / 60);
-    if (minutes < 60)
-        return `Saved ${RELATIVE_TIME.format(-minutes, 'minute')}`;
+    if (minutes < 60) return savedAgo(minutes, 'minute');
     const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `Saved ${RELATIVE_TIME.format(-hours, 'hour')}`;
+    if (hours < 24) return savedAgo(hours, 'hour');
     const days = Math.floor(hours / 24);
-    if (days < 7) return `Saved ${RELATIVE_TIME.format(-days, 'day')}`;
-    if (days < 30) {
-        return `Saved ${RELATIVE_TIME.format(-Math.floor(days / 7), 'week')}`;
-    }
-    if (days < 365) {
-        return `Saved ${RELATIVE_TIME.format(-Math.floor(days / 30), 'month')}`;
-    }
-    return `Saved ${RELATIVE_TIME.format(-Math.floor(days / 365), 'year')}`;
+    if (days < 7) return savedAgo(days, 'day');
+    if (days < 30) return savedAgo(Math.floor(days / 7), 'week');
+    if (days < 365) return savedAgo(Math.floor(days / 30), 'month');
+    return savedAgo(Math.floor(days / 365), 'year');
 }
 
 export interface BlueprintMetaInput {
@@ -45,10 +77,10 @@ export function formatBlueprintMeta(
     now = Date.now()
 ): string {
     const parts = [formatSavedAgo(input.timestamp, now)];
-    if (input.light) parts.push('light');
+    if (input.light) parts.push(t('light'));
     if (input.overrideCount) {
         parts.push(
-            `${input.overrideCount} ${input.overrideCount === 1 ? 'override' : 'overrides'}`
+            tn('{count} override', '{count} overrides', input.overrideCount)
         );
     }
     return parts.filter(Boolean).join(' · ');

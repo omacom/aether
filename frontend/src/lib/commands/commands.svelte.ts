@@ -24,6 +24,7 @@ import {
     extractColors,
     saveThemeAsNew,
 } from '$lib/actions/themeActions';
+import {N_, t} from '$lib/i18n/i18n.svelte';
 
 export type Command = {
     id: string;
@@ -39,95 +40,119 @@ export type Command = {
 
 const hasWallpaper = () => !!getWallpaperPath();
 
+// The label and the category of a command in the active language. The
+// palette searches the label, the category and the keywords. A translated
+// command keeps its English label and category in the keywords, so an
+// English search still finds it.
+function translate(command: Command): Command {
+    const label = t(command.label);
+    const category = t(command.category);
+    const english = [
+        label === command.label ? '' : command.label,
+        category === command.category ? '' : command.category,
+    ]
+        .filter(Boolean)
+        .join(' ');
+    if (!english) return command;
+    return {
+        ...command,
+        label,
+        category,
+        keywords: [command.keywords, english].filter(Boolean).join(' '),
+    };
+}
+
+// The commands of the palette. Call it in a `$derived` or in markup: the
+// labels follow the active language.
 export function buildCommands(): Command[] {
-    return [
+    const commands: Command[] = [
         {
             id: 'nav.editor',
-            label: 'Go to Editor',
-            category: 'Navigate',
+            label: N_('Go to Editor'),
+            category: N_('Navigate'),
             keywords: 'theme palette',
             run: () => setActiveTab('editor'),
         },
         {
             id: 'nav.wallhaven',
-            label: 'Go to Wallhaven',
-            category: 'Navigate',
+            label: N_('Go to Wallhaven'),
+            category: N_('Navigate'),
             keywords: 'browse online wallpapers',
             run: () => setActiveTab('wallhaven'),
         },
         {
             id: 'nav.github',
-            label: 'Go to GitHub',
-            category: 'Navigate',
+            label: N_('Go to GitHub'),
+            category: N_('Navigate'),
             keywords: 'repository wallpapers source',
             run: () => setActiveTab('github'),
         },
         {
             id: 'nav.local',
-            label: 'Go to Local',
-            category: 'Navigate',
+            label: N_('Go to Local'),
+            category: N_('Navigate'),
             keywords: 'browse files',
             run: () => setActiveTab('local'),
         },
         {
             id: 'nav.favorites',
-            label: 'Go to Favorites',
-            category: 'Navigate',
+            label: N_('Go to Favorites'),
+            category: N_('Navigate'),
             run: () => setActiveTab('favorites'),
         },
         {
             id: 'nav.blueprints',
-            label: 'Go to Blueprints',
-            category: 'Navigate',
+            label: N_('Go to Blueprints'),
+            category: N_('Navigate'),
             keywords: 'saved themes presets',
             run: () => setActiveTab('blueprints'),
         },
         {
             id: 'nav.system',
-            label: 'Go to Omarchy',
-            category: 'Navigate',
+            label: N_('Go to Omarchy'),
+            category: N_('Navigate'),
             keywords: 'themes omarchy',
             run: () => setActiveTab('system'),
         },
         {
             id: 'nav.settings',
-            label: 'Go to Settings',
-            category: 'Navigate',
+            label: N_('Go to Settings'),
+            category: N_('Navigate'),
             keywords: 'preferences wallpaper folder',
             run: () => setActiveTab('settings'),
         },
 
         {
             id: 'theme.apply',
-            label: 'Apply only',
-            category: 'Theme',
+            label: N_('Apply only'),
+            category: N_('Theme'),
             shortcut: 'Ctrl+Enter',
             keywords: 'apply theme publish install',
             run: applyTheme,
             disabled: () =>
-                getIsApplying() ? 'A theme is being applied' : undefined,
+                getIsApplying() ? t('A theme is being applied') : undefined,
         },
         {
             id: 'theme.saveAs',
-            label: 'Save and apply as new theme...',
-            category: 'Theme',
+            label: N_('Save and apply as new theme...'),
+            category: N_('Theme'),
             shortcut: 'Ctrl+J',
             keywords: 'name folder publish install',
             run: saveThemeAsNew,
             disabled: () =>
-                getIsApplying() ? 'A theme is being applied' : undefined,
+                getIsApplying() ? t('A theme is being applied') : undefined,
         },
         {
             id: 'theme.toggleLight',
-            label: 'Switch between light and dark mode',
-            category: 'Theme',
+            label: N_('Switch between light and dark mode'),
+            category: N_('Theme'),
             keywords: 'invert appearance',
             run: () => changePaletteMode(!getLightMode()),
         },
         {
             id: 'theme.resetAdjustments',
-            label: 'Reset palette adjustments',
-            category: 'Theme',
+            label: N_('Reset palette adjustments'),
+            category: N_('Theme'),
             keywords: 'revert sliders',
             run: () => {
                 const snapshot = getHistorySnapshot();
@@ -145,40 +170,40 @@ export function buildCommands(): Command[] {
 
         {
             id: 'edit.undo',
-            label: 'Undo',
-            category: 'Edit',
+            label: N_('Undo'),
+            category: N_('Edit'),
             shortcut: 'Ctrl+Z',
             run: undoAction,
-            disabled: () => (getCanUndo() ? undefined : 'Nothing to undo'),
+            disabled: () => (getCanUndo() ? undefined : t('Nothing to undo')),
         },
         {
             id: 'edit.redo',
-            label: 'Redo',
-            category: 'Edit',
+            label: N_('Redo'),
+            category: N_('Edit'),
             shortcut: 'Ctrl+Shift+Z',
             run: redoAction,
-            disabled: () => (getCanRedo() ? undefined : 'Nothing to redo'),
+            disabled: () => (getCanRedo() ? undefined : t('Nothing to redo')),
         },
 
         {
             id: 'wallpaper.change',
-            label: 'Change wallpaper…',
-            category: 'Wallpaper',
+            label: N_('Change wallpaper…'),
+            category: N_('Wallpaper'),
             keywords: 'open file browse image',
             run: changeWallpaper,
         },
         {
             id: 'wallpaper.extract',
-            label: 'Extract palette from wallpaper',
-            category: 'Wallpaper',
+            label: N_('Extract palette from wallpaper'),
+            category: N_('Wallpaper'),
             keywords: 'colors generate',
             visible: hasWallpaper,
             run: extractColors,
         },
         {
             id: 'wallpaper.edit',
-            label: 'Open image editor',
-            category: 'Wallpaper',
+            label: N_('Open image editor'),
+            category: N_('Wallpaper'),
             keywords: 'crop adjust filters rotate',
             visible: hasWallpaper,
             run: () => setImageEditorOpen(true),
@@ -186,32 +211,33 @@ export function buildCommands(): Command[] {
 
         {
             id: 'view.zoomIn',
-            label: 'Zoom in',
-            category: 'View',
+            label: N_('Zoom in'),
+            category: N_('View'),
             shortcut: 'Ctrl++',
             run: zoomIn,
         },
         {
             id: 'view.zoomOut',
-            label: 'Zoom out',
-            category: 'View',
+            label: N_('Zoom out'),
+            category: N_('View'),
             shortcut: 'Ctrl+-',
             run: zoomOut,
         },
         {
             id: 'view.zoomReset',
-            label: 'Reset zoom',
-            category: 'View',
+            label: N_('Reset zoom'),
+            category: N_('View'),
             shortcut: 'Ctrl+0',
             run: resetZoom,
         },
         {
             id: 'view.keymap',
-            label: 'Show keyboard shortcuts',
-            category: 'View',
+            label: N_('Show keyboard shortcuts'),
+            category: N_('View'),
             shortcut: 'Ctrl+K',
             keywords: 'help',
             run: () => setKeymapOpen(true),
         },
     ];
+    return commands.map(translate);
 }

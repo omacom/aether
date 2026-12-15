@@ -20,6 +20,7 @@
     import SearchIcon from '$lib/components/shared/SearchIcon.svelte';
     import {setVisibleItems} from '$lib/stores/wallpapers.svelte';
     import {fromWallhaven} from '$lib/utils/wallpaper-items';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     let scrollContainer = $state<HTMLDivElement | null>(null);
     let sentinel = $state<HTMLDivElement | null>(null);
@@ -65,23 +66,28 @@
 
     <div class="flex-1 overflow-y-auto p-5" bind:this={scrollContainer}>
         {#if getIsSearching() && getResults().length === 0}
-            <LoadingState message="Searching wallhaven…" />
+            <LoadingState message={t('Searching wallhaven…')} />
         {:else if getSearchError() && getResults().length === 0}
             <EmptyState
-                title="Search failed"
+                title={t('Search failed')}
                 body={getSearchError()}
-                actionLabel="Retry"
+                actionLabel={t('Retry')}
                 onaction={search}
             />
         {:else if getResults().length === 0}
             <EmptyState
                 title={getQuery()
-                    ? 'No matches found'
-                    : 'No wallpapers to show'}
+                    ? t('No matches found')
+                    : t('No wallpapers to show')}
                 body={getQuery()
-                    ? `Nothing on wallhaven matches "${getQuery()}" with the current filters. Try a different query or reset filters.`
-                    : 'Try a search term, or browse by category and purity to discover wallpapers.'}
-                actionLabel={getQuery() ? 'Clear search' : undefined}
+                    ? t(
+                          'Nothing on wallhaven matches "{query}" with the current filters. Try a different query or reset filters.',
+                          {query: getQuery()}
+                      )
+                    : t(
+                          'Try a search term, or browse by category and purity to discover wallpapers.'
+                      )}
+                actionLabel={getQuery() ? t('Clear search') : undefined}
                 onaction={getQuery()
                     ? () => {
                           setQuery('');
@@ -105,7 +111,7 @@
                     <span>{getSearchError()}</span>
                     <button
                         class="text-accent hover:text-accent-hover"
-                        onclick={loadMore}>Retry</button
+                        onclick={loadMore}>{t('Retry')}</button
                     >
                 </div>
             {:else if getHasMore()}
@@ -116,14 +122,14 @@
                         disabled={getIsLoadingMore()}
                         onclick={loadMore}
                     >
-                        {getIsLoadingMore() ? 'Loading…' : 'Load more'}
+                        {getIsLoadingMore() ? t('Loading…') : t('Load more')}
                     </button>
                 </div>
             {:else}
                 <div
                     class="text-fg-secondary flex h-12 items-center justify-center text-[11.5px]"
                 >
-                    End of results
+                    {t('End of results')}
                 </div>
             {/if}
         {/if}

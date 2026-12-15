@@ -15,6 +15,7 @@
     } from '$lib/constants/colors';
     import ExpandableSection from '$lib/components/shared/ExpandableSection.svelte';
     import PaletteStrip from '$lib/components/shared/PaletteStrip.svelte';
+    import {t, tn, formatNumber} from '$lib/i18n/i18n.svelte';
 
     // `list` is the grouped list. `cards` shows 8 mode cards and an `All`
     // button that opens the grouped list below them.
@@ -40,7 +41,7 @@
     });
 
     let selectedLabel = $derived(
-        EXTRACTION_MODES.find(m => m.value === selectedMode)?.label ?? ''
+        t(EXTRACTION_MODES.find(m => m.value === selectedMode)?.label ?? '')
     );
 
     function activeInGroup(groupId: ExtractionModeGroup) {
@@ -137,13 +138,13 @@
                 <button
                     type="button"
                     onclick={() => handleModeChange(mode.value)}
-                    title={mode.description}
+                    title={t(mode.description)}
                     aria-pressed={isActive}
-                    class="flex h-[30px] w-full items-center gap-2.5 pl-2.5 pr-2 text-left text-[12px] transition-colors duration-100 {isActive
-                        ? 'bg-bg-elevated text-fg-primary shadow-[inset_2px_0_0_var(--color-accent)]'
+                    class="flex h-[30px] w-full items-center gap-2.5 pe-2 ps-2.5 text-start text-[12px] transition-colors duration-100 {isActive
+                        ? 'bg-bg-elevated text-fg-primary shadow-[inset_2px_0_0_var(--color-accent)] rtl:shadow-[inset_-2px_0_0_var(--color-accent)]'
                         : 'text-fg-secondary hover:bg-bg-hover hover:text-fg-primary'}"
                 >
-                    <span class="min-w-0 flex-1 truncate">{mode.label}</span>
+                    <span class="min-w-0 flex-1 truncate">{t(mode.label)}</span>
                     {#if getWallpaperPath()}
                         <PaletteStrip
                             colors={strip}
@@ -170,10 +171,10 @@
                     {@const active = activeInGroup(group.id)}
                     <ExpandableSection
                         variant="group"
-                        title={group.label}
+                        title={t(group.label)}
                         suffix={!isOpen && active
-                            ? active.label
-                            : String(items.length)}
+                            ? t(active.label)
+                            : formatNumber(items.length)}
                         suffixAccent={!isOpen && !!active}
                         bind:expanded={openGroups[group.id]}
                     >
@@ -186,12 +187,12 @@
 {/snippet}
 
 {#if variant === 'cards'}
-    <section class="flex flex-col gap-2" aria-label="Extraction mode">
+    <section class="flex flex-col gap-2" aria-label={t('Extraction mode')}>
         <div class="flex items-baseline justify-between">
             <h3
                 class="text-fg-secondary text-[11px] font-semibold uppercase tracking-[0.08em]"
             >
-                Extraction mode
+                {t('Extraction mode')}
             </h3>
             <button
                 type="button"
@@ -199,10 +200,16 @@
                 aria-expanded={showAll}
                 onclick={toggleAll}
                 title={showAll
-                    ? 'Show popular modes'
-                    : `Show all ${EXTRACTION_MODES.length} extraction modes`}
+                    ? t('Show popular modes')
+                    : tn(
+                          'Show all {count} extraction mode',
+                          'Show all {count} extraction modes',
+                          EXTRACTION_MODES.length
+                      )}
             >
-                {showAll ? 'Show fewer' : `All ${EXTRACTION_MODES.length}`}
+                {showAll
+                    ? t('Show fewer')
+                    : tn('All {count}', 'All {count}', EXTRACTION_MODES.length)}
             </button>
         </div>
         {#if showAll}
@@ -215,30 +222,31 @@
                     <button
                         type="button"
                         onclick={() => handleModeChange(mode.value)}
-                        title={mode.description}
+                        title={t(mode.description)}
                         aria-pressed={isActive}
-                        class="flex min-w-0 flex-col gap-[7px] border px-2 pb-[9px] pt-2 text-left text-[12px] font-medium transition-colors duration-100 {isActive
+                        class="flex min-w-0 flex-col gap-[7px] border px-2 pb-[9px] pt-2 text-start text-[12px] font-medium transition-colors duration-100 {isActive
                             ? 'border-accent bg-bg-elevated text-fg-primary'
                             : 'border-border bg-bg-surface text-fg-secondary hover:border-border-focus hover:text-fg-primary'}"
                     >
                         {#if getWallpaperPath()}
                             <PaletteStrip colors={strip} class="h-3.5 w-full" />
                         {/if}
-                        <span>{mode.label}</span>
+                        <span>{t(mode.label)}</span>
                     </button>
                 {/each}
             </div>
             {#if !cardModes.some(mode => mode.value === selectedMode)}
                 <button
-                    class="border-accent bg-accent-muted text-fg-primary border px-2 py-2 text-left text-[12px]"
-                    onclick={toggleAll}>Selected: {selectedLabel}</button
+                    class="border-accent bg-accent-muted text-fg-primary border px-2 py-2 text-start text-[12px]"
+                    onclick={toggleAll}
+                    >{t('Selected: {mode}', {mode: selectedLabel})}</button
                 >
             {/if}
         {/if}
     </section>
 {:else}
     <ExpandableSection
-        title="Extraction mode"
+        title={t('Extraction mode')}
         suffix={selectedLabel}
         contentClass="px-2.5 pb-3"
         bind:expanded

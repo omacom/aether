@@ -19,6 +19,7 @@
     } from '$lib/stores/ui.svelte';
     import {bestInk, copyColor, isValidHex} from '$lib/utils/color';
     import ContextMenu from '$lib/components/shared/ContextMenu.svelte';
+    import {t, tn} from '$lib/i18n/i18n.svelte';
 
     let colors = $derived(getThemeColors());
     let native = $derived(getNativeColors());
@@ -45,19 +46,19 @@
         const items = [
             {
                 kind: 'item' as const,
-                label: 'Edit color…',
+                label: t('Edit color…'),
                 onSelect: () => openExtendedColorPicker(key),
                 kbd: 'Click',
             },
             {
                 kind: 'item' as const,
-                label: 'Copy hex',
+                label: t('Copy hex'),
                 onSelect: () => copyColor(colors[key]),
                 kbd: 'Ctrl+Click',
             },
             {
                 kind: 'item' as const,
-                label: 'Pick from wallpaper',
+                label: t('Pick from wallpaper'),
                 disabled: !getWallpaperPath(),
                 onSelect: () => {
                     openExtendedColorPicker(key);
@@ -68,7 +69,7 @@
         if (!SHADE_KEYS.includes(key)) {
             items.push({
                 kind: 'item' as const,
-                label: selected[key] ? 'Deselect' : 'Add to selection',
+                label: selected[key] ? t('Deselect') : t('Add to selection'),
                 onSelect: () => toggleExtColorSelection(key),
                 kbd: 'Shift+Click',
             });
@@ -78,13 +79,35 @@
                 ...items,
                 {
                     kind: 'item' as const,
-                    label: 'Reset to auto',
+                    label: t('Reset to auto'),
                     onSelect: () => clearExtendedColor(key),
                 },
             ];
         }
         return items;
     });
+
+    type ShadeState = 'pinned' | 'automatic' | '';
+
+    function roleLabel(name: string, hex: string, state: ShadeState): string {
+        const params = {name, hex};
+        if (state === 'pinned') return t('{name} {hex}, pinned', params);
+        if (state === 'automatic') return t('{name} {hex}, automatic', params);
+        return `${name} ${hex}`;
+    }
+
+    function roleTitle(name: string, hex: string, state: ShadeState): string {
+        const params = {name, hex};
+        const first =
+            state === 'pinned'
+                ? t('{name} · {hex} · pinned', params)
+                : state === 'automatic'
+                  ? t('{name} · {hex} · automatic', params)
+                  : `${name} · ${hex}`;
+        return `${first}\n${t(
+            'Click to edit · Ctrl+click to copy · Right-click for options'
+        )}`;
+    }
 </script>
 
 <section
@@ -96,20 +119,22 @@
             id="theme-colors-heading"
             class="text-fg-primary text-[14px] font-semibold"
         >
-            Theme colors
+            {t('Theme colors')}
         </h2>
         <span class="text-fg-secondary text-[12px]"
-            >Edit a shade to pin it.</span
+            >{t('Edit a shade to pin it.')}</span
         >
         {#if pinned.length}
             <button
-                class="text-accent ml-auto text-[12px] hover:underline"
+                class="text-accent ms-auto text-[12px] hover:underline"
                 onclick={() => clearExtendedColors(pinned)}
-                title="Reset all pinned shades to automatic values"
+                title={t('Reset all pinned shades to automatic values')}
             >
-                Reset {pinned.length} pinned {pinned.length === 1
-                    ? 'shade'
-                    : 'shades'}
+                {tn(
+                    'Reset {count} pinned shade',
+                    'Reset {count} pinned shades',
+                    pinned.length
+                )}
             </button>
         {/if}
     </div>
@@ -123,10 +148,10 @@
                       ? '@[456px]:col-span-3'
                       : '@[456px]:col-span-2'}"
                 role="group"
-                aria-label={group.label}
+                aria-label={t(group.label)}
             >
                 <h3 class="text-fg-secondary text-[11.5px] font-medium">
-                    {group.label}
+                    {t(group.label)}
                 </h3>
                 <div class="flex gap-1.5">
                     {#each group.roles as { key, label, name } (key)}
@@ -143,19 +168,21 @@
                             class:active
                             style:background-color={hex}
                             style:color={bestInk(hex)}
-                            aria-label="{name} {hex.toUpperCase()}{state
-                                ? `, ${state}`
-                                : ''}"
+                            aria-label={roleLabel(
+                                t(name),
+                                hex.toUpperCase(),
+                                state
+                            )}
                             aria-pressed={active || !!selected[key]}
                             data-color-role={key}
                             onclick={e => handleClick(e, key)}
                             oncontextmenu={e => openMenu(e, key)}
-                            title={`${name} · ${hex.toUpperCase()}${state ? ` · ${state}` : ''}\nClick to edit · Ctrl+click to copy · Right-click for options`}
+                            title={roleTitle(t(name), hex.toUpperCase(), state)}
                         >
-                            <span class="truncate">{label}</span>
+                            <span class="truncate">{t(label)}</span>
                             {#if isPinned}
                                 <svg
-                                    class="absolute right-1 top-1 h-3 w-3"
+                                    class="absolute end-1 top-1 h-3 w-3"
                                     viewBox="0 0 16 16"
                                     fill="none"
                                     stroke="currentColor"
@@ -167,7 +194,7 @@
                                 >
                             {:else if selected[key]}
                                 <svg
-                                    class="absolute right-1 top-1 h-3 w-3"
+                                    class="absolute end-1 top-1 h-3 w-3"
                                     viewBox="0 0 16 16"
                                     fill="none"
                                     stroke="currentColor"
@@ -186,7 +213,7 @@
     {#if nativeKeys.length}
         <div class="flex flex-col gap-1.5">
             <h3 class="text-fg-secondary text-[11.5px] font-medium">
-                Imported theme values
+                {t('Imported theme values')}
             </h3>
             <div
                 class="grid gap-1.5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))]"
@@ -200,24 +227,25 @@
                             style:background-color={value}
                             style:color={bestInk(value)}
                             aria-pressed={getColorPickerNativeKey() === key}
-                            title="Edit {key} · {value}"
+                            title={t('Edit {key} · {hex}', {key, hex: value})}
                             onclick={e =>
                                 e.ctrlKey || e.metaKey
                                     ? copyColor(value)
                                     : openNativeColorPicker(key)}
                         >
                             <span class="truncate">{key}</span><span
-                                class="ml-auto font-mono"
-                                >{value.toUpperCase()}</span
+                                class="ms-auto font-mono"
+                                dir="ltr">{value.toUpperCase()}</span
                             >
                         </button>
                     {:else}
                         <div
                             class="bg-bg-surface text-fg-secondary col-span-full flex flex-wrap gap-x-3 px-2 py-2 text-[11.5px] [overflow-wrap:anywhere]"
-                            title="Aether preserves this value on export."
+                            title={t('Aether preserves this value on export.')}
                         >
-                            <span>{key}</span><code class="select-text"
-                                >{value}</code
+                            <span>{key}</span><code
+                                class="select-text"
+                                dir="ltr">{value}</code
                             >
                         </div>
                     {/if}

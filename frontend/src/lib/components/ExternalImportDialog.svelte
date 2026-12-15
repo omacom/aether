@@ -14,6 +14,7 @@
     } from '../../../wailsjs/go/main/App';
     import {EventsOn} from '../../../wailsjs/runtime/runtime';
     import {onMount} from 'svelte';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     type Preview = {
         has_external_theme: boolean;
@@ -70,14 +71,14 @@
     let assetKind = $derived(() => {
         if (!preview) return '';
         const parts: string[] = [];
-        if (preview.has_external_theme) parts.push('External theme');
+        if (preview.has_external_theme) parts.push(t('External theme'));
         else if (preview.has_colors && preview.has_wallpaper)
-            parts.push('Colors + wallpaper');
-        else if (preview.has_colors) parts.push('Colors');
-        else if (preview.has_wallpaper) parts.push('Wallpaper');
-        else parts.push('Theme');
-        if (preview.mode === 'light') parts.push('light mode');
-        else if (preview.mode === 'dark') parts.push('dark mode');
+            parts.push(t('Colors + wallpaper'));
+        else if (preview.has_colors) parts.push(t('Colors'));
+        else if (preview.has_wallpaper) parts.push(t('Wallpaper'));
+        else parts.push(t('Theme'));
+        if (preview.mode === 'light') parts.push(t('light mode'));
+        else if (preview.mode === 'dark') parts.push(t('dark mode'));
         return parts.join(' · ');
     });
 
@@ -107,16 +108,16 @@
             if (edit) {
                 await OpenExternalImportInEditor(sourceUrl);
                 setActiveTab('editor');
-                showToast('Loaded into editor');
+                showToast(t('Loaded into editor'));
             } else {
                 await ConfirmExternalImport(sourceUrl);
                 showToast(
-                    omarchyInstall ? 'Omarchy theme installed' : 'Applied'
+                    omarchyInstall ? t('Omarchy theme installed') : t('Applied')
                 );
             }
             if (preview?.source_url === sourceUrl) preview = null;
         } catch (err) {
-            showToast(edit ? 'Failed to load' : 'Failed to apply');
+            showToast(edit ? t('Failed to load') : t('Failed to apply'));
             // eslint-disable-next-line no-console
             console.error('external-import confirm:', err);
         } finally {
@@ -142,7 +143,7 @@
     panelClass="w-[440px]"
     z="z-50"
     bare
-    label="Theme from web"
+    label={t('Theme from web')}
 >
     {#if preview}
         <div class="flex flex-col gap-3.5 px-5 pb-5 pt-[18px]">
@@ -154,15 +155,15 @@
                 </p>
                 <h3 class="text-fg-primary text-[14px] font-semibold">
                     {isEdit
-                        ? 'Open theme from web in editor?'
+                        ? t('Open theme from web in editor?')
                         : isOmarchyInstall
-                          ? 'Install Omarchy theme from web?'
-                          : 'Apply theme from web?'}
+                          ? t('Install Omarchy theme from web?')
+                          : t('Apply theme from web?')}
                 </h3>
             </div>
 
             {#if preview.palette && preview.palette.length > 0}
-                <div class="border-border grid grid-cols-8 border">
+                <div class="border-border grid grid-cols-8 border" dir="ltr">
                     {#each preview.palette.slice(0, 16) as color, i (i)}
                         <div
                             class="h-6"
@@ -177,7 +178,7 @@
                 <div class="border-border border">
                     <img
                         src={wallpaperDataUrl}
-                        alt="Wallpaper preview"
+                        alt={t('Wallpaper preview')}
                         class="block h-32 w-full object-cover"
                     />
                 </div>
@@ -188,13 +189,13 @@
                     class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[12px]"
                 >
                     {#if preview.theme_name}
-                        <dt class="text-fg-dimmed">Name</dt>
+                        <dt class="text-fg-dimmed">{t('Name')}</dt>
                         <dd class="text-fg-primary truncate">
                             {preview.theme_name}
                         </dd>
                     {/if}
                     {#if isOmarchyInstall}
-                        <dt class="text-fg-dimmed">Install as</dt>
+                        <dt class="text-fg-dimmed">{t('Install as')}</dt>
                         <dd class="text-fg-primary truncate">
                             {preview.omarchy_theme_name}
                         </dd>
@@ -204,20 +205,24 @@
 
             <p
                 class="bg-bg-primary border-border text-fg-secondary whitespace-pre-line break-all border px-2.5 py-2 font-mono text-[11px]"
+                dir="ltr"
             >
                 {displayHost()}
             </p>
 
             <p class="text-fg-dimmed text-[12px] leading-relaxed">
                 {#if isEdit}
-                    Aether will load these colors and wallpaper into the editor.
-                    Nothing is applied until you click Apply.
+                    {t(
+                        'Aether will load these colors and wallpaper into the editor. Nothing is applied until you click Apply.'
+                    )}
                 {:else if isOmarchyInstall}
-                    Aether will create and activate this named Omarchy theme. An
-                    existing theme with the same name will not be overwritten.
+                    {t(
+                        'Aether will create and activate this named Omarchy theme. An existing theme with the same name will not be overwritten.'
+                    )}
                 {:else}
-                    Aether will replace your palette and background. Only apply
-                    from sources you trust.
+                    {t(
+                        'Aether will replace your palette and background. Only apply from sources you trust.'
+                    )}
                 {/if}
             </p>
         </div>
@@ -229,7 +234,7 @@
                 onclick={handleCancel}
                 disabled={isApplying}
             >
-                Cancel
+                {t('Cancel')}
             </button>
             <button
                 type="button"
@@ -238,11 +243,11 @@
                 disabled={isApplying}
             >
                 {#if isEdit}
-                    {isApplying ? 'Opening...' : 'Open in editor'}
+                    {isApplying ? t('Opening...') : t('Open in editor')}
                 {:else if isOmarchyInstall}
-                    {isApplying ? 'Installing...' : 'Install and apply'}
+                    {isApplying ? t('Installing...') : t('Install and apply')}
                 {:else}
-                    {isApplying ? 'Applying...' : 'Apply'}
+                    {isApplying ? t('Applying...') : t('Apply')}
                 {/if}
             </button>
         </DialogFooter>

@@ -15,6 +15,7 @@
     import DialogHeader from '$lib/components/shared/DialogHeader.svelte';
     import DialogFooter from '$lib/components/shared/DialogFooter.svelte';
     import {initOmarchyCapabilities} from '$lib/stores/omarchy.svelte';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     // The Export theme dialog. The Editor top bar opens it from the
     // More actions menu.
@@ -55,14 +56,14 @@
                 path.match(/omarchy-(.+)-theme$/)?.[1] ?? exportName.trim();
             showToast(
                 installToOmarchy
-                    ? `Installed as Omarchy theme: ${slug}`
-                    : `Exported to ${path}`
+                    ? t('Installed as Omarchy theme: {name}', {name: slug})
+                    : t('Exported to {path}', {path})
             );
             onclose();
             exportName = '';
             installToOmarchy = false;
         } catch (e: any) {
-            showToast(e?.message || 'Export failed');
+            showToast(e?.message || t('Export failed'));
         }
     }
 </script>
@@ -72,7 +73,7 @@
         type="button"
         role="checkbox"
         aria-checked={checked}
-        class="text-fg-secondary hover:text-fg-primary flex h-[26px] items-center gap-2 text-left text-[12px] transition-colors"
+        class="text-fg-secondary hover:text-fg-primary flex h-[26px] items-center gap-2 text-start text-[12px] transition-colors"
         onclick={toggle}
     >
         <span
@@ -101,31 +102,32 @@
     {onclose}
     onenter={handleExport}
     bare
-    label="Export theme"
+    label={t('Export theme')}
     panelClass="flex w-[460px] max-h-[85vh] flex-col"
 >
-    <DialogHeader title="Export theme" {onclose} />
+    <DialogHeader title={t('Export theme')} {onclose} />
     <div
         class="flex min-h-0 flex-col gap-[18px] overflow-y-auto px-5 py-[18px]"
     >
         <label class="flex flex-col gap-1.5">
             <span class="text-fg-secondary text-[12px] font-medium"
-                >Theme name</span
+                >{t('Theme name')}</span
             >
             <input
                 bind:this={exportNameInput}
                 type="text"
                 class="bg-bg-primary border-border text-fg-primary focus:border-accent h-[34px] border px-2.5 text-[13px] outline-none transition-colors"
-                placeholder="e.g. Midnight Aurora"
+                placeholder={t('e.g. Midnight Aurora')}
                 bind:value={exportName}
             />
         </label>
         <p class="text-fg-dimmed text-[12px] leading-relaxed">
-            Exports a native colors.toml theme. Omarchy generates and reloads
-            application themes when it is applied.
+            {t(
+                'Exports a native colors.toml theme. Omarchy generates and reloads application themes when it is applied.'
+            )}
         </p>
         {@render checkbox(
-            'Install as Omarchy theme',
+            t('Install as Omarchy theme'),
             installToOmarchy,
             () => (installToOmarchy = !installToOmarchy)
         )}
@@ -134,13 +136,13 @@
         <button
             type="button"
             class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary h-8 px-3.5 text-[12px] transition-colors"
-            onclick={() => onclose()}>Cancel</button
+            onclick={() => onclose()}>{t('Cancel')}</button
         >
         <button
             type="button"
             class="bg-accent text-accent-fg hover:bg-accent-hover h-8 px-4 text-[12px] font-semibold transition-colors disabled:opacity-50"
             onclick={handleExport}
-            disabled={!exportName.trim()}>Export</button
+            disabled={!exportName.trim()}>{t('Export')}</button
         >
     </DialogFooter>
 </Modal>

@@ -1,4 +1,5 @@
 import {showToast} from '$lib/stores/ui.svelte';
+import {t, tn} from '$lib/i18n/i18n.svelte';
 import type {main} from '../../../wailsjs/go/models';
 
 export type ExportPhase = 'download' | 'archive';
@@ -64,7 +65,7 @@ export async function openExportFolder(): Promise<void> {
         );
         BrowserOpenURL(url);
     } catch {
-        showToast('Could not open the export folder');
+        showToast(t('Could not open the export folder'));
     }
 }
 
@@ -89,7 +90,7 @@ export async function startExport(paths: string[]): Promise<void> {
         if (!state.active) acceptsProgress = false;
         const message = error instanceof Error ? error.message : String(error);
         if (!message.includes('cancelled'))
-            showToast(message || 'Export failed');
+            showToast(message || t('Export failed'));
     } finally {
         starting = false;
     }
@@ -103,7 +104,7 @@ export async function cancelExport(): Promise<void> {
         );
         await CancelFavoritesExport();
     } catch {
-        showToast('Could not cancel the export. Try again.');
+        showToast(t('Could not cancel the export. Try again.'));
     }
 }
 
@@ -140,11 +141,16 @@ async function subscribeExportEvents(): Promise<void> {
         state = {...IDLE};
         result = {...completed, skipped: completed.skipped ?? []};
         showToast(
-            `Exported ${completed.exported} of ${completed.total} favorites`,
+            tn(
+                'Exported {exported} of {count} favorite',
+                'Exported {exported} of {count} favorites',
+                completed.total,
+                {exported: completed.exported}
+            ),
             {
                 duration: 8000,
                 action: {
-                    label: 'Open folder',
+                    label: t('Open folder'),
                     run: () => BrowserOpenURL(folderURL(completed.zipPath)),
                 },
             }
@@ -154,13 +160,13 @@ async function subscribeExportEvents(): Promise<void> {
         runSeq++;
         acceptsProgress = false;
         state = {...IDLE};
-        showToast(failure?.error || 'Export failed');
+        showToast(failure?.error || t('Export failed'));
     });
     EventsOn('favorites-export-cancelled', () => {
         runSeq++;
         acceptsProgress = false;
         state = {...IDLE};
-        showToast('Export cancelled');
+        showToast(t('Export cancelled'));
     });
     void recoverExportState(runSeq);
 }

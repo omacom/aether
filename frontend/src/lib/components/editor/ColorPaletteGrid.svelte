@@ -25,6 +25,7 @@
         PALETTE_COLUMN_NAMES,
     } from '$lib/constants/colors';
     import {hslToHex, copyColor} from '$lib/utils/color';
+    import {t, tn} from '$lib/i18n/i18n.svelte';
 
     let palette = $derived(getPalette());
     let locked = $derived(getLockedColors());
@@ -111,9 +112,9 @@
             );
             const result = await GeneratePaletteFromColor(seed);
             setGeneratedPalette(result);
-            showToast(`Random palette from ${seed}`);
+            showToast(t('Random palette from {hex}', {hex: seed}));
         } catch {
-            showToast('Couldn’t generate a random palette');
+            showToast(t('Couldn’t generate a random palette'));
         }
     }
 </script>
@@ -128,31 +129,31 @@
                 id="palette-heading"
                 class="text-fg-primary shrink-0 text-[14px] font-semibold"
             >
-                Palette
+                {t('Palette')}
             </h2>
             <span class="text-fg-secondary text-[12px]">
                 {hasSelect
-                    ? `${selectedCount} selected`
-                    : '16 colors · Click to edit'}
+                    ? tn('{count} selected', '{count} selected', selectedCount)
+                    : t('16 colors · Click to edit')}
             </span>
         </div>
         <div class="flex shrink-0 items-center gap-1">
             {#if hasSelect}
                 <button
                     class="text-accent hover:text-accent-hover h-7 px-2.5 text-[12px] transition-colors"
-                    onclick={clearColorSelection}>Clear selection</button
+                    onclick={clearColorSelection}>{t('Clear selection')}</button
                 >
             {/if}
             <button
                 class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary h-7 px-2.5 text-[12px] transition-colors"
                 onclick={shufflePalette}
-                title="Reorder unlocked color pairs">Shuffle</button
+                title={t('Reorder unlocked color pairs')}>{t('Shuffle')}</button
             >
             <button
                 class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary h-7 px-2.5 text-[12px] transition-colors"
                 onclick={randomPalette}
-                title="Generate a new palette and keep locked colors"
-                >Randomize</button
+                title={t('Generate a new palette and keep locked colors')}
+                >{t('Randomize')}</button
             >
         </div>
     </div>
@@ -162,26 +163,27 @@
         bind:this={gridEl}
         class="@[452px]:grid-cols-8 grid grid-cols-4 gap-1.5"
         role="group"
-        aria-label="Palette colors"
+        aria-label={t('Palette colors')}
+        dir="ltr"
     >
         {#each PALETTE_COLUMN_NAMES as column, i}
             <div class="flex min-w-0 flex-col gap-1.5">
                 <span
                     class="text-fg-secondary select-none truncate text-[11.5px]"
-                    title={column}
+                    title={t(column)}
                     >{#if i === 0 || i === 7}<span
                             class="@[452px]:inline @[620px]:hidden hidden"
                             >{i === 0 ? 'BG' : 'FG'}</span
                         ><span class="@[452px]:hidden @[620px]:inline"
-                            >{column}</span
-                        >{:else}{column}{/if}</span
+                            >{t(column)}</span
+                        >{:else}{t(column)}{/if}</span
                 >
                 {#each [i, i + 8] as idx}
                     <ColorSwatch
                         color={palette[idx]}
                         index={idx}
-                        label={ANSI_COLOR_NAMES[idx]}
-                        name={SWATCH_NAMES[idx]}
+                        label={t(ANSI_COLOR_NAMES[idx])}
+                        name={t(SWATCH_NAMES[idx])}
                         role={SWATCH_SHORT_CODES[idx]}
                         contrastAgainst={palette[0]}
                         locked={locked[idx] || false}

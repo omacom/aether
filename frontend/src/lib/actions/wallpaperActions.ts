@@ -8,6 +8,7 @@ import {
     setWallpaperPath,
 } from '$lib/stores/theme.svelte';
 import {setScreen, showToast} from '$lib/stores/ui.svelte';
+import {t} from '$lib/i18n/i18n.svelte';
 import {toggleFavorite} from '$lib/stores/favorites.svelte';
 import {setUseBusy} from '$lib/stores/wallpapers.svelte';
 import {getRemoteImageSize} from '$lib/stores/imagecache.svelte';
@@ -17,8 +18,8 @@ import type {WallpaperItem} from '$lib/utils/wallpaper-items';
 
 function downloadFailure(item: WallpaperItem): string {
     return item.source === 'github' || item.favoriteType === 'github'
-        ? 'Could not download the wallpaper. Try again.'
-        : 'Failed to download wallpaper';
+        ? t('Could not download the wallpaper. Try again.')
+        : t('Failed to download wallpaper');
 }
 
 // The local path of an item. A remote item downloads first.
@@ -60,7 +61,8 @@ export async function addExtra(item: WallpaperItem): Promise<void> {
     let path = item.path;
     if (item.remote) {
         try {
-            if (item.source !== 'github') showToast('Downloading wallpaper...');
+            if (item.source !== 'github')
+                showToast(t('Downloading wallpaper...'));
             path = await resolveLocalPath(item);
         } catch {
             showToast(downloadFailure(item));
@@ -69,13 +71,13 @@ export async function addExtra(item: WallpaperItem): Promise<void> {
         if (revision !== getWallpaperRevision()) return;
     }
     if (getAdditionalImages().includes(path)) {
-        showToast('Already in additional images');
+        showToast(t('Already in additional images'));
         return;
     }
     showToast(
         addAdditionalImage(path)
-            ? 'Added to additional images'
-            : 'Skipped: the theme already has a wallpaper with that filename'
+            ? t('Added to additional images')
+            : t('Skipped: the theme already has a wallpaper with that filename')
     );
 }
 
@@ -88,11 +90,13 @@ export async function toggleItemFavorite(item: WallpaperItem): Promise<void> {
         );
         if (item.source === 'local')
             showToast(
-                nowFavorited ? 'Added to favorites' : 'Removed from favorites'
+                nowFavorited
+                    ? t('Added to favorites')
+                    : t('Removed from favorites')
             );
     } catch (err) {
         console.error('ToggleFavorite failed', err);
-        showToast('Could not update favorites');
+        showToast(t('Could not update favorites'));
     }
 }
 

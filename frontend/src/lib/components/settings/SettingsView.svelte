@@ -1,6 +1,7 @@
 <script lang="ts">
     import {getSettings, updateSettings} from '$lib/stores/settings.svelte';
     import {showToast} from '$lib/stores/ui.svelte';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     let choosingFolder = $state(false);
     let wallpaperFolder = $derived(
@@ -17,10 +18,10 @@
             if (!folder) return;
 
             updateSettings({wallpaperFolder: folder});
-            showToast('Wallpaper folder updated');
+            showToast(t('Wallpaper folder updated'));
         } catch (err) {
             console.error('ChooseWallpaperFolder failed', err);
-            showToast('Failed to set wallpaper folder');
+            showToast(t('Failed to set wallpaper folder'));
         } finally {
             choosingFolder = false;
         }
@@ -51,15 +52,17 @@
 
     <div class="min-w-0">
         <div class="text-fg-primary text-[13px] font-semibold">
-            Wallpaper folder
+            {t('Wallpaper folder')}
         </div>
         <p class="text-fg-dimmed mb-3 mt-[3px] text-[12px]">
-            The Local source scans this folder and all of its subfolders for
-            images.
+            {t(
+                'The Local source scans this folder and all of its subfolders for images.'
+            )}
         </p>
         <div
             class="bg-bg-primary border-border text-fg-secondary truncate border px-[11px] py-[9px] font-mono text-[12px] font-medium"
             title={wallpaperFolder}
+            dir="ltr"
         >
             {wallpaperFolder}
         </div>
@@ -71,6 +74,6 @@
         onclick={chooseWallpaperFolder}
         disabled={choosingFolder}
     >
-        {choosingFolder ? 'Choosing…' : 'Choose folder…'}
+        {choosingFolder ? t('Choosing…') : t('Choose folder…')}
     </button>
 </div>

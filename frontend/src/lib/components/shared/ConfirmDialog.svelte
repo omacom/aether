@@ -1,13 +1,14 @@
 <script lang="ts">
     import Modal from './Modal.svelte';
     import DialogFooter from './DialogFooter.svelte';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     let {
         open,
         title,
         body,
-        confirmLabel = 'Confirm',
-        cancelLabel = 'Cancel',
+        confirmLabel,
+        cancelLabel,
         danger = false,
         onconfirm,
         oncancel,
@@ -51,7 +52,7 @@
         <button
             type="button"
             class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary h-8 px-3.5 text-[12px] transition-colors"
-            onclick={oncancel}>{cancelLabel}</button
+            onclick={oncancel}>{cancelLabel ?? t('Cancel')}</button
         >
         <button
             type="button"
@@ -59,7 +60,7 @@
             class="h-8 px-4 text-[12px] font-semibold transition-colors {danger
                 ? 'bg-destructive hover:bg-destructive/85 text-destructive-fg'
                 : 'bg-accent hover:bg-accent-hover text-accent-fg'}"
-            onclick={onconfirm}>{confirmLabel}</button
+            onclick={onconfirm}>{confirmLabel ?? t('Confirm')}</button
         >
     </DialogFooter>
 </Modal>

@@ -17,7 +17,9 @@
         setCachedImage,
     } from '$lib/stores/imagecache.svelte';
     import {getDetectedResolution} from '$lib/stores/wallhaven.svelte';
+    import {N_, splitAt, t, tn} from '$lib/i18n/i18n.svelte';
     import {
+        BUILT_IN_LOOKS,
         applyLook,
         countAdjustments,
         isOriginalLook,
@@ -68,7 +70,12 @@
     let histogram = $state<number[]>([]);
     let modalEl = $state<HTMLElement | null>(null);
     let thumbSource = $state<HTMLImageElement | null>(null);
-    let appliedLook = $state<{name: string; key: string} | null>(null);
+    // A built-in look name translates where it shows. A custom name does not.
+    let appliedLook = $state<{
+        name: string;
+        key: string;
+        builtIn: boolean;
+    } | null>(null);
     // The zoom in percent. Null is the fit size.
     let zoom = $state<number | null>(null);
     let wellWidth = $state(0);
@@ -164,15 +171,17 @@
     let adjustments = $derived(countAdjustments(filters));
     let lookName = $derived(
         appliedLook && appliedLook.key === JSON.stringify(filters)
-            ? appliedLook.name
+            ? appliedLook.builtIn
+                ? t(appliedLook.name)
+                : appliedLook.name
             : ''
     );
     let subtitle = $derived.by(() => {
         if (!naturalWidth) return fileName;
         const count =
             adjustments === 0
-                ? 'no changes'
-                : `${adjustments} adjustment${adjustments === 1 ? '' : 's'}`;
+                ? t('no changes')
+                : tn('{count} adjustment', '{count} adjustments', adjustments);
         return [fileName, `${naturalWidth} × ${naturalHeight}`, count, lookName]
             .filter(Boolean)
             .join(' · ');
@@ -356,7 +365,11 @@
         }
         const next = applyLook(filters, look);
         filters = next;
-        appliedLook = {name: look.name, key: JSON.stringify(next)};
+        appliedLook = {
+            name: look.name,
+            key: JSON.stringify(next),
+            builtIn: BUILT_IN_LOOKS.includes(look),
+        };
     }
 
     function toggleOriginal() {
@@ -421,11 +434,12 @@
                 getWallpaperPath()
             );
             // An empty path is a cancel. It shows nothing.
-            if (savedPath) showToast('Saved a copy to ' + savedPath);
+            if (savedPath)
+                showToast(t('Saved a copy to {path}', {path: savedPath}));
         } catch (e: any) {
             console.error('Save as copy failed:', e);
             const cause = typeof e === 'string' ? e : e?.message || '';
-            showToast('Failed to save the copy: ' + cause);
+            showToast(t('Failed to save the copy: {error}', {error: cause}));
         } finally {
             isSavingCopy = false;
         }
@@ -456,7 +470,7 @@
             saved = true;
         } catch (e: any) {
             console.error('Apply failed:', e);
-            showToast('Failed to apply: ' + (e?.message || ''));
+            showToast(t('Failed to apply: {error}', {error: e?.message || ''}));
         } finally {
             isProcessing = false;
         }
@@ -604,10 +618,19 @@
     }
 
     const VIEWS: {value: View; label: string}[] = [
-        {value: 'edited', label: 'Edited'},
-        {value: 'split', label: 'Split'},
-        {value: 'original', label: 'Original'},
+        {value: 'edited', label: N_('Edited')},
+        {value: 'split', label: N_('Split')},
+        {value: 'original', label: N_('Original')},
     ];
+
+    const TABS: {id: Tab; label: string}[] = [
+        {id: 'adjust', label: N_('Adjust')},
+        {id: 'crop', label: N_('Crop')},
+    ];
+
+    let holdHint = $derived(
+        splitAt(t('Hold {key} to see the original'), '{key}')
+    );
 
     const iconButton =
         'text-fg-secondary hover:text-fg-primary hover:bg-bg-hover flex h-[34px] w-[34px] items-center justify-center transition-colors disabled:cursor-default disabled:opacity-45 disabled:hover:bg-transparent';
@@ -634,7 +657,7 @@
         onfocusout={keepFocus}
     >
         <header
-            class="bg-bg-secondary border-border flex min-h-[56px] shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b pb-2 pl-4 pr-4 pt-2"
+            class="bg-bg-secondary border-border flex min-h-[56px] shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b pb-2 pe-4 ps-4 pt-2"
             style="--wails-draggable:drag"
         >
             <div
@@ -643,13 +666,15 @@
             >
                 <button
                     type="button"
-                    class="text-fg-secondary hover:text-fg-primary hover:bg-bg-hover flex h-[34px] items-center gap-1.5 pl-1.5 pr-2.5 text-[12px] transition-colors"
+                    class="text-fg-secondary hover:text-fg-primary hover:bg-bg-hover flex h-[34px] items-center gap-1.5 pe-2.5 ps-1.5 text-[12px] transition-colors"
                     onclick={onclose}
-                    title="Back to the editor (Esc)"
+                    title={t('Back to the editor ({shortcut})', {
+                        shortcut: 'Esc',
+                    })}
                 >
                     <svg
                         viewBox="0 0 24 24"
-                        class="h-4 w-4"
+                        class="h-4 w-4 rtl:-scale-x-100"
                         fill="none"
                         stroke="currentColor"
                         stroke-width="2"
@@ -657,7 +682,7 @@
                         stroke-linejoin="round"
                         aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg
                     >
-                    Editor
+                    {t('Editor')}
                 </button>
                 <span
                     class="bg-border h-[18px] w-px shrink-0"
@@ -667,7 +692,7 @@
                     <h1
                         class="text-fg-primary truncate text-[14px] font-semibold leading-[1.3]"
                     >
-                        Edit image
+                        {t('Edit image')}
                     </h1>
                     <p
                         class="text-fg-secondary truncate font-mono text-[11px] font-semibold leading-[1.3]"
@@ -678,7 +703,7 @@
             </div>
 
             <div
-                class="ml-auto flex flex-wrap items-center justify-end gap-2 max-[1099px]:order-last max-[1099px]:w-full"
+                class="ms-auto flex flex-wrap items-center justify-end gap-2 max-[1099px]:order-last max-[1099px]:w-full"
                 style="--wails-draggable:no-drag"
             >
                 <button
@@ -686,8 +711,10 @@
                     class={iconButton}
                     onclick={handleUndo}
                     disabled={!canUndo}
-                    title="Undo filter change ( Ctrl+Z )"
-                    aria-label="Undo"
+                    title={t('Undo filter change ( {shortcut} )', {
+                        shortcut: 'Ctrl+Z',
+                    })}
+                    aria-label={t('Undo')}
                 >
                     <svg
                         viewBox="0 0 24 24"
@@ -708,8 +735,10 @@
                     class={iconButton}
                     onclick={handleRedo}
                     disabled={!canRedo}
-                    title="Redo filter change ( Ctrl+Shift+Z )"
-                    aria-label="Redo"
+                    title={t('Redo filter change ( {shortcut} )', {
+                        shortcut: 'Ctrl+Shift+Z',
+                    })}
+                    aria-label={t('Redo')}
                 >
                     <svg
                         viewBox="0 0 24 24"
@@ -729,7 +758,7 @@
                 <div
                     class="border-border flex gap-[2px] border p-[2px]"
                     role="group"
-                    aria-label="View"
+                    aria-label={t('View')}
                 >
                     {#each VIEWS as item}
                         {@const locked = item.value !== 'edited' && viewsLocked}
@@ -742,10 +771,13 @@
                             aria-pressed={view === item.value}
                             disabled={locked}
                             title={item.value === 'original'
-                                ? 'Show original for comparison ( B or Space )'
+                                ? t(
+                                      'Show original for comparison ( {key} or {otherKey} )',
+                                      {key: 'B', otherKey: 'Space'}
+                                  )
                                 : undefined}
                             onclick={() => selectView(item.value)}
-                            >{item.label}</button
+                            >{t(item.label)}</button
                         >
                     {/each}
                 </div>
@@ -755,35 +787,40 @@
                     class="{textButton} max-[1099px]:hidden"
                     onclick={resetFilters}
                     disabled={!hasChanges}
-                    title="Reset all adjustments (R)">Reset all</button
+                    title={t('Reset all adjustments ({shortcut})', {
+                        shortcut: 'R',
+                    })}>{t('Reset all')}</button
                 >
                 <button
                     type="button"
                     class="{textButton} max-[1099px]:hidden"
                     onclick={handleSaveCopy}
                     disabled={!hasChanges || isProcessing || isSavingCopy}
-                    title="Save the edited image as a new file. The wallpaper does not change."
-                    >{isSavingCopy ? 'Saving…' : 'Save as copy'}</button
+                    title={t(
+                        'Save the edited image as a new file. The wallpaper does not change.'
+                    )}>{isSavingCopy ? t('Saving…') : t('Save as copy')}</button
                 >
                 <button
                     type="button"
                     class="{iconButton} min-[1100px]:hidden"
                     onclick={openMoreMenu}
-                    aria-label="More"
+                    aria-label={t('More')}
                     aria-haspopup="menu"
-                    title="More">⋯</button
+                    title={t('More')}>⋯</button
                 >
                 <button
                     type="button"
                     class="bg-accent text-accent-fg hover:bg-accent-hover inline-flex h-[34px] items-center gap-2.5 px-3.5 text-[12px] font-semibold transition-colors disabled:opacity-50"
                     onclick={handleApply}
                     disabled={isProcessing || isSavingCopy || !hasChanges}
-                    title="Apply and re-extract (Ctrl+Enter)"
+                    title={t('Apply and re-extract ({shortcut})', {
+                        shortcut: 'Ctrl+Enter',
+                    })}
                 >
                     <span
                         >{isProcessing
-                            ? 'Exporting…'
-                            : 'Apply and re-extract'}</span
+                            ? t('Exporting…')
+                            : t('Apply and re-extract')}</span
                     >
                     {#if !isProcessing}
                         <KbdInverse>Ctrl ↵</KbdInverse>
@@ -811,6 +848,7 @@
                 <div class="relative min-h-0 flex-1">
                     <div
                         class="canvas-well bg-bg-canvas absolute inset-0 flex overflow-auto p-6"
+                        dir="ltr"
                         bind:clientWidth={wellWidth}
                         bind:clientHeight={wellHeight}
                     >
@@ -847,7 +885,7 @@
                                 <img
                                     bind:this={displayImgEl}
                                     src={originalUrl}
-                                    alt="Preview"
+                                    alt={t('Preview')}
                                     class="absolute inset-0 h-full w-full select-none object-contain"
                                     class:hidden={showCanvas && !showSplit}
                                     draggable="false"
@@ -875,11 +913,11 @@
                                     </div>
                                     <span
                                         class="bg-overlay text-overlay-fg pointer-events-none absolute left-2 top-2 px-2 py-0.5 text-[11px] font-medium"
-                                        >Before</span
+                                        >{t('Before')}</span
                                     >
                                     <span
                                         class="bg-overlay text-overlay-fg pointer-events-none absolute right-2 top-2 px-2 py-0.5 text-[11px] font-medium"
-                                        >After</span
+                                        >{t('After')}</span
                                     >
                                 {/if}
 
@@ -905,18 +943,18 @@
                                     class="absolute inset-0 flex items-center justify-center bg-black/40"
                                 >
                                     <span class="text-overlay-fg text-[12px]"
-                                        >Loading image...</span
+                                        >{t('Loading image...')}</span
                                     >
                                 </div>
                             {/if}
                         {:else}
                             <span class="text-fg-secondary m-auto text-[12px]"
-                                >Loading image...</span
+                                >{t('Loading image...')}</span
                             >
                         {/if}
                     </div>
 
-                    <div class="absolute bottom-3 left-3">
+                    <div class="absolute bottom-3 start-3">
                         <ZoomControl
                             percent={zoomPercent}
                             {atFit}
@@ -927,12 +965,12 @@
                         />
                     </div>
                     <p
-                        class="bg-overlay text-overlay-fg pointer-events-none absolute bottom-3 right-3 px-2 py-1 text-[11px]"
+                        class="bg-overlay text-overlay-fg pointer-events-none absolute bottom-3 end-3 px-2 py-1 text-[11px]"
                     >
-                        Hold <kbd
+                        {holdHint[0]}<kbd
                             class="mx-0.5 border border-white/30 px-1.5 font-mono text-[10px]"
                             >\</kbd
-                        > to see the original
+                        >{holdHint[1]}
                     </p>
                 </div>
 
@@ -959,14 +997,14 @@
             </div>
 
             <aside
-                class="border-border bg-bg-secondary col-start-2 row-span-2 row-start-1 flex min-h-0 flex-col border-l min-[1100px]:col-start-3 min-[1100px]:row-span-1"
-                aria-label="Adjustments"
+                class="border-border bg-bg-secondary col-start-2 row-span-2 row-start-1 flex min-h-0 flex-col border-s min-[1100px]:col-start-3 min-[1100px]:row-span-1"
+                aria-label={t('Adjustments')}
             >
                 <div
                     class="border-border flex shrink-0 border-b"
                     role="tablist"
                 >
-                    {#each [{id: 'adjust', label: 'Adjust'}, {id: 'crop', label: 'Crop'}] as item}
+                    {#each TABS as item}
                         <button
                             type="button"
                             role="tab"
@@ -979,7 +1017,7 @@
                                 : 'text-fg-secondary hover:text-fg-primary'}"
                             onclick={() => setCropMode(item.id === 'crop')}
                         >
-                            {item.label}
+                            {t(item.label)}
                             {#if tab === item.id}
                                 <span
                                     class="bg-accent absolute inset-x-0 bottom-0 h-0.5"
@@ -1023,13 +1061,13 @@
             items={[
                 {
                     kind: 'item',
-                    label: 'Reset all',
+                    label: t('Reset all'),
                     onSelect: resetFilters,
                     kbd: 'R',
                 },
                 {
                     kind: 'item',
-                    label: 'Save as copy',
+                    label: t('Save as copy'),
                     onSelect: handleSaveCopy,
                     disabled: !hasChanges || isProcessing || isSavingCopy,
                 },

@@ -19,6 +19,7 @@
     } from '$lib/constants/preview-samples';
     import Segs from './Segs.svelte';
     import TermRows from './TermRows.svelte';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     // Omarchy does not use a theme color for the inactive window border.
     const INACTIVE_BORDER = 'rgba(89, 89, 89, 0.667)';
@@ -42,7 +43,8 @@
 <div
     class="border-border @container relative box-border h-[330px] overflow-hidden border font-mono"
     role="img"
-    aria-label="Desktop sample"
+    aria-label={t('Desktop sample')}
+    dir="ltr"
     data-preview-sample="desktop"
     data-part="sample"
     style:font-variant-ligatures="none"

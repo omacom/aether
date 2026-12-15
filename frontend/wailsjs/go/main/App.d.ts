@@ -72,6 +72,8 @@ export function GetGitHubThumbnail(arg1:string):Promise<githubsource.ThumbnailRe
 
 export function GetInitialState():Promise<theme.StateSnapshot>;
 
+export function GetLanguage():Promise<string>;
+
 export function GetOmarchyCapabilities():Promise<omarchy.Capabilities>;
 
 export function GetPendingExternalImport():Promise<main.ExternalImportPreview>;

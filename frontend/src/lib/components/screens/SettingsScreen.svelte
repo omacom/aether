@@ -4,6 +4,7 @@
     import SettingsView from '$lib/components/settings/SettingsView.svelte';
     import AboutView from '$lib/components/layout/AboutView.svelte';
     import {getSettingsAnchor} from '$lib/stores/ui.svelte';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     let anchor = $derived(getSettingsAnchor());
     let aboutSection = $state<HTMLElement | null>(null);
@@ -23,7 +24,7 @@
 </script>
 
 <div class="flex h-full min-w-0 flex-1 flex-col">
-    <TopBar title="Settings" />
+    <TopBar title={t('Settings')} />
     <div class="min-h-0 flex-1 overflow-y-auto">
         <div class="mx-auto flex max-w-[720px] flex-col gap-7 p-6">
             <section aria-labelledby="settings-wallpapers">
@@ -31,10 +32,10 @@
                     id="settings-wallpapers"
                     class="text-fg-primary text-[14px] font-semibold"
                 >
-                    Wallpapers
+                    {t('Wallpapers')}
                 </h2>
                 <p class="text-fg-secondary mb-3 mt-0.5 text-[12px]">
-                    Choose where Aether finds local wallpapers.
+                    {t('Choose where Aether finds local wallpapers.')}
                 </p>
                 <SettingsView />
             </section>
@@ -44,10 +45,10 @@
                     id="settings-about"
                     class="text-fg-primary text-[14px] font-semibold"
                 >
-                    About
+                    {t('About')}
                 </h2>
                 <p class="text-fg-secondary mb-3 mt-0.5 text-[12px]">
-                    Version, links, and author.
+                    {t('Version, links, and author.')}
                 </p>
                 <AboutView />
             </section>

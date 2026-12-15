@@ -39,6 +39,7 @@
     } from '$lib/actions/themeActions';
     import {DEFAULT_ADJUSTMENTS} from '$lib/types/theme';
     import {EXTRACTION_MODES} from '$lib/constants/colors';
+    import {t, N_, getFormatLocale} from '$lib/i18n/i18n.svelte';
 
     let showApplyMenu = $state(false);
     let showMoreMenu = $state(false);
@@ -47,30 +48,34 @@
 
     const CONFIRM_CONFIG = {
         revert: {
-            title: 'Revert system theme?',
-            body: 'This will roll your desktop back to its default theme. Your editor state stays intact, so you can re-apply afterwards.',
-            confirmLabel: 'Revert',
+            title: N_('Revert system theme?'),
+            body: N_(
+                'This will roll your desktop back to its default theme. Your editor state stays intact, so you can re-apply afterwards.'
+            ),
+            confirmLabel: N_('Revert'),
             run: () => handleClear(),
         },
         reset: {
-            title: 'Reset editor?',
-            body: 'Clears the current palette, wallpaper, adjustments, and overrides from the editor. This does not change anything on disk.',
-            confirmLabel: 'Reset',
+            title: N_('Reset editor?'),
+            body: N_(
+                'Clears the current palette, wallpaper, adjustments, and overrides from the editor. This does not change anything on disk.'
+            ),
+            confirmLabel: N_('Reset'),
             run: () => handleReset(),
         },
     } as const;
 
     // The name of the folder that the last save used for this wallpaper.
     let title = $derived(
-        getSavedThemeFolders()[getWallpaperPath()] || 'Untitled theme'
+        getSavedThemeFolders()[getWallpaperPath()] || t('Untitled theme')
     );
     let wallpaperPath = $derived(getWallpaperPath());
     let fileName = $derived(wallpaperPath.split(/[\\/]/).pop() ?? '');
     let modeLabel = $derived(
-        (
+        t(
             EXTRACTION_MODES.find(m => m.value === getExtractionMode())
                 ?.label ?? getExtractionMode()
-        ).toLowerCase()
+        ).toLocaleLowerCase(getFormatLocale())
     );
     let adjusted = $derived.by(() => {
         const current = getAdjustments() as unknown as Record<string, number>;
@@ -79,10 +84,16 @@
         );
         return changed || getPaletteCurvePoints().length > 0;
     });
+    // The file name, the palette mode and the adjusted mark are separate
+    // items.
     let subtitleText = $derived(
         wallpaperPath
-            ? `${fileName}${isWallpaperSource() ? ` · ${modeLabel}` : ''}${adjusted ? ' · adjusted' : ''}`
-            : 'No wallpaper'
+            ? [
+                  fileName,
+                  ...(isWallpaperSource() ? [modeLabel] : []),
+                  ...(adjusted ? [t('adjusted')] : []),
+              ].join(' · ')
+            : t('No wallpaper')
     );
 
     let undoEnabled = $derived(getCanUndo());
@@ -106,9 +117,9 @@
             );
             await ClearTheme();
             clearActive();
-            showToast('Reverted to system theme');
+            showToast(t('Reverted to system theme'));
         } catch {
-            showToast('Couldn’t revert — see logs for details');
+            showToast(t('Couldn’t revert — see logs for details'));
         }
     }
 
@@ -119,10 +130,10 @@
             );
             await ResetState();
             resetTheme();
-            showToast('Editor reset');
+            showToast(t('Editor reset'));
         } catch {
             resetTheme();
-            showToast('Editor reset');
+            showToast(t('Editor reset'));
         }
     }
 </script>
@@ -175,7 +186,7 @@
         role="presentation"
     ></div>
     <div
-        class="bg-bg-secondary border-border shadow-(--shadow-panel) absolute right-0 top-[calc(100%+8px)] z-40 border py-1 {widthClass}"
+        class="bg-bg-secondary border-border shadow-(--shadow-panel) absolute end-0 top-[calc(100%+8px)] z-40 border py-1 {widthClass}"
         role="menu"
     >
         {@render items()}
@@ -185,7 +196,7 @@
 {#snippet menuItem(label: string, hint: string, run: () => void)}
     <button
         type="button"
-        class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] w-full items-center justify-between gap-4 px-3 text-left text-[12px] transition-colors"
+        class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] w-full items-center justify-between gap-4 px-3 text-start text-[12px] transition-colors"
         role="menuitem"
         onclick={() => {
             closeMenus();
@@ -193,8 +204,9 @@
         }}
     >
         <span>{label}</span>
-        <span class="text-fg-secondary font-mono text-[10.5px] font-medium"
-            >{hint}</span
+        <span
+            class="text-fg-secondary font-mono text-[10.5px] font-medium"
+            dir="ltr">{hint}</span
         >
     </button>
 {/snippet}
@@ -204,10 +216,10 @@
         {#if dirty}
             <span
                 class="text-fg-secondary flex shrink-0 items-center gap-1.5 text-[11.5px]"
-                title="The desktop does not have these changes yet."
+                title={t('The desktop does not have these changes yet.')}
             >
                 <span class="bg-warning h-1.5 w-1.5" aria-hidden="true"></span>
-                Not applied
+                {t('Not applied')}
             </span>
         {/if}
     {/snippet}
@@ -216,29 +228,29 @@
     {/snippet}
     {#snippet actions()}
         {@render iconButton(
-            'Undo',
-            'Undo (Ctrl+Z)',
+            t('Undo'),
+            t('Undo ({shortcut})', {shortcut: 'Ctrl+Z'}),
             undoAction,
             undoEnabled,
             'M9 14 4 9l5-5 M4 9h10.5a5.5 5.5 0 0 1 0 11H11'
         )}
         {@render iconButton(
-            'Redo',
-            'Redo (Ctrl+Shift+Z)',
+            t('Redo'),
+            t('Redo ({shortcut})', {shortcut: 'Ctrl+Shift+Z'}),
             redoAction,
             redoEnabled,
             'm15 14 5-5-5-5 M20 9H9.5a5.5 5.5 0 0 0 0 11H13'
         )}
         <button
             type="button"
-            class="bg-bg-surface border-border text-fg-secondary hover:border-border-focus flex h-[34px] min-w-0 items-center gap-2 border px-2.5 text-[12px] transition-colors min-[975px]:pr-1.5 xl:w-[232px]"
+            class="bg-bg-surface border-border text-fg-secondary hover:border-border-focus flex h-[34px] min-w-0 items-center gap-2 border px-2.5 text-[12px] transition-colors min-[975px]:pe-1.5 xl:w-[232px]"
             onclick={openCommandPalette}
-            aria-label="Search commands"
-            title="Search commands (Ctrl+P)"
+            aria-label={t('Search commands')}
+            title={t('Search commands ({shortcut})', {shortcut: 'Ctrl+P'})}
         >
             <SearchIcon size="h-[13px] w-[13px]" />
-            <span class="hidden flex-1 truncate text-left xl:inline"
-                >Search commands…</span
+            <span class="hidden flex-1 truncate text-start xl:inline"
+                >{t('Search commands…')}</span
             >
             <span class="hidden min-[975px]:inline"><Kbd>Ctrl P</Kbd></span>
         </button>
@@ -247,17 +259,20 @@
             checked={liveApply}
             onchange={setLiveApply}
             size="sm"
-            class="hover:bg-bg-hover h-[34px] pl-2 pr-2.5 text-[12px] transition-colors {liveApply
+            class="hover:bg-bg-hover h-[34px] pe-2.5 ps-2 text-[12px] transition-colors {liveApply
                 ? 'text-fg-primary'
                 : 'text-fg-secondary'}"
             title={!liveApply
-                ? 'Auto-apply theme on every edit (debounced)'
+                ? t('Auto-apply theme on every edit (debounced)')
                 : livePending
-                  ? 'Live preview: the latest changes are syncing'
-                  : 'Live preview on. Every edit applies automatically. Press Ctrl+Z to revert.'}
+                  ? t('Live preview: the latest changes are syncing')
+                  : t(
+                        'Live preview on. Every edit applies automatically. Press {shortcut} to revert.',
+                        {shortcut: 'Ctrl+Z'}
+                    )}
         >
             <span class="flex items-center gap-1.5">
-                {liveApply && livePending ? 'Syncing' : 'Live apply'}
+                {liveApply && livePending ? t('Syncing') : t('Live apply')}
                 {#if liveApply && livePending}
                     <span
                         class="bg-accent h-1.5 w-1.5 animate-pulse"
@@ -269,12 +284,14 @@
         <button
             type="button"
             class="border-border text-fg-primary hover:bg-bg-hover hover:border-border-focus h-[34px] border px-3 text-[12px] font-medium transition-colors disabled:opacity-50"
-            title="Save a copy in the Library (Ctrl+S)"
+            title={t('Save a copy in the Library ({shortcut})', {
+                shortcut: 'Ctrl+S',
+            })}
             disabled={busy}
             onclick={() => {
                 closeMenus();
                 setSaveBlueprintOpen(true);
-            }}>Save blueprint</button
+            }}>{t('Save blueprint')}</button
         >
         <div class="relative">
             <button
@@ -285,10 +302,10 @@
                     closeMenus();
                     showMoreMenu = open;
                 }}
-                aria-label="More actions"
+                aria-label={t('More actions')}
                 aria-haspopup="menu"
                 aria-expanded={showMoreMenu}
-                title="More actions"
+                title={t('More actions')}
             >
                 <svg
                     class="h-4 w-4"
@@ -305,18 +322,18 @@
                 {#snippet moreItems()}
                     <button
                         type="button"
-                        class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] w-full items-center px-3 text-left text-[12px] transition-colors"
+                        class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-[30px] w-full items-center px-3 text-start text-[12px] transition-colors"
                         role="menuitem"
                         onclick={() => {
                             closeMenus();
                             showExportDialog = true;
-                        }}>Export theme…</button
+                        }}>{t('Export theme…')}</button
                     >
                     <div class="bg-border my-1 h-px" role="separator"></div>
-                    {#each [{kind: 'revert', label: 'Revert system theme…', hint: 'Roll the desktop back to its default theme'}, {kind: 'reset', label: 'Reset editor…', hint: 'Clear palette, wallpaper and overrides'}] as const as item}
+                    {#each [{kind: 'revert', label: t('Revert system theme…'), hint: t('Roll the desktop back to its default theme')}, {kind: 'reset', label: t('Reset editor…'), hint: t('Clear palette, wallpaper and overrides')}] as const as item}
                         <button
                             type="button"
-                            class="hover:bg-bg-hover flex w-full flex-col gap-px px-3 py-2 text-left transition-colors"
+                            class="hover:bg-bg-hover flex w-full flex-col gap-px px-3 py-2 text-start transition-colors"
                             role="menuitem"
                             onclick={() => {
                                 closeMenus();
@@ -335,31 +352,33 @@
                 {@render menuPanel('w-[260px]', moreItems)}
             {/if}
         </div>
-        <div class="relative ml-1 flex">
+        <div class="relative ms-1 flex">
             <button
                 type="button"
                 class="bg-accent text-accent-fg hover:bg-accent-hover flex h-[34px] items-center gap-2.5 px-3.5 text-[12px] font-semibold transition-colors disabled:opacity-50"
                 onclick={requestThemeApply}
                 disabled={busy}
                 title={getSavedThemeFolders()[wallpaperPath]
-                    ? `Update ${title} and apply it to your desktop`
-                    : 'Save a theme folder and apply it to your desktop'}
+                    ? t('Update {name} and apply it to your desktop', {
+                          name: title,
+                      })
+                    : t('Save a theme folder and apply it to your desktop')}
             >
-                <span>{applying ? 'Applying…' : 'Apply theme'}</span>
+                <span>{applying ? t('Applying…') : t('Apply theme')}</span>
             </button>
             <button
                 type="button"
-                class="bg-accent text-accent-fg hover:bg-accent-hover flex h-[34px] w-7 items-center justify-center shadow-[inset_1px_0_0_rgba(0,0,0,0.18)] transition-colors disabled:opacity-50"
+                class="bg-accent text-accent-fg hover:bg-accent-hover flex h-[34px] w-7 items-center justify-center shadow-[inset_1px_0_0_rgba(0,0,0,0.18)] transition-colors disabled:opacity-50 rtl:shadow-[inset_-1px_0_0_rgba(0,0,0,0.18)]"
                 onclick={() => {
                     const open = !showApplyMenu;
                     closeMenus();
                     showApplyMenu = open;
                 }}
                 disabled={busy}
-                aria-label="More apply options"
+                aria-label={t('More apply options')}
                 aria-haspopup="menu"
                 aria-expanded={showApplyMenu}
-                title="More apply options"
+                title={t('More apply options')}
             >
                 <svg
                     class="h-3 w-3"
@@ -375,11 +394,11 @@
             {#if showApplyMenu}
                 {#snippet applyItems()}
                     {@render menuItem(
-                        'Save as new folder…',
+                        t('Save as new folder…'),
                         'Ctrl J',
                         saveThemeAsNew
                     )}
-                    {@render menuItem('Apply only', 'Ctrl ↵', applyTheme)}
+                    {@render menuItem(t('Apply only'), 'Ctrl ↵', applyTheme)}
                 {/snippet}
                 {@render menuPanel('min-w-[220px]', applyItems)}
             {/if}
@@ -402,9 +421,9 @@
     {@const cfg = CONFIRM_CONFIG[confirmKind]}
     <ConfirmDialog
         open={true}
-        title={cfg.title}
-        body={cfg.body}
-        confirmLabel={cfg.confirmLabel}
+        title={t(cfg.title)}
+        body={t(cfg.body)}
+        confirmLabel={t(cfg.confirmLabel)}
         danger={true}
         onconfirm={() => {
             const run = cfg.run;

@@ -82,7 +82,7 @@
                     type="button"
                     role="menuitem"
                     disabled={item.disabled}
-                    class="flex h-[30px] w-full items-center justify-between gap-3 px-3 text-left text-[12px] transition-colors disabled:cursor-default disabled:opacity-45 disabled:hover:bg-transparent {item.danger
+                    class="flex h-[30px] w-full items-center justify-between gap-3 px-3 text-start text-[12px] transition-colors disabled:cursor-default disabled:opacity-45 disabled:hover:bg-transparent {item.danger
                         ? 'text-destructive/80 hover:text-destructive hover:bg-destructive/10'
                         : 'text-fg-secondary hover:text-fg-primary hover:bg-bg-hover'}"
                     onclick={() => {
@@ -92,8 +92,9 @@
                 >
                     <span>{item.label}</span>
                     {#if item.kbd}
-                        <span class="text-fg-dimmed font-mono text-[10.5px]"
-                            >{item.kbd}</span
+                        <span
+                            class="text-fg-dimmed font-mono text-[10.5px]"
+                            dir="ltr">{item.kbd}</span
                         >
                     {/if}
                 </button>

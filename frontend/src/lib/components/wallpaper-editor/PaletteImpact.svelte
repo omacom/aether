@@ -8,6 +8,7 @@
     } from '$lib/stores/previews.svelte';
     import {renderToCanvas, type Filters} from '$lib/utils/canvas-filters';
     import {impactLabel, meanChannelDelta} from '$lib/utils/palette-impact';
+    import {N_, t} from '$lib/i18n/i18n.svelte';
 
     let {
         path,
@@ -160,21 +161,21 @@
                 id="palette-impact-heading"
                 class="text-fg-primary text-[13px] font-semibold"
             >
-                Palette impact
+                {t('Palette impact')}
             </h2>
             <span class="text-fg-secondary text-[12px]"
-                >What extraction will find after these edits</span
+                >{t('What extraction will find after these edits')}</span
             >
         </div>
         {#if failed}
             <span class="flex items-baseline gap-2 text-[12px]">
                 <span class="text-fg-secondary"
-                    >Could not preview the palette.</span
+                    >{t('Could not preview the palette.')}</span
                 >
                 <button
                     type="button"
                     class="text-fg-primary border-border hover:bg-bg-hover hover:border-border-focus h-6 border px-2 text-[12px] transition-colors"
-                    onclick={() => attempt++}>Try again</button
+                    onclick={() => attempt++}>{t('Try again')}</button
                 >
             </span>
         {:else if impact}
@@ -190,11 +191,11 @@
     <div
         class="grid grid-cols-[56px_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5"
     >
-        {#each [{id: 'before', label: 'Before', colors: beforeColors}, {id: 'after', label: 'After', colors: afterColors}] as strip (strip.id)}
+        {#each [{id: 'before', label: N_('Before'), name: N_('Before palette'), colors: beforeColors}, {id: 'after', label: N_('After'), name: N_('After palette'), colors: afterColors}] as strip (strip.id)}
             <span
                 class="text-[11.5px] {strip.id === 'after'
                     ? 'text-fg-primary'
-                    : 'text-fg-secondary'}">{strip.label}</span
+                    : 'text-fg-secondary'}">{t(strip.label)}</span
             >
             <div
                 class="flex h-[22px] transition-opacity {busy &&
@@ -203,8 +204,9 @@
                     ? 'opacity-60'
                     : ''}"
                 data-strip={strip.id}
+                dir="ltr"
                 role="img"
-                aria-label="{strip.label} palette"
+                aria-label={t(strip.name)}
             >
                 {#if strip.colors}
                     {#each strip.colors.slice(0, SEGMENTS) as color, i (i)}

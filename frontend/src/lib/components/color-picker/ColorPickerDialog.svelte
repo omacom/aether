@@ -56,28 +56,29 @@
     import ExpandableSection from '$lib/components/shared/ExpandableSection.svelte';
     import Segmented from '$lib/components/shared/Segmented.svelte';
     import {clamp} from '$lib/utils/math';
+    import {N_, t} from '$lib/i18n/i18n.svelte';
 
     const ROLE_LABELS: Record<string, string> = {
-        background: 'Background',
-        foreground: 'Foreground',
-        bg: 'Background',
-        fg: 'Foreground',
-        black: 'Black',
-        red: 'Red',
-        green: 'Green',
-        yellow: 'Yellow',
-        blue: 'Blue',
-        magenta: 'Magenta',
-        cyan: 'Cyan',
-        white: 'White',
-        bright_black: 'Bright Black',
-        bright_red: 'Bright Red',
-        bright_green: 'Bright Green',
-        bright_yellow: 'Bright Yellow',
-        bright_blue: 'Bright Blue',
-        bright_magenta: 'Bright Magenta',
-        bright_cyan: 'Bright Cyan',
-        bright_white: 'Bright White',
+        background: N_('Background'),
+        foreground: N_('Foreground'),
+        bg: N_('Background'),
+        fg: N_('Foreground'),
+        black: N_('Black'),
+        red: N_('Red'),
+        green: N_('Green'),
+        yellow: N_('Yellow'),
+        blue: N_('Blue'),
+        magenta: N_('Magenta'),
+        cyan: N_('Cyan'),
+        white: N_('White'),
+        bright_black: N_('Bright Black'),
+        bright_red: N_('Bright Red'),
+        bright_green: N_('Bright Green'),
+        bright_yellow: N_('Bright Yellow'),
+        bright_blue: N_('Bright Blue'),
+        bright_magenta: N_('Bright Magenta'),
+        bright_cyan: N_('Bright Cyan'),
+        bright_white: N_('Bright White'),
         ...EXTENDED_COLOR_LABELS,
     };
 
@@ -111,19 +112,33 @@
         nativeKey
             ? nativeKey.replace(/[_-]/g, ' ')
             : isOverride
-              ? ROLE_LABELS[overrideRole] || overrideRole
+              ? ROLE_LABELS[overrideRole]
+                  ? t(ROLE_LABELS[overrideRole])
+                  : overrideRole
               : isExtended
-                ? EXTENDED_COLOR_LABELS[extKey] || extKey
-                : SWATCH_NAMES[idx] || ''
+                ? EXTENDED_COLOR_LABELS[extKey]
+                    ? t(EXTENDED_COLOR_LABELS[extKey])
+                    : extKey
+                : SWATCH_NAMES[idx]
+                  ? t(SWATCH_NAMES[idx])
+                  : ''
     );
     // The mono label under the name: `colorN` for a palette slot.
     let subtitle = $derived(
         nativeKey
-            ? `Imported · ${nativeKey}`
+            ? t('Imported · {key}', {key: nativeKey})
             : isOverride
-              ? `${appLabel(overrideApp)} override · ${overrideValue ? 'custom' : 'computed'}`
+              ? overrideValue
+                  ? t('{app} override · custom', {app: appLabel(overrideApp)})
+                  : t('{app} override · computed', {
+                        app: appLabel(overrideApp),
+                    })
               : isExtended
-                ? `${extKey}${isShade ? (isPinned ? ' · pinned' : ' · automatic') : ''}`
+                ? isShade
+                    ? isPinned
+                        ? t('{key} · pinned', {key: extKey})
+                        : t('{key} · automatic', {key: extKey})
+                    : extKey
                 : `color${idx}`
     );
 
@@ -197,11 +212,11 @@
     }
 
     const HARMONY: {label: string; delta: number; title: string}[] = [
-        {label: 'An−', delta: -30, title: 'Analogous −30°'},
-        {label: 'Tri+', delta: 120, title: 'Triad +120°'},
-        {label: 'Comp', delta: 180, title: 'Complement +180°'},
-        {label: 'Tri−', delta: 240, title: 'Triad +240° (−120°)'},
-        {label: 'An+', delta: 30, title: 'Analogous +30°'},
+        {label: N_('An−'), delta: -30, title: N_('Analogous −30°')},
+        {label: N_('Tri+'), delta: 120, title: N_('Triad +120°')},
+        {label: N_('Comp'), delta: 180, title: N_('Complement +180°')},
+        {label: N_('Tri−'), delta: 240, title: N_('Triad +240° (−120°)')},
+        {label: N_('An+'), delta: 30, title: N_('Analogous +30°')},
     ];
 
     const MODEL_LABELS: Record<ColorModel, string> = {
@@ -264,13 +279,13 @@
         if (key === 'selection_foreground')
             return {
                 anchor: colors.selection,
-                label: 'selection fill',
+                text: t('On the selection fill'),
                 fill: false,
             };
         if (key === 'selection' || key === 'selection_background')
             return {
                 anchor: colors.selection_foreground,
-                label: 'selected text',
+                text: t('Contrast with the selected text'),
                 fill: true,
             };
         if (
@@ -281,12 +296,12 @@
         )
             return {
                 anchor: colors.foreground,
-                label: 'foreground color',
+                text: t('Contrast with the foreground color'),
                 fill: true,
             };
         return {
             anchor: colors.background,
-            label: 'background color',
+            text: t('On the background color'),
             fill: false,
         };
     });
@@ -365,11 +380,14 @@
         const steps = 12;
         const stops: string[] = [];
         for (let i = 0; i <= steps; i++) {
-            const t = i / steps;
-            if (channel === 'l') stops.push(oklchToHex(t, oklch.c, oklch.h));
+            const position = i / steps;
+            if (channel === 'l')
+                stops.push(oklchToHex(position, oklch.c, oklch.h));
             else if (channel === 'c')
-                stops.push(oklchToHex(oklch.l, t * OKLCH_MAX.c, oklch.h));
-            else stops.push(oklchToHex(oklch.l, oklch.c, t * 360));
+                stops.push(
+                    oklchToHex(oklch.l, position * OKLCH_MAX.c, oklch.h)
+                );
+            else stops.push(oklchToHex(oklch.l, oklch.c, position * 360));
         }
         return `linear-gradient(to right, ${stops.join(', ')})`;
     }
@@ -416,22 +434,24 @@
                         : 'text-fg-secondary hover:text-fg-primary hover:bg-bg-hover'}"
                     onclick={toggleLock}
                     aria-pressed={locked}
-                    title={locked ? 'Unlock color' : 'Lock color'}
+                    title={locked ? t('Unlock color') : t('Lock color')}
                 >
                     <LockIcon {locked} size="h-[13px] w-[13px]" />
-                    {locked ? 'Locked' : 'Lock'}
+                    {locked ? t('Locked') : t('Lock')}
                 </button>
             {:else if isPinned}
                 <button
                     class="border-border hover:bg-bg-hover text-fg-primary h-[30px] shrink-0 border px-2 text-[12px]"
                     onclick={() => clearExtendedColor(extKey)}
-                    title="Use the automatic shade">Reset to auto</button
+                    title={t('Use the automatic shade')}
+                    >{t('Reset to auto')}</button
                 >
             {:else if overrideValue}
                 <button
                     class="border-border hover:bg-bg-hover text-fg-primary h-[30px] shrink-0 border px-2 text-[12px]"
                     onclick={handleResetOverride}
-                    title="Use the theme color">Reset override</button
+                    title={t('Use the theme color')}
+                    >{t('Reset override')}</button
                 >
             {/if}
         </header>
@@ -439,6 +459,7 @@
         <div
             class="border-border relative h-[clamp(56px,9vh,96px)] shrink-0 border"
             style:background-color={currentColor}
+            dir="ltr"
         >
             <span
                 class="absolute bottom-2 left-2.5 select-none text-[20px] font-semibold leading-none"
@@ -448,7 +469,7 @@
         </div>
 
         <section class="flex flex-col gap-2">
-            {@render eyebrow('Hex')}
+            {@render eyebrow(t('Hex'))}
             <div class="flex gap-1">
                 <input
                     type="text"
@@ -457,6 +478,7 @@
                         ? 'focus:border-accent border-border'
                         : 'border-destructive'}"
                     data-color-hex-input
+                    dir="ltr"
                     value={hexInput}
                     oninput={e => handleHexInput(e.currentTarget.value)}
                     onkeydown={e => {
@@ -468,7 +490,7 @@
                     maxlength={7}
                     spellcheck={false}
                     disabled={locked}
-                    aria-label="Hex value"
+                    aria-label={t('Hex value')}
                     aria-invalid={!isValid}
                     aria-describedby={isValid ? undefined : 'hex-input-error'}
                 />
@@ -476,8 +498,8 @@
                     type="button"
                     class="border-border text-fg-secondary hover:text-fg-primary hover:bg-bg-hover flex h-[34px] w-[34px] shrink-0 items-center justify-center border transition-colors"
                     onclick={() => copyColor(currentColor)}
-                    title="Copy hex"
-                    aria-label="Copy hex"
+                    title={t('Copy hex')}
+                    aria-label={t('Copy hex')}
                 >
                     <svg
                         class="h-[14px] w-[14px]"
@@ -501,13 +523,13 @@
                         : 'text-fg-secondary hover:text-fg-primary hover:bg-bg-hover'}"
                     onclick={() => setEyedropperActive(!eyedropperActive)}
                     disabled={locked || !hasWallpaper}
-                    aria-label="Pick color from wallpaper"
+                    aria-label={t('Pick color from wallpaper')}
                     aria-pressed={eyedropperActive}
                     title={!hasWallpaper
-                        ? 'Choose a wallpaper first'
+                        ? t('Choose a wallpaper first')
                         : locked
-                          ? 'Unlock this color first'
-                          : 'Pick from wallpaper'}
+                          ? t('Unlock this color first')
+                          : t('Pick from wallpaper')}
                 >
                     <svg
                         class="h-[15px] w-[15px]"
@@ -523,7 +545,9 @@
             </div>
             {#if !isValid}
                 <p id="hex-input-error" class="text-destructive text-[11px]">
-                    Enter a 6-digit hex like #1a2b3c
+                    {t('Enter a 6-digit hex like {example}', {
+                        example: '#1a2b3c',
+                    })}
                 </p>
             {/if}
         </section>
@@ -539,7 +563,7 @@
                     onchange={setColorPickerModel}
                     size="sm"
                     mono
-                    label="Color model"
+                    label={t('Color model')}
                 />
             </div>
 
@@ -606,7 +630,7 @@
         </section>
 
         <section class="flex flex-col gap-2" data-inspector-contrast>
-            {@render eyebrow('Contrast')}
+            {@render eyebrow(t('Contrast'))}
             <div
                 class="border-border flex items-center gap-3 border px-3 py-2.5"
             >
@@ -626,13 +650,13 @@
                     class="px-2 py-0.5 text-[11px] font-semibold {LEVEL_CHIP[
                         level
                     ]}"
-                    data-contrast-level>{level}</span
+                    data-contrast-level
+                    >{level === 'fail' ? t('fail') : level}</span
                 >
             </div>
             <span class="text-fg-secondary text-[11px]"
-                >{`${contrast.fill ? 'Contrast with the' : 'On the'} ${contrast.label}`}{level ===
-                'AA-L'
-                    ? ' · Large text only'
+                >{contrast.text}{level === 'AA-L'
+                    ? ` · ${t('Large text only')}`
                     : ''}</span
             >
         </section>
@@ -640,7 +664,7 @@
 
     <div class="flex min-w-0 flex-col gap-5">
         <section class="flex flex-col gap-2">
-            {@render eyebrow('Shades')}
+            {@render eyebrow(t('Shades'))}
             <ShadeGrid
                 hue={hsl.h}
                 saturation={hsl.s}
@@ -651,21 +675,21 @@
         </section>
 
         <ExpandableSection
-            title="More color tools"
+            title={t('More color tools')}
             variant="group"
             bind:expanded={moreOpen}
         >
             <div class="flex flex-col gap-5 pt-2">
                 <section class="flex flex-col gap-2">
-                    {@render eyebrow('Harmony')}
-                    <div class="grid grid-cols-5 gap-1">
+                    {@render eyebrow(t('Harmony'))}
+                    <div class="grid grid-cols-5 gap-1" dir="ltr">
                         {#each harmonyColors as h}
                             <button
                                 type="button"
                                 class="border-border hover:border-border-focus flex flex-col items-stretch border transition-colors disabled:opacity-40"
                                 onclick={() => applyColor(h.hex)}
                                 disabled={locked}
-                                title="{h.title} · {h.hex}"
+                                title="{t(h.title)} · {h.hex}"
                             >
                                 <span
                                     class="block h-7 w-full"
@@ -673,7 +697,7 @@
                                 ></span>
                                 <span
                                     class="text-fg-secondary py-[3px] text-center font-mono text-[9.5px] font-medium leading-none"
-                                    >{h.label}</span
+                                    >{t(h.label)}</span
                                 >
                             </button>
                         {/each}
@@ -682,7 +706,7 @@
 
                 {#if recents.length > 0}
                     <section class="flex flex-col gap-2">
-                        {@render eyebrow('Recent')}
+                        {@render eyebrow(t('Recent'))}
                         <div class="grid grid-cols-12 gap-[3px]">
                             {#each recents as hex}
                                 <button
@@ -692,7 +716,7 @@
                                     onclick={() => applyColor(hex)}
                                     disabled={locked}
                                     title={hex}
-                                    aria-label="Apply {hex}"
+                                    aria-label={t('Apply {hex}', {hex})}
                                 ></button>
                             {/each}
                         </div>
@@ -704,17 +728,17 @@
                         ? 'cursor-not-allowed opacity-50'
                         : 'cursor-pointer'}"
                     title={locked
-                        ? 'Color is locked'
-                        : 'Open the system color picker'}
+                        ? t('Color is locked')
+                        : t('Open the system color picker')}
                 >
-                    <span>System color picker</span>
+                    <span>{t('System color picker')}</span>
                     <input
                         type="color"
                         value={currentColor}
                         oninput={e => applyColor(e.currentTarget.value)}
                         disabled={locked}
                         class="h-6 w-10 cursor-pointer border-0 bg-transparent p-0 disabled:cursor-not-allowed"
-                        aria-label="Native color picker"
+                        aria-label={t('Native color picker')}
                     />
                 </label>
             </div>

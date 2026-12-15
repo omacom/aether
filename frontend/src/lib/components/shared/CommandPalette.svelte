@@ -7,6 +7,7 @@
     import {showToast} from '$lib/stores/ui.svelte';
     import Kbd from './Kbd.svelte';
     import SearchIcon from './SearchIcon.svelte';
+    import {t, formatNumber} from '$lib/i18n/i18n.svelte';
 
     let {
         open,
@@ -22,7 +23,7 @@
     let activeIdx = $state(0);
     let inputEl = $state<HTMLInputElement | null>(null);
     let listEl = $state<HTMLElement | null>(null);
-    let blueprintCommands = $state<Command[]>([]);
+    let blueprints = $state.raw<Blueprint[]>([]);
     let loadingBlueprints = $state(false);
     let blueprintError = $state(false);
     const listId = $props.id();
@@ -44,6 +45,19 @@
         }
         return i === needle.length;
     }
+
+    // The commands of the saved blueprints. The category follows the
+    // language.
+    let blueprintCommands = $derived<Command[]>(
+        blueprints.map((bp, i) => ({
+            id: `blueprint.${i}`,
+            label: bp.name,
+            category: t('Blueprint / Load into editor'),
+            keywords: 'saved theme palette',
+            colors: bp.palette?.colors,
+            run: () => loadBlueprintIntoEditor(bp),
+        }))
+    );
 
     let visible = $derived(
         [...commands, ...blueprintCommands].filter(c =>
@@ -80,7 +94,7 @@
         let cancelled = false;
         query = '';
         activeIdx = 0;
-        blueprintCommands = [];
+        blueprints = [];
         blueprintError = false;
         loadingBlueprints = true;
         tick().then(() => {
@@ -90,19 +104,12 @@
             .then(({ListBlueprints}) => ListBlueprints())
             .then(result => {
                 if (cancelled) return;
-                const blueprints = (Array.isArray(result)
+                const saved = (Array.isArray(result)
                     ? result
                     : []) as unknown as Blueprint[];
-                blueprintCommands = blueprints
-                    .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
-                    .map((bp, i) => ({
-                        id: `blueprint.${i}`,
-                        label: bp.name,
-                        category: 'Blueprint / Load into editor',
-                        keywords: 'saved theme palette',
-                        colors: bp.palette?.colors,
-                        run: () => loadBlueprintIntoEditor(bp),
-                    }));
+                blueprints = saved.sort(
+                    (a, b) => (b.timestamp || 0) - (a.timestamp || 0)
+                );
             })
             .catch(() => {
                 if (!cancelled) blueprintError = true;
@@ -123,7 +130,7 @@
         try {
             await cmd.run();
         } catch (e) {
-            showToast(e instanceof Error ? e.message : 'Command failed');
+            showToast(e instanceof Error ? e.message : t('Command failed'));
         }
     }
 
@@ -187,7 +194,7 @@
             class="border-border bg-bg-secondary shadow-(--shadow-panel) flex max-h-[72vh] w-[580px] max-w-[90vw] flex-col border"
             role="dialog"
             aria-modal="true"
-            aria-label="Command palette"
+            aria-label={t('Command palette')}
         >
             <div
                 class="border-border text-fg-dimmed flex h-[50px] shrink-0 items-center gap-2.5 border-b px-4"
@@ -198,8 +205,8 @@
                     bind:value={query}
                     type="text"
                     class="text-fg-primary min-w-0 flex-1 bg-transparent text-[14px] outline-none focus-visible:outline-none"
-                    placeholder="Search commands and blueprints…"
-                    aria-label="Search commands and blueprints"
+                    placeholder={t('Search commands and blueprints…')}
+                    aria-label={t('Search commands and blueprints')}
                     role="combobox"
                     aria-autocomplete="list"
                     aria-expanded={true}
@@ -217,13 +224,13 @@
                 id={listId}
                 class="min-h-0 flex-1 overflow-y-auto py-1.5"
                 role="listbox"
-                aria-label="Commands and blueprints"
+                aria-label={t('Commands and blueprints')}
             >
                 {#if filtered.length === 0}
                     <div
                         class="text-fg-dimmed px-4 py-7 text-center text-[12px]"
                     >
-                        No matching commands or blueprints
+                        {t('No matching commands or blueprints')}
                     </div>
                 {:else}
                     {#each groups as group, g (g + group.category)}
@@ -242,9 +249,9 @@
                                     id={`${listId}-${i}`}
                                     tabindex="-1"
                                     data-cmd-idx={i}
-                                    class="flex h-9 w-full items-center gap-3 px-4 text-left text-[13px] transition-colors
+                                    class="flex h-9 w-full items-center gap-3 px-4 text-start text-[13px] transition-colors
                                         {active
-                                        ? 'bg-accent-muted text-fg-primary shadow-[inset_2px_0_0_var(--color-accent)]'
+                                        ? 'bg-accent-muted text-fg-primary shadow-[inset_2px_0_0_var(--color-accent)] rtl:shadow-[inset_-2px_0_0_var(--color-accent)]'
                                         : 'text-fg-secondary'}"
                                     onclick={() => run(cmd)}
                                     onmousedown={e => e.preventDefault()}
@@ -270,6 +277,7 @@
                                         />
                                     {:else if cmd.shortcut}
                                         <kbd
+                                            dir="ltr"
                                             class="text-fg-dimmed shrink-0 font-mono text-[10.5px] font-medium"
                                             >{cmd.shortcut}</kbd
                                         >
@@ -286,16 +294,26 @@
                     role="status"
                 >
                     {loadingBlueprints
-                        ? 'Loading saved blueprints…'
-                        : 'Blueprints unavailable. Reopen to retry. Commands still work.'}
+                        ? t('Loading saved blueprints…')
+                        : t(
+                              'Blueprints unavailable. Reopen to retry. Commands still work.'
+                          )}
                 </p>
             {/if}
             <div
                 class="border-border text-fg-dimmed flex shrink-0 items-center justify-between gap-2 border-t px-4 py-2 text-[11px]"
             >
-                <span>↑↓ navigate · ↵ run · Esc close</span>
+                <span
+                    >{t('{arrows} navigate · {enter} run · {escape} close', {
+                        arrows: '↑↓',
+                        enter: '↵',
+                        escape: 'Esc',
+                    })}</span
+                >
                 <span class="font-mono tabular-nums"
-                    >{filtered.length} / {visible.length}</span
+                    >{formatNumber(filtered.length)} / {formatNumber(
+                        visible.length
+                    )}</span
                 >
             </div>
         </div>

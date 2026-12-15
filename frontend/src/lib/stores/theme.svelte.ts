@@ -11,6 +11,7 @@ import {
     type Snapshot,
 } from '$lib/stores/history.svelte';
 import {debounce} from '$lib/utils/debounce';
+import {tn} from '$lib/i18n/i18n.svelte';
 import {
     showToast,
     closeColorPicker,
@@ -244,9 +245,12 @@ function dropImagesCollidingWith(primary: string): void {
     );
     additionalImages = kept;
     if (dropped.length > 0) {
-        const noun = dropped.length === 1 ? 'image' : 'images';
         showToast(
-            `Removed ${dropped.length} additional ${noun} with the same filename as the main wallpaper`
+            tn(
+                'Removed {count} additional image with the same filename as the main wallpaper',
+                'Removed {count} additional images with the same filename as the main wallpaper',
+                dropped.length
+            )
         );
     }
 }

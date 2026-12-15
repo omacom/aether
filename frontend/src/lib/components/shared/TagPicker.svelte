@@ -9,6 +9,7 @@
         LABEL_COLORS,
     } from '$lib/stores/tags.svelte';
     import CloseIcon from './CloseIcon.svelte';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     let {path}: {path: string} = $props();
 
@@ -62,7 +63,7 @@
             class="flex h-5 max-w-[120px] items-center gap-1 px-1.5 text-[10.5px] font-medium transition-colors hover:brightness-125"
             style="background-color: {currentLabel.color}24; color: {currentLabel.color}; border: 1px solid {currentLabel.color}55;"
             onclick={toggle}
-            title="Change label"
+            title={t('Change label')}
         >
             <span
                 class="h-2 w-2 shrink-0"
@@ -74,8 +75,8 @@
         <button
             class="text-fg-dimmed hover:text-fg-secondary border-border hover:border-border-focus flex h-5 w-5 items-center justify-center border transition-colors"
             onclick={toggle}
-            aria-label="Add label"
-            title="Add label"
+            aria-label={t('Add label')}
+            title={t('Add label')}
         >
             <svg
                 class="h-3 w-3"
@@ -107,14 +108,14 @@
             role="presentation"
         ></div>
         <div
-            class="border-border bg-bg-secondary shadow-(--shadow-panel) absolute bottom-full left-0 z-50 mb-1 min-w-[200px] border"
+            class="border-border bg-bg-secondary shadow-(--shadow-panel) absolute bottom-full start-0 z-50 mb-1 min-w-[200px] border"
         >
             {#if allLabels.length > 0}
                 <div class="py-1">
                     {#each allLabels as label}
                         <div class="group/label flex items-center">
                             <button
-                                class="hover:bg-bg-hover hover:text-fg-primary flex h-[30px] flex-1 items-center gap-2 px-3 text-left text-[12px] transition-colors
+                                class="hover:bg-bg-hover hover:text-fg-primary flex h-[30px] flex-1 items-center gap-2 px-3 text-start text-[12px] transition-colors
                   {currentLabel?.id === label.id
                                     ? 'text-fg-primary'
                                     : 'text-fg-secondary'}"
@@ -140,12 +141,14 @@
                             </button>
                             <button
                                 class="text-fg-dimmed hover:text-destructive flex h-[30px] w-8 items-center justify-center opacity-0 transition-opacity focus-visible:opacity-100 group-hover/label:opacity-100"
-                                aria-label="Delete label {label.name}"
+                                aria-label={t('Delete label {name}', {
+                                    name: label.name,
+                                })}
                                 onclick={e => {
                                     e.stopPropagation();
                                     deleteLabel(label.id);
                                 }}
-                                title="Delete label"
+                                title={t('Delete label')}
                             >
                                 <CloseIcon size="h-3 w-3" />
                             </button>
@@ -157,8 +160,8 @@
             {#if currentLabel}
                 <div class="border-border border-t py-1">
                     <button
-                        class="text-fg-secondary hover:text-fg-primary hover:bg-bg-hover h-[30px] w-full px-3 text-left text-[12px] transition-colors"
-                        onclick={remove}>Remove label</button
+                        class="text-fg-secondary hover:text-fg-primary hover:bg-bg-hover h-[30px] w-full px-3 text-start text-[12px] transition-colors"
+                        onclick={remove}>{t('Remove label')}</button
                     >
                 </div>
             {/if}
@@ -184,7 +187,9 @@
                                         e.stopPropagation();
                                         newColor = c;
                                     }}
-                                    aria-label="Pick color {c}"
+                                    aria-label={t('Pick color {color}', {
+                                        color: c,
+                                    })}
                                     aria-pressed={newColor === c}
                                 ></button>
                             {/each}
@@ -199,14 +204,14 @@
                                 bind:this={newNameInput}
                                 type="text"
                                 class="text-fg-primary focus:border-accent border-border bg-bg-primary h-7 min-w-0 flex-1 border px-2 text-[12px] outline-none"
-                                placeholder="Name..."
+                                placeholder={t('Name...')}
                                 bind:value={newName}
                                 onkeydown={e => {
                                     e.stopPropagation();
                                     if (e.key === 'Enter') handleCreate();
                                     if (e.key === 'Escape') creating = false;
                                 }}
-                                aria-label="Label name"
+                                aria-label={t('Label name')}
                             />
                             <button
                                 class="text-accent hover:text-accent-hover p-1"
@@ -214,8 +219,8 @@
                                     e.stopPropagation();
                                     handleCreate();
                                 }}
-                                aria-label="Create label"
-                                title="Create label"
+                                aria-label={t('Create label')}
+                                title={t('Create label')}
                             >
                                 <svg
                                     class="h-4 w-4"
@@ -233,11 +238,11 @@
                     </div>
                 {:else}
                     <button
-                        class="text-accent hover:bg-bg-hover h-[30px] w-full px-3 text-left text-[12px] transition-colors"
+                        class="text-accent hover:bg-bg-hover h-[30px] w-full px-3 text-start text-[12px] transition-colors"
                         onclick={e => {
                             e.stopPropagation();
                             creating = true;
-                        }}>+ New label</button
+                        }}>{t('+ New label')}</button
                     >
                 {/if}
             </div>

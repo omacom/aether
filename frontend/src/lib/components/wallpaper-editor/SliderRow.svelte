@@ -1,4 +1,6 @@
 <script lang="ts">
+    import {t} from '$lib/i18n/i18n.svelte';
+
     // One adjustment slider. The value at the right is a button that resets
     // the slider. A slider that can go below its default shows the change
     // from the default with a sign, for example +20.
@@ -41,16 +43,17 @@
         <span class="text-fg-secondary text-[12px]" {title}>{label}</span>
         <button
             type="button"
-            class="hover:bg-bg-hover min-w-[36px] px-1 text-right font-mono text-[11px] tabular-nums transition-colors {changed
+            class="hover:bg-bg-hover min-w-[36px] px-1 text-end font-mono text-[11px] tabular-nums transition-colors {changed
                 ? 'text-accent'
                 : 'text-fg-secondary'}"
             onclick={() => onchange(defaultValue)}
-            aria-label="Reset {label}"
-            title="Reset to default">{text}</button
+            aria-label={t('Reset {name}', {name: label})}
+            title={t('Reset to default')}><span dir="ltr">{text}</span></button
         >
     </div>
     <input
         type="range"
+        dir="ltr"
         class="w-full cursor-pointer disabled:cursor-default disabled:opacity-40"
         aria-label={label}
         {disabled}

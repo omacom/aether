@@ -1,5 +1,7 @@
 import type {main} from '../../../wailsjs/go/models';
 import {THEME_APPLIED} from '$lib/constants/messages';
+import {EXTRACTION_MODES} from '$lib/constants/colors';
+import {t, tn} from '$lib/i18n/i18n.svelte';
 import {
     showToast,
     getLiveApply,
@@ -128,16 +130,29 @@ export async function applyTheme(): Promise<void> {
     try {
         const result = await runApply(request);
         if (!result) return;
-        const suffix = result.count
-            ? ` with ${result.count} app override${result.count === 1 ? '' : 's'}`
-            : '';
         if (result.success) {
-            showToast(`${THEME_APPLIED}${suffix}`);
+            showToast(
+                result.count
+                    ? tn(
+                          'Theme applied with {count} app override',
+                          'Theme applied with {count} app overrides',
+                          result.count
+                      )
+                    : t(THEME_APPLIED)
+            );
         } else {
-            showToast(`Theme files generated${suffix}`);
+            showToast(
+                result.count
+                    ? tn(
+                          'Theme files generated with {count} app override',
+                          'Theme files generated with {count} app overrides',
+                          result.count
+                      )
+                    : t('Theme files generated')
+            );
         }
     } catch {
-        showToast('Couldn’t apply theme — see logs for details');
+        showToast(t('Couldn’t apply theme — see logs for details'));
     } finally {
         setIsApplying(false);
     }
@@ -175,7 +190,9 @@ export async function saveAndApplyTheme(
         if (!result?.success) return false;
         setSavedThemeFolder(request.wallpaperPath, name);
         showToast(
-            updateExisting ? `Applied: ${name}` : `Saved and applied: ${name}`
+            updateExisting
+                ? t('Applied: {name}', {name})
+                : t('Saved and applied: {name}', {name})
         );
         return true;
     } catch (e: unknown) {
@@ -184,7 +201,7 @@ export async function saveAndApplyTheme(
                 ? e
                 : e instanceof Error
                   ? e.message
-                  : 'Could not save and apply the theme'
+                  : t('Could not save and apply the theme')
         );
         return false;
     } finally {
@@ -203,7 +220,7 @@ export async function applyWallpaperOnly(originalPath: string): Promise<void> {
             originalPath.startsWith('http://') ||
             originalPath.startsWith('https://')
         ) {
-            showToast('Downloading wallpaper…');
+            showToast(t('Downloading wallpaper…'));
             const {DownloadWallpaper} = await import(
                 '../../../wailsjs/go/main/App'
             );
@@ -216,14 +233,14 @@ export async function applyWallpaperOnly(originalPath: string): Promise<void> {
         if (getWallpaperRevision() !== originalRevision) return;
         await ApplyWallpaperOnly(path);
         if (getWallpaperRevision() === originalRevision) setWallpaperPath(path);
-        showToast('Wallpaper applied');
+        showToast(t('Wallpaper applied'));
     } catch (error: unknown) {
         showToast(
             typeof error === 'string'
                 ? error
                 : error instanceof Error
                   ? error.message
-                  : 'Could not apply the wallpaper'
+                  : t('Could not apply the wallpaper')
         );
     } finally {
         setIsApplying(false);
@@ -261,12 +278,16 @@ export async function applyThemeLive(): Promise<
         if (!result) return 'canceled';
         if (result.success) clearActive();
         if (result.success && isCurrent()) {
-            const suffix = result.count
-                ? ` with ${result.count} app override${result.count === 1 ? '' : 's'}`
-                : '';
-            showToast(`Live preview applied${suffix}`, {
+            const message = result.count
+                ? tn(
+                      'Live preview applied with {count} app override',
+                      'Live preview applied with {count} app overrides',
+                      result.count
+                  )
+                : t('Live preview applied');
+            showToast(message, {
                 duration: LIVE_APPLY_TOAST_MS,
-                action: {label: 'Undo', run: undoAction},
+                action: {label: t('Undo'), run: undoAction},
             });
         }
         return result.success ? 'applied' : 'failed';
@@ -300,11 +321,13 @@ export async function changeWallpaper(): Promise<void> {
         if (path) {
             setWallpaperPath(path);
             showToast(
-                'Wallpaper changed. Choose Extract from wallpaper to replace the palette.'
+                t(
+                    'Wallpaper changed. Choose Extract from wallpaper to replace the palette.'
+                )
             );
         }
     } catch {
-        showToast('Couldn’t open the wallpaper picker');
+        showToast(t('Couldn’t open the wallpaper picker'));
     }
 }
 
@@ -347,18 +370,35 @@ export async function extractColors(
         setExtractionMode(mode);
         if (options.allImages) {
             const used = paths.length - result.skipped;
-            const suffix =
-                result.skipped > 0 ? ` (${result.skipped} skipped)` : '';
             showToast(
-                `Blended palette from ${used} image${used === 1 ? '' : 's'}${suffix}`
+                result.skipped > 0
+                    ? tn(
+                          'Blended palette from {count} image ({skipped} skipped)',
+                          'Blended palette from {count} images ({skipped} skipped)',
+                          used,
+                          {skipped: result.skipped}
+                      )
+                    : tn(
+                          'Blended palette from {count} image',
+                          'Blended palette from {count} images',
+                          used
+                      )
             );
             return;
         }
         showToast(
-            options.mode ? `Re-extracted with ${mode} mode` : 'Colors extracted'
+            options.mode
+                ? t('Re-extracted with {mode} mode', {
+                      mode: t(
+                          EXTRACTION_MODES.find(m => m.value === mode)?.label ??
+                              mode
+                      ),
+                  })
+                : t('Colors extracted')
         );
     } catch {
-        if (isCurrent()) showToast('Couldn’t extract colors from that image');
+        if (isCurrent())
+            showToast(t('Couldn’t extract colors from that image'));
     } finally {
         if (request === extractionRequest) {
             setIsExtracting(false);

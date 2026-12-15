@@ -1,6 +1,7 @@
 <script lang="ts">
     import {onMount} from 'svelte';
     import {showToast} from '$lib/stores/ui.svelte';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     type ReleaseStatus = {
         currentVersion: string;
@@ -18,12 +19,16 @@
     let release = $state<ReleaseStatus | null>(null);
     let title = $derived(
         status === 'checking'
-            ? 'Checking for Aether updates'
+            ? t('Checking for Aether updates')
             : status === 'available'
-              ? `Aether ${release?.latestVersion} is available. Click to upgrade`
+              ? t('Aether {version} is available. Click to upgrade', {
+                    version: String(release?.latestVersion),
+                })
               : status === 'current'
-                ? `Aether ${release?.currentVersion} is up to date. Click to check again`
-                : 'Could not check for updates. Click to try again'
+                ? t('Aether {version} is up to date. Click to check again', {
+                      version: String(release?.currentVersion),
+                  })
+                : t('Could not check for updates. Click to try again')
     );
     let signalClass = $derived(
         status === 'available'
@@ -66,11 +71,18 @@
             );
             await StartUpgrade();
             showToast(
-                'Upgrade opened in a terminal. Restart Aether when it completes.',
+                t(
+                    'Upgrade opened in a terminal. Restart Aether when it completes.'
+                ),
                 6000
             );
         } catch {
-            showToast('Could not open a terminal. Run: aether upgrade', 6000);
+            showToast(
+                t('Could not open a terminal. Run: {command}', {
+                    command: 'aether upgrade',
+                }),
+                6000
+            );
         }
     }
 

@@ -1,5 +1,6 @@
 <script lang="ts">
     import {onActivate} from '$lib/utils/keyboard';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     let {
         label,
@@ -84,17 +85,17 @@
                 <input
                     bind:this={editInput}
                     type="text"
-                    class="text-fg-primary bg-bg-primary border-accent w-11 border px-1 py-0 text-right font-mono text-[11px] outline-none"
+                    class="text-fg-primary bg-bg-primary border-accent w-11 border px-1 py-0 text-end font-mono text-[11px] outline-none"
                     bind:value={editValue}
                     onblur={commitEdit}
                     onkeydown={handleEditKeydown}
-                    aria-label="{label} value"
+                    aria-label={t('{label} value', {label})}
                 />
                 <button
                     class="text-accent hover:text-accent-hover"
                     onclick={commitEdit}
-                    title="Apply"
-                    aria-label="Apply {label} value"
+                    title={t('Apply')}
+                    aria-label={t('Apply {label} value', {label})}
                 >
                     <svg
                         class="h-3 w-3"
@@ -121,7 +122,7 @@
                 onclick={startEdit}
                 ondblclick={handleDblClick}
                 onkeydown={onActivate(startEdit)}
-                title="Click to type · Double-click to reset"
+                title={t('Click to type · Double-click to reset')}
             >
                 {display}
             </span>
@@ -129,8 +130,9 @@
     </div>
 
     <!-- Slider. The inline background overrides the flat track from
-         app.css with the accent fill. -->
-    <div class="flex h-3.5 items-center">
+         app.css with the accent fill. The fill runs left to right, so the
+         slider does not mirror. -->
+    <div class="flex h-3.5 items-center" dir="ltr">
         <input
             type="range"
             class="w-full cursor-pointer"
@@ -142,7 +144,7 @@
             oninput={e => oninput(parseFloat(e.currentTarget.value))}
             onchange={() => oncommit?.()}
             ondblclick={handleDblClick}
-            title="Double-click to reset"
+            title={t('Double-click to reset')}
             aria-label={label}
         />
     </div>

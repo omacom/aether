@@ -7,6 +7,7 @@
     class="border-border border px-[14px] py-3 font-mono text-[11.5px] leading-[1.7]"
     style:background-color={colors[0]}
     style:color={colors[7]}
+    dir="ltr"
     data-palette-terminal
 >
     <div>

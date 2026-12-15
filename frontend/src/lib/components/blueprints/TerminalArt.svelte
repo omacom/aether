@@ -19,6 +19,7 @@
     style:border-color={colors[4]}
     style:color={colors[7]}
     aria-hidden="true"
+    dir="ltr"
     data-terminal-art
 >
     <div class="whitespace-nowrap">

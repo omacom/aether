@@ -7,12 +7,14 @@
         setPreviewTab,
         type PreviewTab,
     } from '$lib/stores/ui.svelte';
+    import {t, N_} from '$lib/i18n/i18n.svelte';
 
     let {onchooseneovim}: {onchooseneovim?: () => void} = $props();
 
     const TABS: {id: PreviewTab; label: string}[] = [
-        {id: 'desktop', label: 'Desktop'},
-        {id: 'terminal', label: 'Terminal'},
+        {id: 'desktop', label: N_('Desktop')},
+        {id: 'terminal', label: N_('Terminal')},
+        // A product name. It is not translated.
         {id: 'neovim', label: 'Neovim'},
     ];
 
@@ -25,7 +27,7 @@
     }
 
     function handleKeydown(e: KeyboardEvent) {
-        const current = TABS.findIndex(t => t.id === active);
+        const current = TABS.findIndex(tab => tab.id === active);
         let next = -1;
         if (e.key === 'ArrowRight') next = (current + 1) % TABS.length;
         else if (e.key === 'ArrowLeft')
@@ -45,14 +47,14 @@
                 id="preview-heading"
                 class="text-fg-primary shrink-0 text-[14px] font-semibold"
             >
-                Preview
+                {t('Preview')}
             </h2>
         </div>
         <!-- svelte-ignore a11y_interactive_supports_focus -->
         <div
             class="border-border flex border"
             role="tablist"
-            aria-label="Preview"
+            aria-label={t('Preview')}
             onkeydown={handleKeydown}
         >
             {#each TABS as tab, i (tab.id)}
@@ -68,7 +70,7 @@
                     class="h-7 px-3 text-[12px] font-medium transition-colors duration-100 {selected
                         ? 'bg-bg-elevated text-fg-primary'
                         : 'text-fg-secondary hover:text-fg-primary'}"
-                    onclick={() => select(i)}>{tab.label}</button
+                    onclick={() => select(i)}>{t(tab.label)}</button
                 >
             {/each}
         </div>
@@ -88,13 +90,13 @@
                 <div
                     class="text-fg-secondary mb-2 flex flex-wrap items-center justify-between gap-x-3 text-[12px]"
                 >
-                    <span>The sample uses the editor palette.</span>
+                    <span>{t('The sample uses the editor palette.')}</span>
                     <button
                         type="button"
                         class="text-accent flex h-7 items-center gap-1 hover:underline"
                         onclick={onchooseneovim}
                     >
-                        Choose colorscheme
+                        {t('Choose colorscheme')}
                         <svg
                             class="h-3.5 w-3.5"
                             viewBox="0 0 16 16"

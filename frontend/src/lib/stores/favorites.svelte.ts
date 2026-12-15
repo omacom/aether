@@ -1,6 +1,7 @@
 // One shared list keeps favorite controls in sync without per-card IPC calls.
 
 import type {favorites as favoritesNs} from '../../../wailsjs/go/models';
+import {N_, t} from '$lib/i18n/i18n.svelte';
 
 export type Favorite = favoritesNs.Favorite;
 
@@ -40,7 +41,7 @@ export async function refreshFavorites(): Promise<void> {
         }
     } catch {
         if (sequence === refreshSequence)
-            loadError = 'Could not load favorites. Try again.';
+            loadError = N_('Could not load favorites. Try again.');
     }
 }
 
@@ -53,7 +54,7 @@ export function getFavoritesLoaded(): boolean {
 }
 
 export function getFavoritesError(): string {
-    return loadError;
+    return loadError && t(loadError);
 }
 
 export function isFavorite(path: string): boolean {

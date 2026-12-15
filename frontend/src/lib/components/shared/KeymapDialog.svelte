@@ -2,98 +2,126 @@
     import Modal from './Modal.svelte';
     import DialogHeader from './DialogHeader.svelte';
     import Kbd from './Kbd.svelte';
+    import {t, N_} from '$lib/i18n/i18n.svelte';
 
     let {open, onclose}: {open: boolean; onclose: () => void} = $props();
 
     const keybindings = [
         {
-            group: 'General',
+            group: N_('General'),
             binds: [
-                {keys: 'Ctrl+P', desc: 'Command palette'},
-                {keys: 'Ctrl+K', desc: 'Show keyboard shortcuts'},
-                {keys: 'Ctrl+B', desc: 'Toggle sidebar'},
-                {keys: 'Ctrl+Enter', desc: 'Apply only'},
-                {keys: 'Ctrl+J', desc: 'Save a new folder and apply'},
-                {keys: 'Ctrl+S', desc: 'Save blueprint'},
-                {keys: 'Ctrl+Z', desc: 'Undo'},
-                {keys: 'Ctrl+Shift+Z', desc: 'Redo'},
-                {keys: 'Ctrl++', desc: 'Zoom in'},
-                {keys: 'Ctrl+-', desc: 'Zoom out'},
-                {keys: 'Ctrl+0', desc: 'Reset zoom'},
+                {keys: 'Ctrl+P', desc: N_('Command palette')},
+                {keys: 'Ctrl+K', desc: N_('Show keyboard shortcuts')},
+                {keys: 'Ctrl+B', desc: N_('Toggle sidebar')},
+                {keys: 'Ctrl+Enter', desc: N_('Apply only')},
+                {keys: 'Ctrl+J', desc: N_('Save a new folder and apply')},
+                {keys: 'Ctrl+S', desc: N_('Save blueprint')},
+                {keys: 'Ctrl+Z', desc: N_('Undo')},
+                {keys: 'Ctrl+Shift+Z', desc: N_('Redo')},
+                {keys: 'Ctrl++', desc: N_('Zoom in')},
+                {keys: 'Ctrl+-', desc: N_('Zoom out')},
+                {keys: 'Ctrl+0', desc: N_('Reset zoom')},
                 {
                     keys: 'Escape',
-                    desc: 'Close a dialog or cancel the eyedropper',
+                    desc: N_('Close a dialog or cancel the eyedropper'),
                 },
             ],
         },
         {
-            group: 'Color Picker',
+            group: N_('Color Picker'),
             binds: [
-                {keys: 'Shift+C', desc: 'Copy hex value'},
-                {keys: 'Shift+V', desc: 'Paste hex value'},
+                {keys: 'Shift+C', desc: N_('Copy hex value')},
+                {keys: 'Shift+V', desc: N_('Paste hex value')},
             ],
         },
         {
-            group: 'Palette',
+            group: N_('Palette'),
             binds: [
-                {keys: 'Click', desc: 'Open color picker'},
-                {keys: 'Ctrl+Click', desc: 'Copy hex value'},
-                {keys: 'Shift+Click', desc: 'Toggle selection'},
-                {keys: 'Arrow keys', desc: 'Move between colors'},
-                {keys: 'L', desc: 'Lock or unlock the focused color'},
-                {keys: 'C', desc: 'Copy the focused color'},
+                {keys: 'Click', desc: N_('Open color picker')},
+                {keys: 'Ctrl+Click', desc: N_('Copy hex value')},
+                {keys: 'Shift+Click', desc: N_('Toggle selection')},
+                {keys: 'Arrow keys', desc: N_('Move between colors')},
+                {keys: 'L', desc: N_('Lock or unlock the focused color')},
+                {keys: 'C', desc: N_('Copy the focused color')},
             ],
         },
         {
-            group: 'Image Editor',
+            group: N_('Image Editor'),
             binds: [
-                {keys: 'C', desc: 'Toggle crop mode'},
-                {keys: 'R', desc: 'Reset all adjustments'},
-                {keys: 'B', desc: 'Toggle before/after'},
-                {keys: 'Space', desc: 'Toggle before/after'},
-                {keys: 'Hold \\', desc: 'Show original while held'},
-                {keys: '[', desc: 'Rotate 90° CCW'},
-                {keys: ']', desc: 'Rotate 90° CW'},
-                {keys: 'F', desc: 'Flip horizontal'},
-                {keys: 'V', desc: 'Flip vertical'},
-                {keys: 'Ctrl+Z', desc: 'Undo filter change'},
-                {keys: 'Ctrl+Shift+Z', desc: 'Redo filter change'},
-                {keys: 'Ctrl+Enter', desc: 'Apply and close'},
-                {keys: 'Escape', desc: 'Exit crop / close'},
+                {keys: 'C', desc: N_('Toggle crop mode')},
+                {keys: 'R', desc: N_('Reset all adjustments')},
+                {keys: 'B', desc: N_('Toggle before/after')},
+                {keys: 'Space', desc: N_('Toggle before/after')},
+                {keys: 'Hold \\', desc: N_('Show original while held')},
+                {keys: '[', desc: N_('Rotate 90° CCW')},
+                {keys: ']', desc: N_('Rotate 90° CW')},
+                {keys: 'F', desc: N_('Flip horizontal')},
+                {keys: 'V', desc: N_('Flip vertical')},
+                {keys: 'Ctrl+Z', desc: N_('Undo filter change')},
+                {keys: 'Ctrl+Shift+Z', desc: N_('Redo filter change')},
+                {keys: 'Ctrl+Enter', desc: N_('Apply and close')},
+                {keys: 'Escape', desc: N_('Exit crop / close')},
             ],
         },
         {
-            group: 'Curves Editor',
+            group: N_('Curves Editor'),
             binds: [
-                {keys: 'Click', desc: 'Add or select point'},
-                {keys: 'Ctrl+Click', desc: 'Remove point'},
-                {keys: 'Arrow Keys', desc: 'Nudge selected point'},
-                {keys: 'Shift+Arrow', desc: 'Nudge by 10×'},
-                {keys: 'Delete', desc: 'Remove selected point'},
+                {keys: 'Click', desc: N_('Add or select point')},
+                {keys: 'Ctrl+Click', desc: N_('Remove point')},
+                {keys: 'Arrow Keys', desc: N_('Nudge selected point')},
+                {keys: 'Shift+Arrow', desc: N_('Nudge by 10×')},
+                {keys: 'Delete', desc: N_('Remove selected point')},
             ],
         },
     ];
+
+    // Key names such as Ctrl, Space and Escape stay in English. Only the
+    // words that are not key names are translated.
+    function keyLabel(part: string): string {
+        switch (part) {
+            case 'Click':
+                return t('Click');
+            case 'Arrow keys':
+                return t('Arrow keys');
+            case 'Arrow Keys':
+                return t('Arrow Keys');
+            case 'Arrow':
+                return t('Arrow');
+            case 'Hold \\':
+                return t('Hold {key}', {key: '\\'});
+        }
+        return part;
+    }
 </script>
 
-<Modal {open} {onclose} bare panelClass="w-[420px]" label="Keyboard shortcuts">
-    <DialogHeader title="Keyboard shortcuts" {onclose} />
+<Modal
+    {open}
+    {onclose}
+    bare
+    panelClass="w-[420px]"
+    label={t('Keyboard shortcuts')}
+>
+    <DialogHeader title={t('Keyboard shortcuts')} {onclose} />
     <div class="max-h-[60vh] overflow-y-auto px-5 pb-5 pt-2">
         {#each keybindings as section}
             <h4
                 class="text-fg-dimmed pb-1.5 pt-3.5 text-[10px] font-semibold uppercase tracking-[0.14em]"
             >
-                {section.group}
+                {t(section.group)}
             </h4>
             {#each section.binds as bind}
                 <div class="flex h-7 items-center justify-between gap-3">
                     <span class="text-fg-secondary text-[12px]"
-                        >{bind.desc}</span
+                        >{t(bind.desc)}</span
                     >
-                    <div class="flex shrink-0 gap-1">
+                    <!-- A key combination reads left to right in every
+                         language. -->
+                    <div class="flex shrink-0 gap-1" dir="ltr">
                         <!-- Split on "+" only when a key follows it, so
                              "Ctrl++" shows Ctrl and +. -->
                         {#each bind.keys.split(/\+(?=.)/) as part}
-                            <Kbd class="min-w-[22px] justify-center">{part}</Kbd
+                            <Kbd class="min-w-[22px] justify-center"
+                                >{keyLabel(part)}</Kbd
                             >
                         {/each}
                     </div>

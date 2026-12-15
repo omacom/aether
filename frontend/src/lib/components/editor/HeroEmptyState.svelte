@@ -25,6 +25,7 @@
     import PaletteStrip from '$lib/components/shared/PaletteStrip.svelte';
     import Kbd from '$lib/components/shared/Kbd.svelte';
     import aetherLogo from '../../../assets/aether-logo.png';
+    import {t, N_} from '$lib/i18n/i18n.svelte';
 
     const STARTER_PRESETS = [
         'Tokyo Night',
@@ -35,18 +36,27 @@
 
     const STEPS = [
         {
-            title: 'Choose a starting point',
-            body: 'Extract colors from an image or load a preset.',
+            title: N_('Choose a starting point'),
+            body: N_('Extract colors from an image or load a preset.'),
         },
         {
-            title: 'Refine and preview',
-            body: 'Select a color to edit it. Check the result in Preview.',
+            title: N_('Refine and preview'),
+            body: N_('Select a color to edit it. Check the result in Preview.'),
         },
         {
-            title: 'Apply to Omarchy',
+            title: N_('Apply to Omarchy'),
             body: '',
         },
     ] as const;
+
+    // The footer sentence wraps 2 shortcut buttons. A translation can put
+    // the placeholders in any order.
+    let footerParts = $derived(
+        t('Press {commands} for commands or {shortcuts} for shortcuts.')
+            .split(/(\{commands\}|\{shortcuts\})/)
+            .map(part => part.trim())
+            .filter(Boolean)
+    );
 
     let isBrowsing = $state(false);
     let busyPath = $state('');
@@ -106,7 +116,7 @@
         if (!colors) return;
         loadPreset(colors);
         dismissOnboarding();
-        showToast(`Loaded ${name} preset`);
+        showToast(t('Loaded {name} preset', {name}));
     }
 
     async function handleBrowse() {
@@ -123,7 +133,7 @@
                 await extractColors();
             }
         } catch {
-            showToast('Could not open that image file');
+            showToast(t('Could not open that image file'));
         } finally {
             isBrowsing = false;
         }
@@ -158,13 +168,14 @@
                         id="onboarding-heading"
                         class="text-fg-primary text-[22px] font-semibold leading-[1.25] tracking-[-0.015em]"
                     >
-                        Create an Omarchy theme
+                        {t('Create an Omarchy theme')}
                     </h1>
                     <p
                         class="text-fg-secondary mt-1 text-[12.5px] leading-[1.5]"
                     >
-                        Start with a wallpaper or a preset. Choose Skip to edit
-                        the default palette.
+                        {t(
+                            'Start with a wallpaper or a preset. Choose Skip to edit the default palette.'
+                        )}
                     </p>
                 </div>
             </div>
@@ -172,10 +183,10 @@
                 type="button"
                 class="border-border text-fg-secondary hover:border-border-focus hover:bg-bg-hover hover:text-fg-primary h-8 shrink-0 border px-3.5 text-[12px] font-medium transition-colors"
                 onclick={handleSkip}
-                title="Skip onboarding and open the editor"
+                title={t('Skip onboarding and open the editor')}
                 data-skip-onboarding
             >
-                Skip
+                {t('Skip')}
             </button>
         </header>
 
@@ -189,25 +200,25 @@
                     onclick={handleBrowse}
                     disabled={isBrowsing || extracting}
                 >
-                    {isBrowsing ? 'Opening…' : 'Choose image…'}
+                    {isBrowsing ? t('Opening…') : t('Choose image…')}
                 </button>
                 <button
                     type="button"
                     class="border-border text-fg-primary hover:border-border-focus hover:bg-bg-hover h-8 border px-3.5 text-[12px] font-medium transition-colors"
                     onclick={openWallpapers}
                 >
-                    Browse Wallpapers
+                    {t('Browse Wallpapers')}
                 </button>
                 <button
                     type="button"
                     class="border-border text-fg-primary hover:border-border-focus hover:bg-bg-hover h-8 border px-3.5 text-[12px] font-medium transition-colors"
                     onclick={openLibrary}
                 >
-                    Open Library
+                    {t('Open Library')}
                 </button>
             </div>
             <span class="text-fg-secondary text-[11.5px]">
-                or drop a file here
+                {t('or drop a file here')}
             </span>
         </div>
 
@@ -215,10 +226,10 @@
             <div class="flex flex-col gap-2">
                 <div class="flex items-baseline justify-between gap-2">
                     <h3 class="text-fg-primary text-[12.5px] font-semibold">
-                        Start with a wallpaper
+                        {t('Start with a wallpaper')}
                     </h3>
                     <span class="text-fg-secondary text-[11.5px]">
-                        Extracts 16 colors at once
+                        {t('Extracts 16 colors at once')}
                     </span>
                 </div>
                 <div
@@ -233,17 +244,22 @@
                     {#each starterWallpapers as wp (wp.path)}
                         <button
                             type="button"
-                            class="border-border hover:border-accent group relative aspect-[16/10] max-h-[148px] w-full overflow-hidden border bg-black text-left transition-colors disabled:opacity-60"
+                            class="border-border hover:border-accent group relative aspect-[16/10] max-h-[148px] w-full overflow-hidden border bg-black text-start transition-colors disabled:opacity-60"
                             onclick={() => void startFromWallpaper(wp.path)}
                             disabled={extracting || !!busyPath}
-                            title="Use {wp.name} and extract palette"
+                            title={t('Use {name} and extract palette', {
+                                name: wp.name,
+                            })}
                             data-starter-wallpaper={wp.name}
                         >
                             <LazyImage path={wp.path} alt={wp.name} />
                             <span
+                                dir={busyPath === wp.path ? undefined : 'ltr'}
                                 class="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-[linear-gradient(to_top,rgba(0,0,0,0.86)_0%,rgba(0,0,0,0.48)_65%,rgba(0,0,0,0)_100%)] px-2 pb-1.5 pt-5 font-mono text-[10.5px] font-medium text-white"
                             >
-                                {busyPath === wp.path ? 'Extracting…' : wp.name}
+                                {busyPath === wp.path
+                                    ? t('Extracting…')
+                                    : wp.name}
                             </span>
                         </button>
                     {/each}
@@ -253,7 +269,7 @@
 
         <div class="flex flex-col gap-2">
             <h3 class="text-fg-primary text-[12.5px] font-semibold">
-                Or start from a palette
+                {t('Or start from a palette')}
             </h3>
             <div
                 class="@[540px]:grid-cols-4 grid grid-cols-2 gap-2"
@@ -262,7 +278,7 @@
                 {#each STARTER_PRESETS as preset (preset)}
                     <button
                         type="button"
-                        class="border-border bg-bg-secondary hover:border-border-focus hover:bg-bg-hover flex flex-col gap-2 border p-2 text-left transition-colors"
+                        class="border-border bg-bg-secondary hover:border-border-focus hover:bg-bg-hover flex flex-col gap-2 border p-2 text-start transition-colors"
                         onclick={() => startFromPreset(preset)}
                         data-starter-preset={preset}
                     >
@@ -294,15 +310,16 @@
                         <span
                             class="text-fg-primary text-[12.5px] font-semibold"
                         >
-                            {step.title}
+                            {t(step.title)}
                         </span>
                     </div>
                     <p class="text-fg-secondary text-[12px] leading-[1.45]">
                         {#if i === 2}
-                            Choose Apply theme to save a theme folder and update
-                            your desktop.
+                            {t(
+                                'Choose Apply theme to save a theme folder and update your desktop.'
+                            )}
                         {:else}
-                            {step.body}
+                            {t(step.body)}
                         {/if}
                     </p>
                 </li>
@@ -313,23 +330,27 @@
             class="border-border text-fg-secondary flex flex-wrap items-center justify-between gap-2 border-t pt-3.5 text-[11.5px]"
         >
             <div class="flex flex-wrap items-center gap-1.5">
-                <span>Press</span>
-                <button
-                    type="button"
-                    class="hover:text-fg-primary transition-colors"
-                    onclick={openCommandPalette}
-                >
-                    <Kbd class="text-[10px]">Ctrl P</Kbd>
-                </button>
-                <span>for commands or</span>
-                <button
-                    type="button"
-                    class="hover:text-fg-primary transition-colors"
-                    onclick={toggleKeymap}
-                >
-                    <Kbd class="text-[10px]">?</Kbd>
-                </button>
-                <span>for shortcuts.</span>
+                {#each footerParts as part}
+                    {#if part === '{commands}'}
+                        <button
+                            type="button"
+                            class="hover:text-fg-primary transition-colors"
+                            onclick={openCommandPalette}
+                        >
+                            <Kbd class="text-[10px]">Ctrl P</Kbd>
+                        </button>
+                    {:else if part === '{shortcuts}'}
+                        <button
+                            type="button"
+                            class="hover:text-fg-primary transition-colors"
+                            onclick={toggleKeymap}
+                        >
+                            <Kbd class="text-[10px]">?</Kbd>
+                        </button>
+                    {:else}
+                        <span>{part}</span>
+                    {/if}
+                {/each}
             </div>
         </footer>
     </div>

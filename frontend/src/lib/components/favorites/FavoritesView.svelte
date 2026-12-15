@@ -40,6 +40,7 @@
         refreshFavorites,
         type Favorite,
     } from '$lib/stores/favorites.svelte';
+    import {t, tn} from '$lib/i18n/i18n.svelte';
 
     let favorites = $derived(getFavorites());
     let loadError = $derived(getFavoritesError());
@@ -74,6 +75,16 @@
     });
 
     let items = $derived(filtered.map(fromFavorite));
+    let countText = $derived(
+        filterTag || hue
+            ? tn(
+                  '{shown} of {count} wallpaper',
+                  '{shown} of {count} wallpapers',
+                  favorites.length,
+                  {shown: filtered.length}
+              )
+            : tn('{count} wallpaper', '{count} wallpapers', favorites.length)
+    );
     $effect(() => {
         setVisibleItems(items);
         return () => setVisibleItems([]);
@@ -128,7 +139,7 @@
             previewIndex = index;
         } catch {
             if (current && sequence === previewSequence)
-                showToast('Could not load the wallpaper preview');
+                showToast(t('Could not load the wallpaper preview'));
         }
     }
 </script>
@@ -164,17 +175,14 @@
     <ViewHeader>
         <HueFilter items={scanItems} />
         <span class="bg-border h-4 w-px"></span>
-        <span class="text-fg-secondary mr-2 shrink-0 text-[12px] tabular-nums"
-            >{filterTag || hue
-                ? `${filtered.length} of ${favorites.length}`
-                : favorites.length}
-            {favorites.length === 1 ? 'wallpaper' : 'wallpapers'}</span
+        <span class="text-fg-secondary me-2 shrink-0 text-[12px] tabular-nums"
+            >{countText}</span
         >
 
         {#if allLabels.length > 0}
             <span class="bg-border h-4 w-px"></span>
             <div class="flex flex-wrap items-center gap-1">
-                {@render chip(!filterTag, 'All', '', () => (filterTag = ''))}
+                {@render chip(!filterTag, t('All'), '', () => (filterTag = ''))}
                 {#each allLabels as label}
                     {@render chip(
                         filterTag === label.id,
@@ -187,16 +195,16 @@
             </div>
         {/if}
 
-        <div class="ml-auto flex shrink-0 items-center gap-2">
+        <div class="ms-auto flex shrink-0 items-center gap-2">
             <button
                 class="border-border text-fg-secondary hover:bg-bg-hover hover:text-fg-primary h-[30px] border px-3 text-[12px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-45"
                 disabled={filtered.length === 0 || getExportBusy()}
                 onclick={() => startExport(filtered.map(f => f.path))}
-                title="Export the listed favorites as a .zip archive"
-                >Export as .zip</button
+                title={t('Export the listed favorites as a .zip archive')}
+                >{t('Export as .zip')}</button
             >
             <span class="text-fg-secondary text-[12px]"
-                >Palette preview on every card</span
+                >{t('Palette preview on every card')}</span
             >
             <CardSizeToggle />
         </div>
@@ -212,20 +220,22 @@
                 <button
                     class="text-accent hover:text-accent-hover shrink-0 px-2 py-1 text-[12px] font-medium transition-colors"
                     onclick={loadFavorites}
-                    disabled={isLoading}>Retry</button
+                    disabled={isLoading}>{t('Retry')}</button
                 >
             </div>
         {/if}
         {#if isLoading}
-            <LoadingState message="Loading favorites…" />
+            <LoadingState message={t('Loading favorites…')} />
         {:else if filtered.length === 0 && !loadError}
             {#if filterTag || hue}
                 <EmptyState
                     title={filterTag
-                        ? 'No favorites with this label'
-                        : 'No favorites with this color'}
-                    body="Try a different label or remove the filter to see all favorites."
-                    actionLabel="Clear filter"
+                        ? t('No favorites with this label')
+                        : t('No favorites with this color')}
+                    body={t(
+                        'Try a different label or remove the filter to see all favorites.'
+                    )}
+                    actionLabel={t('Clear filter')}
                     onaction={() => {
                         filterTag = '';
                         setHue('');
@@ -249,11 +259,13 @@
                 </EmptyState>
             {:else}
                 <EmptyState
-                    title="No favorites yet"
-                    body="Tap the heart on any wallpaper in Wallhaven or Local to save it here for quick access."
-                    actionLabel="Browse Wallhaven"
+                    title={t('No favorites yet')}
+                    body={t(
+                        'Tap the heart on any wallpaper in Wallhaven or Local to save it here for quick access.'
+                    )}
+                    actionLabel={t('Browse Wallhaven')}
                     onaction={() => setActiveTab('wallhaven')}
-                    secondaryLabel="Browse Local"
+                    secondaryLabel={t('Browse Local')}
                     onsecondary={() => setActiveTab('local')}
                 >
                     {#snippet icon()}
@@ -295,7 +307,7 @@
 <ImagePreview
     src={previewSrc}
     alt={previewIndex >= 0
-        ? filtered[previewIndex]?.data?.name || 'Favorite wallpaper'
+        ? filtered[previewIndex]?.data?.name || t('Favorite wallpaper')
         : ''}
     open={previewIndex >= 0}
     onclose={() => {

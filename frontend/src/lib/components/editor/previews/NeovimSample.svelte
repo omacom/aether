@@ -5,6 +5,7 @@
         getPalette,
     } from '$lib/stores/theme.svelte';
     import Segs from './Segs.svelte';
+    import {t} from '$lib/i18n/i18n.svelte';
     import {previewRoles} from '$lib/utils/preview-roles';
     import {
         CODE_ROWS,
@@ -21,7 +22,8 @@
 <div
     class="border-border @container box-border h-[330px] overflow-hidden border"
     role="img"
-    aria-label="Neovim sample"
+    aria-label={t('Neovim sample')}
+    dir="ltr"
     data-preview-sample="neovim"
     data-part="sample"
 >

@@ -47,6 +47,7 @@
     import {showToast} from '$lib/stores/ui.svelte';
     import {filterByName, type WallpaperItem} from '$lib/utils/wallpaper-items';
     import {computeGridWindow} from '$lib/utils/grid-window';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     // A grid of 10k Local cards freezes the renderer, so the grid mounts only
     // the rows in view, as the Local grid does.
@@ -144,7 +145,7 @@
     async function scanLocal() {
         await loadLocalWallpapers();
         if (current && getLocalError())
-            showToast('Couldn’t load Local wallpapers');
+            showToast(t('Couldn’t load Local wallpapers'));
     }
 
     async function resolvePreviewSrc(item: WallpaperItem): Promise<string> {
@@ -171,7 +172,7 @@
             previewIndex = index;
         } catch {
             if (current && sequence === previewSequence)
-                showToast('Could not load the wallpaper preview');
+                showToast(t('Could not load the wallpaper preview'));
         }
     }
 
@@ -183,9 +184,9 @@
 <div class="flex h-full flex-col">
     <ViewHeader>
         <HueFilter items={scanItems} />
-        <div class="ml-auto flex shrink-0 items-center gap-3">
+        <div class="ms-auto flex shrink-0 items-center gap-3">
             <span class="text-fg-secondary text-[12px]"
-                >Palette preview on every card</span
+                >{t('Palette preview on every card')}</span
             >
             <CardSizeToggle />
         </div>
@@ -196,15 +197,15 @@
         onscroll={handleScroll}
     >
         {#if items.length === 0 && isLoading}
-            <LoadingState message="Loading wallpapers…" />
+            <LoadingState message={t('Loading wallpapers…')} />
         {:else if items.length === 0}
             {#if query || hue}
                 <EmptyState
                     title={query
-                        ? `No matches for "${query}"`
-                        : 'No wallpapers with this color'}
-                    body="Adjust your search to see more wallpapers."
-                    actionLabel={query ? 'Clear search' : 'Clear filter'}
+                        ? t('No matches for "{query}"', {query})
+                        : t('No wallpapers with this color')}
+                    body={t('Adjust your search to see more wallpapers.')}
+                    actionLabel={query ? t('Clear search') : t('Clear filter')}
                     onaction={() => {
                         setAllQuery('');
                         setHue('');
@@ -219,8 +220,10 @@
                 </EmptyState>
             {:else}
                 <EmptyState
-                    title="No wallpapers to show"
-                    body="Add images to your wallpaper folder, or open Wallhaven or GitHub to browse more."
+                    title={t('No wallpapers to show')}
+                    body={t(
+                        'Add images to your wallpaper folder, or open Wallhaven or GitHub to browse more.'
+                    )}
                 >
                     {#snippet icon()}
                         <SearchIcon
@@ -264,7 +267,7 @@
                         disabled={getIsLoadingMore()}
                         onclick={loadMore}
                     >
-                        {getIsLoadingMore() ? 'Loading…' : 'Load more'}
+                        {getIsLoadingMore() ? t('Loading…') : t('Load more')}
                     </button>
                 </div>
             {/if}

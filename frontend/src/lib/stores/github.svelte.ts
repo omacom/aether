@@ -1,4 +1,5 @@
 import type {githubsource} from '../../../wailsjs/go/models';
+import {N_, t} from '$lib/i18n/i18n.svelte';
 
 let url = $state('');
 let results = $state<githubsource.ImageInfo[]>([]);
@@ -24,8 +25,10 @@ export function getResults(): githubsource.ImageInfo[] {
 export function getIsLoading(): boolean {
     return isLoading;
 }
+// The error is a Go message, shown as it is, or a marked English string that
+// shows in the active language.
 export function getError(): string {
-    return error;
+    return error && t(error);
 }
 
 // Escapes a percent sign that does not start an escape, as in "100%".
@@ -141,7 +144,7 @@ export async function fetchImages(): Promise<void> {
                     ? failure
                     : failure instanceof Error
                       ? failure.message
-                      : 'Could not fetch repository images';
+                      : N_('Could not fetch repository images');
     } finally {
         if (sequence === requestSequence) isLoading = false;
     }

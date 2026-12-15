@@ -3,6 +3,7 @@
     import {getNativeAppOverrides} from '$lib/actions/themeActions';
     import {countPassingAA} from '$lib/utils/color';
     import {initOmarchyCapabilities} from '$lib/stores/omarchy.svelte';
+    import {tn, t} from '$lib/i18n/i18n.svelte';
 
     void initOmarchyCapabilities();
 
@@ -23,13 +24,24 @@
             class="h-1.5 w-1.5 {aaCount === 7 ? 'bg-success' : 'bg-warning'}"
             aria-hidden="true"
         ></span>
-        {aaCount} of 7 text colors pass AA
+        {tn(
+            '{count} of {total} text colors passes AA',
+            '{count} of {total} text colors pass AA',
+            aaCount,
+            {total: 7}
+        )}
     </span>
     {#if overrideCount > 0}
-        <span title="Active per-app template overrides"
-            >{overrideCount} app override{overrideCount === 1 ? '' : 's'}</span
+        <span title={t('Active per-app template overrides')}
+            >{tn(
+                '{count} app override',
+                '{count} app overrides',
+                overrideCount
+            )}</span
         >
     {/if}
     <span class="flex-1"></span>
-    <span class="font-mono" title="Aether version">v{__APP_VERSION__}</span>
+    <span class="font-mono" title={t('Aether version')} dir="ltr"
+        >v{__APP_VERSION__}</span
+    >
 </footer>

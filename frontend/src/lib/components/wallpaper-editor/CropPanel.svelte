@@ -6,6 +6,7 @@
         hasTransform,
         type Filters,
     } from '$lib/utils/canvas-filters';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     let {
         filters = $bindable(),
@@ -81,10 +82,10 @@
 <div class="space-y-5 px-4 py-4">
     <div class="space-y-2">
         <div class="flex items-center justify-between">
-            <span class={heading}>Aspect</span>
+            <span class={heading}>{t('Aspect')}</span>
             {#if hasActiveCrop(filters)}
                 <button type="button" class={action} onclick={onresetcrop}
-                    >Reset Crop</button
+                    >{t('Reset Crop')}</button
                 >
             {/if}
         </div>
@@ -93,10 +94,10 @@
 
     <div class="space-y-2">
         <div class="flex items-center justify-between">
-            <span class={heading}>Rotate</span>
+            <span class={heading}>{t('Rotate')}</span>
             {#if hasTransform(filters)}
                 <button type="button" class={action} onclick={resetTransform}
-                    >Reset</button
+                    >{t('Reset')}</button
                 >
             {/if}
         </div>
@@ -105,54 +106,60 @@
                 type="button"
                 class={tool(false)}
                 onclick={() => rotateBy(-90)}
-                title="Rotate 90° counter-clockwise ( [ )">−90°</button
+                title={t('Rotate 90° counter-clockwise ( {shortcut} )', {
+                    shortcut: '[',
+                })}>−90°</button
             >
             <button
                 type="button"
                 class={tool(false)}
                 onclick={() => rotateBy(90)}
-                title="Rotate 90° clockwise ( ] )">+90°</button
+                title={t('Rotate 90° clockwise ( {shortcut} )', {
+                    shortcut: ']',
+                })}>+90°</button
             >
         </div>
         {#if filters.rotate !== 0}
             <span class="text-fg-secondary text-[11px]"
-                >Rotated {filters.rotate}°</span
+                >{t('Rotated {degrees}°', {degrees: filters.rotate})}</span
             >
         {/if}
     </div>
 
     <div class="space-y-2">
-        <span class={heading}>Flip</span>
+        <span class={heading}>{t('Flip')}</span>
         <div class="grid grid-cols-2 gap-1.5">
             <button
                 type="button"
                 class={tool(filters.flipH)}
                 aria-pressed={filters.flipH}
                 onclick={() => (filters = {...filters, flipH: !filters.flipH})}
-                title="Flip horizontal ( F )">Horizontal</button
+                title={t('Flip horizontal ( {shortcut} )', {shortcut: 'F'})}
+                >{t('Horizontal')}</button
             >
             <button
                 type="button"
                 class={tool(filters.flipV)}
                 aria-pressed={filters.flipV}
                 onclick={() => (filters = {...filters, flipV: !filters.flipV})}
-                title="Flip vertical ( V )">Vertical</button
+                title={t('Flip vertical ( {shortcut} )', {shortcut: 'V'})}
+                >{t('Vertical')}</button
             >
         </div>
     </div>
 
     <div class="space-y-2">
         <div class="flex items-center justify-between">
-            <span class={heading}>Resize</span>
+            <span class={heading}>{t('Resize')}</span>
             {#if filters.resizeW !== 0 || filters.resizeH !== 0}
                 <button type="button" class={action} onclick={resetResize}
-                    >Reset Size</button
+                    >{t('Reset Size')}</button
                 >
             {/if}
         </div>
         <div class="grid grid-cols-2 gap-2">
             <label class="space-y-1">
-                <span class="text-fg-secondary text-[11px]">Width</span>
+                <span class="text-fg-secondary text-[11px]">{t('Width')}</span>
                 <input
                     type="number"
                     class={field}
@@ -164,7 +171,7 @@
                 />
             </label>
             <label class="space-y-1">
-                <span class="text-fg-secondary text-[11px]">Height</span>
+                <span class="text-fg-secondary text-[11px]">{t('Height')}</span>
                 <input
                     type="number"
                     class={field}
@@ -180,14 +187,17 @@
         <Switch
             checked={resizeLocked}
             onchange={v => (resizeLocked = v)}
-            label="Lock ratio"
+            label={t('Lock ratio')}
             size="sm"
             class="h-[34px]"
         >
-            <span class="text-fg-secondary text-[12px]">Lock ratio</span>
+            <span class="text-fg-secondary text-[12px]">{t('Lock ratio')}</span>
         </Switch>
         <span class="text-fg-secondary block text-[11px]">
-            Original: {naturalWidth} x {naturalHeight}
+            {t('Original: {width} x {height}', {
+                width: String(naturalWidth),
+                height: String(naturalHeight),
+            })}
         </span>
     </div>
 </div>

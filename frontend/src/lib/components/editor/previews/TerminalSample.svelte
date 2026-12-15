@@ -7,6 +7,7 @@
     import {previewRoles} from '$lib/utils/preview-roles';
     import {TERMINAL_ROWS} from '$lib/constants/preview-samples';
     import TermRows from './TermRows.svelte';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     let palette = $derived(getPalette());
     let r = $derived(
@@ -18,7 +19,8 @@
 <div
     class="border-border @container box-border h-[330px] overflow-hidden border"
     role="img"
-    aria-label="Terminal sample"
+    aria-label={t('Terminal sample')}
+    dir="ltr"
     data-preview-sample="terminal"
     data-part="sample"
 >

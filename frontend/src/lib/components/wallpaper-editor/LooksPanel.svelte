@@ -16,6 +16,7 @@
         type Filters,
     } from '$lib/utils/canvas-filters';
     import {showToast} from '$lib/stores/ui.svelte';
+    import {t, tn} from '$lib/i18n/i18n.svelte';
 
     let {
         filters,
@@ -93,13 +94,13 @@
     }
 
     function saveLook() {
-        const name = prompt('Look name:', 'My look')?.trim();
+        const name = prompt(t('Look name:'), t('My look'))?.trim();
         if (!name) return;
         if (!saveCustomLook(name, filters)) {
-            showToast('No adjustments to save');
+            showToast(t('No adjustments to save'));
             return;
         }
-        showToast(`Saved "${name}"`);
+        showToast(t('Saved "{name}"', {name}));
     }
 
     function exportLooks() {
@@ -124,21 +125,33 @@
             try {
                 const count = importCustomLooksJson(await file.text());
                 showToast(
-                    count === 1 ? 'Imported 1 look' : `Imported ${count} looks`
+                    tn('Imported {count} look', 'Imported {count} looks', count)
                 );
             } catch (e: any) {
-                showToast('Import failed: ' + (e?.message || 'bad JSON'));
+                showToast(
+                    t('Import failed: {error}', {
+                        error: e?.message || t('bad JSON'),
+                    })
+                );
             }
         };
         input.click();
     }
 
     let menuItems = $derived([
-        {kind: 'item' as const, label: 'Save current look', onSelect: saveLook},
-        {kind: 'item' as const, label: 'Import looks', onSelect: importLooks},
         {
             kind: 'item' as const,
-            label: 'Export looks',
+            label: t('Save current look'),
+            onSelect: saveLook,
+        },
+        {
+            kind: 'item' as const,
+            label: t('Import looks'),
+            onSelect: importLooks,
+        },
+        {
+            kind: 'item' as const,
+            label: t('Export looks'),
             onSelect: exportLooks,
         },
     ]);
@@ -146,14 +159,15 @@
 
 {#snippet look(item: Look, custom: boolean)}
     {@const selected = lookMatches(filters, item)}
+    {@const name = custom ? item.name : t(item.name)}
     <div class="group relative min-w-0 max-[1099px]:w-24 max-[1099px]:shrink-0">
         <button
             type="button"
-            class="block w-full border text-left transition-colors {selected
+            class="block w-full border text-start transition-colors {selected
                 ? 'border-accent'
                 : 'border-border hover:border-border-focus'}"
             aria-pressed={selected}
-            title={item.name}
+            title={name}
             onclick={() => onapply(item)}
         >
             <canvas
@@ -164,24 +178,24 @@
             <span
                 class="block truncate px-1.5 py-1 text-[11.5px] {selected
                     ? 'text-fg-primary bg-accent-muted'
-                    : 'text-fg-secondary'}">{item.name}</span
+                    : 'text-fg-secondary'}">{name}</span
             >
         </button>
         {#if custom}
             <button
                 type="button"
-                class="bg-overlay text-overlay-fg hover:text-destructive absolute right-0 top-0 flex h-6 w-6 items-center justify-center text-[11px] opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100"
+                class="bg-overlay text-overlay-fg hover:text-destructive absolute end-0 top-0 flex h-6 w-6 items-center justify-center text-[11px] opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100"
                 onclick={() => deleteCustomLook(item.name)}
-                title="Delete look"
-                aria-label="Delete {item.name}">✕</button
+                title={t('Delete look')}
+                aria-label={t('Delete {name}', {name: item.name})}>✕</button
             >
         {/if}
     </div>
 {/snippet}
 
 <section
-    class="border-border bg-bg-secondary flex min-h-0 flex-col border-r max-[1099px]:h-[96px] max-[1099px]:flex-row max-[1099px]:border-b max-[1099px]:border-r-0"
-    aria-label="Looks"
+    class="border-border bg-bg-secondary flex min-h-0 flex-col border-e max-[1099px]:h-[96px] max-[1099px]:flex-row max-[1099px]:border-b max-[1099px]:border-e-0"
+    aria-label={t('Looks')}
 >
     <div
         class="flex shrink-0 items-center justify-between gap-2 px-3.5 py-3 max-[1099px]:flex-col max-[1099px]:justify-center max-[1099px]:py-1"
@@ -189,16 +203,16 @@
         <h2
             class="text-fg-secondary text-[10px] font-semibold uppercase tracking-[0.14em]"
         >
-            Looks
-            <span class="text-fg-secondary ml-1 font-mono">{count}</span>
+            {t('Looks')}
+            <span class="text-fg-secondary ms-1 font-mono">{count}</span>
         </h2>
         <button
             type="button"
             class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex h-6 w-6 items-center justify-center text-[14px] transition-colors"
             onclick={openMenu}
-            aria-label="Looks menu"
+            aria-label={t('Looks menu')}
             aria-haspopup="menu"
-            title="Save, import and export looks">⋯</button
+            title={t('Save, import and export looks')}>⋯</button
         >
     </div>
     <div

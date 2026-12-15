@@ -21,6 +21,7 @@
     } from '$lib/stores/wallhaventags.svelte';
     import {formatFileSize} from '$lib/utils/format';
     import {formatResolution, sourceName} from '$lib/utils/wallpaper-items';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     let item = $derived(getSelectedItem());
     let dims = $derived(item ? itemDimensions(item) : undefined);
@@ -58,16 +59,16 @@
 </script>
 
 <aside
-    class="bg-bg-secondary border-border flex w-[280px] shrink-0 flex-col gap-[18px] overflow-y-auto border-l px-4 py-[18px] min-[1200px]:w-[320px]"
-    aria-label="Wallpaper details"
+    class="bg-bg-secondary border-border flex w-[280px] shrink-0 flex-col gap-[18px] overflow-y-auto border-s px-4 py-[18px] min-[1200px]:w-[320px]"
+    aria-label={t('Wallpaper details')}
 >
     {#if !item}
         <div class="my-auto text-center">
             <p class="text-fg-primary text-[13px] font-semibold">
-                Select a wallpaper
+                {t('Select a wallpaper')}
             </p>
             <p class="text-fg-secondary mt-1 text-[12px]">
-                Its details and actions show here.
+                {t('Its details and actions show here.')}
             </p>
         </div>
     {:else}
@@ -102,25 +103,27 @@
             >
                 {getUseBusy()
                     ? item.remote
-                        ? 'Downloading…'
-                        : 'Applying…'
-                    : 'Use and extract palette'}
+                        ? t('Downloading…')
+                        : t('Applying…')
+                    : t('Use and extract palette')}
             </button>
             <button
                 type="button"
                 class="border-border text-fg-secondary hover:bg-bg-hover hover:text-fg-primary h-9 w-full border text-[12px] font-medium transition-colors disabled:opacity-60"
                 disabled={getIsApplying()}
-                title="Apply this wallpaper without changing the current palette"
+                title={t(
+                    'Apply this wallpaper without changing the current palette'
+                )}
                 onclick={() => item && void setWallpaperOnly(item)}
             >
-                Set as wallpaper only
+                {t('Set as wallpaper only')}
             </button>
             <div class="flex gap-2">
                 <button
                     type="button"
                     class={ICON_BUTTON}
-                    aria-label="Preview full-size"
-                    title="Preview wallpaper full-size"
+                    aria-label={t('Preview full-size')}
+                    title={t('Preview wallpaper full-size')}
                     onclick={() => item && previewItem(item)}
                 >
                     <svg
@@ -140,11 +143,11 @@
                     type="button"
                     class={ICON_BUTTON}
                     aria-label={isAdded
-                        ? 'Already in additional images'
-                        : 'Add to additional images'}
+                        ? t('Already in additional images')
+                        : t('Add to additional images')}
                     title={isAdded
-                        ? 'Already in additional images'
-                        : 'Add to additional images (blend into extraction)'}
+                        ? t('Already in additional images')
+                        : t('Add to additional images (blend into extraction)')}
                     onclick={() => item && void addExtra(item)}
                 >
                     <svg
@@ -165,10 +168,10 @@
                     <button
                         type="button"
                         class={ICON_BUTTON}
-                        aria-label="Open source page"
+                        aria-label={t('Open source page')}
                         title={item.wallhavenId
-                            ? 'Open on wallhaven.cc'
-                            : 'Open source page'}
+                            ? t('Open on {site}', {site: 'wallhaven.cc'})
+                            : t('Open source page')}
                         onclick={() => item && openSourcePage(item)}
                     >
                         <svg
@@ -195,7 +198,7 @@
                 data-tags-line
             >
                 {#if canLabel}
-                    <span>Tags:</span>
+                    <span>{t('Tags:')}</span>
                     {#key item.key}
                         <TagPicker path={item.path} />
                     {/key}
@@ -203,7 +206,11 @@
                         <span>{wallhavenTags.join(', ')}</span>
                     {/if}
                 {:else}
-                    <span>Tags: {wallhavenTags.join(', ')}</span>
+                    <span
+                        >{t('Tags: {tags}', {
+                            tags: wallhavenTags.join(', '),
+                        })}</span
+                    >
                 {/if}
             </div>
         {/if}

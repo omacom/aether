@@ -9,6 +9,7 @@
     import {onActivate} from '$lib/utils/keyboard';
     import LockIcon from '$lib/components/shared/LockIcon.svelte';
     import ContextMenu from '$lib/components/shared/ContextMenu.svelte';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     let {
         color,
@@ -52,32 +53,32 @@
     let menuItems = $derived([
         {
             kind: 'item' as const,
-            label: 'Edit color…',
+            label: t('Edit color…'),
             onSelect: onclick,
             kbd: 'Click',
         },
         {
             kind: 'item' as const,
-            label: 'Copy hex',
+            label: t('Copy hex'),
             onSelect: () => copyColor(color),
             kbd: 'Ctrl+Click',
         },
         {kind: 'divider' as const},
         {
             kind: 'item' as const,
-            label: locked ? 'Unlock' : 'Lock',
+            label: locked ? t('Unlock') : t('Lock'),
             onSelect: () => setLockedColor(index, !locked),
         },
         {
             kind: 'item' as const,
-            label: selected ? 'Deselect' : 'Add to selection',
+            label: selected ? t('Deselect') : t('Add to selection'),
             onSelect: () => toggleColorSelection(index),
             kbd: 'Shift+Click',
         },
         {kind: 'divider' as const},
         {
             kind: 'item' as const,
-            label: 'Pick from wallpaper',
+            label: t('Pick from wallpaper'),
             disabled: locked || !getWallpaperPath(),
             onSelect: () => {
                 onclick();
@@ -135,10 +136,41 @@
               : 'inset 0 0 0 1px rgba(128,128,128,0.18)'
     );
     let lowContrast = $derived(showBadge && level === 'fail');
-    let ariaLabel = $derived(
-        `${name} ${color.toUpperCase()}${locked ? ', locked' : ''}${
-            lowContrast ? ', low contrast' : ''
-        }`
+    let ariaLabel = $derived.by(() => {
+        const params = {name, hex: color.toUpperCase()};
+        if (locked && lowContrast)
+            return t('{name} {hex}, locked, low contrast', params);
+        if (locked) return t('{name} {hex}, locked', params);
+        if (lowContrast) return t('{name} {hex}, low contrast', params);
+        return `${params.name} ${params.hex}`;
+    });
+    let title = $derived(
+        [
+            `${label}${role ? ` · ${role}` : ''}`,
+            color,
+            !showBadge
+                ? ''
+                : level === 'fail'
+                  ? t('Contrast vs BG: {ratio}:1 (fail)', {
+                        ratio: ratio.toFixed(2),
+                    })
+                  : t('Contrast vs BG: {ratio}:1 ({level})', {
+                        ratio: ratio.toFixed(2),
+                        level,
+                    }),
+            t(
+                'Click edit · Ctrl+click copy · Shift+click select · Right-click for menu'
+            ),
+            t('Drag to copy into a template override'),
+            t('{arrows} navigate · {enter} open · {lock} lock · {copy} copy', {
+                arrows: '← → ↑ ↓',
+                enter: 'Enter',
+                lock: 'L',
+                copy: 'C',
+            }),
+        ]
+            .filter(Boolean)
+            .join('\n')
     );
 
     let isDragging = $state(false);
@@ -234,9 +266,7 @@
     {onkeydown}
     onmousedown={onMouseDown}
     oncontextmenu={handleContextMenu}
-    title={`${label}${role ? ` · ${role}` : ''}\n${color}${
-        showBadge ? `\nContrast vs BG: ${ratio.toFixed(2)}:1 (${level})` : ''
-    }\nClick edit · Ctrl+click copy · Shift+click select · Right-click for menu\nDrag to copy into a template override\n← → ↑ ↓ navigate · Enter open · L lock · C copy`}
+    {title}
 >
     {#if lowContrast}
         <svg
@@ -258,8 +288,8 @@
         onkeydown={onActivate(toggleLockBare)}
         role="button"
         tabindex="-1"
-        title={locked ? 'Unlock color' : 'Lock color'}
-        aria-label={locked ? 'Unlock color' : 'Lock color'}
+        title={locked ? t('Unlock color') : t('Lock color')}
+        aria-label={locked ? t('Unlock color') : t('Lock color')}
     >
         <LockIcon {locked} size="h-2.5 w-2.5" strokeWidth={2.2} />
     </span>

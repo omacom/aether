@@ -1,3 +1,5 @@
+import {t} from '$lib/i18n/i18n.svelte';
+
 export interface ResolutionOption {
     value: string;
     label: string;
@@ -55,16 +57,16 @@ export function buildResolutionOptions(
     if (detected && !baseSet.has(detected)) {
         minimum.push({
             value: detected,
-            label: formatLabel(detected, 'minimum', 'Display'),
+            label: formatLabel(detected, 'minimum', t('Display')),
         });
         exact.push({
             value: `exact:${detected}`,
-            label: formatLabel(detected, 'exact', 'Display'),
+            label: formatLabel(detected, 'exact', t('Display')),
         });
     }
 
     for (const item of BASE_RESOLUTIONS) {
-        const suffix = item.res === detected ? 'Display' : item.tag;
+        const suffix = item.res === detected ? t('Display') : item.tag;
         minimum.push({
             value: item.res,
             label: formatLabel(item.res, 'minimum', suffix),

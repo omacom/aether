@@ -23,7 +23,7 @@
         children?: Snippet;
     } = $props();
 
-    let knobLeft = $derived(checked ? (size === 'sm' ? 14 : 16) : 2);
+    let knobStart = $derived(checked ? (size === 'sm' ? 14 : 16) : 2);
 </script>
 
 <button
@@ -44,10 +44,10 @@
             : 'bg-bg-surface border-border-focus'}"
     >
         <span
-            class="absolute top-[2px] block transition-[left] duration-150
+            class="absolute top-[2px] block transition-[inset-inline-start] duration-150
                 {size === 'sm' ? 'h-2 w-2' : 'h-2.5 w-2.5'}
                 {checked ? 'bg-accent-fg' : 'bg-fg-dimmed'}"
-            style:left="{knobLeft}px"
+            style:inset-inline-start="{knobStart}px"
         ></span>
     </span>
     {#if children}

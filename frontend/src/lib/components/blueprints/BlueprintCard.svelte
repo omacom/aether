@@ -8,6 +8,7 @@
     import {getIsApplying} from '$lib/stores/theme.svelte';
     import {formatBlueprintMeta} from '$lib/utils/format';
     import type {Blueprint} from '$lib/types/theme';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     let {
         blueprint,
@@ -60,9 +61,11 @@
     {slug}
     {meta}
     {active}
-    editTitle="Load into the editor. Nothing is applied until you click Apply theme."
+    editTitle={t(
+        'Load into the editor. Nothing is applied until you click Apply theme.'
+    )}
     {onedit}
-    applyLabel={active ? 'Applied' : 'Apply'}
+    applyLabel={active ? t('Applied') : t('Apply')}
     applyDisabled={active || getIsApplying()}
     {onapply}
     {ondelete}

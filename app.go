@@ -148,6 +148,7 @@ func (a *App) startup(ctx context.Context) {
 		log.Printf("register aether:// handler: %v", err)
 	}
 	a.themeWatcher.Start(ctx)
+	go a.watchLanguage(ctx)
 
 	// Start IPC server for remote control
 	srv, err := ipc.NewServer(ipc.DefaultSocketPath(), a)

@@ -1,5 +1,6 @@
 <script lang="ts">
     import {hslToHex} from '$lib/utils/color';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     // One row of shades: the current hue and saturation at 9 lightness
     // steps from 8 to 92. The shade nearest to the current lightness gets a ring.
@@ -33,7 +34,7 @@
     );
 </script>
 
-<div class="flex gap-[2px]">
+<div class="flex gap-[2px]" dir="ltr">
     {#each shades as shade}
         <button
             type="button"
@@ -45,7 +46,7 @@
             onclick={() => onselect(shade.hex)}
             {disabled}
             title={shade.hex}
-            aria-label="Use shade {shade.hex}"
+            aria-label={t('Use shade {hex}', {hex: shade.hex})}
         ></button>
     {/each}
 </div>

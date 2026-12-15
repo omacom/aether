@@ -13,6 +13,7 @@
         ? 'grid-rows-2'
         : ''} {className}"
     data-palette-strip
+    dir="ltr"
     data-ready={segments.length > 0}
     aria-hidden="true"
 >

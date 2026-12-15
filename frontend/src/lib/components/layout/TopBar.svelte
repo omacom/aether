@@ -20,7 +20,7 @@
 </script>
 
 <header
-    class="bg-bg-secondary border-border flex min-h-[56px] shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b py-2 pl-5 pr-4"
+    class="bg-bg-secondary border-border flex min-h-[56px] shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b py-2 pe-4 ps-5"
     style="--wails-draggable:drag"
 >
     <div
@@ -57,7 +57,7 @@
     {/if}
     {#if actions}
         <div
-            class="ml-auto flex max-w-full flex-wrap items-center gap-2"
+            class="ms-auto flex max-w-full flex-wrap items-center gap-2"
             style="--wails-draggable:no-drag"
         >
             {@render actions()}

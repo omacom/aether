@@ -7,6 +7,7 @@
     } from '$lib/stores/theme.svelte';
     import {showToast} from '$lib/stores/ui.svelte';
     import CloseIcon from '$lib/components/shared/CloseIcon.svelte';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     let thumbnails = $state<Record<string, string>>({});
 
@@ -45,12 +46,14 @@
             if (path) {
                 showToast(
                     addAdditionalImage(path)
-                        ? 'Image added'
-                        : 'Skipped: the theme already has a wallpaper with that filename'
+                        ? t('Image added')
+                        : t(
+                              'Skipped: the theme already has a wallpaper with that filename'
+                          )
                 );
             }
         } catch {
-            showToast('Could not open the image. Choose another file.');
+            showToast(t('Could not open the image. Choose another file.'));
         }
     }
 
@@ -63,17 +66,17 @@
 
     function handleSetAsMain(path: string) {
         swapMainWithAdditional(path);
-        showToast('Set as main wallpaper');
+        showToast(t('Set as main wallpaper'));
     }
 </script>
 
 <section class="bg-bg-secondary border-border border">
     <div class="border-border flex items-center gap-2 border-b px-3.5 py-3">
         <h3 class="text-fg-primary text-[13px] font-semibold">
-            Additional images
+            {t('Additional images')}
         </h3>
         <span class="text-fg-secondary truncate text-[11.5px]"
-            >Blend colors with Extract all</span
+            >{t('Blend colors with Extract all')}</span
         >
     </div>
 
@@ -94,20 +97,22 @@
                     />
                 {:else}
                     <div class="flex h-full w-full items-center justify-center">
-                        <span class="text-[11px] text-white/60">Loading…</span>
+                        <span class="text-[11px] text-white/60"
+                            >{t('Loading…')}</span
+                        >
                     </div>
                 {/if}
                 <button
-                    class="absolute left-1 top-1 flex h-[22px] items-center bg-black/55 px-1.5 text-[10.5px] font-medium text-white opacity-0 transition-opacity hover:bg-black/80 focus-visible:opacity-100 group-hover:opacity-100"
+                    class="absolute start-1 top-1 flex h-[22px] items-center bg-black/55 px-1.5 text-[10.5px] font-medium text-white opacity-0 transition-opacity hover:bg-black/80 focus-visible:opacity-100 group-hover:opacity-100"
                     onclick={() => handleSetAsMain(img)}
-                    aria-label="Set as main wallpaper"
-                    title="Set as main wallpaper">Set main</button
+                    aria-label={t('Set as main wallpaper')}
+                    title={t('Set as main wallpaper')}>{t('Set main')}</button
                 >
                 <button
-                    class="absolute right-1 top-1 flex h-[22px] w-[22px] items-center justify-center bg-black/55 text-white transition-colors hover:bg-black/80"
+                    class="absolute end-1 top-1 flex h-[22px] w-[22px] items-center justify-center bg-black/55 text-white transition-colors hover:bg-black/80"
                     onclick={() => handleRemove(img)}
-                    aria-label="Remove image"
-                    title="Remove image"
+                    aria-label={t('Remove image')}
+                    title={t('Remove image')}
                 >
                     <CloseIcon size="h-[11px] w-[11px]" />
                 </button>
@@ -116,7 +121,7 @@
         <button
             class="border-border-focus text-fg-secondary hover:bg-bg-hover hover:text-fg-primary flex min-h-10 items-center justify-center gap-1.5 border border-dashed text-[12px] transition-colors"
             onclick={handleAdd}
-            title="Add an image to blend into Extract all"
+            title={t('Add an image to blend into Extract all')}
         >
             <svg
                 class="h-4 w-4"
@@ -127,7 +132,7 @@
                 stroke-linecap="round"
                 aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg
             >
-            Add image
+            {t('Add image')}
         </button>
     </div>
 </section>

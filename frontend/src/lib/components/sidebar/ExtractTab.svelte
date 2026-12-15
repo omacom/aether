@@ -10,37 +10,39 @@
         getIsExtracting,
     } from '$lib/stores/theme.svelte';
     import {extractColors} from '$lib/actions/themeActions';
+    import {t} from '$lib/i18n/i18n.svelte';
 
     let lightMode = $derived(getLightMode());
     let hasWallpaper = $derived(!!getWallpaperPath());
     let extracting = $derived(getIsExtracting());
 
-    const paletteModes = [
-        {value: 'dark', label: 'Dark', title: 'Use a dark background'},
-        {value: 'light', label: 'Light', title: 'Use a light background'},
-    ] as const;
+    let paletteModes = $derived([
+        {value: 'dark', label: t('Dark'), title: t('Use a dark background')},
+        {value: 'light', label: t('Light'), title: t('Use a light background')},
+    ] as const);
 </script>
 
 <div class="flex flex-col gap-5 px-4 py-[18px]">
-    <section class="flex flex-col gap-2" aria-label="Base">
+    <section class="flex flex-col gap-2" aria-label={t('Base')}>
         <h3
             class="text-fg-secondary text-[11px] font-semibold uppercase tracking-[0.08em]"
         >
-            Theme mode
+            {t('Theme mode')}
         </h3>
         <Segmented
             options={paletteModes}
             value={lightMode ? 'light' : 'dark'}
             onchange={mode => changePaletteMode(mode === 'light')}
-            label="Palette mode"
+            label={t('Palette mode')}
             fill
         />
     </section>
 
     {#if !hasWallpaper}
         <p class="text-fg-secondary text-[12px]">
-            Add a wallpaper to preview extraction modes. Use Presets to start
-            with a palette instead.
+            {t(
+                'Add a wallpaper to preview extraction modes. Use Presets to start with a palette instead.'
+            )}
         </p>
     {/if}
 
@@ -55,8 +57,8 @@
         disabled={extracting || !hasWallpaper}
         aria-busy={extracting || undefined}
         title={!hasWallpaper
-            ? 'Choose a wallpaper first'
-            : 'Extract a 16-color palette from this wallpaper'}
+            ? t('Choose a wallpaper first')
+            : t('Extract a 16-color palette from this wallpaper')}
     >
         <svg
             class="h-3.5 w-3.5 {extracting ? 'animate-spin' : ''}"
@@ -72,9 +74,9 @@
             <path d="M21 3v5h-5"></path>
         </svg>
         {extracting
-            ? 'Extracting…'
+            ? t('Extracting…')
             : isWallpaperSource()
-              ? 'Re-extract from wallpaper'
-              : 'Extract from wallpaper'}
+              ? t('Re-extract from wallpaper')
+              : t('Extract from wallpaper')}
     </button>
 </div>

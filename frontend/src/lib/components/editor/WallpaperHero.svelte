@@ -24,6 +24,7 @@
         isPending,
     } from '$lib/stores/imagecache.svelte';
     import ImagePreview from '$lib/components/shared/ImagePreview.svelte';
+    import {t, tn, formatNumber} from '$lib/i18n/i18n.svelte';
 
     let {onedit, expanded = false}: {onedit?: () => void; expanded?: boolean} =
         $props();
@@ -37,7 +38,10 @@
     let wallpaperName = $derived(wallpaperPath.split('/').pop() || '');
     let naturalSize = $state('');
     let wallpaperMeta = $derived(
-        [naturalSize, isWallpaperSource() ? 'Palette source' : 'Wallpaper only']
+        [
+            naturalSize,
+            isWallpaperSource() ? t('Palette source') : t('Wallpaper only'),
+        ]
             .filter(Boolean)
             .join(' · ')
     );
@@ -80,7 +84,9 @@
         else if (!loading && !wallpaperImage) {
             setEyedropperActive(false);
             showToast(
-                'No preview available. Choose another wallpaper to pick a color.'
+                t(
+                    'No preview available. Choose another wallpaper to pick a color.'
+                )
             );
         }
     });
@@ -226,10 +232,12 @@
                 '#' +
                 [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
             showToast(
-                applyInspectorColor(hex) ? `Picked ${hex}` : 'Color is locked'
+                applyInspectorColor(hex)
+                    ? t('Picked {hex}', {hex})
+                    : t('Color is locked')
             );
         } catch {
-            showToast('Failed to sample pixel');
+            showToast(t('Failed to sample pixel'));
         } finally {
             setEyedropperActive(false);
         }
@@ -275,7 +283,7 @@
             } catch {
                 if (isCurrent())
                     showToast(
-                        'Could not prepare the blurred wallpaper. Try again.'
+                        t('Could not prepare the blurred wallpaper. Try again.')
                     );
             } finally {
                 if (current) isBlurring = false;
@@ -321,7 +329,8 @@
     </button>
 {/snippet}
 
-<div class="@container group relative" bind:this={heroEl}>
+<!-- The hero maps the pointer to image pixels, so it does not mirror. -->
+<div class="@container group relative" bind:this={heroEl} dir="ltr">
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <div
@@ -332,12 +341,14 @@
         onmouseleave={handleSampleLeave}
     >
         {#if loading}
-            <span class="text-[11px] text-white/60">Loading preview…</span>
+            <span class="text-[11px] text-white/60"
+                >{t('Loading preview…')}</span
+            >
         {:else if wallpaperImage}
             <img
                 bind:this={imgEl}
                 src={wallpaperImage}
-                alt="Current wallpaper"
+                alt={t('Current wallpaper')}
                 class="block h-full w-full {objectFit}"
                 onload={() =>
                     (naturalSize = imgEl
@@ -345,7 +356,9 @@
                         : '')}
             />
         {:else}
-            <span class="text-[11px] text-white/60">No preview available</span>
+            <span class="text-[11px] text-white/60"
+                >{t('No preview available')}</span
+            >
         {/if}
 
         {#if extracting}
@@ -353,7 +366,7 @@
                 class="absolute inset-0 flex items-center justify-center bg-black/60"
             >
                 <span class="text-[12px] font-medium text-white"
-                    >Extracting colors…</span
+                    >{t('Extracting colors…')}</span
                 >
             </div>
         {/if}
@@ -362,7 +375,7 @@
             <div
                 class="border-white/12 pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 whitespace-nowrap border bg-[rgba(10,10,14,0.72)] px-3 py-1.5 text-[11.5px] font-medium text-white backdrop-blur-[10px]"
             >
-                Click to pick a color · Esc to cancel
+                {t('Click to pick a color · {key} to cancel', {key: 'Esc'})}
             </div>
         {/if}
     </div>
@@ -393,16 +406,20 @@
                 {#if wallpaperImage}
                     <div class="bg-overlay flex backdrop-blur-[10px]">
                         {@render toolButton(
-                            'View full-size',
-                            'View full-size',
+                            t('View full-size'),
+                            t('View full-size'),
                             'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
                             () => (previewOpen = true)
                         )}
                         {@render toolButton(
-                            blurred ? 'Remove blur' : 'Heavy blur wallpaper',
                             blurred
-                                ? 'Use the original image without blur'
-                                : 'Apply a blurred copy. Extract colors from the original image.',
+                                ? t('Remove blur')
+                                : t('Heavy blur wallpaper'),
+                            blurred
+                                ? t('Use the original image without blur')
+                                : t(
+                                      'Apply a blurred copy. Extract colors from the original image.'
+                                  ),
                             'M12 2.7s6.5 7 6.5 11.3a6.5 6.5 0 1 1-13 0C5.5 9.7 12 2.7 12 2.7z',
                             handleToggleBlur,
                             blurred,
@@ -416,20 +433,23 @@
                         class="bg-overlay text-overlay-fg h-[30px] shrink-0 whitespace-nowrap px-3 text-[12px] backdrop-blur-[10px] transition-colors hover:bg-black/80 disabled:opacity-50"
                         onclick={handleExtractAll}
                         disabled={extracting}
-                        title="Blend palette from main + {extraCount} additional image{extraCount ===
-                        1
-                            ? ''
-                            : 's'}"
+                        title={tn(
+                            'Blend palette from main + {count} additional image',
+                            'Blend palette from main + {count} additional images',
+                            extraCount
+                        )}
                     >
-                        Extract all
-                        <span class="opacity-70">· {1 + extraCount}</span>
+                        {t('Extract all')}
+                        <span class="opacity-70"
+                            >· {formatNumber(1 + extraCount)}</span
+                        >
                     </button>
                 {/if}
                 {#if onedit}
                     <button
                         class="bg-overlay text-overlay-fg flex h-[30px] shrink-0 items-center gap-1.5 whitespace-nowrap px-[11px] text-[12px] backdrop-blur-[10px] transition-colors hover:bg-black/80"
                         onclick={onedit}
-                        title="Edit: crop, adjust, filters"
+                        title={t('Edit: crop, adjust, filters')}
                     >
                         <svg
                             class="h-[13px] w-[13px]"
@@ -444,13 +464,13 @@
                                 d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"
                             ></path></svg
                         >
-                        Edit image
+                        {t('Edit image')}
                     </button>
                 {/if}
                 <button
                     class="bg-overlay text-overlay-fg flex h-[30px] shrink-0 items-center gap-1.5 whitespace-nowrap px-[11px] text-[12px] backdrop-blur-[10px] transition-colors hover:bg-black/80"
                     onclick={handleChange}
-                    title="Choose another wallpaper"
+                    title={t('Choose another wallpaper')}
                 >
                     <svg
                         class="h-[13px] w-[13px]"
@@ -465,7 +485,7 @@
                             d="m21 16-5-5-9 9"
                         ></path></svg
                     >
-                    Change
+                    {t('Change')}
                 </button>
             </div>
         </div>
@@ -474,6 +494,7 @@
 
 {#if eyedropperActive}
     <div
+        dir="ltr"
         class="pointer-events-none fixed z-50 transition-opacity"
         class:opacity-0={!loupeVisible}
         style:left="{loupeFlipX
@@ -508,7 +529,7 @@
 
 <ImagePreview
     src={wallpaperImage}
-    alt="Wallpaper"
+    alt={t('Wallpaper')}
     open={previewOpen}
     onclose={() => (previewOpen = false)}
 />
