@@ -120,6 +120,27 @@ func TestFindByNameRetainsFuzzyLookup(t *testing.T) {
 	}
 }
 
+func TestSaveReplacesImportedBlueprint(t *testing.T) {
+	svc := newTestService(t)
+	imported := testBlueprint()
+	imported.Name = "Ocean"
+	if _, err := SaveImported(&imported); err != nil {
+		t.Fatal(err)
+	}
+	edited := testBlueprint()
+	edited.Palette.Colors[0] = "#654321"
+	if err := svc.Save("Ocean", edited); err != nil {
+		t.Fatal(err)
+	}
+	bps, err := svc.LoadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(bps) != 1 || bps[0].Palette.Colors[0] != "#654321" {
+		t.Fatalf("saving over an import left %d blueprints: %+v", len(bps), bps)
+	}
+}
+
 func TestSaveFailurePreservesBlueprint(t *testing.T) {
 	svc := newTestService(t)
 	if err := svc.Save("Night Sky", testBlueprint()); err != nil {

@@ -20,6 +20,8 @@ Legacy `iconTheme` fields in older blueprint files are ignored safely on load.
 2. Click **Save blueprint** in the top bar, or click **Save current theme** in **Library**.
 3. Enter a name and confirm.
 
+Every blueprint has its own name. Saving under a name that exists asks first and then replaces that blueprint. An imported theme whose name is taken gets a number, such as `Ocean 2`.
+
 ## Loading and Applying Blueprints
 
 1. Open the **Library** screen and select `My blueprints`, or press `Ctrl+P` to search by name in the command palette.

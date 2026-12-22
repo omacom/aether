@@ -58,16 +58,12 @@ func (s *Service) FindByName(name string) (*Blueprint, error) {
 		return nil, err
 	}
 
-	lower := strings.ToLower(name)
-
-	// Exact name match first
-	for i := range blueprints {
-		if strings.ToLower(blueprints[i].Name) == lower {
-			return &blueprints[i], nil
-		}
+	if bp := findNamed(blueprints, name); bp != nil {
+		return bp, nil
 	}
 
 	// Partial filename match
+	lower := strings.ToLower(name)
 	for i := range blueprints {
 		fn := strings.ToLower(strings.TrimSuffix(blueprints[i].Filename, ".json"))
 		if strings.Contains(fn, lower) {
@@ -78,12 +74,31 @@ func (s *Service) FindByName(name string) (*Blueprint, error) {
 	return nil, nil
 }
 
-// Save persists a blueprint to disk.
+// findNamed returns the blueprint with this full, case-insensitive name, or nil.
+func findNamed(blueprints []Blueprint, name string) *Blueprint {
+	for i := range blueprints {
+		if strings.EqualFold(blueprints[i].Name, name) {
+			return &blueprints[i]
+		}
+	}
+	return nil
+}
+
+// Save persists a blueprint to disk. It replaces a blueprint with the same
+// name, also when that one came from an import and has another file name.
 func (s *Service) Save(name string, bp Blueprint) error {
 	bp.Name = name
 	bp.Timestamp = time.Now().UnixMilli()
 	if err := validateBlueprint(&bp); err != nil {
 		return fmt.Errorf("validate blueprint: %w", err)
+	}
+
+	blueprints, err := s.LoadAll()
+	if err != nil {
+		return err
+	}
+	if saved := findNamed(blueprints, name); saved != nil {
+		return platform.WriteJSON(saved.Path, bp)
 	}
 
 	// Sanitize filename

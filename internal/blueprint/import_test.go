@@ -360,6 +360,29 @@ func TestImportJSONRejectsTemplateInjection(t *testing.T) {
 	}
 }
 
+func TestSaveImportedKeepsNamesUnique(t *testing.T) {
+	svc := newTestService(t)
+	for i, tt := range []struct{ name, want string }{
+		{"Ocean", "Ocean"},
+		{"ocean", "ocean 2"},
+		{"Ocean", "Ocean 3"},
+	} {
+		bp := testBlueprint()
+		bp.Name = tt.name
+		bp.Palette.Colors[1] = fmt.Sprintf("#%06x", i)
+		if _, err := SaveImported(&bp); err != nil {
+			t.Fatal(err)
+		}
+		if bp.Name != tt.want {
+			t.Fatalf("import %d has the name %q, want %q", i+1, bp.Name, tt.want)
+		}
+		found, err := svc.FindByName(tt.want)
+		if err != nil || found == nil || found.Palette.Colors[1] != bp.Palette.Colors[1] {
+			t.Fatalf("FindByName(%q) = %+v, %v; want import %d", tt.want, found, err, i+1)
+		}
+	}
+}
+
 func TestParseBase16EqualsImportBase16(t *testing.T) {
 	content := "scheme: \"Test Scheme\"\nauthor: \"x\"\n" +
 		"base00: \"101010\"\nbase01: \"202020\"\nbase02: \"303030\"\nbase03: \"404040\"\n" +
