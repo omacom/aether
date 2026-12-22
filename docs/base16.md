@@ -57,6 +57,8 @@ base0F: "00f769"
 
 The parser accepts values with or without a `#` prefix, single or double quotes, full-line comments, and inline comments.
 
+A `variant: "light"` or `variant: "dark"` line sets the mode of the theme. Without it, a scheme with a bright `base00` becomes a light theme.
+
 ## ANSI Color Mapping
 
 Aether maps Base16 keys to the 16 ANSI slots following `base16-shell`:

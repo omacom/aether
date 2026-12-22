@@ -401,3 +401,30 @@ func TestParseBase16EqualsImportBase16(t *testing.T) {
 		t.Fatalf("fallback names: %q, %q", fromFile.Name, parsed.Name)
 	}
 }
+
+func TestParseBase16ReadsLightOrDark(t *testing.T) {
+	tests := []struct {
+		name, variant, background string
+		want                      bool
+	}{
+		{"light variant", "variant: \"light\"\n", "707070", true},
+		{"dark variant", "variant: \"dark\"\n", "909090", false},
+		{"no variant, bright background", "", "eff1f5", true},
+		{"no variant, dark background", "", "1e1e2e", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			content := tt.variant + "base00: \"" + tt.background + "\"\n"
+			for i := 1; i < 16; i++ {
+				content += fmt.Sprintf("base%02X: \"4c4f69\"\n", i)
+			}
+			bp, err := ParseBase16([]byte(content), "sample")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if bp.Palette.LightMode != tt.want {
+				t.Fatalf("LightMode = %v, want %v", bp.Palette.LightMode, tt.want)
+			}
+		})
+	}
+}

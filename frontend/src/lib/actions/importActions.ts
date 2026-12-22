@@ -2,7 +2,7 @@ import {setActiveTab, showToast} from '$lib/stores/ui.svelte';
 import {t, tn} from '$lib/i18n/i18n.svelte';
 import {noteLoaded} from '$lib/stores/activeTheme.svelte';
 import {applyTheme} from '$lib/actions/themeActions';
-import {isValidHex} from '$lib/utils/color';
+import {isLightColor, isValidHex} from '$lib/utils/color';
 import type {base16, omarchy} from '../../../wailsjs/go/models';
 import {
     setPalette,
@@ -122,7 +122,7 @@ export function loadSystemThemeIntoEditor(theme: omarchy.Theme): boolean {
 
 // What the `main` Base16 file import returns for a scheme: no extended or
 // native colors, the same wallpaper, blur off and
-// light mode off. Nothing is written to a file.
+// light mode for a light scheme. Nothing is written to a file.
 function loadBase16Preset(preset: base16.Preset): boolean {
     if (!(preset.colors?.length >= 16)) return false;
     applyImportResult({
@@ -131,7 +131,7 @@ function loadBase16Preset(preset: base16.Preset): boolean {
         nativeColors: {},
         wallpaperPath: '',
         wallpaperBlur: false,
-        lightMode: false,
+        lightMode: isLightColor(preset.colors[0]),
     });
     noteLoaded({kind: 'base16', id: preset.id}, getThemeSignature());
     return true;
