@@ -3,7 +3,7 @@ mode = "light"
 
 accent = "#5b8cff"
 selection = "#0c0f20"
-selection_foreground = "#0e1226"
+selection_foreground = "#d9def0"
 muted = "#2a2f55"
 
 background = "#0e1226"

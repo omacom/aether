@@ -1,4 +1,4 @@
-import {darkenRGB, lightenRGB, mixColors} from './color';
+import {contrastRatio, darkenRGB, lightenRGB, mixColors} from './color';
 
 export type PreviewRoles = {
     bg: string;
@@ -84,12 +84,20 @@ function derive(
               ? darkenRGB(v.background, 85)
               : lightenRGB(v.background, 10);
     }
-    if (defaultPair && !lightMode) {
+    if (defaultPair) {
         if (!app || !pins.selection_foreground)
-            v.selection_foreground = v.bright_fg;
+            v.selection_foreground = selectionText(v, lightMode);
         if (!app || !pins.selection_background)
             v.selection_background = v.selection;
     }
+}
+
+function selectionText(v: Record<string, string>, lightMode: boolean): string {
+    if (!lightMode) return v.bright_fg;
+    return contrastRatio(v.background, v.selection) >
+        contrastRatio(v.foreground, v.selection)
+        ? v.background
+        : v.foreground;
 }
 
 export function resolveThemeColors(

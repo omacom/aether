@@ -1,7 +1,12 @@
 import {expect, test} from 'vitest';
 import fixtureJson from './fixtures/preview-roles.json';
-import {previewRoles} from '../src/lib/utils/preview-roles';
-import {darkenRGB, lightenRGB, mixColors} from '../src/lib/utils/color';
+import {previewRoles, resolveThemeColors} from '../src/lib/utils/preview-roles';
+import {
+    contrastRatio,
+    darkenRGB,
+    lightenRGB,
+    mixColors,
+} from '../src/lib/utils/color';
 
 // The Go test app_preview_roles_test.go reads the same file and checks the
 // keys against the colors.toml that the real writer renders.
@@ -71,6 +76,20 @@ test('AC-O.54: selection in light mode, and the pinned orange', () => {
     expect(previewRoles(pinned.palette, pinned.extended, false).orange).toBe(
         '#ff8800'
     );
+});
+
+test('selected text reads on its fill in a light theme', () => {
+    const palette = Array(16).fill('#1e66f5');
+    palette[0] = '#eff1f5';
+    palette[7] = '#4c4f69';
+    const auto = resolveThemeColors(palette, {}, true);
+    expect(auto.selection_background).toBe(auto.selection);
+    expect(
+        contrastRatio(auto.selection_foreground, auto.selection)
+    ).toBeGreaterThan(4.5);
+
+    const pinned = resolveThemeColors(palette, {selection: '#1e66f5'}, true);
+    expect(pinned.selection_foreground).toBe('#eff1f5');
 });
 
 test('AC-O.54: a non-default selection pair is used as it is', () => {

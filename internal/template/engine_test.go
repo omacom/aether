@@ -385,8 +385,29 @@ func TestBuildVariablesDerivesOmarchySelection(t *testing.T) {
 	if ratio := color.ContrastRatio(dark["selection_foreground"], dark["selection"]); ratio < 4.5 {
 		t.Errorf("dark selection contrast = %v, want at least 4.5", ratio)
 	}
-	if light["selection_foreground"] != roles.Background {
-		t.Errorf("light selection_foreground = %q, want background %q", light["selection_foreground"], roles.Background)
+	if light["selection_foreground"] != roles.Foreground {
+		t.Errorf("light selection_foreground = %q, want foreground %q", light["selection_foreground"], roles.Foreground)
+	}
+	if light["selection_background"] != light["selection"] {
+		t.Errorf("light selection_background = %q, want fill %q", light["selection_background"], light["selection"])
+	}
+}
+
+func TestLightThemeSelectionStaysReadable(t *testing.T) {
+	roles := sampleRoles()
+	roles.Background = "#eff1f5"
+	roles.Foreground = "#4c4f69"
+	roles.SelectionForeground = roles.Background
+	roles.SelectionBackground = roles.Foreground
+
+	vars := BuildVariables(roles, true, nil)
+	if ratio := color.ContrastRatio(vars["selection_foreground"], vars["selection"]); ratio < 4.5 {
+		t.Errorf("light selection contrast = %v, want at least 4.5 (%s on %s)", ratio, vars["selection_foreground"], vars["selection"])
+	}
+
+	pinned := BuildVariables(roles, true, map[string]string{"selection": "#1e66f5"})
+	if pinned["selection_foreground"] != roles.Background {
+		t.Errorf("selection_foreground on a dark pinned fill = %q, want background %q", pinned["selection_foreground"], roles.Background)
 	}
 }
 
@@ -432,8 +453,8 @@ func TestStoredLegacySelectionOverrideStillAligns(t *testing.T) {
 		"selection_foreground": roles.Background,
 		"selection_background": roles.Foreground,
 	})
-	if light["selection_foreground"] != roles.Background {
-		t.Errorf("light selection_foreground = %q, want background %q", light["selection_foreground"], roles.Background)
+	if light["selection_foreground"] != roles.Foreground {
+		t.Errorf("light selection_foreground = %q, want foreground %q", light["selection_foreground"], roles.Foreground)
 	}
 	custom := BuildVariables(roles, false, map[string]string{
 		"selection_foreground": "#abcdef",

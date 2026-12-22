@@ -37,7 +37,7 @@ Select `Dark` or `Light` under **Base** in the `Extract` tab to swap light and d
 | 9 to 14 | Bright Red to Bright Cyan | `bright_red` to `bright_cyan` |
 | 15 | Bright White | Derived `bright_foreground` is written to `colors.toml` |
 
-On untouched dark themes, Aether derives a surface shade for `selection` and pairs `selection_foreground` with `bright_foreground` so selected text stays readable in terminals.
+On untouched themes, Aether derives a surface shade for `selection` and pairs `selection_foreground` with `bright_foreground` on dark themes and `foreground` on light themes, so selected text stays readable in terminals.
 
 ## Found in Wallpaper and Multi-Image Blending
 

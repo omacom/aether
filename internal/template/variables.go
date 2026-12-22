@@ -81,14 +81,12 @@ func rolesMap(roles ColorRoles) map[string]string {
 	}
 }
 
-// alignSelection gives an untouched dark theme a readable selection pair while
+// alignSelection gives an untouched theme a readable selection pair while
 // keeping any explicit selection fill from overrides. The legacy default paints
-// the background color onto a fill that is only slightly lighter, which Omarchy
-// keeps because selection_foreground is set. Stock themes leave that key unset
-// and use bright_foreground. Write bright_foreground and point
-// selection_background at the active fill so the panel and file agree. A custom
-// pair is left alone. Light mode already puts the light background on a much
-// darker fill.
+// the background color onto a fill that is only slightly lighter or darker,
+// which Omarchy keeps because selection_foreground is set. Write a readable text
+// color and point selection_background at the active fill so the panel and file
+// agree. A custom pair is left alone.
 func alignSelection(vars map[string]string, lightMode bool, explicitSelection bool) {
 	alignSelectionWith(vars, lightMode, func(key, value string) {
 		if key == "selection" && explicitSelection {
@@ -101,7 +99,7 @@ func alignSelection(vars map[string]string, lightMode bool, explicitSelection bo
 func alignSelectionWith(vars map[string]string, lightMode bool, set func(key, value string)) {
 	derivedFill := selectionColor(vars, lightMode)
 	set("selection", derivedFill)
-	if lightMode || vars["bright_fg"] == "" {
+	if vars["bright_fg"] == "" {
 		return
 	}
 	if vars["selection_foreground"] == vars["background"] &&
@@ -110,9 +108,23 @@ func alignSelectionWith(vars map[string]string, lightMode bool, set func(key, va
 		if fill == "" {
 			fill = derivedFill
 		}
-		set("selection_foreground", vars["bright_fg"])
+		set("selection_foreground", selectionText(vars, fill, lightMode))
 		set("selection_background", fill)
 	}
+}
+
+// selectionText picks the default text color for a selection fill. Dark themes
+// use bright_fg, as stock Omarchy themes do. On a light theme that is the paler
+// text color, so use the foreground, or the background when a pinned fill is
+// too dark for it.
+func selectionText(vars map[string]string, fill string, lightMode bool) string {
+	if !lightMode {
+		return vars["bright_fg"]
+	}
+	if color.ContrastRatio(vars["background"], fill) > color.ContrastRatio(vars["foreground"], fill) {
+		return vars["background"]
+	}
+	return vars["foreground"]
 }
 
 func selectionColor(vars map[string]string, lightMode bool) string {
