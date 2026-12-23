@@ -43,6 +43,19 @@ func normalizeHex(s string) string {
 	return s
 }
 
+// parseHexArg reads a color argument as #rrggbb. The leading # is optional and
+// #rgb is expanded. The color package reads any other form as black.
+func parseHexArg(s string) (string, error) {
+	hex := normalizeHex(s)
+	if !color.IsHexColor(hex) {
+		return "", fmt.Errorf("invalid color %q (expected #rgb or #rrggbb)", s)
+	}
+	if len(hex) == 4 {
+		hex = string([]byte{'#', hex[1], hex[1], hex[2], hex[2], hex[3], hex[3]})
+	}
+	return hex, nil
+}
+
 // parsePaletteArg tries to parse s as a JSON array of hex strings.
 // If that fails, treats s as a blueprint name and loads its colors.
 func parsePaletteArg(s string) ([]string, error) {

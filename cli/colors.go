@@ -24,7 +24,14 @@ func runColorConvert(args []string) int {
 		return 1
 	}
 
-	hex := normalizeHex(args[0])
+	hex, err := parseHexArg(args[0])
+	if err != nil {
+		if jsonOut {
+			return printErrorJSON(err.Error())
+		}
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
 
 	result := map[string]interface{}{
 		"input": hex,
@@ -99,8 +106,22 @@ func runContrast(args []string) int {
 		return 1
 	}
 
-	hex1 := normalizeHex(args[0])
-	hex2 := normalizeHex(args[1])
+	hex1, err := parseHexArg(args[0])
+	if err != nil {
+		if jsonOut {
+			return printErrorJSON(err.Error())
+		}
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	hex2, err := parseHexArg(args[1])
+	if err != nil {
+		if jsonOut {
+			return printErrorJSON(err.Error())
+		}
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
 	ratio := color.ContrastRatio(hex1, hex2)
 
 	// WCAG grading. AAA-large shares the AA-normal threshold (4.5) by design;
@@ -151,7 +172,14 @@ func runAdjustColor(args []string) int {
 		return 1
 	}
 
-	hex := normalizeHex(args[0])
+	hex, err := parseHexArg(args[0])
+	if err != nil {
+		if jsonOut {
+			return printErrorJSON(err.Error())
+		}
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
 	result := color.AdjustColor(hex, adj)
 
 	if jsonOut {
@@ -175,7 +203,14 @@ func runDarken(args []string) int {
 		return 1
 	}
 
-	hex := normalizeHex(args[0])
+	hex, err := parseHexArg(args[0])
+	if err != nil {
+		if jsonOut {
+			return printErrorJSON(err.Error())
+		}
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
 	percent, err := strconv.ParseFloat(args[1], 64)
 	if err != nil {
 		msg := fmt.Sprintf("Invalid percent: %s", args[1])
@@ -209,7 +244,14 @@ func runLighten(args []string) int {
 		return 1
 	}
 
-	hex := normalizeHex(args[0])
+	hex, err := parseHexArg(args[0])
+	if err != nil {
+		if jsonOut {
+			return printErrorJSON(err.Error())
+		}
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
 	percent, err := strconv.ParseFloat(args[1], 64)
 	if err != nil {
 		msg := fmt.Sprintf("Invalid percent: %s", args[1])
@@ -243,7 +285,14 @@ func runColorInfo(args []string) int {
 		return 1
 	}
 
-	hex := normalizeHex(args[0])
+	hex, err := parseHexArg(args[0])
+	if err != nil {
+		if jsonOut {
+			return printErrorJSON(err.Error())
+		}
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
 	rgb := color.HexToRGB(hex)
 	hsl := color.RGBToHSL(rgb.R, rgb.G, rgb.B)
 	lab := color.HexToOKLab(hex)
