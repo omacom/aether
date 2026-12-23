@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -40,5 +41,15 @@ func TestColorCommandsRejectInvalidHex(t *testing.T) {
 				t.Errorf("exit code %d, want 1", code)
 			}
 		})
+	}
+}
+
+func TestParseHexArgExpandsEachChannel(t *testing.T) {
+	got, err := parseHexArg("#1aF")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.EqualFold(got, "#11aaff") {
+		t.Errorf("parseHexArg(#1aF) = %q, want #11aaff", got)
 	}
 }
