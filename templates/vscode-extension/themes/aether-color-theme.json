@@ -211,7 +211,7 @@
         "editorCursor.background": "{background}",
         "editorCursor.foreground": "{cursor}",
         "editor.selectionBackground": "{selection_tint}60",
-        "editor.selectionForeground": "{selection_foreground}",
+        "editor.selectionForeground": "{editor_selection_foreground}",
         "editor.inactiveSelectionBackground": "{selection_tint}30",
         "editor.selectionHighlightBackground": "{accent}20",
         "editor.selectionHighlightBorder": "{accent}40",

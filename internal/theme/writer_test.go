@@ -243,6 +243,19 @@ func TestProcessOmarchyV4TemplatesWritesVSCodeThemeOverride(t *testing.T) {
 	}
 }
 
+func TestEditorSelectionUsesPaintedFill(t *testing.T) {
+	roles := template.ColorRoles{Background: "#eff1f5", Foreground: "#4c4f69"}
+	vars := template.BuildVariables(roles, true, nil)
+	got := mergeTemplateVariables(vars, map[string]string{"selection_background": roles.Foreground}, nil)
+	// VS Code draws #4c4f6960 over #eff1f5 in the editor and opaque #4c4f69 in the terminal.
+	if got["selection_tint"] != roles.Foreground || got["editor_selection_foreground"] != roles.Foreground {
+		t.Errorf("expected dark text on the blended editor fill, got %s on %s60", got["editor_selection_foreground"], got["selection_tint"])
+	}
+	if got["selection_foreground"] != roles.Background || got["selection_background"] != roles.Foreground {
+		t.Error("the terminal should keep light text on the opaque fill")
+	}
+}
+
 // An app can override one half of the selection pair. The other half was chosen
 // for the colors of the theme, so it has to follow.
 func TestAppSelectionOverrideStaysReadable(t *testing.T) {

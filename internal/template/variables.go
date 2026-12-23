@@ -149,7 +149,21 @@ func MatchSelection(vars map[string]string, overrides map[string]string) {
 			vars["selection"] = vars["foreground"]
 		}
 	}
+	setEditorSelection(vars)
+}
+
+// VS Code paints the editor selection at 0x60 opacity over the editor
+// background. The terminal uses the opaque fill and needs its own text color.
+func setEditorSelection(vars map[string]string) {
 	vars["selection_tint"] = selectionTint(vars)
+	tint := color.HexToRGB(vars["selection_tint"])
+	bg := color.HexToRGB(vars["background"])
+	const alpha = 0x60 / 255.0
+	blend := func(base, overlay float64) float64 {
+		return base + alpha*(overlay-base)
+	}
+	fill := color.RGBToHex(blend(bg.R, tint.R), blend(bg.G, tint.G), blend(bg.B, tint.B))
+	vars["editor_selection_foreground"] = readableText(vars, vars["selection_foreground"], fill)
 }
 
 // selectionTint is the fill for apps that draw it translucent, such as VS Code.
@@ -242,7 +256,7 @@ func BuildVariables(roles ColorRoles, lightMode bool, overrides map[string]strin
 	// the fill, so align after they are applied. A custom pair or an explicit
 	// selection override is kept as written.
 	alignSelection(vars, lightMode, overrides["selection"] != "")
-	vars["selection_tint"] = selectionTint(vars)
+	setEditorSelection(vars)
 
 	return vars
 }
