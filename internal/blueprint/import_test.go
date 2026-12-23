@@ -383,6 +383,21 @@ func TestSaveImportedKeepsNamesUnique(t *testing.T) {
 	}
 }
 
+func TestSaveImportedKeepsEveryFile(t *testing.T) {
+	svc := newTestService(t)
+	// The third one becomes "Ocean 2", which gives the same file name as "Ocean-2".
+	for _, name := range []string{"Ocean", "Ocean-2", "Ocean"} {
+		bp := testBlueprint()
+		bp.Name = name
+		if _, err := SaveImported(&bp); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if bps, err := svc.LoadAll(); err != nil || len(bps) != 3 {
+		t.Fatalf("three imports left %d blueprints, %v", len(bps), err)
+	}
+}
+
 func TestParseBase16EqualsImportBase16(t *testing.T) {
 	content := "scheme: \"Test Scheme\"\nauthor: \"x\"\n" +
 		"base00: \"101010\"\nbase01: \"202020\"\nbase02: \"303030\"\nbase03: \"404040\"\n" +

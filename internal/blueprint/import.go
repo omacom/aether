@@ -296,14 +296,18 @@ func SaveImported(bp *Blueprint) (string, error) {
 		return "", err
 	}
 	name := bp.Name
-	for i := 2; findNamed(blueprints, bp.Name) != nil; i++ {
+	for i := 2; len(findNamed(blueprints, bp.Name)) > 0; i++ {
 		bp.Name = fmt.Sprintf("%s %d", name, i)
 	}
 
 	safeName := strings.ReplaceAll(bp.Name, "/", "-")
 	safeName = strings.ReplaceAll(safeName, " ", "-")
-	filename := fmt.Sprintf("%s_imported_%d.json", safeName, time.Now().Unix())
-	path := filepath.Join(svc.dir, filename)
+	filename := fmt.Sprintf("%s_imported_%d", safeName, time.Now().Unix())
+	path := filepath.Join(svc.dir, filename+".json")
+	// "Ocean 2" and "Ocean-2" give the same file name.
+	for i := 2; platform.FileExists(path); i++ {
+		path = filepath.Join(svc.dir, fmt.Sprintf("%s_%d.json", filename, i))
+	}
 
 	if err := platform.WriteJSON(path, bp); err != nil {
 		return "", err

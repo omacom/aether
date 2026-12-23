@@ -8,6 +8,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"aether/internal/platform"
 )
 
 func TestLoadAllJSON(t *testing.T) {
@@ -138,6 +140,34 @@ func TestSaveReplacesImportedBlueprint(t *testing.T) {
 	}
 	if len(bps) != 1 || bps[0].Palette.Colors[0] != "#654321" {
 		t.Fatalf("saving over an import left %d blueprints: %+v", len(bps), bps)
+	}
+}
+
+func TestSaveKeepsBlueprintsThatShareAName(t *testing.T) {
+	svc := newTestService(t)
+	shared := testBlueprint()
+	shared.Name = "Ocean"
+	for _, file := range []string{"Ocean_imported_1.json", "Ocean_imported_2.json"} {
+		if err := platform.WriteJSON(filepath.Join(svc.dir, file), shared); err != nil {
+			t.Fatal(err)
+		}
+	}
+	edited := testBlueprint()
+	edited.Palette.Colors[0] = "#654321"
+	if err := svc.Save("Ocean", edited); err != nil {
+		t.Fatal(err)
+	}
+	bps, err := svc.LoadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, bp := range bps {
+		if changed := bp.Palette.Colors[0] == "#654321"; changed != (bp.Filename == "Ocean.json") {
+			t.Errorf("saving a shared name changed the wrong file: %s, changed %v", bp.Filename, changed)
+		}
+	}
+	if len(bps) != 3 {
+		t.Errorf("found %d blueprints, want 3", len(bps))
 	}
 }
 
