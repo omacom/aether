@@ -411,6 +411,22 @@ func TestLightThemeSelectionStaysReadable(t *testing.T) {
 	}
 }
 
+// VS Code and Zed draw the tint translucent, which hides the default fill.
+func TestSelectionTintStandsOut(t *testing.T) {
+	roles := sampleRoles()
+	roles.SelectionForeground = roles.Background
+	roles.SelectionBackground = roles.Foreground
+	for _, light := range []bool{false, true} {
+		if got := BuildVariables(roles, light, nil)["selection_tint"]; got != roles.Foreground {
+			t.Errorf("tint for the default fill = %q, want foreground %q (light %v)", got, roles.Foreground, light)
+		}
+	}
+	custom := map[string]string{"selection_foreground": "#ffffff", "selection_background": "#1e66f5"}
+	if got := BuildVariables(roles, false, custom)["selection_tint"]; got != "#1e66f5" {
+		t.Errorf("tint for a custom fill = %q, want #1e66f5", got)
+	}
+}
+
 func TestBuildVariablesPreservesCustomSelection(t *testing.T) {
 	roles := sampleRoles()
 	vars := BuildVariables(roles, false, nil)

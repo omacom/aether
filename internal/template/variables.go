@@ -108,23 +108,58 @@ func alignSelectionWith(vars map[string]string, lightMode bool, set func(key, va
 		if fill == "" {
 			fill = derivedFill
 		}
-		set("selection_foreground", selectionText(vars, fill, lightMode))
+		// Stock Omarchy themes use bright_fg. On a light theme that is the
+		// paler text color.
+		text := vars["bright_fg"]
+		if lightMode {
+			text = vars["foreground"]
+		}
+		set("selection_foreground", readableText(vars, text, fill))
 		set("selection_background", fill)
 	}
 }
 
-// selectionText picks the default text color for a selection fill. Dark themes
-// use bright_fg, as stock Omarchy themes do. On a light theme that is the paler
-// text color, so use the foreground, or the background when a pinned fill is
-// too dark for it.
-func selectionText(vars map[string]string, fill string, lightMode bool) string {
-	if !lightMode {
-		return vars["bright_fg"]
+// readableText keeps text when it reads well on fill. Otherwise it returns the
+// foreground or the background color, if one of them reads better.
+func readableText(vars map[string]string, text, fill string) string {
+	best := color.ContrastRatio(text, fill)
+	if best >= 4.5 {
+		return text
 	}
-	if color.ContrastRatio(vars["background"], fill) > color.ContrastRatio(vars["foreground"], fill) {
-		return vars["background"]
+	for _, key := range []string{"foreground", "background"} {
+		if ratio := color.ContrastRatio(vars[key], fill); ratio > best {
+			text, best = vars[key], ratio
+		}
 	}
-	return vars["foreground"]
+	return text
+}
+
+// MatchSelection fits the selection colors to an app that overrides only one of
+// them, because the other one was chosen for the theme. Call it after
+// RecomputeDerived.
+func MatchSelection(vars map[string]string, overrides map[string]string) {
+	text, fill := overrides["selection_foreground"], overrides["selection_background"]
+	if fill != "" && text == "" {
+		vars["selection_foreground"] = readableText(vars, vars["selection_foreground"], fill)
+	}
+	if text != "" && fill == "" {
+		ratio := color.ContrastRatio(text, vars["selection_background"])
+		if ratio < 4.5 && ratio < color.ContrastRatio(text, vars["foreground"]) {
+			vars["selection_background"] = vars["foreground"]
+			vars["selection"] = vars["foreground"]
+		}
+	}
+	vars["selection_tint"] = selectionTint(vars)
+}
+
+// selectionTint is the fill for apps that draw it translucent, such as VS Code.
+// A fill close to the background would vanish there, so the foreground
+// replaces it.
+func selectionTint(vars map[string]string) string {
+	if color.ContrastRatio(vars["selection_background"], vars["background"]) < 1.5 {
+		return vars["foreground"]
+	}
+	return vars["selection_background"]
 }
 
 func selectionColor(vars map[string]string, lightMode bool) string {
@@ -207,6 +242,7 @@ func BuildVariables(roles ColorRoles, lightMode bool, overrides map[string]strin
 	// the fill, so align after they are applied. A custom pair or an explicit
 	// selection override is kept as written.
 	alignSelection(vars, lightMode, overrides["selection"] != "")
+	vars["selection_tint"] = selectionTint(vars)
 
 	return vars
 }

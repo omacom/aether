@@ -92,6 +92,22 @@ test('selected text reads on its fill in a light theme', () => {
     expect(pinned.selection_foreground).toBe('#eff1f5');
 });
 
+test.each([
+    ['dark fill', true, {selection_background: '#4c4f69'}],
+    ['light text', true, {selection_foreground: '#ffffff'}],
+    ['light fill', false, {selection_background: '#cdd6f4'}],
+    ['dark text', false, {selection_foreground: '#11111b'}],
+])('one app with a %s keeps readable selections', (_, light, override) => {
+    const palette = Array(16).fill('#1e66f5');
+    palette[0] = light ? '#eff1f5' : '#1e1e2e';
+    palette[7] = light ? '#4c4f69' : '#cdd6f4';
+    const v = resolveThemeColors(palette, {}, light, override);
+    expect(v).toMatchObject(override);
+    expect(
+        contrastRatio(v.selection_foreground, v.selection_background)
+    ).toBeGreaterThan(4.5);
+});
+
 test('AC-O.54: a non-default selection pair is used as it is', () => {
     const [dark] = fixture.cases;
     const ext = {...dark.extended, selection_background: '#123456'};
