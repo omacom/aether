@@ -26,6 +26,25 @@ func srgbToLinear(c float64) float64 {
 	return math.Pow((c+0.055)/1.055, 2.4)
 }
 
+// srgbByteToLinear holds srgbToLinear for every 8-bit channel value.
+var srgbByteToLinear = func() (table [256]float64) {
+	for i := range table {
+		table[i] = srgbToLinear(float64(i) / 255.0)
+	}
+	return table
+}()
+
+// channelToLinear converts a 0-255 channel to linear light. Pixels sampled from
+// images are whole numbers, so they skip the math.Pow call.
+func channelToLinear(v float64) float64 {
+	if v > 0 && v <= 255 {
+		if i := int(v); float64(i) == v {
+			return srgbByteToLinear[i]
+		}
+	}
+	return srgbToLinear(v / 255.0)
+}
+
 // linearToSrgb converts a linear light value to sRGB channel (0-1).
 func linearToSrgb(c float64) float64 {
 	if c <= 0.0031308 {
@@ -37,9 +56,9 @@ func linearToSrgb(c float64) float64 {
 // RGBToOKLab converts an RGB color (0-255 per channel) to OKLab.
 func RGBToOKLab(rgb RGB) OKLab {
 	// sRGB to linear RGB
-	r := srgbToLinear(rgb.R / 255.0)
-	g := srgbToLinear(rgb.G / 255.0)
-	b := srgbToLinear(rgb.B / 255.0)
+	r := channelToLinear(rgb.R)
+	g := channelToLinear(rgb.G)
+	b := channelToLinear(rgb.B)
 
 	// Linear RGB to LMS (using the M1 matrix from Oklab spec)
 	l := 0.4122214708*r + 0.5363325363*g + 0.0514459929*b
