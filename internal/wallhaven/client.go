@@ -111,6 +111,8 @@ func (c *Client) SearchMultiPage(params SearchParams, numPages int) (*SearchResu
 	if numPages <= 1 {
 		return c.Search(params)
 	}
+	// Search treats page 0 as page 1, so start at 1 to keep the pages distinct.
+	params.Page = max(params.Page, 1)
 
 	type pageResult struct {
 		index  int
@@ -155,6 +157,13 @@ func (c *Client) SearchMultiPage(params SearchParams, numPages int) (*SearchResu
 	merged.Meta.LastPage = (merged.Meta.LastPage + numPages - 1) / numPages
 
 	return merged, nil
+}
+
+// SearchBatch returns batch params.Page (1-based) of size API pages each, so
+// batch 2 of size 2 holds API pages 3 and 4.
+func (c *Client) SearchBatch(params SearchParams, size int) (*SearchResult, error) {
+	params.Page = (max(params.Page, 1)-1)*size + 1
+	return c.SearchMultiPage(params, size)
 }
 
 // wallhavenPagePattern matches wallhaven.cc page URLs and extracts the ID.

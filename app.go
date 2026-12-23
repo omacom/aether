@@ -990,9 +990,10 @@ func (a *App) GetWallhavenTags(id string) ([]string, error) {
 	return a.wallhaven.Tags(id)
 }
 
-// SearchWallhaven searches wallhaven.cc for wallpapers.
+// SearchWallhaven searches wallhaven.cc for wallpapers. Each GUI page holds
+// two API pages.
 func (a *App) SearchWallhaven(params wallhaven.SearchParams) (*wallhaven.SearchResult, error) {
-	return a.wallhaven.SearchMultiPage(params, 2)
+	return a.wallhaven.SearchBatch(params, 2)
 }
 
 // DownloadWallpaper downloads a wallpaper from a URL. Returns local path.

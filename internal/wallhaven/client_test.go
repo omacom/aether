@@ -7,7 +7,9 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"aether/internal/platform"
@@ -397,5 +399,53 @@ func TestCacheThumbnail(t *testing.T) {
 	}
 	if calls != 1 {
 		t.Errorf("a refused URL made a request (%d calls)", calls)
+	}
+}
+
+// pageRecorder returns a client that answers every search with a result set of
+// ten pages and records which pages were requested.
+func pageRecorder() (*Client, func() []string) {
+	var mu sync.Mutex
+	var pages []string
+	c := NewClient()
+	c.http.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		page := r.URL.Query().Get("page")
+		mu.Lock()
+		pages = append(pages, page)
+		mu.Unlock()
+		body := `{"data":[{"id":"` + page + `"}],"meta":{"current_page":` + page + `,"last_page":10}}`
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})
+	return c, func() []string {
+		slices.Sort(pages)
+		got := pages
+		pages = nil
+		return got
+	}
+}
+
+func TestSearchMultiPageWithoutStartPage(t *testing.T) {
+	c, requested := pageRecorder()
+	if _, err := c.SearchMultiPage(SearchParams{}, 3); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := requested(), []string{"1", "2", "3"}; !slices.Equal(got, want) {
+		t.Errorf("requested pages %v, want %v", got, want)
+	}
+}
+
+func TestSearchBatchDoesNotOverlap(t *testing.T) {
+	c, requested := pageRecorder()
+	for batch, want := range [][]string{{"1", "2"}, {"3", "4"}, {"5", "6"}} {
+		result, err := c.SearchBatch(SearchParams{Page: batch + 1}, 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := requested(); !slices.Equal(got, want) {
+			t.Errorf("batch %d requested pages %v, want %v", batch+1, got, want)
+		}
+		if result.Meta.CurrentPage != batch+1 || result.Meta.LastPage != 5 {
+			t.Errorf("batch %d meta = %d/%d, want %d/5", batch+1, result.Meta.CurrentPage, result.Meta.LastPage, batch+1)
+		}
 	}
 }
