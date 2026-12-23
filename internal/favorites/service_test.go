@@ -1,6 +1,7 @@
 package favorites
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -81,5 +82,32 @@ func TestFavoritesInMemoryOutliveAFileThatBecomesUnreadable(t *testing.T) {
 	service.Toggle("/b.png", "local", nil)
 	if saved := NewService(); saved.Count() != 2 || !saved.IsFavorite("/a.png") {
 		t.Fatalf("favorites = %+v", saved.GetAll())
+	}
+}
+
+func TestFavoritesInMemoryOutliveAFailedSave(t *testing.T) {
+	path := writeFavorites(t, `[{"path": "/a.png", "name": "a.png"}]`)
+	service := NewService()
+	const cut = `[{"pa`
+	if err := os.WriteFile(path, []byte(cut), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	write := writeJSON
+	t.Cleanup(func() { writeJSON = write })
+	writeJSON = func(string, []interface{}) error { return errors.New("disk full") }
+	service.Toggle("/b.png", "local", nil)
+	if data, err := os.ReadFile(path); err != nil || string(data) != cut {
+		t.Fatalf("after a failed save the file is %q, %v", data, err)
+	}
+
+	writeJSON = write
+	service.Toggle("/c.png", "local", nil)
+	saved := NewService()
+	if saved.Count() != 3 || !saved.IsFavorite("/a.png") || !saved.IsFavorite("/b.png") {
+		t.Fatalf("favorites = %+v", saved.GetAll())
+	}
+	if kept, err := filepath.Glob(path + ".unreadable-*"); err != nil || len(kept) != 1 {
+		t.Fatalf("kept = %v, %v; want one file", kept, err)
 	}
 }

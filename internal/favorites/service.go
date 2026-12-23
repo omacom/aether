@@ -34,6 +34,9 @@ type localEntry struct {
 	Name string `json:"name,omitempty"`
 }
 
+// writeJSON is replaced in tests to make a save fail.
+var writeJSON = platform.WriteJSON[[]interface{}]
+
 // Service manages wallpaper favorites with JSON persistence.
 type Service struct {
 	mu         sync.RWMutex
@@ -179,14 +182,13 @@ func (s *Service) load() {
 func (s *Service) save() {
 	// Favorites that couldn't be loaded are kept beside the new file, not
 	// replaced by it.
+	var kept string
 	if s.unreadable {
-		kept := fmt.Sprintf("%s.unreadable-%d", s.configPath, time.Now().UnixNano())
+		kept = fmt.Sprintf("%s.unreadable-%d", s.configPath, time.Now().UnixNano())
 		if err := os.Rename(s.configPath, kept); err != nil && !os.IsNotExist(err) {
 			log.Printf("[favorites] keep %s: %v", s.configPath, err)
 			return
 		}
-		log.Printf("[favorites] kept the unreadable favorites as %s", kept)
-		s.unreadable = false
 	}
 
 	// Parse raw messages back to objects for clean output
@@ -198,8 +200,20 @@ func (s *Service) save() {
 		}
 	}
 
-	if err := platform.WriteJSON(s.configPath, objects); err != nil {
+	if err := writeJSON(s.configPath, objects); err != nil {
 		log.Printf("[favorites] save %s: %v", s.configPath, err)
+		// Put it back: a missing file would clear the list held here on the
+		// next load, and that may be the last good copy.
+		if kept != "" {
+			if err := os.Rename(kept, s.configPath); err != nil && !os.IsNotExist(err) {
+				log.Printf("[favorites] restore %s: %v", s.configPath, err)
+			}
+		}
+		return
+	}
+	if kept != "" {
+		log.Printf("[favorites] kept the unreadable favorites as %s", kept)
+		s.unreadable = false
 	}
 }
 
