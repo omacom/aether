@@ -449,3 +449,30 @@ func TestSearchBatchDoesNotOverlap(t *testing.T) {
 		}
 	}
 }
+
+func TestSearchBatchReportsFailedPage(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		lastPage string
+		wantErr  bool
+	}{
+		{"inside the results", "10", true},
+		{"past the last page", "1", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := NewClient()
+			c.http.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				status := http.StatusOK
+				if r.URL.Query().Get("page") == "2" {
+					status = http.StatusTooManyRequests
+				}
+				body := `{"data":[{"id":"a"}],"meta":{"current_page":1,"last_page":` + tc.lastPage + `}}`
+				return &http.Response{StatusCode: status, Body: io.NopCloser(strings.NewReader(body))}, nil
+			})
+			_, err := c.SearchBatch(SearchParams{Page: 1}, 2)
+			if (err != nil) != tc.wantErr {
+				t.Errorf("error = %v, want error %v", err, tc.wantErr)
+			}
+		})
+	}
+}

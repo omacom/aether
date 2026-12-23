@@ -131,12 +131,14 @@ func (c *Client) SearchMultiPage(params SearchParams, numPages int) (*SearchResu
 	}
 
 	results := make([]*SearchResult, numPages)
+	errs := make([]error, numPages)
 	for i := 0; i < numPages; i++ {
 		pr := <-ch
 		if pr.err != nil {
 			if pr.index == 0 {
 				return nil, pr.err
 			}
+			errs[pr.index] = pr.err
 			continue
 		}
 		results[pr.index] = pr.result
@@ -145,6 +147,13 @@ func (c *Client) SearchMultiPage(params SearchParams, numPages int) (*SearchResu
 	merged := results[0]
 	if merged == nil {
 		return nil, fmt.Errorf("wallhaven search failed for first page")
+	}
+	// Skipping a failed page would lose its results, because the next batch
+	// starts after it. A failure past the last page loses nothing.
+	for i := 1; i < numPages; i++ {
+		if errs[i] != nil && params.Page+i <= merged.Meta.LastPage {
+			return nil, errs[i]
+		}
 	}
 	for i := 1; i < numPages; i++ {
 		if results[i] != nil {
