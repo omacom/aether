@@ -171,6 +171,28 @@ func TestSaveKeepsBlueprintsThatShareAName(t *testing.T) {
 	}
 }
 
+func TestSaveKeepsBlueprintWithTheSameFileName(t *testing.T) {
+	svc := newTestService(t)
+	// Both names give Ocean-Sky.json.
+	names := []string{"Ocean-Sky", "Ocean Sky"}
+	for range 2 {
+		for _, name := range names {
+			if err := svc.Save(name, testBlueprint()); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	bps, err := svc.LoadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range names {
+		if found := findNamed(bps, name); len(found) != 1 {
+			t.Errorf("found %d blueprints named %q, want 1", len(found), name)
+		}
+	}
+}
+
 func TestSaveFailurePreservesBlueprint(t *testing.T) {
 	svc := newTestService(t)
 	if err := svc.Save("Night Sky", testBlueprint()); err != nil {

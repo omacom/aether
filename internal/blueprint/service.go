@@ -85,10 +85,22 @@ func findNamed(blueprints []Blueprint, name string) []*Blueprint {
 	return found
 }
 
+// holdsOtherName reports whether the file at path is a blueprint with a
+// different name.
+func holdsOtherName(blueprints []Blueprint, path, name string) bool {
+	for i := range blueprints {
+		if blueprints[i].Path == path {
+			return !strings.EqualFold(blueprints[i].Name, name)
+		}
+	}
+	return false
+}
+
 // Save persists a blueprint to disk. It replaces the blueprint with the same
 // name, also when that one came from an import and has another file name. If
 // several share the name, it isn't clear which one is meant, so the default
-// file is written and the imports stay as they are.
+// file is written and the imports stay as they are. A blueprint with another
+// name is never replaced.
 func (s *Service) Save(name string, bp Blueprint) error {
 	bp.Name = name
 	bp.Timestamp = time.Now().UnixMilli()
@@ -107,8 +119,11 @@ func (s *Service) Save(name string, bp Blueprint) error {
 	// Sanitize filename
 	safeName := strings.ReplaceAll(name, "/", "-")
 	safeName = strings.ReplaceAll(safeName, " ", "-")
-	filename := safeName + ".json"
-	path := filepath.Join(s.dir, filename)
+	path := filepath.Join(s.dir, safeName+".json")
+	// "Ocean Sky" and "Ocean-Sky" give the same file name.
+	for i := 2; holdsOtherName(blueprints, path, name); i++ {
+		path = filepath.Join(s.dir, fmt.Sprintf("%s_%d.json", safeName, i))
+	}
 
 	return platform.WriteJSON(path, bp)
 }
