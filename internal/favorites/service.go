@@ -66,6 +66,10 @@ func (s *Service) Toggle(path, favType string, data map[string]interface{}) bool
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	// The app and the command line each have a service, so start from what's
+	// saved now rather than write back a list that misses the other's changes.
+	s.load()
+
 	if idx, ok := s.pathIndex[path]; ok {
 		// Remove
 		s.favorites = append(s.favorites[:idx], s.favorites[idx+1:]...)
@@ -136,19 +140,18 @@ func (s *Service) Count() int {
 
 func (s *Service) load() {
 	data, err := os.ReadFile(s.configPath)
-	if os.IsNotExist(err) {
-		return
-	}
-
 	var entries []json.RawMessage
 	if err == nil {
 		err = json.Unmarshal(data, &entries)
 	}
-	if err != nil {
+	// One that can't be read says nothing about what was loaded before.
+	s.unreadable = err != nil && !os.IsNotExist(err)
+	if s.unreadable {
 		log.Printf("[favorites] load %s: %v", s.configPath, err)
-		s.unreadable = true
 		return
 	}
+	s.favorites = nil
+	s.pathIndex = make(map[string]int)
 
 	for _, raw := range entries {
 		// Handle potential double-encoded strings

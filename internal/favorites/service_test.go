@@ -54,3 +54,32 @@ func TestUnreadableFavoritesAreKeptWhenOneIsAdded(t *testing.T) {
 		t.Fatalf("favorites = %+v", loaded.GetAll())
 	}
 }
+
+func TestFavoritesKeepWhatAnotherProcessChanged(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	NewService().Toggle("/old.png", "local", nil)
+
+	app, cli := NewService(), NewService()
+	cli.Toggle("/cli.png", "local", nil)
+	cli.Toggle("/old.png", "local", nil)
+	if !app.Toggle("/app.png", "local", nil) {
+		t.Fatal("favorite is not added")
+	}
+
+	saved := NewService()
+	if saved.Count() != 2 || !saved.IsFavorite("/cli.png") || !saved.IsFavorite("/app.png") {
+		t.Fatalf("favorites = %+v", saved.GetAll())
+	}
+}
+
+func TestFavoritesInMemoryOutliveAFileThatBecomesUnreadable(t *testing.T) {
+	path := writeFavorites(t, `[{"path": "/a.png", "name": "a.png"}]`)
+	service := NewService()
+	if err := os.WriteFile(path, []byte(`[{"pa`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	service.Toggle("/b.png", "local", nil)
+	if saved := NewService(); saved.Count() != 2 || !saved.IsFavorite("/a.png") {
+		t.Fatalf("favorites = %+v", saved.GetAll())
+	}
+}
