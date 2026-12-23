@@ -1,6 +1,12 @@
 package favorites
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"aether/internal/platform"
+)
 
 func TestGitHubFavoritePreservesNameAndTypeAcrossReload(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
@@ -12,5 +18,39 @@ func TestGitHubFavoritePreservesNameAndTypeAcrossReload(t *testing.T) {
 	loaded := NewService().GetAll()
 	if len(loaded) != 1 || loaded[0].Path != path || loaded[0].Type != "github" || loaded[0].Data["name"] != "wall.png" {
 		t.Fatalf("favorite = %+v", loaded)
+	}
+}
+
+func writeFavorites(t *testing.T, content string) string {
+	t.Helper()
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	path := platform.FavoritesFile()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestUnreadableFavoritesAreKeptWhenOneIsAdded(t *testing.T) {
+	// Cut off partway, as a full disk leaves it.
+	const cut = `[{"path": "/a.png", "name": "a.png"}, {"path": "/b.p`
+	path := writeFavorites(t, cut)
+
+	service := NewService()
+	service.Toggle("/c.png", "local", nil)
+	service.Toggle("/d.png", "local", nil)
+
+	kept, err := filepath.Glob(path + ".unreadable-*")
+	if err != nil || len(kept) != 1 {
+		t.Fatalf("kept = %v, %v; want one file", kept, err)
+	}
+	if data, err := os.ReadFile(kept[0]); err != nil || string(data) != cut {
+		t.Fatalf("kept %q, %v", data, err)
+	}
+	if loaded := NewService(); loaded.Count() != 2 || !loaded.IsFavorite("/c.png") {
+		t.Fatalf("favorites = %+v", loaded.GetAll())
 	}
 }

@@ -2,10 +2,12 @@ package favorites
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"aether/internal/platform"
 )
@@ -38,6 +40,7 @@ type Service struct {
 	configPath string
 	favorites  []json.RawMessage // preserve original format
 	pathIndex  map[string]int    // path → index into favorites slice
+	unreadable bool              // the file is there but couldn't be loaded
 }
 
 // NewService creates a favorites service and loads existing favorites.
@@ -133,12 +136,17 @@ func (s *Service) Count() int {
 
 func (s *Service) load() {
 	data, err := os.ReadFile(s.configPath)
-	if err != nil {
+	if os.IsNotExist(err) {
 		return
 	}
 
 	var entries []json.RawMessage
-	if err := json.Unmarshal(data, &entries); err != nil {
+	if err == nil {
+		err = json.Unmarshal(data, &entries)
+	}
+	if err != nil {
+		log.Printf("[favorites] load %s: %v", s.configPath, err)
+		s.unreadable = true
 		return
 	}
 
@@ -166,9 +174,16 @@ func (s *Service) load() {
 }
 
 func (s *Service) save() {
-	dir := filepath.Dir(s.configPath)
-	if err := platform.EnsureDir(dir); err != nil {
-		log.Printf("[favorites] ensure dir %s: %v", dir, err)
+	// Favorites that couldn't be loaded are kept beside the new file, not
+	// replaced by it.
+	if s.unreadable {
+		kept := fmt.Sprintf("%s.unreadable-%d", s.configPath, time.Now().UnixNano())
+		if err := os.Rename(s.configPath, kept); err != nil && !os.IsNotExist(err) {
+			log.Printf("[favorites] keep %s: %v", s.configPath, err)
+			return
+		}
+		log.Printf("[favorites] kept the unreadable favorites as %s", kept)
+		s.unreadable = false
 	}
 
 	// Parse raw messages back to objects for clean output
@@ -180,11 +195,9 @@ func (s *Service) save() {
 		}
 	}
 
-	data, err := json.MarshalIndent(objects, "", "  ")
-	if err != nil {
-		return
+	if err := platform.WriteJSON(s.configPath, objects); err != nil {
+		log.Printf("[favorites] save %s: %v", s.configPath, err)
 	}
-	_ = os.WriteFile(s.configPath, data, 0644)
 }
 
 func (s *Service) rebuildIndex() {
