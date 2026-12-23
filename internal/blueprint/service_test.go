@@ -145,8 +145,11 @@ func TestSaveReplacesImportedBlueprint(t *testing.T) {
 
 func TestSaveKeepsBlueprintsThatShareAName(t *testing.T) {
 	svc := newTestService(t)
+	if err := svc.Save("Ocean-Sky", testBlueprint()); err != nil {
+		t.Fatal(err)
+	}
 	shared := testBlueprint()
-	shared.Name = "Ocean"
+	shared.Name = "Ocean Sky"
 	for _, file := range []string{"Ocean_imported_1.json", "Ocean_imported_2.json"} {
 		if err := platform.WriteJSON(filepath.Join(svc.dir, file), shared); err != nil {
 			t.Fatal(err)
@@ -154,7 +157,7 @@ func TestSaveKeepsBlueprintsThatShareAName(t *testing.T) {
 	}
 	edited := testBlueprint()
 	edited.Palette.Colors[0] = "#654321"
-	if err := svc.Save("Ocean", edited); err != nil {
+	if err := svc.Save(shared.Name, edited); err != nil {
 		t.Fatal(err)
 	}
 	bps, err := svc.LoadAll()
@@ -162,12 +165,12 @@ func TestSaveKeepsBlueprintsThatShareAName(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, bp := range bps {
-		if changed := bp.Palette.Colors[0] == "#654321"; changed != (bp.Filename == "Ocean.json") {
+		if changed := bp.Palette.Colors[0] == "#654321"; changed != (bp.Filename == "Ocean-Sky_2.json") {
 			t.Errorf("saving a shared name changed the wrong file: %s, changed %v", bp.Filename, changed)
 		}
 	}
-	if len(bps) != 3 {
-		t.Errorf("found %d blueprints, want 3", len(bps))
+	if len(bps) != 4 {
+		t.Errorf("found %d blueprints, want 4", len(bps))
 	}
 }
 
