@@ -128,7 +128,7 @@ func ParseBase16(data []byte, fallbackName string) (*Blueprint, error) {
 				if val != "" && !strings.HasPrefix(val, "#") {
 					val = "#" + val
 				}
-				base[i] = val
+				base[i] = expandHex(val)
 			}
 		}
 	}
@@ -177,6 +177,15 @@ func ParseBase16(data []byte, fallbackName string) (*Blueprint, error) {
 	}
 
 	return bp, nil
+}
+
+// expandHex writes a short color such as "#fff" as "#ffffff", because the color
+// functions read only six digits.
+func expandHex(hex string) string {
+	if len(hex) != 4 {
+		return hex
+	}
+	return string([]byte{'#', hex[1], hex[1], hex[2], hex[2], hex[3], hex[3]})
 }
 
 // isLightScheme follows the "variant:" line of a Base16 file. Older files have

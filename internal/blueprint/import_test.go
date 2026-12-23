@@ -411,6 +411,7 @@ func TestParseBase16ReadsLightOrDark(t *testing.T) {
 		{"dark variant", "variant: \"dark\"\n", "909090", false},
 		{"no variant, bright background", "", "eff1f5", true},
 		{"no variant, dark background", "", "1e1e2e", false},
+		{"no variant, bright short background", "", "fff", true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -424,6 +425,9 @@ func TestParseBase16ReadsLightOrDark(t *testing.T) {
 			}
 			if bp.Palette.LightMode != tt.want {
 				t.Fatalf("LightMode = %v, want %v", bp.Palette.LightMode, tt.want)
+			}
+			if got := bp.Palette.Colors[0]; len(got) != 7 {
+				t.Fatalf("background = %q, want six digits", got)
 			}
 		})
 	}
