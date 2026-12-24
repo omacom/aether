@@ -831,7 +831,7 @@ func mergeTemplateVariables(
 		explicit[k] = v
 	}
 	template.RecomputeDerived(merged, explicit)
-	template.MatchSelection(merged, overrides)
+	template.MatchSelection(merged, overrides, explicit["selection"] != "")
 	return merged
 }
 

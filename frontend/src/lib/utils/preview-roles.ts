@@ -110,7 +110,8 @@ function readableText(
 // Match MatchSelection in internal/template/variables.go.
 function matchSelection(
     v: Record<string, string>,
-    overrides: Record<string, string>
+    overrides: Record<string, string>,
+    explicitSelection: boolean
 ) {
     const text = overrides.selection_foreground;
     const fill = overrides.selection_background;
@@ -120,7 +121,8 @@ function matchSelection(
     if (text && !fill) {
         const ratio = contrastRatio(text, v.selection_background);
         if (ratio < 4.5 && ratio < contrastRatio(text, v.foreground)) {
-            v.selection_background = v.selection = v.foreground;
+            v.selection_background = v.foreground;
+            if (!explicitSelection) v.selection = v.foreground;
         }
     }
 }
@@ -148,8 +150,9 @@ export function resolveThemeColors(
     derive(v, lightMode, extended);
     if (overrides && Object.keys(overrides).length) {
         Object.assign(v, overrides);
-        derive(v, lightMode, {...extended, ...overrides}, true);
-        matchSelection(v, overrides);
+        const pins = {...extended, ...overrides};
+        derive(v, lightMode, pins, true);
+        matchSelection(v, overrides, !!pins.selection);
     }
     return v;
 }

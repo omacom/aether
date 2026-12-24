@@ -137,7 +137,7 @@ func readableText(vars map[string]string, text, fill string) string {
 // MatchSelection fits the selection colors to an app that overrides only one of
 // them, because the other one was chosen for the theme. Call it after
 // RecomputeDerived.
-func MatchSelection(vars map[string]string, overrides map[string]string) {
+func MatchSelection(vars, overrides map[string]string, explicitSelection bool) {
 	text, fill := overrides["selection_foreground"], overrides["selection_background"]
 	if fill != "" && text == "" {
 		vars["selection_foreground"] = readableText(vars, vars["selection_foreground"], fill)
@@ -146,7 +146,9 @@ func MatchSelection(vars map[string]string, overrides map[string]string) {
 		ratio := color.ContrastRatio(text, vars["selection_background"])
 		if ratio < 4.5 && ratio < color.ContrastRatio(text, vars["foreground"]) {
 			vars["selection_background"] = vars["foreground"]
-			vars["selection"] = vars["foreground"]
+			if !explicitSelection {
+				vars["selection"] = vars["foreground"]
+			}
 		}
 	}
 	setEditorSelection(vars)
@@ -155,7 +157,11 @@ func MatchSelection(vars map[string]string, overrides map[string]string) {
 // VS Code paints the editor selection at 0x60 opacity over the editor
 // background. The terminal uses the opaque fill and needs its own text color.
 func setEditorSelection(vars map[string]string) {
-	vars["selection_tint"] = selectionTint(vars)
+	// A fill close to the background would vanish under transparency.
+	vars["selection_tint"] = vars["selection_background"]
+	if color.ContrastRatio(vars["selection_tint"], vars["background"]) < 1.5 {
+		vars["selection_tint"] = vars["foreground"]
+	}
 	tint := color.HexToRGB(vars["selection_tint"])
 	bg := color.HexToRGB(vars["background"])
 	const alpha = 0x60 / 255.0
@@ -164,16 +170,6 @@ func setEditorSelection(vars map[string]string) {
 	}
 	fill := color.RGBToHex(blend(bg.R, tint.R), blend(bg.G, tint.G), blend(bg.B, tint.B))
 	vars["editor_selection_foreground"] = readableText(vars, vars["selection_foreground"], fill)
-}
-
-// selectionTint is the fill for apps that draw it translucent, such as VS Code.
-// A fill close to the background would vanish there, so the foreground
-// replaces it.
-func selectionTint(vars map[string]string) string {
-	if color.ContrastRatio(vars["selection_background"], vars["background"]) < 1.5 {
-		return vars["foreground"]
-	}
-	return vars["selection_background"]
 }
 
 func selectionColor(vars map[string]string, lightMode bool) string {

@@ -108,6 +108,13 @@ test.each([
     ).toBeGreaterThan(4.5);
 });
 
+test('matching app text preserves a pinned selection fill', () => {
+    const palette = Array(16).fill('#4c4f69');
+    palette[0] = '#eff1f5';
+    const app = {selection_foreground: '#ffffff', selection: '#000080'};
+    expect(resolveThemeColors(palette, {}, true, app)).toMatchObject(app);
+});
+
 test('AC-O.54: a non-default selection pair is used as it is', () => {
     const [dark] = fixture.cases;
     const ext = {...dark.extended, selection_background: '#123456'};

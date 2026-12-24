@@ -287,6 +287,16 @@ func TestAppSelectionOverrideStaysReadable(t *testing.T) {
 	}
 }
 
+func TestMatchingAppTextPreservesPinnedSelection(t *testing.T) {
+	roles := template.ColorRoles{Background: "#eff1f5", Foreground: "#4c4f69"}
+	vars := template.BuildVariables(roles, true, nil)
+	app := map[string]string{"selection_foreground": "#ffffff", "selection": "#000080"}
+	got := mergeTemplateVariables(vars, app, nil)
+	if got["selection"] != app["selection"] {
+		t.Errorf("selection = %s, want pinned %s", got["selection"], app["selection"])
+	}
+}
+
 func TestGetAppNameFromFileNameMapsZedTemplate(t *testing.T) {
 	if got, want := getAppNameFromFileName("aether.zed.json"), "zed"; got != want {
 		t.Errorf("getAppNameFromFileName() = %q, want %q", got, want)
