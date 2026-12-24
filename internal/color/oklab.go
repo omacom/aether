@@ -37,8 +37,8 @@ var srgbByteToLinear = func() (table [256]float64) {
 // channelToLinear converts a 0-255 channel to linear light. Pixels sampled from
 // images are whole numbers, so they skip the math.Pow call.
 func channelToLinear(v float64) float64 {
-	if v > 0 && v <= 255 {
-		if i := int(v); float64(i) == v {
+	if v > 0 && v <= math.MaxUint8 {
+		if i := uint8(v); float64(i) == v {
 			return srgbByteToLinear[i]
 		}
 	}
