@@ -20,7 +20,7 @@ Legacy `iconTheme` fields in older blueprint files are ignored safely on load.
 2. Click **Save blueprint** in the top bar, or click **Save current theme** in **Library**.
 3. Enter a name and confirm.
 
-Every blueprint has its own name. Saving under a name that exists asks first and then replaces that blueprint. An imported theme whose name is taken gets a number, such as `Ocean 2`.
+If a name matches one blueprint, Aether asks before replacing it. If several older imports share a name, saving under that name creates or updates a separate copy and leaves those imports alone. New imports get a number when the name is taken, such as `Ocean 2`.
 
 ## Loading and Applying Blueprints
 

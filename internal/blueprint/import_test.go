@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -380,6 +381,37 @@ func TestSaveImportedKeepsNamesUnique(t *testing.T) {
 		if err != nil || found == nil || found.Palette.Colors[1] != bp.Palette.Colors[1] {
 			t.Fatalf("FindByName(%q) = %+v, %v; want import %d", tt.want, found, err, i+1)
 		}
+	}
+}
+
+func TestConcurrentImportsKeepEveryBlueprint(t *testing.T) {
+	svc := newTestService(t)
+	const count = 12
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for range count {
+		wg.Go(func() {
+			bp := testBlueprint()
+			bp.Name = "Ocean"
+			<-start
+			if _, err := SaveImported(&bp); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	close(start)
+	wg.Wait()
+
+	bps, err := svc.LoadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := make(map[string]bool)
+	for _, bp := range bps {
+		names[bp.Name] = true
+	}
+	if len(names) != count {
+		t.Fatalf("%d imports left %d files with %d distinct names", count, len(bps), len(names))
 	}
 }
 

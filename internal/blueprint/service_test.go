@@ -156,9 +156,11 @@ func TestSaveKeepsBlueprintsThatShareAName(t *testing.T) {
 		}
 	}
 	edited := testBlueprint()
-	edited.Palette.Colors[0] = "#654321"
-	if err := svc.Save(shared.Name, edited); err != nil {
-		t.Fatal(err)
+	for _, color := range []string{"#112233", "#654321"} {
+		edited.Palette.Colors[0] = color
+		if err := svc.Save(shared.Name, edited); err != nil {
+			t.Fatal(err)
+		}
 	}
 	bps, err := svc.LoadAll()
 	if err != nil {
@@ -193,6 +195,20 @@ func TestSaveKeepsBlueprintWithTheSameFileName(t *testing.T) {
 		if found := findNamed(bps, name); len(found) != 1 {
 			t.Errorf("found %d blueprints named %q, want 1", len(found), name)
 		}
+	}
+}
+
+func TestSavePreservesUnreadableBlueprint(t *testing.T) {
+	svc := newTestService(t)
+	path := filepath.Join(svc.dir, "Ocean-Sky.json")
+	if err := os.WriteFile(path, []byte("{"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.Save("Ocean Sky", testBlueprint()); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(path); err != nil || string(data) != "{" {
+		t.Fatalf("saving replaced an unrecognized file: %q, %v", data, err)
 	}
 }
 

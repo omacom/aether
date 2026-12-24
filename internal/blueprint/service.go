@@ -6,7 +6,9 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"syscall"
 	"time"
 
 	"aether/internal/platform"
@@ -85,22 +87,50 @@ func findNamed(blueprints []Blueprint, name string) []*Blueprint {
 	return found
 }
 
-// holdsOtherName reports whether the file at path is a blueprint with a
-// different name.
-func holdsOtherName(blueprints []Blueprint, path, name string) bool {
-	for i := range blueprints {
-		if blueprints[i].Path == path {
-			return !strings.EqualFold(blueprints[i].Name, name)
-		}
+// A CLI import and a GUI save must choose their names and write under the same lock.
+// Closing the directory releases the lock without leaving a lock file behind.
+func (s *Service) loadForUpdate() ([]Blueprint, *os.File, error) {
+	if err := platform.EnsureDir(s.dir); err != nil {
+		return nil, nil, err
 	}
-	return false
+	dir, err := os.Open(s.dir)
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := syscall.Flock(int(dir.Fd()), syscall.LOCK_EX); err != nil {
+		dir.Close()
+		return nil, nil, err
+	}
+	blueprints, err := s.LoadAll()
+	if err != nil {
+		dir.Close()
+		return nil, nil, err
+	}
+	return blueprints, dir, nil
 }
 
-// Save persists a blueprint to disk. It replaces the blueprint with the same
-// name, also when that one came from an import and has another file name. If
-// several share the name, it isn't clear which one is meant, so the default
-// file is written and the imports stay as they are. A blueprint with another
-// name is never replaced.
+// LoadAll skips unreadable files. Only reuse a path known to hold the requested name.
+func (s *Service) writeAvailable(stem string, bp *Blueprint, matches []*Blueprint) (string, error) {
+	stem = strings.NewReplacer("/", "-", " ", "-").Replace(stem)
+	path := filepath.Join(s.dir, stem+".json")
+	for i := 2; ; i++ {
+		_, err := os.Lstat(path)
+		if os.IsNotExist(err) || slices.ContainsFunc(matches, func(m *Blueprint) bool { return m.Path == path }) {
+			break
+		}
+		if err != nil {
+			return "", err
+		}
+		path = filepath.Join(s.dir, fmt.Sprintf("%s_%d.json", stem, i))
+	}
+	if err := platform.WriteJSON(path, bp); err != nil {
+		return "", err
+	}
+	return path, nil
+}
+
+// Save replaces a single match in place. For legacy duplicates, use the default
+// filename so we never pick an arbitrary import to overwrite.
 func (s *Service) Save(name string, bp Blueprint) error {
 	bp.Name = name
 	bp.Timestamp = time.Now().UnixMilli()
@@ -108,24 +138,17 @@ func (s *Service) Save(name string, bp Blueprint) error {
 		return fmt.Errorf("validate blueprint: %w", err)
 	}
 
-	blueprints, err := s.LoadAll()
+	blueprints, dir, err := s.loadForUpdate()
 	if err != nil {
 		return err
 	}
-	if found := findNamed(blueprints, name); len(found) == 1 {
-		return platform.WriteJSON(found[0].Path, bp)
+	defer dir.Close()
+	matches := findNamed(blueprints, name)
+	if len(matches) == 1 {
+		return platform.WriteJSON(matches[0].Path, bp)
 	}
-
-	// Sanitize filename
-	safeName := strings.ReplaceAll(name, "/", "-")
-	safeName = strings.ReplaceAll(safeName, " ", "-")
-	path := filepath.Join(s.dir, safeName+".json")
-	// "Ocean Sky" and "Ocean-Sky" give the same file name.
-	for i := 2; holdsOtherName(blueprints, path, name); i++ {
-		path = filepath.Join(s.dir, fmt.Sprintf("%s_%d.json", safeName, i))
-	}
-
-	return platform.WriteJSON(path, bp)
+	_, err = s.writeAvailable(name, &bp, matches)
+	return err
 }
 
 // Delete removes a blueprint by its full, case-insensitive display name.
@@ -134,23 +157,19 @@ func (s *Service) Delete(name string) error {
 	if strings.TrimSpace(name) == "" {
 		return fmt.Errorf("blueprint name must not be empty")
 	}
-	blueprints, err := s.LoadAll()
+	blueprints, dir, err := s.loadForUpdate()
 	if err != nil {
 		return err
 	}
-	var match *Blueprint
-	for i := range blueprints {
-		if strings.EqualFold(blueprints[i].Name, name) {
-			if match != nil {
-				return fmt.Errorf("blueprint name %q is ambiguous", name)
-			}
-			match = &blueprints[i]
-		}
-	}
-	if match == nil {
+	defer dir.Close()
+	matches := findNamed(blueprints, name)
+	if len(matches) == 0 {
 		return fmt.Errorf("blueprint %q not found", name)
 	}
-	if err := os.Remove(match.Path); err != nil {
+	if len(matches) > 1 {
+		return fmt.Errorf("blueprint name %q is ambiguous", name)
+	}
+	if err := os.Remove(matches[0].Path); err != nil {
 		return fmt.Errorf("delete blueprint %q: %w", name, err)
 	}
 	return nil
