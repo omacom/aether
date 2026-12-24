@@ -163,6 +163,8 @@ func TestRetryFailedChangesAlongsideNewerFavorites(t *testing.T) {
 	writeJSON = func(string, []json.RawMessage) error { return errors.New("disk full") }
 	app.Toggle("/added.png", "local", nil)
 	app.Toggle("/old.png", "local", nil)
+	app.Toggle("/cli.png", "local", nil)
+	app.Toggle("/cli.png", "local", nil)
 
 	writeJSON = write
 	NewService().Toggle("/cli.png", "local", nil)

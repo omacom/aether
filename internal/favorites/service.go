@@ -74,7 +74,12 @@ func (s *Service) Toggle(path, favType string, data map[string]interface{}) bool
 	// The app and the command line each have a service, so start from what's
 	// saved now rather than write back a list that misses the other's changes.
 	s.load()
-	s.pending[path] = true
+	// Two unsaved toggles cancel. A later CLI edit to that path must win.
+	if s.pending[path] {
+		delete(s.pending, path)
+	} else {
+		s.pending[path] = true
+	}
 
 	if idx, ok := s.pathIndex[path]; ok {
 		// Remove
