@@ -43,6 +43,7 @@ type Service struct {
 	configPath string
 	favorites  []json.RawMessage // preserve original format
 	pathIndex  map[string]int    // path → index into favorites slice
+	pending    map[string]bool   // paths changed since the last successful save
 	unreadable bool              // the file is there but couldn't be loaded
 }
 
@@ -50,6 +51,7 @@ type Service struct {
 func NewService() *Service {
 	s := &Service{
 		configPath: platform.FavoritesFile(),
+		pending:    make(map[string]bool),
 		pathIndex:  make(map[string]int),
 	}
 	s.load()
@@ -72,6 +74,7 @@ func (s *Service) Toggle(path, favType string, data map[string]interface{}) bool
 	// The app and the command line each have a service, so start from what's
 	// saved now rather than write back a list that misses the other's changes.
 	s.load()
+	s.pending[path] = true
 
 	if idx, ok := s.pathIndex[path]; ok {
 		// Remove
@@ -149,6 +152,7 @@ func (s *Service) load() {
 		log.Printf("[favorites] load %s: %v", s.configPath, err)
 		return
 	}
+	previous := s.favorites
 	s.favorites = nil
 	s.pathIndex = make(map[string]int)
 
@@ -166,12 +170,24 @@ func (s *Service) load() {
 		}
 
 		path, _ := obj["path"].(string)
-		if path == "" {
+		if path == "" || s.pending[path] {
 			continue
 		}
 
 		s.favorites = append(s.favorites, raw)
 		s.pathIndex[path] = len(s.favorites) - 1
+	}
+
+	// A failed save leaves the old file readable. Retry local edits alongside
+	// other writers' changes, keeping removed paths out of the list.
+	if len(s.pending) > 0 {
+		for _, raw := range previous {
+			var entry localEntry
+			if json.Unmarshal(raw, &entry) == nil && s.pending[entry.Path] {
+				s.pathIndex[entry.Path] = len(s.favorites)
+				s.favorites = append(s.favorites, raw)
+			}
+		}
 	}
 }
 
@@ -201,9 +217,9 @@ func (s *Service) save() {
 		}
 		return
 	}
+	clear(s.pending)
 	if kept != "" {
 		log.Printf("[favorites] kept the unreadable favorites as %s", kept)
-		s.unreadable = false
 	}
 }
 

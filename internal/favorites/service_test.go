@@ -154,3 +154,21 @@ func TestSaveLeavesDirectoryAtFavoritesPathAlone(t *testing.T) {
 		t.Fatalf("directory replaced: %v, %v", info, err)
 	}
 }
+
+func TestRetryFailedChangesAlongsideNewerFavorites(t *testing.T) {
+	writeFavorites(t, `[{"path":"/old.png"}]`)
+	app := NewService()
+	write := writeJSON
+	t.Cleanup(func() { writeJSON = write })
+	writeJSON = func(string, []json.RawMessage) error { return errors.New("disk full") }
+	app.Toggle("/added.png", "local", nil)
+	app.Toggle("/old.png", "local", nil)
+
+	writeJSON = write
+	NewService().Toggle("/cli.png", "local", nil)
+	app.Toggle("/next.png", "local", nil)
+	saved := NewService()
+	if saved.Count() != 3 || !saved.IsFavorite("/added.png") || !saved.IsFavorite("/cli.png") || !saved.IsFavorite("/next.png") {
+		t.Fatalf("favorites after retry = %+v", saved.GetAll())
+	}
+}
