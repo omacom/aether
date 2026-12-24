@@ -1,6 +1,7 @@
 package favorites
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -95,7 +96,7 @@ func TestFavoritesInMemoryOutliveAFailedSave(t *testing.T) {
 
 	write := writeJSON
 	t.Cleanup(func() { writeJSON = write })
-	writeJSON = func(string, []interface{}) error { return errors.New("disk full") }
+	writeJSON = func(string, []json.RawMessage) error { return errors.New("disk full") }
 	service.Toggle("/b.png", "local", nil)
 	if data, err := os.ReadFile(path); err != nil || string(data) != cut {
 		t.Fatalf("after a failed save the file is %q, %v", data, err)
@@ -109,5 +110,47 @@ func TestFavoritesInMemoryOutliveAFailedSave(t *testing.T) {
 	}
 	if kept, err := filepath.Glob(path + ".unreadable-*"); err != nil || len(kept) != 1 {
 		t.Fatalf("kept = %v, %v; want one file", kept, err)
+	}
+}
+
+func TestRecoverUnreadableFavoritesThroughSymlink(t *testing.T) {
+	const cut = `[{"path":`
+	target := writeFavorites(t, cut)
+	if err := os.Chmod(target, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	link := target + ".link"
+	if err := os.Symlink(target, link); err != nil {
+		t.Fatal(err)
+	}
+
+	service := NewService()
+	service.configPath = link
+	service.Toggle("/new.png", "local", nil)
+	if dest, err := os.Readlink(link); err != nil || dest != target {
+		t.Fatalf("link = %q, %v", dest, err)
+	}
+	info, err := os.Stat(target)
+	if err != nil || info.Mode().Perm() != 0o600 || !NewService().IsFavorite("/new.png") {
+		t.Fatalf("replacement = %v, %v", info, err)
+	}
+	kept, err := filepath.Glob(target + ".unreadable-*")
+	if err != nil || len(kept) != 1 {
+		t.Fatalf("kept = %v, %v", kept, err)
+	}
+	if data, err := os.ReadFile(kept[0]); err != nil || string(data) != cut {
+		t.Fatalf("backup = %q, %v", data, err)
+	}
+}
+
+func TestSaveLeavesDirectoryAtFavoritesPathAlone(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	path := platform.FavoritesFile()
+	if err := os.MkdirAll(path, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	NewService().Toggle("/new.png", "local", nil)
+	if info, err := os.Stat(path); err != nil || !info.IsDir() {
+		t.Fatalf("directory replaced: %v, %v", info, err)
 	}
 }

@@ -35,7 +35,7 @@ type localEntry struct {
 }
 
 // writeJSON is replaced in tests to make a save fail.
-var writeJSON = platform.WriteJSON[[]interface{}]
+var writeJSON = platform.WriteJSON[[]json.RawMessage]
 
 // Service manages wallpaper favorites with JSON persistence.
 type Service struct {
@@ -142,11 +142,7 @@ func (s *Service) Count() int {
 }
 
 func (s *Service) load() {
-	data, err := os.ReadFile(s.configPath)
-	var entries []json.RawMessage
-	if err == nil {
-		err = json.Unmarshal(data, &entries)
-	}
+	entries, err := platform.ReadJSON[[]json.RawMessage](s.configPath)
 	// One that can't be read says nothing about what was loaded before.
 	s.unreadable = err != nil && !os.IsNotExist(err)
 	if s.unreadable {
@@ -180,33 +176,27 @@ func (s *Service) load() {
 }
 
 func (s *Service) save() {
-	// Favorites that couldn't be loaded are kept beside the new file, not
-	// replaced by it.
 	var kept string
 	if s.unreadable {
-		kept = fmt.Sprintf("%s.unreadable-%d", s.configPath, time.Now().UnixNano())
-		if err := os.Rename(s.configPath, kept); err != nil && !os.IsNotExist(err) {
-			log.Printf("[favorites] keep %s: %v", s.configPath, err)
+		// Keep the old inode in place until WriteJSON replaces it atomically.
+		// Link the target so the backup survives a write through a symlink.
+		target, err := filepath.EvalSymlinks(s.configPath)
+		if err != nil {
+			log.Printf("[favorites] resolve %s: %v", s.configPath, err)
+			return
+		}
+		kept = fmt.Sprintf("%s.unreadable-%d", target, time.Now().UnixNano())
+		if err := os.Link(target, kept); err != nil {
+			log.Printf("[favorites] keep %s: %v", target, err)
 			return
 		}
 	}
 
-	// Parse raw messages back to objects for clean output
-	var objects []interface{}
-	for _, raw := range s.favorites {
-		var obj interface{}
-		if err := json.Unmarshal(raw, &obj); err == nil {
-			objects = append(objects, obj)
-		}
-	}
-
-	if err := writeJSON(s.configPath, objects); err != nil {
+	if err := writeJSON(s.configPath, s.favorites); err != nil {
 		log.Printf("[favorites] save %s: %v", s.configPath, err)
-		// Put it back: a missing file would clear the list held here on the
-		// next load, and that may be the last good copy.
 		if kept != "" {
-			if err := os.Rename(kept, s.configPath); err != nil && !os.IsNotExist(err) {
-				log.Printf("[favorites] restore %s: %v", s.configPath, err)
+			if err := os.Remove(kept); err != nil {
+				log.Printf("[favorites] remove %s: %v", kept, err)
 			}
 		}
 		return
