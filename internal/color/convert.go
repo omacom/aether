@@ -30,9 +30,9 @@ func HexToRGB(hex string) RGB {
 	if matches == nil {
 		return RGB{R: 0, G: 0, B: 0}
 	}
-	r, _ := strconv.ParseInt(matches[1], 16, 64)
-	g, _ := strconv.ParseInt(matches[2], 16, 64)
-	b, _ := strconv.ParseInt(matches[3], 16, 64)
+	r, _ := strconv.ParseUint(matches[1], 16, 8)
+	g, _ := strconv.ParseUint(matches[2], 16, 8)
+	b, _ := strconv.ParseUint(matches[3], 16, 8)
 	return RGB{R: float64(r), G: float64(g), B: float64(b)}
 }
 
