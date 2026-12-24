@@ -174,3 +174,24 @@ func TestRetryFailedChangesAlongsideNewerFavorites(t *testing.T) {
 		t.Fatalf("favorites after retry = %+v", saved.GetAll())
 	}
 }
+
+func TestRetryRestoredFavoriteAfterCLIRemoval(t *testing.T) {
+	writeFavorites(t, `[{"path":"/old.png"}]`)
+	app := NewService()
+	write := writeJSON
+	t.Cleanup(func() { writeJSON = write })
+	fail := func(string, []json.RawMessage) error { return errors.New("disk full") }
+
+	writeJSON = fail
+	app.Toggle("/old.png", "local", nil)
+	writeJSON = write
+	NewService().Toggle("/old.png", "local", nil)
+	writeJSON = fail
+	app.Toggle("/old.png", "local", nil)
+
+	writeJSON = write
+	app.Toggle("/next.png", "local", nil)
+	if !NewService().IsFavorite("/old.png") {
+		t.Fatal("lost the star restored after the CLI removal")
+	}
+}
