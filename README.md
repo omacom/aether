@@ -70,7 +70,7 @@ cd aether && make build
 
 ### Package-managed Installs
 
-When `pacman` owns the `aether` binary, Aether disables self-updates. Running `aether upgrade` prints the package manager command instead, such as `omarchy-update`, `yay -Syu`, `paru -Syu`, or `sudo pacman -Syu`.
+When `pacman` owns the `aether` binary, Aether disables self-updates. Running `aether upgrade` prints `omarchy-update` instead.
 
 To set a custom package update command at build time, pass it with `-ldflags`:
 

@@ -6,7 +6,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 )
@@ -15,9 +14,6 @@ const urlHandlerDesktopFile = "li.oever.aether.url-handler.desktop"
 
 // EnsureURLHandler makes Aether the current user's handler for aether:// URLs.
 func EnsureURLHandler(ctx context.Context) error {
-	if runtime.GOOS != "linux" {
-		return nil
-	}
 	if !CommandExists("xdg-mime") {
 		return fmt.Errorf("xdg-mime is required to register aether:// links")
 	}

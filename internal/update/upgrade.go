@@ -23,48 +23,16 @@ func Upgrade(ctx context.Context, release Release, stdout, stderr io.Writer) err
 		fmt.Fprintf(stdout, "Aether %s is already up to date.\n", release.CurrentVersion)
 		return nil
 	}
-	if runtime.GOOS != "linux" {
-		return fmt.Errorf("automatic upgrades are currently supported on Linux only")
-	}
-
 	return installLinuxBinary(ctx, release, stdout, stderr)
 }
 
-// OpenUpgradeTerminal starts the current executable's upgrade command in an
-// available terminal emulator so authentication prompts remain interactive.
+// OpenUpgradeTerminal starts the current executable's upgrade command in the
+// default terminal of the user, so authentication prompts remain interactive.
 func OpenUpgradeTerminal(executable string) error {
 	if err := ManagedUpgradeError(); err != nil {
 		return err
 	}
-	if runtime.GOOS != "linux" {
-		return fmt.Errorf("automatic upgrades are currently supported on Linux only")
-	}
-
-	for _, terminal := range []struct {
-		name string
-		args []string
-	}{
-		{"x-terminal-emulator", []string{"-e"}},
-		{"foot", []string{"-e"}},
-		{"alacritty", []string{"-e"}},
-		{"ghostty", []string{"-e"}},
-		{"kitty", nil},
-		{"wezterm", []string{"start", "--"}},
-		{"gnome-terminal", []string{"--"}},
-		{"konsole", []string{"-e"}},
-	} {
-		if !commandExists(terminal.name) {
-			continue
-		}
-		args := append(terminal.args, executable, "upgrade")
-		return exec.Command(terminal.name, args...).Start()
-	}
-	return fmt.Errorf("no supported terminal emulator found")
-}
-
-func commandExists(name string) bool {
-	_, err := exec.LookPath(name)
-	return err == nil
+	return exec.Command("xdg-terminal-exec", "-e", executable, "upgrade").Start()
 }
 
 func runInteractive(ctx context.Context, stdout, stderr io.Writer, name string, args ...string) error {

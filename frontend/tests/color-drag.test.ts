@@ -178,3 +178,15 @@ test('AC-E.43: the section heading reads App color overrides', async () => {
     expect(target.textContent).toContain('App color overrides');
     expect(target.textContent).not.toContain('Template overrides');
 });
+
+test('a Super+click is a plain click and copies nothing', () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('navigator', {clipboard: {writeText}});
+    const source = swatch();
+    source.element.dispatchEvent(
+        new MouseEvent('click', {bubbles: true, metaKey: true})
+    );
+    expect(writeText).not.toHaveBeenCalled();
+    expect(source.onclick).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+});

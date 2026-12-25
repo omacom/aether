@@ -519,7 +519,7 @@
         if (inInput) return;
 
         // Undo / Redo — works with or without Shift (Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y)
-        if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+        if (e.ctrlKey && !e.altKey) {
             const key = e.key.toLowerCase();
             if (key === 'z' && !e.shiftKey) {
                 if (canUndo) handleUndo();

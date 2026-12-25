@@ -523,3 +523,22 @@ test('the groups hold the sliders of AC-I.11', async () => {
         'Invert',
     ]);
 });
+
+test('Super with Z or Enter does not undo or apply the edit', async () => {
+    const {target, page, onclose} = await openPage();
+    setSlider(target, 'Exposure', 20);
+    await vi.advanceTimersByTimeAsync(500);
+    flushSync();
+
+    pressKey(page, {key: 'z', metaKey: true});
+    pressKey(page, {key: 'Enter', metaKey: true});
+    await vi.advanceTimersByTimeAsync(500);
+    flushSync();
+
+    expect(
+        target.querySelector<HTMLInputElement>('input[aria-label="Exposure"]')!
+            .value
+    ).toBe('20');
+    expect(SaveDataURLToFile).not.toHaveBeenCalled();
+    expect(onclose).not.toHaveBeenCalled();
+});

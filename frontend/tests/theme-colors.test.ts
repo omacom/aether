@@ -215,3 +215,23 @@ test('light selection text uses the selection fill and retains it on edit', () =
     edit('#ededed');
     expect(select('selection')).toBe(fill);
 });
+
+test('a Super+click on a color role or a native value copies nothing', () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    vi.stubGlobal('navigator', {clipboard: {writeText}});
+    theme.setNativeColors({custom: '#abcdef'});
+    const grid = render(SemanticColors, {}).target;
+    const click = (selector: string) => {
+        grid.querySelector(selector)!.dispatchEvent(
+            new MouseEvent('click', {bubbles: true, metaKey: true})
+        );
+        flushSync();
+    };
+
+    click('[data-color-role="brown"]');
+    expect(ui.getColorPickerExtKey()).toBe('brown');
+    click('button[title^="Edit custom"]');
+    expect(ui.getColorPickerNativeKey()).toBe('custom');
+    expect(writeText).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+});

@@ -29,7 +29,7 @@
     let menu = $state({open: false, x: 0, y: 0, key: ''});
 
     function handleClick(e: MouseEvent, key: string) {
-        if (e.ctrlKey || e.metaKey) copyColor(colors[key]);
+        if (e.ctrlKey) copyColor(colors[key]);
         else if (e.shiftKey && !SHADE_KEYS.includes(key))
             toggleExtColorSelection(key);
         else openExtendedColorPicker(key);
@@ -229,7 +229,7 @@
                             aria-pressed={getColorPickerNativeKey() === key}
                             title={t('Edit {key} · {hex}', {key, hex: value})}
                             onclick={e =>
-                                e.ctrlKey || e.metaKey
+                                e.ctrlKey
                                     ? copyColor(value)
                                     : openNativeColorPicker(key)}
                         >

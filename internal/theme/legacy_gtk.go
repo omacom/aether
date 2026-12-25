@@ -8,7 +8,6 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"runtime"
 
 	"aether/internal/platform"
 )
@@ -19,21 +18,19 @@ const legacyGTKMarker = "Aether Theme with Sharp Corners (Hyprland-inspired)"
 // versions without touching unrecognized files or existing backups.
 func RetireLegacyGTKStylesheets() error {
 	var errs []error
-	if runtime.GOOS == "linux" {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			errs = append(errs, err)
-		} else {
-			for _, version := range []string{"gtk-3.0", "gtk-4.0"} {
-				path := filepath.Join(home, ".config", version, "gtk.css")
-				retired, err := retireLegacyGTKStylesheet(path)
-				if err != nil {
-					errs = append(errs, fmt.Errorf("retire %s: %w", path, err))
-					continue
-				}
-				if retired {
-					log.Printf("Retired legacy Aether GTK stylesheet: %s", path)
-				}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		errs = append(errs, err)
+	} else {
+		for _, version := range []string{"gtk-3.0", "gtk-4.0"} {
+			path := filepath.Join(home, ".config", version, "gtk.css")
+			retired, err := retireLegacyGTKStylesheet(path)
+			if err != nil {
+				errs = append(errs, fmt.Errorf("retire %s: %w", path, err))
+				continue
+			}
+			if retired {
+				log.Printf("Retired legacy Aether GTK stylesheet: %s", path)
 			}
 		}
 	}

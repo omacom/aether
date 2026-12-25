@@ -131,6 +131,17 @@ test('focus stays in the combobox, navigation wraps, and Escape restores the tri
     ).toContain('First');
     // Home/End without modifiers retain normal text-editing behavior.
     expect(key(input, 'Home').defaultPrevented).toBe(false);
+    // Super is not Ctrl, so Super+End and Super+Home keep the selection.
+    expect(key(input, 'End', {metaKey: true}).defaultPrevented).toBe(false);
+    expect(
+        target.querySelector('[aria-selected="true"]')?.textContent
+    ).toContain('First');
+    key(input, 'ArrowUp');
+    expect(key(input, 'Home', {metaKey: true}).defaultPrevented).toBe(false);
+    expect(
+        target.querySelector('[aria-selected="true"]')?.textContent
+    ).toContain('Last');
+    key(input, 'ArrowDown');
     search(target, 'no such command');
     key(input, 'ArrowDown');
     expect(input.hasAttribute('aria-activedescendant')).toBe(false);

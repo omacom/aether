@@ -6,7 +6,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"sync"
 	"time"
 )
@@ -37,13 +36,9 @@ func ManagedUpgradeError() error {
 	return fmt.Errorf("aether is managed by your package manager. To update it, run: %s", command)
 }
 
-// detectPackageUpdateCommand returns an update command when pacman owns the
-// running executable. Omarchy and AUR helpers also update AUR packages, so
-// they come before plain pacman.
+// detectPackageUpdateCommand returns the Omarchy update command when pacman
+// owns the running executable.
 func detectPackageUpdateCommand() string {
-	if runtime.GOOS != "linux" || !commandExists("pacman") {
-		return ""
-	}
 	executable, err := os.Executable()
 	if err != nil {
 		return ""
@@ -56,13 +51,5 @@ func detectPackageUpdateCommand() string {
 	if exec.CommandContext(ctx, "pacman", "-Qqo", executable).Run() != nil {
 		return ""
 	}
-	if commandExists("omarchy-update") {
-		return "omarchy-update"
-	}
-	for _, helper := range []string{"yay", "paru"} {
-		if commandExists(helper) {
-			return helper + " -Syu"
-		}
-	}
-	return "sudo pacman -Syu"
+	return "omarchy-update"
 }

@@ -2,7 +2,6 @@ package main
 
 import (
 	"log"
-	"runtime"
 
 	"aether/internal/platform"
 
@@ -34,9 +33,6 @@ func (a *App) openDirectoryDialog(opts application.OpenFileDialogOptions) (strin
 // caller should show the Wails dialog instead. A cancelled pick is ok=true
 // with an empty path.
 func (a *App) portalOpenFile(opts application.OpenFileDialogOptions, directory bool) (string, bool) {
-	if runtime.GOOS != "linux" {
-		return "", false
-	}
 	filters := make([]platform.FileFilter, 0, len(opts.Filters))
 	for _, f := range opts.Filters {
 		filters = append(filters, platform.FileFilter{Name: f.DisplayName, Patterns: []string{f.Pattern}})
@@ -60,21 +56,19 @@ func (a *App) portalOpenFile(opts application.OpenFileDialogOptions, directory b
 // saveFileDialog asks the portal for a save path first, then the Wails dialog.
 // A cancel returns an empty path and no error.
 func (a *App) saveFileDialog(opts application.SaveFileDialogOptions) (string, error) {
-	if runtime.GOOS == "linux" {
-		filters := make([]platform.FileFilter, 0, len(opts.Filters))
-		for _, f := range opts.Filters {
-			filters = append(filters, platform.FileFilter{Name: f.DisplayName, Patterns: []string{f.Pattern}})
-		}
-		path, err := platform.PortalSaveFile(a.ctx, platform.SaveFileOptions{
-			Title:         opts.Title,
-			CurrentFolder: opts.Directory,
-			CurrentName:   opts.Filename,
-			Filters:       filters,
-		})
-		if err == nil || a.ctx.Err() != nil {
-			return path, nil
-		}
-		log.Printf("file chooser portal unavailable, using GTK dialog: %v", err)
+	filters := make([]platform.FileFilter, 0, len(opts.Filters))
+	for _, f := range opts.Filters {
+		filters = append(filters, platform.FileFilter{Name: f.DisplayName, Patterns: []string{f.Pattern}})
 	}
+	path, err := platform.PortalSaveFile(a.ctx, platform.SaveFileOptions{
+		Title:         opts.Title,
+		CurrentFolder: opts.Directory,
+		CurrentName:   opts.Filename,
+		Filters:       filters,
+	})
+	if err == nil || a.ctx.Err() != nil {
+		return path, nil
+	}
+	log.Printf("file chooser portal unavailable, using GTK dialog: %v", err)
 	return application.Get().Dialog.SaveFileWithOptions(&opts).PromptForSingleSelection()
 }

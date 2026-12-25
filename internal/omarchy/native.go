@@ -7,7 +7,6 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 
 	"aether/internal/platform"
@@ -52,7 +51,7 @@ func SupportsThemeOverride(app string) bool {
 
 // IsInstalled reports whether the public Omarchy command is available.
 func IsInstalled() bool {
-	return runtime.GOOS == "linux" && platform.CommandExists("omarchy")
+	return platform.CommandExists("omarchy")
 }
 
 // DetectCapabilities returns the native paths and active theme for Omarchy.

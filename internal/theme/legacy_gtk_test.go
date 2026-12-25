@@ -3,15 +3,10 @@ package theme
 import (
 	"os"
 	"path/filepath"
-	"runtime"
 	"testing"
 )
 
 func TestRetireLegacyGTKStylesheetsHandlesLinkToGeneratedFile(t *testing.T) {
-	if runtime.GOOS != "linux" {
-		t.Skip("GTK stylesheets were installed on Linux only")
-	}
-
 	home := t.TempDir()
 	configDir := filepath.Join(home, ".config")
 	t.Setenv("HOME", home)

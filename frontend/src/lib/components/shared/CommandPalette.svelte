@@ -154,11 +154,11 @@
             if (cmd) run(cmd);
             e.preventDefault();
             e.stopPropagation();
-        } else if (e.key === 'Home' && (e.ctrlKey || e.metaKey)) {
+        } else if (e.key === 'Home' && e.ctrlKey) {
             activeIdx = 0;
             scrollActiveIntoView();
             e.preventDefault();
-        } else if (e.key === 'End' && (e.ctrlKey || e.metaKey)) {
+        } else if (e.key === 'End' && e.ctrlKey) {
             activeIdx = Math.max(0, filtered.length - 1);
             scrollActiveIntoView();
             e.preventDefault();

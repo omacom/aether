@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestManagedUpgradeGuards(t *testing.T) {
@@ -26,6 +27,34 @@ func TestManagedUpgradeGuards(t *testing.T) {
 	}
 	if err := OpenUpgradeTerminal("/missing/aether"); err == nil || !strings.Contains(err.Error(), "run: omarchy-update") {
 		t.Errorf("OpenUpgradeTerminal error = %v", err)
+	}
+}
+
+func TestOpenUpgradeTerminalUsesTheDefaultTerminal(t *testing.T) {
+	// A package build sets the command, and then no terminal opens.
+	previousCommand := packageUpdateCommand
+	packageUpdateCommand = ""
+	t.Cleanup(func() { packageUpdateCommand = previousCommand })
+	dir := t.TempDir()
+	argsPath := filepath.Join(dir, "args")
+	script := "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"" + argsPath + ".tmp\"\n/usr/bin/mv \"" + argsPath + ".tmp\" \"" + argsPath + "\"\n"
+	if err := os.WriteFile(filepath.Join(dir, "xdg-terminal-exec"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+
+	if err := OpenUpgradeTerminal("/opt/my apps/aether"); err != nil {
+		t.Fatal(err)
+	}
+	var args []byte
+	var err error
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
+		if args, err = os.ReadFile(argsPath); err == nil {
+			break
+		}
+	}
+	if got, want := string(args), "-e\n/opt/my apps/aether\nupgrade\n"; got != want {
+		t.Errorf("xdg-terminal-exec arguments = %q, %v; want %q", got, err, want)
 	}
 }
 
