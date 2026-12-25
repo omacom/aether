@@ -385,8 +385,45 @@ func TestBuildVariablesDerivesOmarchySelection(t *testing.T) {
 	if ratio := color.ContrastRatio(dark["selection_foreground"], dark["selection"]); ratio < 4.5 {
 		t.Errorf("dark selection contrast = %v, want at least 4.5", ratio)
 	}
-	if light["selection_foreground"] != roles.Background {
-		t.Errorf("light selection_foreground = %q, want background %q", light["selection_foreground"], roles.Background)
+	if light["selection_foreground"] != roles.Foreground {
+		t.Errorf("light selection_foreground = %q, want foreground %q", light["selection_foreground"], roles.Foreground)
+	}
+	if light["selection_background"] != light["selection"] {
+		t.Errorf("light selection_background = %q, want fill %q", light["selection_background"], light["selection"])
+	}
+}
+
+func TestLightThemeSelectionStaysReadable(t *testing.T) {
+	roles := sampleRoles()
+	roles.Background = "#eff1f5"
+	roles.Foreground = "#4c4f69"
+	roles.SelectionForeground = roles.Background
+	roles.SelectionBackground = roles.Foreground
+
+	vars := BuildVariables(roles, true, nil)
+	if ratio := color.ContrastRatio(vars["selection_foreground"], vars["selection"]); ratio < 4.5 {
+		t.Errorf("light selection contrast = %v, want at least 4.5 (%s on %s)", ratio, vars["selection_foreground"], vars["selection"])
+	}
+
+	pinned := BuildVariables(roles, true, map[string]string{"selection": "#1e66f5"})
+	if pinned["selection_foreground"] != roles.Background {
+		t.Errorf("selection_foreground on a dark pinned fill = %q, want background %q", pinned["selection_foreground"], roles.Background)
+	}
+}
+
+// VS Code and Zed draw the tint translucent, which hides the default fill.
+func TestSelectionTintStandsOut(t *testing.T) {
+	roles := sampleRoles()
+	roles.SelectionForeground = roles.Background
+	roles.SelectionBackground = roles.Foreground
+	for _, light := range []bool{false, true} {
+		if got := BuildVariables(roles, light, nil)["selection_tint"]; got != roles.Foreground {
+			t.Errorf("tint for the default fill = %q, want foreground %q (light %v)", got, roles.Foreground, light)
+		}
+	}
+	custom := map[string]string{"selection_foreground": "#ffffff", "selection_background": "#1e66f5"}
+	if got := BuildVariables(roles, false, custom)["selection_tint"]; got != "#1e66f5" {
+		t.Errorf("tint for a custom fill = %q, want #1e66f5", got)
 	}
 }
 
@@ -432,8 +469,8 @@ func TestStoredLegacySelectionOverrideStillAligns(t *testing.T) {
 		"selection_foreground": roles.Background,
 		"selection_background": roles.Foreground,
 	})
-	if light["selection_foreground"] != roles.Background {
-		t.Errorf("light selection_foreground = %q, want background %q", light["selection_foreground"], roles.Background)
+	if light["selection_foreground"] != roles.Foreground {
+		t.Errorf("light selection_foreground = %q, want foreground %q", light["selection_foreground"], roles.Foreground)
 	}
 	custom := BuildVariables(roles, false, map[string]string{
 		"selection_foreground": "#abcdef",

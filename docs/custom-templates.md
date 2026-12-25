@@ -24,6 +24,8 @@ Aether checks `~/.config/aether/custom/` before using its embedded templates. On
 | `{selection}` | Selection fill surface | `#353543` |
 | `{selection_foreground}` | Selected text color | `#e3e6f4` |
 | `{selection_background}` | Selection background | `#353543` |
+| `{selection_tint}` | Selection color to use with transparency | `#cdd6f4` |
+| `{editor_selection_foreground}` | Selected text over `{selection_tint}60` on the editor background | `#e3e6f4` |
 | `{muted}` | Dimmed text, defaults to `bright_black` | `#585b70` |
 | `{dark_bg}`, `{darker_bg}`, `{lighter_bg}` | Derived background shades | `#161622` |
 | `{dark_fg}`, `{light_fg}`, `{bright_fg}` | Derived foreground shades | `#e3e6f4` |

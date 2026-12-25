@@ -40,8 +40,9 @@ Indexed aliases `{color0}` through `{color15}` map to the same 16 slots.
 | `{accent}` | Primary accent, defaults to `blue` |
 | `{cursor}` | Cursor color, defaults to `foreground` |
 | `{selection}` | Derived selection surface or pinned fill |
-| `{selection_foreground}` | Selected text color, `bright_fg` by default in dark mode |
+| `{selection_foreground}` | Selected text color, by default `bright_fg` in dark mode and `foreground` in light mode |
 | `{selection_background}` | Selection background aligned with `{selection}` |
+| `{selection_tint}` | Selection color for apps that draw it translucent, `foreground` if the fill is close to the background |
 | `{muted}` | Dimmed text, defaults to `bright_black` |
 | `{dark_bg}`, `{darker_bg}`, `{lighter_bg}` | Derived background shades |
 | `{dark_fg}`, `{light_fg}`, `{bright_fg}` | Derived foreground shades |

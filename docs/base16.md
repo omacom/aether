@@ -89,7 +89,7 @@ When generating Omarchy `colors.toml` from a Base16 scheme:
 | `accent` | Slot 4 Blue |
 | `cursor` | Slot 7 Foreground |
 | `selection` | Lightened background in dark mode, darkened background in light mode |
-| `selection_foreground` | Derived `bright_foreground` in dark mode, background in light mode |
+| `selection_foreground` | Derived `bright_foreground` in dark mode, `foreground` in light mode |
 
 To pin a shade, edit its value in **Theme colors**. To restore the automatic value, choose **Reset to auto**.
 

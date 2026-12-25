@@ -169,7 +169,7 @@
         "players": [
           {
             "cursor": "{cursor}",
-            "selection": "{selection_background}60",
+            "selection": "{selection_tint}60",
             "background": "{accent}"
           },
           {

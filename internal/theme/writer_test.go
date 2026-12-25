@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"aether/internal/color"
 	"aether/internal/omarchy"
 	"aether/internal/platform"
 	"aether/internal/template"
@@ -239,6 +240,60 @@ func TestProcessOmarchyV4TemplatesWritesVSCodeThemeOverride(t *testing.T) {
 	}
 	if got, want := string(theme), "{\"background\":\"#1e1e2e\"}\n"; got != want {
 		t.Errorf("vscode-theme.json = %q, want %q", got, want)
+	}
+}
+
+func TestEditorSelectionUsesPaintedFill(t *testing.T) {
+	roles := template.ColorRoles{Background: "#eff1f5", Foreground: "#4c4f69"}
+	vars := template.BuildVariables(roles, true, nil)
+	got := mergeTemplateVariables(vars, map[string]string{"selection_background": roles.Foreground}, nil)
+	// VS Code draws #4c4f6960 over #eff1f5 in the editor and opaque #4c4f69 in the terminal.
+	if got["selection_tint"] != roles.Foreground || got["editor_selection_foreground"] != roles.Foreground {
+		t.Errorf("expected dark text on the blended editor fill, got %s on %s60", got["editor_selection_foreground"], got["selection_tint"])
+	}
+	if got["selection_foreground"] != roles.Background || got["selection_background"] != roles.Foreground {
+		t.Error("the terminal should keep light text on the opaque fill")
+	}
+}
+
+// An app can override one half of the selection pair. The other half was chosen
+// for the colors of the theme, so it has to follow.
+func TestAppSelectionOverrideStaysReadable(t *testing.T) {
+	for _, tt := range []struct {
+		name                   string
+		background, foreground string
+		light                  bool
+		key, value             string
+	}{
+		{"dark fill in a light theme", "#eff1f5", "#4c4f69", true, "selection_background", "#4c4f69"},
+		{"light text in a light theme", "#eff1f5", "#4c4f69", true, "selection_foreground", "#ffffff"},
+		{"light fill in a dark theme", "#1e1e2e", "#cdd6f4", false, "selection_background", "#cdd6f4"},
+		{"dark text in a dark theme", "#1e1e2e", "#cdd6f4", false, "selection_foreground", "#11111b"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			// The app stores the default pair as extended colors.
+			stored := map[string]string{"selection_foreground": tt.background, "selection_background": tt.foreground}
+			roles := template.ColorRoles{Background: tt.background, Foreground: tt.foreground}
+			vars := template.BuildVariables(roles, tt.light, stored)
+			got := mergeTemplateVariables(vars, map[string]string{tt.key: tt.value}, stored)
+			if got[tt.key] != tt.value {
+				t.Errorf("%s = %q, want the override %q", tt.key, got[tt.key], tt.value)
+			}
+			text, fill := got["selection_foreground"], got["selection_background"]
+			if ratio := color.ContrastRatio(text, fill); ratio < 4.5 {
+				t.Errorf("contrast = %.2f, want at least 4.5 (%s on %s)", ratio, text, fill)
+			}
+		})
+	}
+}
+
+func TestMatchingAppTextPreservesPinnedSelection(t *testing.T) {
+	roles := template.ColorRoles{Background: "#eff1f5", Foreground: "#4c4f69"}
+	vars := template.BuildVariables(roles, true, nil)
+	app := map[string]string{"selection_foreground": "#ffffff", "selection": "#000080"}
+	got := mergeTemplateVariables(vars, app, nil)
+	if got["selection"] != app["selection"] {
+		t.Errorf("selection = %s, want pinned %s", got["selection"], app["selection"])
 	}
 }
 

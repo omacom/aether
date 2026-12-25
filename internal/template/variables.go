@@ -81,14 +81,12 @@ func rolesMap(roles ColorRoles) map[string]string {
 	}
 }
 
-// alignSelection gives an untouched dark theme a readable selection pair while
+// alignSelection gives an untouched theme a readable selection pair while
 // keeping any explicit selection fill from overrides. The legacy default paints
-// the background color onto a fill that is only slightly lighter, which Omarchy
-// keeps because selection_foreground is set. Stock themes leave that key unset
-// and use bright_foreground. Write bright_foreground and point
-// selection_background at the active fill so the panel and file agree. A custom
-// pair is left alone. Light mode already puts the light background on a much
-// darker fill.
+// the background color onto a fill that is only slightly lighter or darker,
+// which Omarchy keeps because selection_foreground is set. Write a readable text
+// color and point selection_background at the active fill so the panel and file
+// agree. A custom pair is left alone.
 func alignSelection(vars map[string]string, lightMode bool, explicitSelection bool) {
 	alignSelectionWith(vars, lightMode, func(key, value string) {
 		if key == "selection" && explicitSelection {
@@ -101,7 +99,7 @@ func alignSelection(vars map[string]string, lightMode bool, explicitSelection bo
 func alignSelectionWith(vars map[string]string, lightMode bool, set func(key, value string)) {
 	derivedFill := selectionColor(vars, lightMode)
 	set("selection", derivedFill)
-	if lightMode || vars["bright_fg"] == "" {
+	if vars["bright_fg"] == "" {
 		return
 	}
 	if vars["selection_foreground"] == vars["background"] &&
@@ -110,9 +108,68 @@ func alignSelectionWith(vars map[string]string, lightMode bool, set func(key, va
 		if fill == "" {
 			fill = derivedFill
 		}
-		set("selection_foreground", vars["bright_fg"])
+		// Stock Omarchy themes use bright_fg. On a light theme that is the
+		// paler text color.
+		text := vars["bright_fg"]
+		if lightMode {
+			text = vars["foreground"]
+		}
+		set("selection_foreground", readableText(vars, text, fill))
 		set("selection_background", fill)
 	}
+}
+
+// readableText keeps text when it reads well on fill. Otherwise it returns the
+// foreground or the background color, if one of them reads better.
+func readableText(vars map[string]string, text, fill string) string {
+	best := color.ContrastRatio(text, fill)
+	if best >= 4.5 {
+		return text
+	}
+	for _, key := range []string{"foreground", "background"} {
+		if ratio := color.ContrastRatio(vars[key], fill); ratio > best {
+			text, best = vars[key], ratio
+		}
+	}
+	return text
+}
+
+// MatchSelection fits the selection colors to an app that overrides only one of
+// them, because the other one was chosen for the theme. Call it after
+// RecomputeDerived.
+func MatchSelection(vars, overrides map[string]string, explicitSelection bool) {
+	text, fill := overrides["selection_foreground"], overrides["selection_background"]
+	if fill != "" && text == "" {
+		vars["selection_foreground"] = readableText(vars, vars["selection_foreground"], fill)
+	}
+	if text != "" && fill == "" {
+		ratio := color.ContrastRatio(text, vars["selection_background"])
+		if ratio < 4.5 && ratio < color.ContrastRatio(text, vars["foreground"]) {
+			vars["selection_background"] = vars["foreground"]
+			if !explicitSelection {
+				vars["selection"] = vars["foreground"]
+			}
+		}
+	}
+	setEditorSelection(vars)
+}
+
+// VS Code paints the editor selection at 0x60 opacity over the editor
+// background. The terminal uses the opaque fill and needs its own text color.
+func setEditorSelection(vars map[string]string) {
+	// A fill close to the background would vanish under transparency.
+	vars["selection_tint"] = vars["selection_background"]
+	if color.ContrastRatio(vars["selection_tint"], vars["background"]) < 1.5 {
+		vars["selection_tint"] = vars["foreground"]
+	}
+	tint := color.HexToRGB(vars["selection_tint"])
+	bg := color.HexToRGB(vars["background"])
+	const alpha = 0x60 / 255.0
+	blend := func(base, overlay float64) float64 {
+		return base + alpha*(overlay-base)
+	}
+	fill := color.RGBToHex(blend(bg.R, tint.R), blend(bg.G, tint.G), blend(bg.B, tint.B))
+	vars["editor_selection_foreground"] = readableText(vars, vars["selection_foreground"], fill)
 }
 
 func selectionColor(vars map[string]string, lightMode bool) string {
@@ -195,6 +252,7 @@ func BuildVariables(roles ColorRoles, lightMode bool, overrides map[string]strin
 	// the fill, so align after they are applied. A custom pair or an explicit
 	// selection override is kept as written.
 	alignSelection(vars, lightMode, overrides["selection"] != "")
+	setEditorSelection(vars)
 
 	return vars
 }
