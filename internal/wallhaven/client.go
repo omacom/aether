@@ -111,6 +111,8 @@ func (c *Client) SearchMultiPage(params SearchParams, numPages int) (*SearchResu
 	if numPages <= 1 {
 		return c.Search(params)
 	}
+	// Search treats page 0 as page 1, so start at 1 to keep the pages distinct.
+	params.Page = max(params.Page, 1)
 
 	type pageResult struct {
 		index  int
@@ -128,25 +130,27 @@ func (c *Client) SearchMultiPage(params SearchParams, numPages int) (*SearchResu
 		}(i)
 	}
 
-	results := make([]*SearchResult, numPages)
-	for i := 0; i < numPages; i++ {
+	results := make([]pageResult, numPages)
+	for range results {
 		pr := <-ch
-		if pr.err != nil {
-			if pr.index == 0 {
-				return nil, pr.err
-			}
-			continue
+		if pr.index == 0 && pr.err != nil {
+			return nil, pr.err
 		}
-		results[pr.index] = pr.result
+		results[pr.index] = pr
 	}
 
-	merged := results[0]
+	merged := results[0].result
 	if merged == nil {
 		return nil, fmt.Errorf("wallhaven search failed for first page")
 	}
-	for i := 1; i < numPages; i++ {
-		if results[i] != nil {
-			merged.Data = append(merged.Data, results[i].Data...)
+	// Skipping a failed page would lose its results, because the next batch
+	// starts after it. A failure past the last page loses nothing.
+	for _, pr := range results[1:] {
+		if pr.err != nil && params.Page+pr.index <= merged.Meta.LastPage {
+			return nil, pr.err
+		}
+		if pr.result != nil {
+			merged.Data = append(merged.Data, pr.result.Data...)
 		}
 	}
 
@@ -155,6 +159,13 @@ func (c *Client) SearchMultiPage(params SearchParams, numPages int) (*SearchResu
 	merged.Meta.LastPage = (merged.Meta.LastPage + numPages - 1) / numPages
 
 	return merged, nil
+}
+
+// SearchBatch returns batch params.Page (1-based) of size API pages each, so
+// batch 2 of size 2 holds API pages 3 and 4.
+func (c *Client) SearchBatch(params SearchParams, size int) (*SearchResult, error) {
+	params.Page = (max(params.Page, 1)-1)*size + 1
+	return c.SearchMultiPage(params, size)
 }
 
 // wallhavenPagePattern matches wallhaven.cc page URLs and extracts the ID.
