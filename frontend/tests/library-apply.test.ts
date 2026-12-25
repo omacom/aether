@@ -22,7 +22,7 @@ import {
     ApplyOmarchyThemeByName,
     DeleteBlueprint,
     ClearTheme,
-} from '../wailsjs/go/main/App';
+} from '../bindings/aether/app';
 import {button, render, settle} from './setup';
 
 const NOW = new Date('2026-11-29T12:00:00Z').getTime();
@@ -30,7 +30,7 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const APPLY_FAILED = 'Couldn’t apply theme — see logs for details';
 
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     ApplyTheme: vi.fn(),
     SaveAndApplyTheme: vi.fn(),
     ListBlueprints: vi.fn(),

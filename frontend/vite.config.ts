@@ -10,6 +10,8 @@ const pkg = JSON.parse(
 
 export default defineConfig({
     plugins: [tailwindcss(), svelte()],
+    // The Wails dev proxy connects over IPv4. `make dev` passes the port.
+    server: {host: '127.0.0.1'},
     define: {
         __APP_VERSION__: JSON.stringify(pkg.version),
     },

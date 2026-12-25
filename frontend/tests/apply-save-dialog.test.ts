@@ -2,10 +2,10 @@ import {beforeEach, expect, test, vi} from 'vitest';
 import {flushSync} from 'svelte';
 import ApplySaveDialog from '../src/lib/components/layout/ApplySaveDialog.svelte';
 import * as theme from '../src/lib/stores/theme.svelte';
-import {ThemeFolderExists, SaveAndApplyTheme} from '../wailsjs/go/main/App';
+import {ThemeFolderExists, SaveAndApplyTheme} from '../bindings/aether/app';
 import {button, deferred, render, settle} from './setup';
 
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     ThemeFolderExists: vi.fn(),
     SaveAndApplyTheme: vi.fn(),
     ApplyTheme: vi.fn(),

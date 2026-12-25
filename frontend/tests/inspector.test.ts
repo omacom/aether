@@ -7,7 +7,7 @@ import * as ui from '../src/lib/stores/ui.svelte';
 import {loadTemplateColors} from '../src/lib/stores/templateColors.svelte';
 import {render, settle} from './setup';
 
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     ComputeVariables: vi
         .fn()
         .mockResolvedValue({background: '#000000', foreground: '#ffffff'}),

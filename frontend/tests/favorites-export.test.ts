@@ -7,11 +7,14 @@ const api = vi.hoisted(() => ({
     IsFavoritesExportRunning: vi.fn(),
     CancelFavoritesExport: vi.fn(),
 }));
-vi.mock('../wailsjs/runtime/runtime', () => ({
-    EventsOn: vi.fn((name: string, callback: (data?: unknown) => void) =>
-        events.set(name, callback)
-    ),
-    BrowserOpenURL: vi.fn(),
+vi.mock('../bindings/aether/app', () => api);
+vi.mock('@wailsio/runtime', () => ({
+    Events: {
+        On: vi.fn((name: string, callback: (event: {data?: unknown}) => void) =>
+            events.set(name, data => callback({data}))
+        ),
+    },
+    Browser: {OpenURL: vi.fn()},
 }));
 
 let exports: typeof import('../src/lib/stores/favoritesExport.svelte');
@@ -25,7 +28,6 @@ const complete = {
 beforeEach(async () => {
     vi.resetModules();
     events.clear();
-    vi.stubGlobal('go', {main: {App: api}});
     vi.mocked(api.ExportFavorites)
         .mockReset()
         .mockResolvedValue('/exports/favorites.zip');
@@ -39,6 +41,13 @@ beforeEach(async () => {
     expect(exports.getExportBusy()).toBe(false);
     expect(exports.getExportResult()).toBeNull();
 });
+
+// Lets the recovery check import the mocked bindings before an export does.
+// vitest gives the second of 2 overlapping imports the real module.
+async function initStore() {
+    await exports.initExportEvents();
+    await settle();
+}
 
 function emit(name: string, data?: unknown) {
     const handler = events.get('favorites-export-' + name);
@@ -60,6 +69,7 @@ test('a delayed recovery response cannot reactivate a completed export', async (
 });
 
 test('start reserves the operation and captures the selected paths', async () => {
+    await initStore();
     const pending = deferred<string>();
     vi.mocked(api.ExportFavorites).mockReturnValue(pending.promise);
     const paths = ['/one.png'];
@@ -90,6 +100,7 @@ test('completion before the start response leaves the export complete', async ()
 });
 
 test('cancel waits for the terminal event and permits the next export', async () => {
+    await initStore();
     await exports.startExport(['/one.png']);
     await exports.cancelExport();
     expect(api.CancelFavoritesExport).toHaveBeenCalledTimes(1);
@@ -100,6 +111,7 @@ test('cancel waits for the terminal event and permits the next export', async ()
 });
 
 test('a dismissed directory dialog releases the start guard', async () => {
+    await initStore();
     vi.mocked(api.ExportFavorites).mockRejectedValueOnce(
         new Error('export cancelled')
     );

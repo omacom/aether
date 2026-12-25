@@ -100,7 +100,7 @@
     } from '$lib/utils/color';
     import {prefersReducedMotion} from '$lib/utils/browser';
     import {buildCommands} from '$lib/commands/commands.svelte';
-    import type {main} from '../wailsjs/go/models';
+    import type * as main from '../bindings/aether/models';
     import {initOmarchyCapabilities} from '$lib/stores/omarchy.svelte';
     import {t} from '$lib/i18n/i18n.svelte';
 
@@ -137,7 +137,7 @@
     // to cover slider drags; first sync on mount posts the initial snapshot.
     const STATE_SYNC_DEBOUNCE_MS = 300;
     const syncStateToBackend = debounce((snapshot: main.SyncStateRequest) => {
-        import('../wailsjs/go/main/App')
+        import('../bindings/aether/app')
             .then(({SyncState}) => SyncState(snapshot))
             .catch(() => {});
     }, STATE_SYNC_DEBOUNCE_MS);
@@ -230,13 +230,13 @@
         setLivePending(false);
     });
 
-    // Dropped files arrive from Wails as absolute paths. HandleDroppedFiles
+    // main.go forwards dropped files as absolute paths. HandleDroppedFiles
     // picks the first supported image and rejects everything else.
     let cleanupFileDrop: (() => void) | null = null;
 
     async function handleWallpaperDrop(paths: string[]): Promise<void> {
         try {
-            const {HandleDroppedFiles} = await import('../wailsjs/go/main/App');
+            const {HandleDroppedFiles} = await import('../bindings/aether/app');
             const path = await HandleDroppedFiles(paths);
             setActiveTab('editor');
             const firstImage = !getOnboardingDismissed();
@@ -249,52 +249,29 @@
     }
 
     onMount(async () => {
-        // Register file drops before showing the window. The runtime installs
-        // preventDefault handlers for file drags, which stops WebKit from
-        // navigating to the dropped file instead of keeping the UI.
+        // Register file drops before showing the window. Importing the runtime
+        // installs preventDefault handlers for file drags, which stops WebKit
+        // from navigating to the dropped file instead of keeping the UI.
         try {
-            const {OnFileDrop, OnFileDropOff} = await import(
-                '../wailsjs/runtime/runtime'
-            );
-            const guardEvents: string[] = [
-                'drag',
-                'dragenter',
-                'dragstart',
-                'dragend',
-            ];
-            const preventFileNavigation = (event: Event) => {
-                const dragEvent = event as DragEvent;
-                if (dragEvent.dataTransfer?.types.includes('Files')) {
-                    dragEvent.preventDefault();
-                }
-            };
-            for (const name of guardEvents) {
-                window.addEventListener(name, preventFileNavigation);
-            }
-            OnFileDrop((_x, _y, paths) => {
-                void handleWallpaperDrop(paths);
-            }, false);
-            cleanupFileDrop = () => {
-                OnFileDropOff();
-                for (const name of guardEvents) {
-                    window.removeEventListener(name, preventFileNavigation);
-                }
-            };
+            const {Events} = await import('@wailsio/runtime');
+            cleanupFileDrop = Events.On('files-dropped', event => {
+                void handleWallpaperDrop(event.data as string[]);
+            });
         } catch (e) {
             console.warn('File drop setup failed:', e);
         }
 
         // Show window now that the DOM is ready (started hidden to avoid white flash)
         try {
-            const {WindowShow} = await import('../wailsjs/runtime/runtime');
-            WindowShow();
+            const {Window} = await import('@wailsio/runtime');
+            await Window.Show();
         } catch {}
 
         await initOmarchyCapabilities();
 
         // Focus a specific tab if requested via --tab flag
         try {
-            const {GetFocusTab} = await import('../wailsjs/go/main/App');
+            const {GetFocusTab} = await import('../bindings/aether/app');
             const tab = await GetFocusTab();
             if (tab && isValidTab(tab)) {
                 setActiveTab(tab);
@@ -304,19 +281,22 @@
         // Overwrite module-load DEFAULT_PALETTE with backend defaults
         // before any user interaction so history starts clean.
         try {
-            const {GetInitialState} = await import('../wailsjs/go/main/App');
+            const {GetInitialState} = await import('../bindings/aether/app');
             const s = await GetInitialState();
             if (s?.palette?.length >= 16) {
                 setPalette(s.palette, true /* skipHistory */);
             }
             if (s?.extendedColors) {
-                setExtendedColors(s.extendedColors);
+                setExtendedColors(s.extendedColors as Record<string, string>);
             }
             if (s?.nativeColors) {
-                setNativeColors(s.nativeColors);
+                setNativeColors(s.nativeColors as Record<string, string>);
             }
             if (s?.lightMode !== undefined) setLightMode(s.lightMode);
-            if (s?.appOverrides) setAppOverrides(s.appOverrides);
+            if (s?.appOverrides)
+                setAppOverrides(
+                    s.appOverrides as Record<string, Record<string, string>>
+                );
             for (const [index, locked] of Object.entries(
                 s?.lockedColors ?? {}
             )) {
@@ -424,9 +404,7 @@
         // Listen for events from Go
         (async () => {
             try {
-                const {EventsOn, WindowSetBackgroundColour} = await import(
-                    '../wailsjs/runtime/runtime'
-                );
+                const {Events, Window} = await import('@wailsio/runtime');
 
                 const applyThemeColors = (colors: Record<string, string>) => {
                     const root = document.documentElement;
@@ -458,7 +436,7 @@
                             );
                         }
                         document.body.style.background = colors.background;
-                        WindowSetBackgroundColour(bg.r, bg.g, bg.b, 255);
+                        void Window.SetBackgroundColour(bg.r, bg.g, bg.b, 255);
                     }
                     if (colors.foreground) {
                         root.style.setProperty(
@@ -543,25 +521,27 @@
                     } catch {}
                 };
 
-                EventsOn('theme-colors-changed', applyThemeColors);
+                Events.On('theme-colors-changed', event =>
+                    applyThemeColors(event.data as Record<string, string>)
+                );
 
-                // Pull before subscribing-is-too-late: EventsOn attaches
+                // Pull before subscribing-is-too-late: Events.On attaches
                 // after the watcher's startup emit has already fired.
                 try {
                     const {GetThemeColors} = await import(
-                        '../wailsjs/go/main/App'
+                        '../bindings/aether/app'
                     );
                     const colors = await GetThemeColors();
                     if (colors && Object.keys(colors).length > 0) {
-                        applyThemeColors(colors);
+                        applyThemeColors(colors as Record<string, string>);
                     }
                 } catch {}
 
                 // Listen for IPC remote control state changes. The applier
                 // skips fields that already match, so an echo of our own
                 // SyncState cannot re-arm the sync effect above.
-                EventsOn('ipc-state-changed', (state: BackendStatePayload) => {
-                    applyBackendState(state);
+                Events.On('ipc-state-changed', event => {
+                    applyBackendState(event.data as BackendStatePayload);
                 });
             } catch {}
         })();

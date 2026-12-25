@@ -3,7 +3,7 @@ node_modules
 .cache
 dist
 build
-frontend/wailsjs
+frontend/bindings
 *.swp
 *.swo
 *~

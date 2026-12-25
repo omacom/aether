@@ -25,7 +25,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v6
         with:
-          go-version: '1.25'
+          go-version-file: go.mod
 
       - name: Set up Node.js
         uses: actions/setup-node@v5
@@ -35,10 +35,7 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev pkg-config
-
-      - name: Install Wails CLI
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.16.0
+          sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev pkg-config
 
       - name: Update version from tag
         run: |
@@ -48,7 +45,9 @@ jobs:
       - name: Build
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          wails build -tags webkit2_41 -ldflags "-X aether/cli.Version=$VERSION"
+          make build LDFLAGS="-X aether/cli.Version=$VERSION"
+          # The committed bindings must match the Go code.
+          git diff --exit-code -- frontend/bindings
 
       - name: Prepare release artifact
         run: |
@@ -152,7 +151,7 @@ jobs:
             ```
 
             ### Build from Source
-            Requires Go 1.25+, Node.js 22+, and [Wails](https://wails.io/docs/gettingstarted/installation).
+            Requires Go 1.26+, Node.js 22+, `gtk4` and `webkitgtk-6.0`.
             ```bash
             git clone https://github.com/omacom/aether.git
             cd aether

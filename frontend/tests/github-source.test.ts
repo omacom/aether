@@ -15,7 +15,7 @@ import {
     DownloadWallpaper,
     ToggleFavorite,
     GetFavorites,
-} from '../wailsjs/go/main/App';
+} from '../bindings/aether/app';
 import {button, deferred, render, settle} from './setup';
 
 vi.mock('../src/lib/components/layout/ReleaseIndicator.svelte', async () => ({
@@ -25,7 +25,7 @@ vi.mock('../src/lib/stores/omarchy.svelte', () => ({
     getOmarchyCapabilities: () => ({overrideApps: ['kitty']}),
     initOmarchyCapabilities: vi.fn().mockResolvedValue(undefined),
 }));
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     ListGitHubImages: vi.fn(),
     GetGitHubThumbnail: vi.fn(),
     DownloadWallpaper: vi.fn(),

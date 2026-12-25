@@ -16,7 +16,7 @@ loadSettings();
 
 async function loadSettings() {
     try {
-        const {GetSettings} = await import('../../../wailsjs/go/main/App');
+        const {GetSettings} = await import('../../../bindings/aether/app');
         const saved = await GetSettings();
         let cleanedLegacySettings = false;
         if (saved && typeof saved === 'object') {
@@ -54,7 +54,7 @@ async function loadSettings() {
 }
 
 function persist() {
-    import('../../../wailsjs/go/main/App')
+    import('../../../bindings/aether/app')
         .then(({SaveSettings}) => {
             SaveSettings(settings);
         })

@@ -13,8 +13,8 @@ import {
     SaveAndApplyTheme,
     ScanLocalWallpapers,
     SearchWallhaven,
-} from '../wailsjs/go/main/App';
-import {WindowShow} from '../wailsjs/runtime/runtime';
+} from '../bindings/aether/app';
+import {Window} from '@wailsio/runtime';
 import {render, settle} from './setup';
 
 const {appLoads} = vi.hoisted(() => ({appLoads: {count: 0}}));
@@ -24,7 +24,7 @@ vi.mock('../src/App.svelte', async () => {
     appLoads.count++;
     return import('./AppStandIn.svelte');
 });
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     GetSupportStatus: vi.fn(),
     ApplyTheme: vi.fn(),
     SaveAndApplyTheme: vi.fn(),
@@ -37,7 +37,7 @@ vi.mock('../wailsjs/go/main/App', () => ({
     SearchWallhaven: vi.fn(),
     ListGitHubImages: vi.fn(),
 }));
-vi.mock('../wailsjs/runtime/runtime', () => ({WindowShow: vi.fn()}));
+vi.mock('@wailsio/runtime', () => ({Window: {Show: vi.fn()}}));
 
 // The lines that omarchy.SupportMessage returns in Go.
 const LINE_1 = 'Aether needs Omarchy 4.5 or later';
@@ -130,7 +130,7 @@ test('old shows the 3 lines, with the command in a code element', async () => {
     expect(code).toHaveLength(1);
     expect(code[0].textContent).toBe('omarchy-update');
     expect(code[0].className).toContain('font-mono');
-    expect(WindowShow).toHaveBeenCalledTimes(1);
+    expect(Window.Show).toHaveBeenCalledTimes(1);
     expect(appLoads.count).toBe(0);
 });
 
@@ -215,7 +215,7 @@ test('a rejected GetSupportStatus shows the unreadable lines', async () => {
     expect(paragraphs(target)[0]).toBe(
         'Aether cannot read the Omarchy version.'
     );
-    expect(WindowShow).toHaveBeenCalledTimes(1);
+    expect(Window.Show).toHaveBeenCalledTimes(1);
     expect(appLoads.count).toBe(0);
 });
 
@@ -229,5 +229,5 @@ test('supported renders the app and no blocking message', async () => {
     expect(target.querySelector('[data-testid="app-stand-in"]')).not.toBeNull();
     expect(target.querySelector('h1')).toBeNull();
     expect(appLoads.count).toBe(1);
-    expect(WindowShow).not.toHaveBeenCalled();
+    expect(Window.Show).not.toHaveBeenCalled();
 });

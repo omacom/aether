@@ -17,8 +17,9 @@ import {
     ApplyWallpaperOnly,
     DownloadWallpaper,
     ExtractColors,
-} from '../wailsjs/go/main/App';
-import type {wallhaven, wallpaper} from '../wailsjs/go/models';
+} from '../bindings/aether/app';
+import type * as wallhaven from '../bindings/aether/internal/wallhaven/models';
+import type * as wallpaper from '../bindings/aether/internal/wallpaper/models';
 import {button, render, settle as settleOnce} from './setup';
 
 // The action awaits a few dynamic imports in a row.
@@ -26,7 +27,7 @@ async function settle() {
     for (let i = 0; i < 4; i++) await settleOnce();
 }
 
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     DownloadWallpaper: vi.fn(),
     ExtractColors: vi.fn(),
     ExtractColorsFromImages: vi.fn(),

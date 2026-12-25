@@ -28,7 +28,7 @@ type PreviewSource =
 async function resolveSource(item: WallpaperItem): Promise<PreviewSource> {
     const thumb = item.thumb;
     if (thumb.kind === 'local') return {kind: 'path', path: thumb.path};
-    const App = await import('../../../wailsjs/go/main/App');
+    const App = await import('../../../bindings/aether/app');
     if (thumb.kind === 'wallhaven') {
         return {
             kind: 'path',
@@ -49,7 +49,7 @@ export async function loadPalette(
     mode: string
 ): Promise<string[]> {
     const source = await resolveSource(item);
-    const App = await import('../../../wailsjs/go/main/App');
+    const App = await import('../../../bindings/aether/app');
     const palette =
         source.kind === 'path'
             ? await App.PreviewExtractColors(source.path, lightMode, mode)
@@ -66,9 +66,9 @@ export async function loadDominant(
     item: WallpaperItem
 ): Promise<DominantColor[]> {
     const source = await resolveSource(item);
-    const App = await import('../../../wailsjs/go/main/App');
+    const App = await import('../../../bindings/aether/app');
     const colors = await App.GetDominantColors(
         source.kind === 'path' ? source.path : source.dataURL
     );
-    return colors.map(c => ({hex: c.hex, weight: c.weight}));
+    return (colors ?? []).map(c => ({hex: c.hex, weight: c.weight}));
 }

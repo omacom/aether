@@ -3,11 +3,11 @@ import {
     GetWallhavenConfig,
     SaveWallhavenConfig,
     SearchWallhaven,
-} from '../wailsjs/go/main/App';
-import type {wallhaven} from '../wailsjs/go/models';
+} from '../bindings/aether/app';
+import type * as wallhaven from '../bindings/aether/internal/wallhaven/models';
 import {deferred, settle} from './setup';
 
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     GetWallhavenConfig: vi.fn(),
     SetWallhavenAPIKey: vi.fn(),
     SearchWallhaven: vi.fn(),

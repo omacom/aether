@@ -12,7 +12,7 @@
         choosingFolder = true;
         try {
             const {ChooseWallpaperFolder} = await import(
-                '../../../../wailsjs/go/main/App'
+                '../../../../bindings/aether/app'
             );
             const folder = await ChooseWallpaperFolder();
             if (!folder) return;

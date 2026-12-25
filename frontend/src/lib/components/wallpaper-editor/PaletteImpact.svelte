@@ -51,7 +51,7 @@
                 key,
                 async () => {
                     const {PreviewExtractColors} = await import(
-                        '../../../../wailsjs/go/main/App'
+                        '../../../../bindings/aether/app'
                     );
                     return [
                         ...(await PreviewExtractColors(
@@ -86,7 +86,7 @@
         renderToCanvas(source, snapshot, canvas, EDIT_RENDER_PX);
         const dataURL = canvas.toDataURL('image/png');
         const {PreviewExtractColorsFromData} = await import(
-            '../../../../wailsjs/go/main/App'
+            '../../../../bindings/aether/app'
         );
         return [
             ...(await PreviewExtractColorsFromData(

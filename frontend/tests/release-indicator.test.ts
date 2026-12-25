@@ -1,9 +1,9 @@
 import {beforeEach, expect, test, vi} from 'vitest';
 import ReleaseIndicator from '../src/lib/components/layout/ReleaseIndicator.svelte';
-import {GetReleaseStatus, StartUpgrade} from '../wailsjs/go/main/App';
+import {GetReleaseStatus, StartUpgrade} from '../bindings/aether/app';
 import {render, settle} from './setup';
 
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     GetReleaseStatus: vi.fn(),
     StartUpgrade: vi.fn(),
 }));

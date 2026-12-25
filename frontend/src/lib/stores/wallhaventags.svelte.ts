@@ -13,7 +13,7 @@ export async function loadWallhavenTags(id: string): Promise<void> {
     started.add(id);
     let names: string[] = [];
     try {
-        const {GetWallhavenTags} = await import('../../../wailsjs/go/main/App');
+        const {GetWallhavenTags} = await import('../../../bindings/aether/app');
         names = (await GetWallhavenTags(id)) ?? [];
     } catch (err) {
         console.warn(`Wallhaven tags failed for ${id}:`, err);

@@ -124,7 +124,7 @@
         isBrowsing = true;
         try {
             const {OpenFileDialog} = await import(
-                '../../../../wailsjs/go/main/App'
+                '../../../../bindings/aether/app'
             );
             const path = await OpenFileDialog();
             if (path) {

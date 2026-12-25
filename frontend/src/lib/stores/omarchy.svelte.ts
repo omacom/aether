@@ -27,9 +27,10 @@ export function getOmarchyCapabilities(): OmarchyCapabilities {
 export async function refreshOmarchyCapabilities(): Promise<void> {
     try {
         const {GetOmarchyCapabilities} = await import(
-            '../../../wailsjs/go/main/App'
+            '../../../bindings/aether/app'
         );
-        capabilities = await GetOmarchyCapabilities();
+        const result = await GetOmarchyCapabilities();
+        capabilities = {...result, overrideApps: result.overrideApps ?? []};
     } catch {
         capabilities = {...EMPTY_CAPABILITIES};
     }

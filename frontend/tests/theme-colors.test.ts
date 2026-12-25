@@ -10,7 +10,7 @@ import {applyImportResult} from '../src/lib/actions/importActions';
 import {button, render} from './setup';
 import fixture from './fixtures/preview-roles.json';
 
-vi.mock('../wailsjs/go/main/App', () => ({}));
+vi.mock('../bindings/aether/app', () => ({}));
 
 beforeEach(() => {
     theme.reset();

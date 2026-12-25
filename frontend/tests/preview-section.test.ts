@@ -6,7 +6,7 @@ import * as ui from '../src/lib/stores/ui.svelte';
 import {render, settle} from './setup';
 
 const ApplyTheme = vi.fn();
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     ApplyTheme: (...a: unknown[]) => ApplyTheme(...a),
 }));
 

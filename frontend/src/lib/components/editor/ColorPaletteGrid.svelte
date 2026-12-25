@@ -108,7 +108,7 @@
         const seed = hslToHex(hue, sat, lit);
         try {
             const {GeneratePaletteFromColor} = await import(
-                '../../../../wailsjs/go/main/App'
+                '../../../../bindings/aether/app'
             );
             const result = await GeneratePaletteFromColor(seed);
             setGeneratedPalette(result);

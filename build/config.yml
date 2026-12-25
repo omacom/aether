@@ -1,0 +1,31 @@
+# Read by `wails3 dev` (make dev). Production builds do not use this file.
+version: '3'
+
+dev_mode:
+  root_path: .
+  log_level: warn
+  debounce: 1000
+  ignore:
+    dir:
+      - .git
+      - node_modules
+      - frontend
+      - build
+    file:
+      - .gitignore
+      - "*_test.go"
+    watched_extension:
+      - "*.go"
+    git_ignore: true
+  executes:
+    - cmd: make dev-binary
+      type: blocking
+    - cmd: make dev-frontend
+      type: background
+      # The app loads its page 1 time at start, so Vite must listen first.
+      # 9245 is the default port of `wails3 dev`.
+      readiness:
+        tcp: 127.0.0.1:9245
+        timeout: 60s
+    - cmd: build/bin/aether-dev
+      type: primary

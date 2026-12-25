@@ -1,4 +1,4 @@
-import type {githubsource} from '../../../wailsjs/go/models';
+import type * as githubsource from '../../../bindings/aether/internal/githubsource/models';
 import {N_, t} from '$lib/i18n/i18n.svelte';
 
 let url = $state('');
@@ -132,7 +132,7 @@ export async function fetchImages(): Promise<void> {
     error = '';
     results = [];
     try {
-        const {ListGitHubImages} = await import('../../../wailsjs/go/main/App');
+        const {ListGitHubImages} = await import('../../../bindings/aether/app');
         if (sequence !== requestSequence) return;
         const result = await ListGitHubImages(source);
         if (sequence === requestSequence)

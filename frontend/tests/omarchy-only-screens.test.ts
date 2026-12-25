@@ -15,7 +15,7 @@ vi.mock('../src/lib/stores/omarchy.svelte', () => ({
     initOmarchyCapabilities: vi.fn().mockResolvedValue(undefined),
     getOmarchyCapabilities: () => ({overrideApps: []}),
 }));
-vi.mock('../wailsjs/go/main/App', () => ({}));
+vi.mock('../bindings/aether/app', () => ({}));
 
 const text = (target: HTMLElement) =>
     target.textContent?.replace(/\s+/g, ' ').trim() ?? '';

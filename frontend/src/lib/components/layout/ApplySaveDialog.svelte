@@ -80,7 +80,7 @@
         try {
             if (!updateExisting) {
                 const {ThemeFolderExists} = await import(
-                    '../../../../wailsjs/go/main/App'
+                    '../../../../bindings/aether/app'
                 );
                 const exists = await ThemeFolderExists(candidate.name);
                 if (!open || id !== revision) return;

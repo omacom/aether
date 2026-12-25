@@ -1,10 +1,8 @@
 // One item model for the 4 wallpaper sources. Decision 006.
-import type {
-    favorites as favoritesNs,
-    githubsource,
-    wallhaven,
-    wallpaper,
-} from '../../../wailsjs/go/models';
+import type * as favoritesNs from '../../../bindings/aether/internal/favorites/models';
+import type * as githubsource from '../../../bindings/aether/internal/githubsource/models';
+import type * as wallhaven from '../../../bindings/aether/internal/wallhaven/models';
+import type * as wallpaper from '../../../bindings/aether/internal/wallpaper/models';
 import {formatFileSize} from './format';
 import {N_, t} from '$lib/i18n/i18n.svelte';
 
@@ -95,7 +93,11 @@ export function fromWallhaven(wp: wallhaven.WallpaperInfo): WallpaperItem {
         remote: true,
         thumb: {
             kind: 'wallhaven',
-            url: wp.thumbs?.large || wp.thumbs?.original || wp.thumbs?.small,
+            url:
+                wp.thumbs?.large ||
+                wp.thumbs?.original ||
+                wp.thumbs?.small ||
+                '',
         },
         width: dims?.width,
         height: dims?.height,

@@ -52,6 +52,7 @@ Comment[zh_CN]=Omarchy 主题定制应用
 Comment[zh_TW]=Omarchy 主題自訂應用程式
 Exec=aether
 Icon=aether
+StartupWMClass=li.oever.aether
 Terminal=false
 Type=Application
 Categories=GTK;Settings;DesktopSettings;Utility;

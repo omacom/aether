@@ -4,9 +4,8 @@ import (
 	"context"
 	"time"
 
+	"aether/internal/events"
 	"aether/internal/omarchy"
-
-	wailsrt "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // languagePollInterval is how often Aether reads the Omarchy language file.
@@ -35,7 +34,7 @@ func (a *App) watchLanguage(ctx context.Context) {
 				continue
 			}
 			last = code
-			wailsrt.EventsEmit(ctx, "language-changed", code)
+			events.Emit("language-changed", code)
 		}
 	}
 }

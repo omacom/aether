@@ -6,7 +6,7 @@ import * as ui from '../src/lib/stores/ui.svelte';
 import {DEFAULT_ADJUSTMENTS} from '../src/lib/types/theme';
 import {button, render, settle} from './setup';
 
-vi.mock('../wailsjs/go/main/App', () => ({}));
+vi.mock('../bindings/aether/app', () => ({}));
 vi.mock('../src/lib/stores/omarchy.svelte', () => ({
     initOmarchyCapabilities: vi.fn().mockResolvedValue(undefined),
     getOmarchyCapabilities: () => ({overrideApps: []}),

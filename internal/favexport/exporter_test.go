@@ -332,7 +332,7 @@ func TestCancelDuringFinalArchiveItemPreventsPublication(t *testing.T) {
 	base, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	ctx := &cancelAfterCheck{Context: base, cancel: cancel}
-	_, err := writeArchive(context.Background(), ctx, []resolved{{item: Item{Path: source}, local: source}}, final+".part", final)
+	_, err := writeArchive(ctx, []resolved{{item: Item{Path: source}, local: source}}, final+".part", final)
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("error = %v, want cancellation", err)
 	}
@@ -346,7 +346,7 @@ func TestArchivePreservesExistingFiles(t *testing.T) {
 			source := writeFixture(t, dir, "wallpaper.jpg", "image")
 			final := filepath.Join(dir, "favorites.zip")
 			protected := writeFixture(t, dir, "favorites.zip"+suffix, "existing content")
-			_, err := writeArchive(context.Background(), context.Background(), []resolved{{item: Item{Path: source}, local: source}}, final+".part", final)
+			_, err := writeArchive(context.Background(), []resolved{{item: Item{Path: source}, local: source}}, final+".part", final)
 			if err == nil {
 				t.Fatal("archive replaces an existing file")
 			}

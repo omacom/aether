@@ -5,7 +5,7 @@ import StatusBar from '../src/lib/components/layout/StatusBar.svelte';
 import * as theme from '../src/lib/stores/theme.svelte';
 import {render, settle} from './setup';
 
-vi.mock('../wailsjs/go/main/App', () => ({}));
+vi.mock('../bindings/aether/app', () => ({}));
 vi.mock('../src/lib/stores/omarchy.svelte', () => ({
     initOmarchyCapabilities: vi.fn().mockResolvedValue(undefined),
     getOmarchyCapabilities: () => ({overrideApps: ['kitty']}),

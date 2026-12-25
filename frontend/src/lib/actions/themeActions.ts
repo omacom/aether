@@ -1,4 +1,4 @@
-import type {main} from '../../../wailsjs/go/models';
+import type * as main from '../../../bindings/aether/models';
 import {THEME_APPLIED} from '$lib/constants/messages';
 import {EXTRACTION_MODES} from '$lib/constants/colors';
 import {t, tn} from '$lib/i18n/i18n.svelte';
@@ -96,7 +96,7 @@ async function runApply(
     const signature = getThemeSignature(request);
     await initOmarchyCapabilities();
     const {ApplyTheme, SaveAndApplyTheme} = await import(
-        '../../../wailsjs/go/main/App'
+        '../../../bindings/aether/app'
     );
     if (options.isCurrent && !options.isCurrent()) return null;
     const appOverrides = filterNativeAppOverrides(request.appOverrides);
@@ -110,7 +110,7 @@ async function runApply(
                   updateExisting: !!options.updateExisting,
               } as unknown as main.SaveAndApplyThemeRequest)
             : await ApplyTheme(payload as unknown as main.ApplyThemeRequest);
-    if (result.success) {
+    if (result?.success) {
         markApplied(signature);
         if (options.markActive !== false) {
             onApplySucceeded(signature);
@@ -120,7 +120,7 @@ async function runApply(
             request.lightMode
         );
     }
-    return {success: !!result.success, count};
+    return {success: !!result?.success, count};
 }
 
 export async function applyTheme(): Promise<void> {
@@ -222,13 +222,13 @@ export async function applyWallpaperOnly(originalPath: string): Promise<void> {
         ) {
             showToast(t('Downloading wallpaper…'));
             const {DownloadWallpaper} = await import(
-                '../../../wailsjs/go/main/App'
+                '../../../bindings/aether/app'
             );
             path = await DownloadWallpaper(originalPath);
         }
         if (getWallpaperRevision() !== originalRevision) return;
         const {ApplyWallpaperOnly} = await import(
-            '../../../wailsjs/go/main/App'
+            '../../../bindings/aether/app'
         );
         if (getWallpaperRevision() !== originalRevision) return;
         await ApplyWallpaperOnly(path);
@@ -316,7 +316,7 @@ export function redoAction(): void {
 
 export async function changeWallpaper(): Promise<void> {
     try {
-        const {OpenFileDialog} = await import('../../../wailsjs/go/main/App');
+        const {OpenFileDialog} = await import('../../../bindings/aether/app');
         const path = await OpenFileDialog();
         if (path) {
             setWallpaperPath(path);
@@ -352,7 +352,7 @@ export async function extractColors(
     setIsExtracting(!!path);
     try {
         const {ExtractColors, ExtractColorsFromImages, SetExtractionMode} =
-            await import('../../../wailsjs/go/main/App');
+            await import('../../../bindings/aether/app');
         if (!isCurrent()) return;
         if (options.mode) {
             await SetExtractionMode(mode);

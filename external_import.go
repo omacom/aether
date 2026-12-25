@@ -7,10 +7,9 @@ import (
 	"sync"
 
 	"aether/internal/blueprint"
+	"aether/internal/events"
 	"aether/internal/pending"
 	"aether/internal/theme"
-
-	wailsrt "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // pendingImportState holds the most recent pending import surfaced to the
@@ -57,7 +56,7 @@ func (a *App) loadPendingImport() {
 
 	if a.ctx != nil {
 		preview := a.buildPreview(imp)
-		wailsrt.EventsEmit(a.ctx, "external-import-requested", preview)
+		events.Emit("external-import-requested", preview)
 	}
 }
 

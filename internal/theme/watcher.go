@@ -7,9 +7,8 @@ import (
 	"strconv"
 	"time"
 
+	"aether/internal/events"
 	"aether/internal/omarchy"
-
-	wailsrt "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // Duplicated from template.semanticOrder; importing template here would
@@ -33,7 +32,7 @@ var semanticOrder = [16]string{
 	"bright_white",
 }
 
-// ThemeWatcher polls colors.toml and emits a Wails event on change.
+// ThemeWatcher polls colors.toml and emits an event on change.
 // It reads only the active Omarchy theme.
 type ThemeWatcher struct {
 	paths    []string
@@ -80,7 +79,7 @@ func (w *ThemeWatcher) Start(ctx context.Context) {
 		w.lastPath = path
 		w.lastMod = mtime
 		if colors := parseColorsTOML(path); colors != nil {
-			wailsrt.EventsEmit(ctx, "theme-colors-changed", colors)
+			events.Emit("theme-colors-changed", colors)
 		}
 	}
 
@@ -106,7 +105,7 @@ func (w *ThemeWatcher) poll(ctx context.Context) {
 			w.lastPath = path
 			w.lastMod = mtime
 			if colors := parseColorsTOML(path); colors != nil {
-				wailsrt.EventsEmit(ctx, "theme-colors-changed", colors)
+				events.Emit("theme-colors-changed", colors)
 			}
 		}
 	}

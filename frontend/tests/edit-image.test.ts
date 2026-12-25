@@ -6,10 +6,10 @@ import * as theme from '../src/lib/stores/theme.svelte';
 import * as ui from '../src/lib/stores/ui.svelte';
 import {setCachedImage} from '../src/lib/stores/imagecache.svelte';
 import {renderToCanvas} from '../src/lib/utils/canvas-filters';
-import {ExtractColors, SaveDataURLToFile} from '../wailsjs/go/main/App';
+import {ExtractColors, SaveDataURLToFile} from '../bindings/aether/app';
 import {button, render, settle} from './setup';
 
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     ExtractColors: vi.fn(),
     ExtractColorsFromImages: vi.fn(),
     SetExtractionMode: vi.fn(),

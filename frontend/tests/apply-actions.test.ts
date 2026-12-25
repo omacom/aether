@@ -15,12 +15,12 @@ import {
     ApplyWallpaperOnly,
     SaveAndApplyTheme,
     DownloadWallpaper,
-} from '../wailsjs/go/main/App';
+} from '../bindings/aether/app';
 import {deferred, settle} from './setup';
 
 const success = {success: true, isOmarchy: false, themePath: '/theme'};
 
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     ApplyTheme: vi.fn(),
     ApplyWallpaperOnly: vi.fn().mockResolvedValue(undefined),
     SaveAndApplyTheme: vi.fn(),

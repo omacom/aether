@@ -8,10 +8,10 @@ import {
     ExtractColors,
     SaveDataURLToFile,
     SaveImageCopy,
-} from '../wailsjs/go/main/App';
+} from '../bindings/aether/app';
 import {button, deferred, render, settle} from './setup';
 
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     ExtractColors: vi.fn(),
     ExtractColorsFromImages: vi.fn(),
     SetExtractionMode: vi.fn(),

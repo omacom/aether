@@ -19,8 +19,8 @@ omarchy-update
 ## App Does Not Start
 
 ```bash
-# Confirm WebKitGTK 4.1 is installed
-sudo pacman -S webkit2gtk-4.1
+# Confirm GTK 4 and WebKitGTK 6.0 are installed
+sudo pacman -S gtk4 webkitgtk-6.0
 
 # Run from a terminal to inspect errors
 aether

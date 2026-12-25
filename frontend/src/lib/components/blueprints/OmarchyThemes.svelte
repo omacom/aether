@@ -5,7 +5,7 @@
         getCachedThumbnail,
         loadThumbnail,
     } from '$lib/stores/imagecache.svelte';
-    import type {omarchy} from '../../../../wailsjs/go/models';
+    import type * as omarchy from '../../../../bindings/aether/internal/omarchy/models';
     import EmptyState from '$lib/components/shared/EmptyState.svelte';
     import SearchIcon from '$lib/components/shared/SearchIcon.svelte';
     import ThemeCard from './ThemeCard.svelte';
@@ -64,7 +64,7 @@
         applyingName = theme.name;
         try {
             const {ApplyOmarchyThemeByName} = await import(
-                '../../../../wailsjs/go/main/App'
+                '../../../../bindings/aether/app'
             );
             await ApplyOmarchyThemeByName(theme.name);
             clearActive();

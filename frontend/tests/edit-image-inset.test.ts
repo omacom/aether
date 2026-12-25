@@ -4,7 +4,7 @@ import * as theme from '../src/lib/stores/theme.svelte';
 import {setCachedImage} from '../src/lib/stores/imagecache.svelte';
 import {render, settle} from './setup';
 
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     PreviewExtractColors: vi.fn().mockResolvedValue(Array(16).fill('#000000')),
     ReadImageAsDataURL: vi.fn().mockResolvedValue(''),
     GetWallhavenConfig: vi.fn().mockResolvedValue({}),

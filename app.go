@@ -17,6 +17,7 @@ import (
 	"aether/internal/batch"
 	"aether/internal/blueprint"
 	"aether/internal/color"
+	"aether/internal/events"
 	"aether/internal/extraction"
 	"aether/internal/favexport"
 	"aether/internal/favorites"
@@ -30,11 +31,11 @@ import (
 	"aether/internal/wallpaper"
 	"aether/ipc"
 
-	wailsrt "github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// App is the main Wails application struct.
-// All exported methods are automatically bound as frontend API.
+// App is the Wails service that backs the frontend.
+// All exported methods are bound as frontend API, except the Service* hooks.
 type App struct {
 	ctx          context.Context
 	state        *theme.ThemeState
@@ -129,7 +130,20 @@ func newSeededState() *theme.ThemeState {
 	return theme.NewThemeState()
 }
 
-// startup is called by Wails when the application starts.
+// ServiceStartup is called by Wails when the application starts. The context
+// is cancelled right before shutdown.
+func (a *App) ServiceStartup(ctx context.Context, _ application.ServiceOptions) error {
+	a.startup(ctx)
+	return nil
+}
+
+// ServiceShutdown is called by Wails when the application quits.
+func (a *App) ServiceShutdown() error {
+	a.CloseIPC()
+	return nil
+}
+
+// startup prepares the user's folders and starts the watchers and the IPC server.
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 	// A blocked system gets the message window and nothing else. No folder,
@@ -167,6 +181,7 @@ func (a *App) startup(ctx context.Context) {
 func (a *App) CloseIPC() {
 	if a.ipcServer != nil {
 		a.ipcServer.Close()
+		a.ipcServer = nil
 	}
 }
 
@@ -800,7 +815,7 @@ func (a *App) ExportFavorites(req ExportFavoritesRequest) (string, error) {
 		return "", fmt.Errorf("no favorites to export")
 	}
 
-	dir, err := a.openDirectoryDialog(wailsrt.OpenDialogOptions{
+	dir, err := a.openDirectoryDialog(application.OpenFileDialogOptions{
 		Title:                "Choose Export Directory",
 		CanCreateDirectories: true,
 	})
@@ -892,9 +907,9 @@ func (a *App) ChooseWallpaperFolder() (string, error) {
 		}
 	}
 
-	dir, err := a.openDirectoryDialog(wailsrt.OpenDialogOptions{
+	dir, err := a.openDirectoryDialog(application.OpenFileDialogOptions{
 		Title:                "Choose Wallpaper Folder",
-		DefaultDirectory:     defaultDir,
+		Directory:            defaultDir,
 		CanCreateDirectories: true,
 	})
 	if err != nil || dir == "" {
@@ -1159,11 +1174,11 @@ func (a *App) SaveImageCopy(dataURL string, originalPath string) (string, error)
 	if _, err := wallpaper.DecodeDataURL(dataURL, wallpaper.MaxImageBytes); err != nil {
 		return "", err
 	}
-	path, err := a.saveFileDialog(wailsrt.SaveDialogOptions{
-		Title:            "Save a copy",
-		DefaultDirectory: filepath.Dir(originalPath),
-		DefaultFilename:  imageCopyName(dataURL, originalPath),
-		Filters: []wailsrt.FileFilter{
+	path, err := a.saveFileDialog(application.SaveFileDialogOptions{
+		Title:     "Save a copy",
+		Directory: filepath.Dir(originalPath),
+		Filename:  imageCopyName(dataURL, originalPath),
+		Filters: []application.FileFilter{
 			{DisplayName: "Images", Pattern: "*.jpg;*.jpeg;*.png"},
 		},
 	})
@@ -1198,9 +1213,9 @@ func imageCopyName(dataURL, originalPath string) string {
 // OpenFileDialog opens a native file dialog for selecting an image.
 // Returns the selected file path or empty string if cancelled.
 func (a *App) OpenFileDialog() (string, error) {
-	path, err := a.openFileDialog(wailsrt.OpenDialogOptions{
+	path, err := a.openFileDialog(application.OpenFileDialogOptions{
 		Title: "Select Wallpaper",
-		Filters: []wailsrt.FileFilter{
+		Filters: []application.FileFilter{
 			{
 				DisplayName: "Images",
 				Pattern:     "*.jpg;*.jpeg;*.png;*.gif;*.webp;*.bmp",
@@ -1254,7 +1269,7 @@ func (a *App) ExportTheme(req ExportThemeRequest) (string, error) {
 		return "", fmt.Errorf("theme name must contain letters or digits")
 	}
 
-	dir, err := a.openDirectoryDialog(wailsrt.OpenDialogOptions{
+	dir, err := a.openDirectoryDialog(application.OpenFileDialogOptions{
 		Title: "Choose Export Directory",
 	})
 	if err != nil || dir == "" {
@@ -1340,26 +1355,26 @@ type ImportResult struct {
 // fileType: "base16", "toml", or "blueprint"
 // Returns the imported colors so the frontend can update its store.
 func (a *App) ImportFileDialog(fileType string) (*ImportResult, error) {
-	var filters []wailsrt.FileFilter
+	var filters []application.FileFilter
 	var title string
 
 	switch fileType {
 	case "base16":
 		title = "Import Base16 Scheme"
-		filters = []wailsrt.FileFilter{
+		filters = []application.FileFilter{
 			{DisplayName: "YAML Files", Pattern: "*.yaml"},
 			{DisplayName: "YML Files", Pattern: "*.yml"},
 			{DisplayName: "All Files", Pattern: "*"},
 		}
 	case "toml":
 		title = "Import Colors TOML"
-		filters = []wailsrt.FileFilter{
+		filters = []application.FileFilter{
 			{DisplayName: "TOML Files", Pattern: "*.toml"},
 			{DisplayName: "All Files", Pattern: "*"},
 		}
 	case "blueprint":
 		title = "Import Blueprint"
-		filters = []wailsrt.FileFilter{
+		filters = []application.FileFilter{
 			{DisplayName: "JSON Files", Pattern: "*.json"},
 			{DisplayName: "All Files", Pattern: "*"},
 		}
@@ -1367,7 +1382,7 @@ func (a *App) ImportFileDialog(fileType string) (*ImportResult, error) {
 		return nil, fmt.Errorf("unknown file type: %s", fileType)
 	}
 
-	path, err := a.openFileDialog(wailsrt.OpenDialogOptions{
+	path, err := a.openFileDialog(application.OpenFileDialogOptions{
 		Title:   title,
 		Filters: filters,
 	})
@@ -1692,7 +1707,7 @@ func (a *App) emitEditorChange(origin string) {
 	if a.ctx == nil {
 		return
 	}
-	wailsrt.EventsEmit(a.ctx, "ipc-state-changed", map[string]interface{}{
+	events.Emit("ipc-state-changed", map[string]interface{}{
 		"origin":           origin,
 		"palette":          a.state.Palette[:],
 		"extendedColors":   a.state.ExtendedColors,

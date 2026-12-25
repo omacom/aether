@@ -10,21 +10,22 @@ import {
     fromLocal,
     fromWallhaven,
 } from '../src/lib/utils/wallpaper-items';
-import type {wallhaven, wallpaper} from '../wailsjs/go/models';
+import type * as wallhaven from '../bindings/aether/internal/wallhaven/models';
+import type * as wallpaper from '../bindings/aether/internal/wallpaper/models';
 import {
     CacheWallhavenThumbnail,
     ExtractColors,
     GetGitHubThumbnail,
     PreviewExtractColors,
     PreviewExtractColorsFromData,
-} from '../wailsjs/go/main/App';
+} from '../bindings/aether/app';
 import {button, deferred, render, settle as settleOnce} from './setup';
 
 async function settle() {
     for (let i = 0; i < 6; i++) await settleOnce();
 }
 
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     PreviewExtractColors: vi.fn(),
     PreviewExtractColorsFromData: vi.fn(),
     CacheWallhavenThumbnail: vi.fn(),

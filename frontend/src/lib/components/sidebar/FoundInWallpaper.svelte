@@ -28,7 +28,7 @@
                 k,
                 async () => {
                     const {GetDominantColors} = await import(
-                        '../../../../wailsjs/go/main/App'
+                        '../../../../bindings/aether/app'
                     );
                     return GetDominantColors(path);
                 },

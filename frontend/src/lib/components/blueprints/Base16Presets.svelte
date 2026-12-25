@@ -74,7 +74,7 @@
             {@const active = isActive('base16', preset.id)}
             <ThemeCard
                 name={preset.name}
-                colors={preset.colors}
+                colors={preset.colors ?? []}
                 slug={slugOf(preset.name)}
                 meta={t('Base16 · import to edit')}
                 {active}

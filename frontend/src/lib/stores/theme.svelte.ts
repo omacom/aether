@@ -387,7 +387,7 @@ const applyPendingAdjustment = debounce(
         const curveLUT = buildCurveLUT(snapshot.paletteCurvePoints);
         try {
             const {AdjustPaletteColors} = await import(
-                '../../../wailsjs/go/main/App'
+                '../../../bindings/aether/app'
             );
             if (!isCurrent()) return;
             const [result, extResult] = await Promise.all([

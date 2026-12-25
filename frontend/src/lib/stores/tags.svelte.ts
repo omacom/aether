@@ -29,7 +29,7 @@ loadData();
 
 async function loadData() {
     try {
-        const {GetWallpaperTags} = await import('../../../wailsjs/go/main/App');
+        const {GetWallpaperTags} = await import('../../../bindings/aether/app');
         const saved = await GetWallpaperTags();
         if (saved) {
             if (Array.isArray(saved.labels)) labels = saved.labels;
@@ -40,7 +40,7 @@ async function loadData() {
 }
 
 function persist() {
-    import('../../../wailsjs/go/main/App')
+    import('../../../bindings/aether/app')
         .then(({SaveWallpaperTags}) => {
             SaveWallpaperTags({labels, assignments});
         })

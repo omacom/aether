@@ -6,10 +6,10 @@ import {
     ListBase16Presets,
     ListBlueprints,
     LoadOmarchyThemes,
-} from '../wailsjs/go/main/App';
+} from '../bindings/aether/app';
 import {render, settle} from './setup';
 
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     ListBlueprints: vi.fn(),
     LoadOmarchyThemes: vi.fn(),
     ListBase16Presets: vi.fn(),

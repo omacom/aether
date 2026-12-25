@@ -2,10 +2,10 @@ import {beforeEach, expect, test, vi} from 'vitest';
 import {flushSync} from 'svelte';
 import SaveDialog from '../src/lib/components/blueprints/SaveDialog.svelte';
 import * as theme from '../src/lib/stores/theme.svelte';
-import {BlueprintExists, SaveBlueprint} from '../wailsjs/go/main/App';
+import {BlueprintExists, SaveBlueprint} from '../bindings/aether/app';
 import {button, deferred, render, settle} from './setup';
 
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     BlueprintExists: vi.fn(),
     SaveBlueprint: vi.fn(),
 }));

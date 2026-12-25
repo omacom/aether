@@ -43,7 +43,7 @@ jobs:
           arch=('x86_64' 'aarch64')
           url='https://github.com/omacom/aether'
           license=('MIT')
-          depends=('webkit2gtk-4.1' 'gtk3')
+          depends=('webkitgtk-6.0' 'gtk4')
           source=("aether-${pkgver}.tar.gz::https://github.com/omacom/aether/archive/refs/tags/v${pkgver}.tar.gz")
           source_x86_64=("aether-linux-amd64-${pkgver}::https://github.com/omacom/aether/releases/download/v${pkgver}/aether-linux-amd64")
           source_aarch64=("aether-linux-arm64-${pkgver}::https://github.com/omacom/aether/releases/download/v${pkgver}/aether-linux-arm64")

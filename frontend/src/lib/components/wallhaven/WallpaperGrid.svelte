@@ -12,7 +12,7 @@
         setPreviewHandler,
     } from '$lib/stores/wallpapers.svelte';
     import {fromWallhaven} from '$lib/utils/wallpaper-items';
-    import type {wallhaven} from '../../../../wailsjs/go/models';
+    import type * as wallhaven from '../../../../bindings/aether/internal/wallhaven/models';
 
     type Wallpaper = wallhaven.WallpaperInfo;
 
@@ -22,7 +22,7 @@
     let items = $derived(wallpapers.map(fromWallhaven));
 
     function getPreviewSrc(wp: Wallpaper): string {
-        return wp.path || wp.thumbs?.original || wp.thumbs?.large;
+        return wp.path || wp.thumbs?.original || wp.thumbs?.large || '';
     }
 
     // `Preview full-size` of the details panel opens the preview here.

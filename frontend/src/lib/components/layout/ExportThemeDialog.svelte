@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type {main} from '../../../../wailsjs/go/models';
+    import type * as main from '../../../../bindings/aether/models';
     import {
         getPalette,
         getWallpaperPath,
@@ -36,7 +36,7 @@
         try {
             await initOmarchyCapabilities();
             const {ExportTheme} = await import(
-                '../../../../wailsjs/go/main/App'
+                '../../../../bindings/aether/app'
             );
             const path = await ExportTheme({
                 name: exportName.trim(),
