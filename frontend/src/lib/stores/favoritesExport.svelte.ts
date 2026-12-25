@@ -51,15 +51,12 @@ export function dismissExportResult(): void {
     result = null;
 }
 
-function folderURL(zipPath: string): string {
-    const dir = zipPath.slice(0, zipPath.lastIndexOf('/'));
-    return 'file://' + dir.split('/').map(encodeURIComponent).join('/');
-}
-
 async function openFolderOf(zipPath: string): Promise<void> {
     try {
-        const {Browser} = await import('@wailsio/runtime');
-        await Browser.OpenURL(folderURL(zipPath));
+        const {OpenContainingFolder} = await import(
+            '../../../bindings/aether/app'
+        );
+        await OpenContainingFolder(zipPath);
     } catch {
         showToast(t('Could not open the export folder'));
     }
