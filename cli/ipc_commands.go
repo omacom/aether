@@ -15,7 +15,7 @@ import (
 func RunIPC(args []string) int {
 	jsonOut, args := stripJSON(args)
 	if len(args) == 0 {
-		return ipcError(jsonOut, "Usage: aether <command> [--json]")
+		return printError(jsonOut, "Usage: aether <command> [--json]")
 	}
 
 	cmd := args[0]
@@ -26,14 +26,14 @@ func RunIPC(args []string) int {
 	switch cmd {
 	case "extract":
 		if len(rest) == 0 {
-			return ipcError(jsonOut, "Usage: aether extract <wallpaper> [--mode X] [--light-mode]")
+			return printError(jsonOut, "Usage: aether extract <wallpaper> [--mode X] [--light-mode]")
 		}
 		req.Path = expandHome(rest[0])
 		modeProvided, _ := hasFlag(rest[1:], "--mode")
 		mode, rest := parseFlag(rest[1:], "--mode")
 		if modeProvided {
 			if !validModes[mode] {
-				return ipcError(jsonOut, "Invalid extraction mode: "+mode)
+				return printError(jsonOut, "Invalid extraction mode: "+mode)
 			}
 			req.Mode = mode
 		}
@@ -44,26 +44,29 @@ func RunIPC(args []string) int {
 
 	case "set-color":
 		if len(rest) < 2 {
-			return ipcError(jsonOut, "Usage: aether set-color <index> <hex>")
+			return printError(jsonOut, "Usage: aether set-color <index> <hex>")
 		}
 		idx, err := strconv.Atoi(rest[0])
 		if err != nil {
-			return ipcError(jsonOut, "Invalid index: "+rest[0])
+			return printError(jsonOut, "Invalid index: "+rest[0])
 		}
 		req.Index = idx
 		value, err := parseHexArg(rest[1])
 		if err != nil {
-			return ipcError(jsonOut, err.Error())
+			return printError(jsonOut, err.Error())
 		}
 		req.Value = value
 
 	case "set-palette":
 		if len(rest) == 0 {
-			return ipcError(jsonOut, "Usage: aether set-palette <json-array>")
+			return printError(jsonOut, "Usage: aether set-palette <json-array>")
 		}
 		var colors []string
 		if err := json.Unmarshal([]byte(rest[0]), &colors); err != nil {
-			return ipcError(jsonOut, "Invalid JSON palette: "+err.Error())
+			return printError(jsonOut, "Invalid JSON palette: "+err.Error())
+		}
+		if err := parseHexList(colors); err != nil {
+			return printError(jsonOut, err.Error())
 		}
 		req.Palette = colors
 
@@ -109,22 +112,22 @@ func RunIPC(args []string) int {
 
 	case "set-mode":
 		if len(rest) == 0 {
-			return ipcError(jsonOut, "Usage: aether set-mode <mode>")
+			return printError(jsonOut, "Usage: aether set-mode <mode>")
 		}
 		if !validModes[rest[0]] {
-			return ipcError(jsonOut, "Invalid extraction mode: "+rest[0])
+			return printError(jsonOut, "Invalid extraction mode: "+rest[0])
 		}
 		req.Mode = rest[0]
 
 	case "load-blueprint", "apply-blueprint":
 		if len(rest) == 0 {
-			return ipcError(jsonOut, "Usage: aether "+cmd+" <name>")
+			return printError(jsonOut, "Usage: aether "+cmd+" <name>")
 		}
 		req.Name = rest[0]
 
 	case "set-wallpaper":
 		if len(rest) == 0 {
-			return ipcError(jsonOut, "Usage: aether set-wallpaper <path>")
+			return printError(jsonOut, "Usage: aether set-wallpaper <path>")
 		}
 		req.Path = expandHome(rest[0])
 
@@ -132,14 +135,14 @@ func RunIPC(args []string) int {
 		// No extra args needed
 
 	default:
-		return ipcError(jsonOut, "Unknown IPC command: "+cmd)
+		return printError(jsonOut, "Unknown IPC command: "+cmd)
 	}
 
 	if req.Path != "" {
 		// The GUI may have a different working directory than the CLI caller.
 		path, err := filepath.Abs(req.Path)
 		if err != nil {
-			return ipcError(jsonOut, "Failed to resolve wallpaper path: "+err.Error())
+			return printError(jsonOut, "Failed to resolve wallpaper path: "+err.Error())
 		}
 		req.Path = path
 	}
@@ -203,12 +206,4 @@ func printStatus(resp ipc.Response) {
 			}
 		}
 	}
-}
-
-func ipcError(jsonOut bool, msg string) int {
-	if jsonOut {
-		return printErrorJSON(msg)
-	}
-	fmt.Fprintln(os.Stderr, msg)
-	return 1
 }

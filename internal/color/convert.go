@@ -23,10 +23,11 @@ func clampByte(v float64) uint8 {
 
 var hexPattern = regexp.MustCompile(`(?i)^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$`)
 
-// HexToRGB parses a "#rrggbb" hex string into an RGB struct.
+// HexToRGB parses a "#rrggbb" or "#rgb" hex string into an RGB struct.
+// The leading # is optional for the six-digit form only.
 // Returns {0,0,0} if the hex string is invalid.
 func HexToRGB(hex string) RGB {
-	matches := hexPattern.FindStringSubmatch(hex)
+	matches := hexPattern.FindStringSubmatch(ExpandShortHex(hex))
 	if matches == nil {
 		return RGB{R: 0, G: 0, B: 0}
 	}

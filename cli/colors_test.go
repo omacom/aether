@@ -1,7 +1,9 @@
 package cli
 
 import (
+	"embed"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -21,6 +23,7 @@ func TestColorCommandsExpandShortHex(t *testing.T) {
 }
 
 func TestColorCommandsRejectInvalidHex(t *testing.T) {
+	isolateCLIEnv(t)
 	tests := map[string]func() int{
 		"color-convert":      func() int { return runColorConvert([]string{"white"}) },
 		"color-info":         func() int { return runColorInfo([]string{"#12345"}) },
@@ -37,9 +40,13 @@ func TestColorCommandsRejectInvalidHex(t *testing.T) {
 	for name, run := range tests {
 		t.Run(name, func(t *testing.T) {
 			var code int
-			captureStdout(t, func() { code = run() })
+			errOut := captureStderr(t, func() { code = run() })
 			if code != 1 {
 				t.Errorf("exit code %d, want 1", code)
+			}
+			// A missing GUI socket also gives exit code 1.
+			if !strings.Contains(errOut, "invalid color") {
+				t.Errorf("stderr = %q, want an invalid color error", errOut)
 			}
 		})
 	}
@@ -52,5 +59,56 @@ func TestParseHexArgExpandsEachChannel(t *testing.T) {
 	}
 	if !strings.EqualFold(got, "#11aaff") {
 		t.Errorf("parseHexArg(#1aF) = %q, want #11aaff", got)
+	}
+}
+
+// isolateCLIEnv keeps a test away from the user's files and a running GUI.
+func isolateCLIEnv(t *testing.T) {
+	t.Helper()
+	for _, name := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR"} {
+		t.Setenv(name, t.TempDir())
+	}
+}
+
+func TestPaletteCommandsRejectInvalidColor(t *testing.T) {
+	isolateCLIEnv(t)
+	const palette = `["#000000","white"]`
+	tests := map[string]func() int{
+		"adjust-palette": func() int { return runAdjustPalette([]string{palette}) },
+		"palette-info":   func() int { return runPaletteInfo([]string{palette}) },
+		"show-variables": func() int { return runShowVariables([]string{palette}, embed.FS{}) },
+		"set-palette":    func() int { return RunIPC([]string{"set-palette", palette}) },
+	}
+	for name, run := range tests {
+		t.Run(name, func(t *testing.T) {
+			var code int
+			errOut := captureStderr(t, func() { code = run() })
+			if code != 1 || !strings.Contains(errOut, `invalid color "white"`) {
+				t.Errorf("exit %d, stderr %q; want 1 and the invalid color", code, errOut)
+			}
+		})
+	}
+}
+
+func TestParsePaletteArgExpandsShortHex(t *testing.T) {
+	got, err := parsePaletteArg(`["#fff","1aF","#102030"]`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"#ffffff", "#11aaFF", "#102030"}; !slices.Equal(got, want) {
+		t.Errorf("parsePaletteArg() = %v, want %v", got, want)
+	}
+}
+
+func TestSetPaletteSendsExpandedColors(t *testing.T) {
+	_, requests := startIPCTestServer(t)
+	var code int
+	captureStdout(t, func() { code = RunIPC([]string{"set-palette", `["#fff","000"]`}) })
+	if code != 0 {
+		t.Fatalf("RunIPC() = %d, want 0", code)
+	}
+	req := <-requests
+	if want := []string{"#ffffff", "#000000"}; !slices.Equal(req.Palette, want) {
+		t.Errorf("palette = %v, want %v", req.Palette, want)
 	}
 }

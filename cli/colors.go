@@ -26,11 +26,7 @@ func runColorConvert(args []string) int {
 
 	hex, err := parseHexArg(args[0])
 	if err != nil {
-		if jsonOut {
-			return printErrorJSON(err.Error())
-		}
-		fmt.Fprintln(os.Stderr, err)
-		return 1
+		return printError(jsonOut, err.Error())
 	}
 
 	result := map[string]interface{}{
@@ -108,19 +104,11 @@ func runContrast(args []string) int {
 
 	hex1, err := parseHexArg(args[0])
 	if err != nil {
-		if jsonOut {
-			return printErrorJSON(err.Error())
-		}
-		fmt.Fprintln(os.Stderr, err)
-		return 1
+		return printError(jsonOut, err.Error())
 	}
 	hex2, err := parseHexArg(args[1])
 	if err != nil {
-		if jsonOut {
-			return printErrorJSON(err.Error())
-		}
-		fmt.Fprintln(os.Stderr, err)
-		return 1
+		return printError(jsonOut, err.Error())
 	}
 	ratio := color.ContrastRatio(hex1, hex2)
 
@@ -174,11 +162,7 @@ func runAdjustColor(args []string) int {
 
 	hex, err := parseHexArg(args[0])
 	if err != nil {
-		if jsonOut {
-			return printErrorJSON(err.Error())
-		}
-		fmt.Fprintln(os.Stderr, err)
-		return 1
+		return printError(jsonOut, err.Error())
 	}
 	result := color.AdjustColor(hex, adj)
 
@@ -205,11 +189,7 @@ func runDarken(args []string) int {
 
 	hex, err := parseHexArg(args[0])
 	if err != nil {
-		if jsonOut {
-			return printErrorJSON(err.Error())
-		}
-		fmt.Fprintln(os.Stderr, err)
-		return 1
+		return printError(jsonOut, err.Error())
 	}
 	percent, err := strconv.ParseFloat(args[1], 64)
 	if err != nil {
@@ -246,11 +226,7 @@ func runLighten(args []string) int {
 
 	hex, err := parseHexArg(args[0])
 	if err != nil {
-		if jsonOut {
-			return printErrorJSON(err.Error())
-		}
-		fmt.Fprintln(os.Stderr, err)
-		return 1
+		return printError(jsonOut, err.Error())
 	}
 	percent, err := strconv.ParseFloat(args[1], 64)
 	if err != nil {
@@ -287,11 +263,7 @@ func runColorInfo(args []string) int {
 
 	hex, err := parseHexArg(args[0])
 	if err != nil {
-		if jsonOut {
-			return printErrorJSON(err.Error())
-		}
-		fmt.Fprintln(os.Stderr, err)
-		return 1
+		return printError(jsonOut, err.Error())
 	}
 	rgb := color.HexToRGB(hex)
 	hsl := color.RGBToHSL(rgb.R, rgb.G, rgb.B)

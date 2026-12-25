@@ -184,6 +184,8 @@ Adjustment flags: `--vibrance`, `--saturation`, `--contrast`, `--brightness`, `-
 
 ## Palette Operations
 
+A palette is a JSON array of colors or a saved blueprint name. Each color in an array is `#rrggbb` or `#rgb`, with an optional `#`. An invalid color stops the command with exit code `1`.
+
 ```bash
 # Read-only extraction from a wallpaper
 aether --extract-palette ~/wallpaper.jpg --extract-mode pastel --light-mode --json

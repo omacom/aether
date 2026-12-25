@@ -34,6 +34,15 @@ func printErrorJSON(msg string) int {
 	return 1
 }
 
+// printError reports msg as JSON or on stderr and returns exit code 1.
+func printError(jsonOut bool, msg string) int {
+	if jsonOut {
+		return printErrorJSON(msg)
+	}
+	fmt.Fprintln(os.Stderr, msg)
+	return 1
+}
+
 // normalizeHex ensures a color string has a leading # prefix.
 func normalizeHex(s string) string {
 	s = strings.TrimSpace(s)
@@ -50,13 +59,22 @@ func parseHexArg(s string) (string, error) {
 	if !color.IsHexColor(hex) {
 		return "", fmt.Errorf("invalid color %q (expected #rgb or #rrggbb)", s)
 	}
-	if len(hex) == 4 {
-		hex = string([]byte{'#', hex[1], hex[1], hex[2], hex[2], hex[3], hex[3]})
-	}
-	return hex, nil
+	return color.ExpandShortHex(hex), nil
 }
 
-// parsePaletteArg tries to parse s as a JSON array of hex strings.
+// parseHexList replaces each color with its #rrggbb form, as parseHexArg does.
+func parseHexList(colors []string) error {
+	for i, c := range colors {
+		hex, err := parseHexArg(c)
+		if err != nil {
+			return err
+		}
+		colors[i] = hex
+	}
+	return nil
+}
+
+// parsePaletteArg tries to parse s as a JSON array of hex colors.
 // If that fails, treats s as a blueprint name and loads its colors.
 func parsePaletteArg(s string) ([]string, error) {
 	s = strings.TrimSpace(s)
@@ -64,6 +82,9 @@ func parsePaletteArg(s string) ([]string, error) {
 		var colors []string
 		if err := json.Unmarshal([]byte(s), &colors); err != nil {
 			return nil, fmt.Errorf("invalid JSON array: %w", err)
+		}
+		if err := parseHexList(colors); err != nil {
+			return nil, err
 		}
 		return colors, nil
 	}
