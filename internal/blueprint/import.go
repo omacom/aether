@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"aether/internal/color"
 	"aether/internal/omarchy"
 	"aether/internal/platform"
 	"aether/internal/wallpaper"
@@ -93,7 +94,7 @@ func ImportBase16(filePath string) (*Blueprint, error) {
 func ParseBase16(data []byte, fallbackName string) (*Blueprint, error) {
 	content := string(data)
 	base := make(map[int]string, 16)
-	var scheme, author string
+	var scheme, author, variant string
 
 	for _, line := range strings.Split(content, "\n") {
 		line = strings.TrimSpace(line)
@@ -106,6 +107,9 @@ func ParseBase16(data []byte, fallbackName string) (*Blueprint, error) {
 		}
 		if strings.HasPrefix(line, "author:") {
 			author = parseYAMLValue(strings.TrimPrefix(line, "author:"))
+		}
+		if strings.HasPrefix(line, "variant:") {
+			variant = parseYAMLValue(strings.TrimPrefix(line, "variant:"))
 		}
 
 		// Parse base00-base0F
@@ -124,7 +128,7 @@ func ParseBase16(data []byte, fallbackName string) (*Blueprint, error) {
 				if val != "" && !strings.HasPrefix(val, "#") {
 					val = "#" + val
 				}
-				base[i] = val
+				base[i] = expandHex(val)
 			}
 		}
 	}
@@ -163,7 +167,8 @@ func ParseBase16(data []byte, fallbackName string) (*Blueprint, error) {
 	bp := &Blueprint{
 		Name: name,
 		Palette: PaletteData{
-			Colors: colors[:],
+			Colors:    colors[:],
+			LightMode: isLightScheme(variant, colors[0]),
 		},
 		Timestamp: time.Now().UnixMilli(),
 	}
@@ -172,6 +177,28 @@ func ParseBase16(data []byte, fallbackName string) (*Blueprint, error) {
 	}
 
 	return bp, nil
+}
+
+// expandHex writes a short color such as "#fff" as "#ffffff", because the color
+// functions read only six digits.
+func expandHex(hex string) string {
+	if len(hex) != 4 {
+		return hex
+	}
+	return string([]byte{'#', hex[1], hex[1], hex[2], hex[2], hex[3], hex[3]})
+}
+
+// isLightScheme follows the "variant:" line of a Base16 file. Older files have
+// none, so the background decides, by the same rule as isLightColor in the app.
+func isLightScheme(variant, background string) bool {
+	switch strings.ToLower(variant) {
+	case "light":
+		return true
+	case "dark":
+		return false
+	}
+	rgb := color.HexToRGB(background)
+	return (rgb.R*299+rgb.G*587+rgb.B*114)/1000 > 128
 }
 
 // ImportColorsTomlFromURL downloads a colors.toml file into the web-import
