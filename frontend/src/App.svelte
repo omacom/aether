@@ -98,7 +98,7 @@
         wcagAlphaForContrast,
         bestInk,
     } from '$lib/utils/color';
-    import {prefersReducedMotion} from '$lib/utils/browser';
+    import {prefersReducedMotion, readClipboardText} from '$lib/utils/browser';
     import {buildCommands} from '$lib/commands/commands.svelte';
     import type * as main from '../bindings/aether/models';
     import {initOmarchyCapabilities} from '$lib/stores/omarchy.svelte';
@@ -356,7 +356,7 @@
         // Shift+V - Paste hex into active swatch
         registerShortcut('shift+v', () => {
             if (getScreen() !== 'editor') return;
-            navigator.clipboard.readText().then(text => {
+            void readClipboardText().then(text => {
                 let hex = text.trim();
                 // Accept with or without # prefix
                 if (/^[0-9a-fA-F]{6}$/.test(hex)) {
