@@ -51,7 +51,11 @@ func RunIPC(args []string) int {
 			return ipcError(jsonOut, "Invalid index: "+rest[0])
 		}
 		req.Index = idx
-		req.Value = normalizeHex(rest[1])
+		value, err := parseHexArg(rest[1])
+		if err != nil {
+			return ipcError(jsonOut, err.Error())
+		}
+		req.Value = value
 
 	case "set-palette":
 		if len(rest) == 0 {

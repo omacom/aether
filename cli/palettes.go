@@ -83,7 +83,14 @@ func runPaletteFromColor(args []string) int {
 		return 1
 	}
 
-	hex := normalizeHex(args[0])
+	hex, err := parseHexArg(args[0])
+	if err != nil {
+		if jsonOut {
+			return printErrorJSON(err.Error())
+		}
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
 	palette := color.GeneratePaletteFromColor(hex)
 	colors := palette[:]
 
@@ -120,8 +127,22 @@ func runGradient(args []string) int {
 		return 1
 	}
 
-	start := normalizeHex(args[0])
-	end := normalizeHex(args[1])
+	start, err := parseHexArg(args[0])
+	if err != nil {
+		if jsonOut {
+			return printErrorJSON(err.Error())
+		}
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	end, err := parseHexArg(args[1])
+	if err != nil {
+		if jsonOut {
+			return printErrorJSON(err.Error())
+		}
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
 
 	var colors []string
 	if steps == 16 {
