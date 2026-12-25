@@ -153,7 +153,7 @@ func handOff(args []string, image string, stderr io.Writer) int {
 
 // windowWait is the longest time that a second start waits for the socket of a
 // window that loads.
-var windowWait = 30 * time.Second
+var windowWait = 10 * time.Second
 
 // claimWindow makes this process the window process. The socket starts only
 // after the window loads, so a file lock marks the window process from its
