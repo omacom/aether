@@ -287,6 +287,18 @@ func TestAppSelectionOverrideStaysReadable(t *testing.T) {
 	}
 }
 
+// An app fill that the theme text cannot use must still get the bright
+// foreground, because the text was adjusted for a different pinned fill.
+func TestAppFillOverrideUsesBrightForeground(t *testing.T) {
+	roles := template.ColorRoles{Background: "#1a1a2f", Foreground: "#818175"}
+	global := map[string]string{"selection": "#1e66f5"}
+	vars := template.BuildVariables(roles, false, global)
+	got := mergeTemplateVariables(vars, map[string]string{"selection_background": "#000080"}, global)
+	if got["selection_foreground"] != got["bright_fg"] {
+		t.Errorf("selection_foreground = %s, want bright_fg %s", got["selection_foreground"], got["bright_fg"])
+	}
+}
+
 func TestMatchingAppTextPreservesPinnedSelection(t *testing.T) {
 	roles := template.ColorRoles{Background: "#eff1f5", Foreground: "#4c4f69"}
 	vars := template.BuildVariables(roles, true, nil)

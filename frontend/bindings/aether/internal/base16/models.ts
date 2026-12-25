@@ -19,4 +19,9 @@ export interface Preset {
      * 16 colors, mapped by blueprint.ParseBase16
      */
     "colors": string[] | null;
+
+    /**
+     * decided by blueprint.ParseBase16
+     */
+    "lightMode": boolean;
 }

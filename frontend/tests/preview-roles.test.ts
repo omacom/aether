@@ -108,6 +108,15 @@ test.each([
     ).toBeGreaterThan(4.5);
 });
 
+test('an app fill gets the bright foreground after a pinned theme fill', () => {
+    const palette = Array(16).fill('#818175');
+    palette[0] = '#1a1a2f';
+    const v = resolveThemeColors(palette, {selection: '#1e66f5'}, false, {
+        selection_background: '#000080',
+    });
+    expect(v.selection_foreground).toBe(v.bright_fg);
+});
+
 test('matching app text preserves a pinned selection fill', () => {
     const palette = Array(16).fill('#4c4f69');
     palette[0] = '#eff1f5';

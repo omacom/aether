@@ -120,13 +120,14 @@ func alignSelectionWith(vars map[string]string, lightMode bool, set func(key, va
 }
 
 // readableText keeps text when it reads well on fill. Otherwise it returns the
-// foreground or the background color, if one of them reads better.
-func readableText(vars map[string]string, text, fill string) string {
+// foreground color, the background color or one of the extra colors, if one of
+// them reads better.
+func readableText(vars map[string]string, text, fill string, extra ...string) string {
 	best := color.ContrastRatio(text, fill)
 	if best >= 4.5 {
 		return text
 	}
-	for _, key := range []string{"foreground", "background"} {
+	for _, key := range append([]string{"foreground", "background"}, extra...) {
 		if ratio := color.ContrastRatio(vars[key], fill); ratio > best {
 			text, best = vars[key], ratio
 		}
@@ -140,7 +141,9 @@ func readableText(vars map[string]string, text, fill string) string {
 func MatchSelection(vars, overrides map[string]string, explicitSelection bool) {
 	text, fill := overrides["selection_foreground"], overrides["selection_background"]
 	if fill != "" && text == "" {
-		vars["selection_foreground"] = readableText(vars, vars["selection_foreground"], fill)
+		// The current text fits the theme fill. The bright foreground can be
+		// the better choice on the app fill.
+		vars["selection_foreground"] = readableText(vars, vars["selection_foreground"], fill, "bright_fg")
 	}
 	if text != "" && fill == "" {
 		ratio := color.ContrastRatio(text, vars["selection_background"])

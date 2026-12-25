@@ -18,9 +18,10 @@ var files embed.FS
 
 // Preset is one bundled scheme.
 type Preset struct {
-	ID     string   `json:"id"`     // file stem, for example "gruvbox-dark-hard"
-	Name   string   `json:"name"`   // the scheme "name:" line
-	Colors []string `json:"colors"` // 16 colors, mapped by blueprint.ParseBase16
+	ID        string   `json:"id"`        // file stem, for example "gruvbox-dark-hard"
+	Name      string   `json:"name"`      // the scheme "name:" line
+	Colors    []string `json:"colors"`    // 16 colors, mapped by blueprint.ParseBase16
+	LightMode bool     `json:"lightMode"` // decided by blueprint.ParseBase16
 }
 
 var (
@@ -64,7 +65,12 @@ func load() ([]Preset, error) {
 		if name == "" {
 			name = bp.Name
 		}
-		list = append(list, Preset{ID: id, Name: name, Colors: bp.Palette.Colors})
+		list = append(list, Preset{
+			ID:        id,
+			Name:      name,
+			Colors:    bp.Palette.Colors,
+			LightMode: bp.Palette.LightMode,
+		})
 	}
 	sort.SliceStable(list, func(i, j int) bool {
 		a, b := strings.ToLower(list[i].Name), strings.ToLower(list[j].Name)

@@ -40,10 +40,22 @@ function colors(seed: number): string[] {
 }
 
 const PRESETS = [
-    {id: 'ember', name: 'Ember', colors: colors(3)},
-    {id: 'gruvbox-dark-hard', name: 'Gruvbox Dark Hard', colors: colors(5)},
-    {id: 'zen', name: 'Zen', colors: colors(6)},
-    {id: 'latte', name: 'Latte', colors: ['#eff1f5', ...colors(3).slice(1)]},
+    {id: 'ember', name: 'Ember', colors: colors(3), lightMode: false},
+    {
+        id: 'gruvbox-dark-hard',
+        name: 'Gruvbox Dark Hard',
+        colors: colors(5),
+        lightMode: false,
+    },
+    {id: 'zen', name: 'Zen', colors: colors(6), lightMode: false},
+    {
+        id: 'latte',
+        name: 'Latte',
+        colors: ['#eff1f5', ...colors(3).slice(1)],
+        lightMode: true,
+    },
+    // The "variant:" line of a scheme wins over a dark background.
+    {id: 'dusk', name: 'Dusk', colors: colors(2), lightMode: true},
 ];
 
 async function settleAll() {
@@ -170,6 +182,13 @@ test('Edit keeps the wallpaper and turns blur and light mode off', async () => {
     expect(theme.getWallpaperPath()).toBe('/pics/a.png');
     expect(theme.getWallpaperBlur()).toBe(false);
     expect(theme.getLightMode()).toBe(false);
+});
+
+test('the card takes the mode from the preset, not from the colors', async () => {
+    const {target} = await openBase16();
+    inCard(target, 'Dusk', 'Edit').click();
+    await settleAll();
+    expect(theme.getLightMode()).toBe(true);
 });
 
 test('a light preset turns light mode on for Edit and for Apply', async () => {

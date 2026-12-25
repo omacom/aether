@@ -43,6 +43,7 @@ Indexed aliases `{color0}` through `{color15}` map to the same 16 slots.
 | `{selection_foreground}` | Selected text color, by default `bright_fg` in dark mode and `foreground` in light mode |
 | `{selection_background}` | Selection background aligned with `{selection}` |
 | `{selection_tint}` | Selection color for apps that draw it translucent, `foreground` if the fill is close to the background |
+| `{editor_selection_foreground}` | Selected text color over `{selection_tint}60` on `{background}` |
 | `{muted}` | Dimmed text, defaults to `bright_black` |
 | `{dark_bg}`, `{darker_bg}`, `{lighter_bg}` | Derived background shades |
 | `{dark_fg}`, `{light_fg}`, `{bright_fg}` | Derived foreground shades |

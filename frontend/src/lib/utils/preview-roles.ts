@@ -99,10 +99,11 @@ function derive(
 function readableText(
     v: Record<string, string>,
     text: string,
-    fill: string
+    fill: string,
+    ...extra: string[]
 ): string {
     if (contrastRatio(text, fill) >= 4.5) return text;
-    return [text, v.foreground, v.background].reduce((best, color) =>
+    return [text, v.foreground, v.background, ...extra].reduce((best, color) =>
         contrastRatio(color, fill) > contrastRatio(best, fill) ? color : best
     );
 }
@@ -116,7 +117,12 @@ function matchSelection(
     const text = overrides.selection_foreground;
     const fill = overrides.selection_background;
     if (fill && !text) {
-        v.selection_foreground = readableText(v, v.selection_foreground, fill);
+        v.selection_foreground = readableText(
+            v,
+            v.selection_foreground,
+            fill,
+            v.bright_fg
+        );
     }
     if (text && !fill) {
         const ratio = contrastRatio(text, v.selection_background);

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"aether/internal/blueprint"
+	"aether/internal/color"
 )
 
 var hex = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
@@ -118,5 +119,28 @@ func TestDisplayNameFromNameLine(t *testing.T) {
 		if p.ID == "cyberpunk" && p.Name != "Cyberpunk" {
 			t.Fatalf("name %q", p.Name)
 		}
+	}
+}
+
+// The preset cards read LightMode. It must agree with the brightness of the
+// background for every bundled scheme.
+func TestPresetLightMode(t *testing.T) {
+	list, err := List()
+	if err != nil {
+		t.Fatal(err)
+	}
+	light := 0
+	for _, p := range list {
+		rgb := color.HexToRGB(p.Colors[0])
+		want := (rgb.R*299+rgb.G*587+rgb.B*114)/1000 > 128
+		if p.LightMode != want {
+			t.Errorf("%s: LightMode = %v, brightness of %s says %v", p.ID, p.LightMode, p.Colors[0], want)
+		}
+		if p.LightMode {
+			light++
+		}
+	}
+	if light == 0 || light == len(list) {
+		t.Fatalf("%d of %d schemes are light", light, len(list))
 	}
 }
