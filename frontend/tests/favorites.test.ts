@@ -4,17 +4,18 @@ import FavoritesView from '../src/lib/components/favorites/FavoritesView.svelte'
 import LocalBrowser from '../src/lib/components/local/LocalBrowser.svelte';
 import * as favorites from '../src/lib/stores/favorites.svelte';
 import * as theme from '../src/lib/stores/theme.svelte';
+import * as ui from '../src/lib/stores/ui.svelte';
 import {fromWallhaven} from '../src/lib/utils/wallpaper-items';
 import {
     GetFavorites,
-    ToggleFavorite,
+    SetFavorite,
     ScanLocalWallpapers,
 } from '../bindings/aether/app';
 import {deferred, render, settle} from './setup';
 
 vi.mock('../bindings/aether/app', () => ({
     GetFavorites: vi.fn().mockResolvedValue([]),
-    ToggleFavorite: vi.fn(),
+    SetFavorite: vi.fn(),
     ScanLocalWallpapers: vi.fn().mockResolvedValue([]),
     GetWallpaperTags: vi.fn().mockResolvedValue({labels: [], assignments: {}}),
     GetThumbnail: vi.fn().mockResolvedValue('/thumbnail.png'),
@@ -48,7 +49,7 @@ beforeEach(async () => {
     );
     await settle();
     vi.mocked(GetFavorites).mockReset().mockResolvedValue([]);
-    vi.mocked(ToggleFavorite).mockReset();
+    vi.mocked(SetFavorite).mockReset();
     vi.mocked(ScanLocalWallpapers).mockReset().mockResolvedValue([]);
     await favorites.refreshFavorites();
     theme.reset();
@@ -57,7 +58,7 @@ beforeEach(async () => {
 test('a favorite toggle updates both cards and the Favorites view', async () => {
     const one = render(WallpaperCard, {item, onselect: vi.fn()});
     const two = render(WallpaperCard, {item, onselect: vi.fn()});
-    vi.mocked(ToggleFavorite).mockResolvedValue(true);
+    vi.mocked(SetFavorite).mockResolvedValue();
     const heart = (target: HTMLElement) =>
         target.querySelector<HTMLButtonElement>(
             'button[aria-label="Favorite sample"]'
@@ -65,7 +66,7 @@ test('a favorite toggle updates both cards and the Favorites view', async () => 
     expect(heart(one.target).getAttribute('aria-pressed')).toBe('false');
     heart(one.target).click();
     await settle();
-    expect(ToggleFavorite).toHaveBeenCalledTimes(1);
+    expect(SetFavorite).toHaveBeenCalledTimes(1);
     expect(heart(two.target).getAttribute('aria-pressed')).toBe('true');
     vi.mocked(GetFavorites).mockResolvedValue([
         {path: remote, type: 'wallhaven', data: {id: 'sample'}},
@@ -83,7 +84,7 @@ test('the local heart saves a favorite without selecting the wallpaper', async (
     vi.mocked(ScanLocalWallpapers).mockResolvedValue([
         {path: '/local.png', name: 'Local', size: 1, modTime: 1},
     ]);
-    vi.mocked(ToggleFavorite).mockResolvedValue(true);
+    vi.mocked(SetFavorite).mockResolvedValue();
     const view = render(LocalBrowser, {});
     await settle();
     view.target
@@ -94,9 +95,12 @@ test('the local heart saves a favorite without selecting the wallpaper', async (
     await settle();
     expect(favorites.isFavorite('/local.png')).toBe(true);
     expect(theme.getWallpaperPath()).toBe('');
-    expect(ToggleFavorite).toHaveBeenCalledWith('/local.png', 'local', {
-        name: 'Local',
-    });
+    expect(SetFavorite).toHaveBeenCalledWith(
+        '/local.png',
+        'local',
+        {name: 'Local'},
+        true
+    );
 });
 
 test('an old refresh preserves a newer toggle and loads unrelated favorites', async () => {
@@ -104,7 +108,7 @@ test('an old refresh preserves a newer toggle and loads unrelated favorites', as
     vi.mocked(GetFavorites).mockReturnValueOnce(old.promise);
     const refresh = favorites.refreshFavorites();
     await settle();
-    vi.mocked(ToggleFavorite).mockResolvedValue(true);
+    vi.mocked(SetFavorite).mockResolvedValue();
     await favorites.toggleFavorite(remote, 'wallhaven');
     old.resolve([{path: '/existing.png', type: 'local'}]);
     await refresh;
@@ -120,7 +124,7 @@ test('a refresh cannot restore a removed favorite', async () => {
     vi.mocked(GetFavorites).mockReturnValueOnce(old.promise);
     const refresh = favorites.refreshFavorites();
     await settle();
-    vi.mocked(ToggleFavorite).mockResolvedValue(false);
+    vi.mocked(SetFavorite).mockResolvedValue();
     await favorites.toggleFavorite(remote, 'wallhaven');
     old.resolve([entry]);
     await refresh;
@@ -141,33 +145,51 @@ test('the newest refresh wins', async () => {
 });
 
 test('same-path toggles reach the backend in click order', async () => {
-    const added = deferred<boolean>();
-    const removed = deferred<boolean>();
-    vi.mocked(ToggleFavorite)
+    const added = deferred<void>();
+    const again = deferred<void>();
+    vi.mocked(SetFavorite)
         .mockReturnValueOnce(added.promise)
-        .mockReturnValueOnce(removed.promise);
+        .mockReturnValueOnce(again.promise);
     const first = favorites.toggleFavorite(remote, 'wallhaven');
     const second = favorites.toggleFavorite(remote, 'wallhaven');
     await settle();
-    expect(ToggleFavorite).toHaveBeenCalledTimes(1);
-    added.resolve(true);
+    expect(SetFavorite).toHaveBeenCalledTimes(1);
+    added.resolve();
     await first;
     await settle();
-    expect(ToggleFavorite).toHaveBeenCalledTimes(2);
-    removed.resolve(false);
+    expect(SetFavorite).toHaveBeenCalledTimes(2);
+    again.resolve();
     await second;
-    expect(favorites.isFavorite(remote)).toBe(false);
+    // Both clicks were on an empty star, so both ask to add.
+    expect(vi.mocked(SetFavorite).mock.calls.map(c => c[3])).toEqual([
+        true,
+        true,
+    ]);
+    expect(favorites.getFavorites()).toHaveLength(1);
 });
 
 test('a failed toggle does not block the next toggle', async () => {
-    vi.mocked(ToggleFavorite)
+    vi.mocked(SetFavorite)
         .mockRejectedValueOnce(new Error('offline'))
-        .mockResolvedValueOnce(true);
+        .mockResolvedValueOnce();
     const first = favorites.toggleFavorite(remote, 'wallhaven');
     const second = favorites.toggleFavorite(remote, 'wallhaven');
     await expect(first).rejects.toThrow('offline');
     await expect(second).resolves.toBe(true);
     expect(favorites.isFavorite(remote)).toBe(true);
+});
+
+test('a failed save keeps the previous star and shows a toast', async () => {
+    while (ui.getToastQueueDepth() > 0) ui.dismissCurrentToast();
+    vi.mocked(SetFavorite).mockRejectedValue(new Error('disk full'));
+    const view = render(WallpaperCard, {item, onselect: vi.fn()});
+    const heart = view.target.querySelector<HTMLButtonElement>(
+        'button[aria-label="Favorite sample"]'
+    )!;
+    heart.click();
+    await settle();
+    expect(heart.getAttribute('aria-pressed')).toBe('false');
+    expect(ui.getToastMessage()).toBe('Could not update favorites');
 });
 
 test('a failed refresh preserves favorites and offers a retry', async () => {

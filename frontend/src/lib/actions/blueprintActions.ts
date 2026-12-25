@@ -65,7 +65,10 @@ export function loadBlueprintIntoEditor(
     for (let i = 0; i < 16; i++) {
         setLockedColor(i, bp.palette.lockedColors?.includes(i) ?? false);
     }
-    noteLoaded({kind: 'blueprint', id: bp.name}, getThemeSignature());
+    noteLoaded(
+        {kind: 'blueprint', id: bp.name, file: bp.filename},
+        getThemeSignature()
+    );
     if (navigate) setActiveTab('editor');
     const skippedImages = requestedImages.length - uniqueImages.length;
     if (toast) {

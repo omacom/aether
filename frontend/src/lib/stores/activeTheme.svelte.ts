@@ -4,7 +4,12 @@
 // sort order of a blueprint survives a restart.
 import {STORAGE_KEYS} from '$lib/constants/storage';
 
-export type LibraryItemRef = {kind: 'blueprint' | 'base16'; id: string};
+// `id` is the name. `file` tells apart 2 blueprints that have the same name.
+export type LibraryItemRef = {
+    kind: 'blueprint' | 'base16';
+    id: string;
+    file?: string;
+};
 export type ApplyRecord = {appliedAt: number};
 
 function loadRecords(): Record<string, ApplyRecord> {
@@ -72,20 +77,32 @@ export function getActive(): LibraryItemRef | null {
     return active;
 }
 
-export function isActive(kind: LibraryItemRef['kind'], id: string): boolean {
-    return active?.kind === kind && active.id === id;
+export function isActive(
+    kind: LibraryItemRef['kind'],
+    id: string,
+    file?: string
+): boolean {
+    return active?.kind === kind && active.id === id && active.file === file;
 }
 
 export function getApplyRecord(name: string): ApplyRecord | undefined {
     return records[name];
 }
 
-export function forgetBlueprint(name: string): void {
-    if (active?.kind === 'blueprint' && active.id === name) active = null;
-    if (loaded?.ref.kind === 'blueprint' && loaded.ref.id === name) {
-        loaded = null;
-    }
-    if (!(name in records)) return;
+// Drops the marks of a deleted blueprint. Blueprints with the same name share
+// the apply record, so keep it while 1 of them remains.
+export function forgetBlueprint(
+    name: string,
+    file?: string,
+    nameRemains = false
+): void {
+    const deleted = (ref: LibraryItemRef) =>
+        ref.kind === 'blueprint' &&
+        ref.id === name &&
+        (file === undefined || ref.file === file);
+    if (active && deleted(active)) active = null;
+    if (loaded && deleted(loaded.ref)) loaded = null;
+    if (nameRemains || !(name in records)) return;
     const {[name]: _, ...rest} = records;
     records = rest;
     saveRecords();

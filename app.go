@@ -733,15 +733,17 @@ func (a *App) ApplyBlueprint(name string) (*theme.ApplyResult, error) {
 	return a.writer.ApplyTheme(a.state, theme.DefaultApplySettings())
 }
 
-// BlueprintExists checks whether a blueprint with the given name already exists.
+// BlueprintExists checks whether a save under this name replaces a blueprint.
+// A failed check returns false, and the save then reports the failure.
 func (a *App) BlueprintExists(name string) bool {
-	bp, _ := a.blueprints.FindByName(name)
-	return bp != nil
+	replaces, err := a.blueprints.Replaces(name)
+	return err == nil && replaces
 }
 
-// DeleteBlueprint removes a blueprint by name.
-func (a *App) DeleteBlueprint(name string) error {
-	return a.blueprints.Delete(name)
+// DeleteBlueprint removes the blueprint in this file of the blueprints folder.
+// The display name can be the same on 2 cards, so the app sends the filename.
+func (a *App) DeleteBlueprint(filename string) error {
+	return a.blueprints.DeleteFile(filename)
 }
 
 // adjustmentsFromBlueprint converts a blueprint's stored adjustments map to a
@@ -782,13 +784,14 @@ func (a *App) appOverridesFromBlueprint(bp *blueprint.Blueprint) map[string]map[
 // ---------------------------------------------------------------------------
 
 // GetFavorites returns all favorited wallpapers.
-func (a *App) GetFavorites() []favorites.Favorite {
-	return a.favorites.GetAll()
+func (a *App) GetFavorites() ([]favorites.Favorite, error) {
+	return a.favorites.List()
 }
 
-// ToggleFavorite adds or removes a favorite. Returns true if now favorited.
-func (a *App) ToggleFavorite(path, favType string, data map[string]interface{}) bool {
-	return a.favorites.Toggle(path, favType, data)
+// SetFavorite adds or removes a favorite. The app sends the state that the user
+// asked for, so a change from the command line can't reverse a click.
+func (a *App) SetFavorite(path, favType string, data map[string]interface{}, favorite bool) error {
+	return a.favorites.Set(path, favType, data, favorite)
 }
 
 // IsFavorite checks if a path is favorited.

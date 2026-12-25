@@ -58,14 +58,18 @@
         });
     });
 
-    async function handleDelete(name: string) {
+    async function handleDelete({name, filename = ''}: Blueprint) {
         try {
             const {DeleteBlueprint} = await import(
                 '../../../../bindings/aether/app'
             );
-            await DeleteBlueprint(name);
-            removeBlueprint(name);
-            forgetBlueprint(name);
+            await DeleteBlueprint(filename);
+            removeBlueprint(filename);
+            forgetBlueprint(
+                name,
+                filename,
+                getBlueprints().some(b => b.name === name)
+            );
             showToast(t('Deleted: {name}', {name}));
         } catch {
             showToast(t('Couldn’t delete that theme'));
@@ -142,7 +146,7 @@
                 blueprint={bp}
                 onedit={() => handleEdit(bp)}
                 onapply={() => applyBlueprintFromLibrary(bp)}
-                ondelete={() => handleDelete(bp.name)}
+                ondelete={() => handleDelete(bp)}
             />
         {/each}
     </div>

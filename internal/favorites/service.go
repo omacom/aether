@@ -2,10 +2,12 @@ package favorites
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
 
@@ -34,27 +36,32 @@ type localEntry struct {
 	Name string `json:"name,omitempty"`
 }
 
-// writeJSON is replaced in tests to make a save fail.
-var writeJSON = platform.WriteJSON[[]json.RawMessage]
+// Tests replace these to make a save or a hard link fail.
+var (
+	writeJSON = platform.WriteJSON[[]json.RawMessage]
+	linkFile  = os.Link
+)
+
+// errCorrupt marks a favorites file that Aether can read but can't parse.
+var errCorrupt = errors.New("the favorites file is damaged")
 
 // Service manages wallpaper favorites with JSON persistence.
 type Service struct {
 	mu         sync.RWMutex
 	configPath string
-	favorites  []json.RawMessage          // preserve original format
-	pathIndex  map[string]int             // path → index into favorites slice
-	pending    map[string]json.RawMessage // unsaved entries, nil for removals
-	unreadable bool                       // the file is there but couldn't be loaded
+	favorites  []json.RawMessage // preserve original format
+	pathIndex  map[string]int    // path → index into favorites slice
 }
 
 // NewService creates a favorites service and loads existing favorites.
 func NewService() *Service {
 	s := &Service{
 		configPath: platform.FavoritesFile(),
-		pending:    make(map[string]json.RawMessage),
 		pathIndex:  make(map[string]int),
 	}
-	s.load()
+	if err := s.load(); err != nil {
+		log.Printf("[favorites] %v", err)
+	}
 	return s
 }
 
@@ -66,40 +73,70 @@ func (s *Service) IsFavorite(path string) bool {
 	return ok
 }
 
+// List loads the saved favorites and returns them. It returns an error when the
+// file is there but Aether can't load it.
+func (s *Service) List() ([]Favorite, error) {
+	s.mu.Lock()
+	err := s.load()
+	s.mu.Unlock()
+	if err != nil {
+		return nil, err
+	}
+	return s.GetAll(), nil
+}
+
 // Toggle adds or removes a favorite, returning true if now favorited.
-func (s *Service) Toggle(path, favType string, data map[string]interface{}) bool {
+func (s *Service) Toggle(path, favType string, data map[string]interface{}) (bool, error) {
+	return s.change(path, favType, data, func(starred bool) bool { return !starred })
+}
+
+// Set adds or removes a favorite. It does nothing when the saved list already
+// has the wanted state.
+func (s *Service) Set(path, favType string, data map[string]interface{}, favorite bool) error {
+	_, err := s.change(path, favType, data, func(bool) bool { return favorite })
+	return err
+}
+
+func (s *Service) change(path, favType string, data map[string]interface{}, want func(starred bool) bool) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	// The app and the command line each have a service, so start from what's
-	// saved now rather than write back a list that misses the other's changes.
-	s.load()
-	_, starred := s.pathIndex[path]
-	var raw json.RawMessage
-	if !starred {
-		raw, _ = json.Marshal(s.buildEntry(path, favType, data))
+	// The app and the command line each have a service, so hold the lock and
+	// start from what's saved now.
+	lock, err := platform.LockDir(filepath.Dir(s.configPath))
+	if err != nil {
+		return false, err
 	}
-	s.set(path, raw)
+	defer lock.Close()
 
-	// A second toggle cancels an edit that still differs from disk.
-	if _, pending := s.pending[path]; pending {
-		delete(s.pending, path)
-	} else {
-		s.pending[path] = raw
+	// A damaged file keeps the list in memory, and the save keeps a copy of it.
+	loadErr := s.load()
+	if loadErr != nil && !errors.Is(loadErr, errCorrupt) {
+		return false, loadErr
 	}
-	s.save()
-	return !starred
-}
+	idx, starred := s.pathIndex[path]
+	favorite := want(starred)
+	if favorite == starred && loadErr == nil {
+		return favorite, nil
+	}
 
-func (s *Service) set(path string, raw json.RawMessage) {
-	if raw == nil {
-		idx := s.pathIndex[path]
-		s.favorites = append(s.favorites[:idx], s.favorites[idx+1:]...)
-		s.rebuildIndex()
-		return
+	// Change a copy, so that a failed save leaves the list as it was.
+	next := append([]json.RawMessage{}, s.favorites...)
+	if favorite && !starred {
+		raw, err := json.Marshal(s.buildEntry(path, favType, data))
+		if err != nil {
+			return false, err
+		}
+		next = append(next, raw)
+	} else if !favorite && starred {
+		next = slices.Delete(next, idx, idx+1)
 	}
-	s.pathIndex[path] = len(s.favorites)
-	s.favorites = append(s.favorites, raw)
+	if err := s.save(next, loadErr != nil); err != nil {
+		return false, fmt.Errorf("save favorites: %w", err)
+	}
+	s.favorites = next
+	s.rebuildIndex()
+	return favorite, nil
 }
 
 // GetAll returns all favorites in a standard format.
@@ -153,13 +190,18 @@ func (s *Service) Count() int {
 	return len(s.favorites)
 }
 
-func (s *Service) load() {
-	entries, err := platform.ReadJSON[[]json.RawMessage](s.configPath)
-	// One that can't be read says nothing about what was loaded before.
-	s.unreadable = err != nil && !os.IsNotExist(err)
-	if s.unreadable {
-		log.Printf("[favorites] load %s: %v", s.configPath, err)
-		return
+// load replaces the list with the saved one. It keeps the list on an error,
+// because a file that can't be loaded says nothing about the favorites.
+func (s *Service) load() error {
+	data, err := os.ReadFile(s.configPath)
+	if err != nil && !os.IsNotExist(err) {
+		return fmt.Errorf("load favorites: %w", err)
+	}
+	var entries []json.RawMessage
+	if err == nil {
+		if err := json.Unmarshal(data, &entries); err != nil {
+			return fmt.Errorf("load favorites from %s: %w: %v", s.configPath, errCorrupt, err)
+		}
 	}
 	s.favorites = nil
 	s.pathIndex = make(map[string]int)
@@ -182,50 +224,79 @@ func (s *Service) load() {
 			continue
 		}
 
-		s.set(path, raw)
-	}
-
-	// Another writer may already have saved an edit we meant to retry.
-	for path, raw := range s.pending {
-		_, starred := s.pathIndex[path]
-		if starred == (raw != nil) {
-			delete(s.pending, path)
-		} else {
-			s.set(path, raw)
+		// The first entry of a path wins, so that 1 removal removes the path.
+		if _, ok := s.pathIndex[path]; ok {
+			continue
 		}
+		s.pathIndex[path] = len(s.favorites)
+		s.favorites = append(s.favorites, raw)
 	}
+	return nil
 }
 
-func (s *Service) save() {
+func (s *Service) save(favorites []json.RawMessage, keepOld bool) error {
+	path, err := writeTarget(s.configPath)
+	if err != nil {
+		return err
+	}
+
 	var kept string
-	if s.unreadable {
-		// Keep the old inode in place until WriteJSON replaces it atomically.
-		// Link the target so the backup survives a write through a symlink.
-		target, err := filepath.EvalSymlinks(s.configPath)
+	if keepOld {
+		// Keep the old file in place until WriteJSON replaces it atomically.
+		// Keep the target so the backup survives a write through a symlink.
+		target, err := filepath.EvalSymlinks(path)
 		if err != nil {
-			log.Printf("[favorites] resolve %s: %v", s.configPath, err)
-			return
+			return err
 		}
 		kept = fmt.Sprintf("%s.unreadable-%d", target, time.Now().UnixNano())
-		if err := os.Link(target, kept); err != nil {
-			log.Printf("[favorites] keep %s: %v", target, err)
-			return
+		if err := linkFile(target, kept); err != nil {
+			// Some filesystems have no hard links. A copy keeps the same bytes.
+			if err := platform.CopyFile(target, kept); err != nil {
+				return fmt.Errorf("keep the damaged file: %w", err)
+			}
 		}
 	}
 
-	if err := writeJSON(s.configPath, s.favorites); err != nil {
-		log.Printf("[favorites] save %s: %v", s.configPath, err)
+	if err := writeJSON(path, favorites); err != nil {
 		if kept != "" {
-			if err := os.Remove(kept); err != nil {
-				log.Printf("[favorites] remove %s: %v", kept, err)
+			if removeErr := os.Remove(kept); removeErr != nil {
+				log.Printf("[favorites] remove %s: %v", kept, removeErr)
 			}
 		}
-		return
+		return err
 	}
-	clear(s.pending)
 	if kept != "" {
 		log.Printf("[favorites] kept the unreadable favorites as %s", kept)
 	}
+	return nil
+}
+
+// writeTarget follows a dangling symlink, so that a save creates its target.
+// WriteJSON handles all other paths.
+func writeTarget(path string) (string, error) {
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		return path, nil
+	}
+	// The system stops a lookup after 40 links.
+	for range 40 {
+		// Don't clean the path: ".." must apply after the links resolve.
+		dir, name := filepath.Split(path)
+		dir, err := filepath.EvalSymlinks(dir)
+		if err != nil {
+			return "", err
+		}
+		path = filepath.Join(dir, name)
+		dest, err := os.Readlink(path)
+		if err != nil {
+			// Not a link. This is the file to create.
+			return path, nil
+		}
+		if !filepath.IsAbs(dest) {
+			dest = dir + string(filepath.Separator) + dest
+		}
+		path = dest
+	}
+	return "", fmt.Errorf("too many symlinks at %s", path)
 }
 
 func (s *Service) rebuildIndex() {

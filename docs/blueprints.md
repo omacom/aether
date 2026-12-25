@@ -20,7 +20,14 @@ Legacy `iconTheme` fields in older blueprint files are ignored safely on load.
 2. Click **Save blueprint** in the top bar, or click **Save current theme** in **Library**.
 3. Enter a name and confirm.
 
-If a name matches one blueprint, Aether asks before replacing it. If several older imports share a name, saving under that name creates or updates a separate copy and leaves those imports alone. New imports get a number when the name is taken, such as `Ocean 2`.
+Aether asks before it replaces a blueprint. Names match in full, and the match ignores case. New imports get a number when the name is taken, such as `Ocean 2`.
+
+Older versions of Aether can leave 2 or more blueprints with the same name. A save under that name does not pick 1 of them. It writes the default file, such as `Ocean.json`:
+
+- If that file has the same name, Aether asks and then replaces it.
+- If not, Aether makes a new copy and keeps the old files. When `Ocean.json` holds another blueprint or does not load, the copy is `Ocean_2.json`.
+
+To delete 1 of the duplicates, use the delete button on its card in **Library**. `aether --delete-blueprint` returns an error for such a name, and the error lists the files.
 
 ## Loading and Applying Blueprints
 

@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"aether/internal/platform"
 )
@@ -176,6 +177,91 @@ func TestSaveKeepsBlueprintsThatShareAName(t *testing.T) {
 	}
 }
 
+// Replaces must agree with Save, or the app asks to override and then makes a
+// new file.
+func TestReplacesMatchesTheSave(t *testing.T) {
+	svc := newTestService(t)
+	if err := svc.Save("Ocean 2", testBlueprint()); err != nil {
+		t.Fatal(err)
+	}
+	shared := testBlueprint()
+	shared.Name = "Sky"
+	for _, file := range []string{"Sky_imported_1.json", "Sky_imported_2.json"} {
+		if err := platform.WriteJSON(filepath.Join(svc.dir, file), shared); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, tt := range []struct {
+		name string
+		want bool
+	}{
+		{"Oce", false},
+		{"ocean 2", true},
+		{"Sky", false}, // 2 old duplicates: the save makes Sky.json.
+		{"Sky", true},  // The save then replaces Sky.json.
+	} {
+		before, err := svc.LoadAll()
+		if err != nil {
+			t.Fatal(err)
+		}
+		replaces, err := svc.Replaces(tt.name)
+		if err != nil || replaces != tt.want {
+			t.Fatalf("Replaces(%q) = %v, %v; want %v", tt.name, replaces, err, tt.want)
+		}
+		if err := svc.Save(tt.name, testBlueprint()); err != nil {
+			t.Fatal(err)
+		}
+		after, err := svc.LoadAll()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if replaced := len(after) == len(before); replaced != replaces {
+			t.Fatalf("Save(%q) replaced = %v, Replaces = %v", tt.name, replaced, replaces)
+		}
+	}
+}
+
+func TestDeleteFileRemovesOneOfTwoWithTheSameName(t *testing.T) {
+	svc := newTestService(t)
+	shared := testBlueprint()
+	shared.Name = "Sky"
+	for _, file := range []string{"a.json", "b.json"} {
+		if err := platform.WriteJSON(filepath.Join(svc.dir, file), shared); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := svc.Delete("Sky"); err == nil || !strings.Contains(err.Error(), "a.json") || !strings.Contains(err.Error(), "b.json") {
+		t.Fatalf("Delete = %v, want an error that names both files", err)
+	}
+	for _, file := range []string{"", "Sky", "../blueprints/a.json", "missing.json"} {
+		if err := svc.DeleteFile(file); err == nil {
+			t.Fatalf("DeleteFile(%q) returned no error", file)
+		}
+	}
+	if err := svc.DeleteFile("b.json"); err != nil {
+		t.Fatal(err)
+	}
+	if bps, err := svc.LoadAll(); err != nil || len(bps) != 1 || bps[0].Filename != "a.json" {
+		t.Fatalf("blueprints = %+v, %v", bps, err)
+	}
+}
+
+func TestSaveDoesNotWaitForeverForTheLock(t *testing.T) {
+	svc := newTestService(t)
+	timeout := platform.LockTimeout
+	t.Cleanup(func() { platform.LockTimeout = timeout })
+	platform.LockTimeout = 50 * time.Millisecond
+
+	held, err := platform.LockDir(svc.dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer held.Close()
+	if err := svc.Save("Sky", testBlueprint()); err == nil || !strings.Contains(err.Error(), "lock") {
+		t.Fatalf("Save = %v, want a lock error", err)
+	}
+}
+
 func TestSaveKeepsBlueprintWithTheSameFileName(t *testing.T) {
 	svc := newTestService(t)
 	// Both names give Ocean-Sky.json.
@@ -195,6 +281,26 @@ func TestSaveKeepsBlueprintWithTheSameFileName(t *testing.T) {
 		if found := findNamed(bps, name); len(found) != 1 {
 			t.Errorf("found %d blueprints named %q, want 1", len(found), name)
 		}
+	}
+}
+
+func TestSaveKeepsDanglingSymlink(t *testing.T) {
+	s := newTestService(t)
+	if err := os.MkdirAll(s.dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(s.dir, "Night.json")
+	target := filepath.Join(t.TempDir(), "gone.json")
+	if err := os.Symlink(target, link); err != nil {
+		t.Fatal(err)
+	}
+
+	path, err := s.availablePath("Night", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := filepath.Join(s.dir, "Night_2.json"); path != want {
+		t.Errorf("availablePath = %q, want %q", path, want)
 	}
 }
 
@@ -295,5 +401,38 @@ func TestLoadAllIgnoresOldIconTheme(t *testing.T) {
 				t.Errorf("saved blueprint holds iconTheme: %s", saved)
 			}
 		})
+	}
+}
+
+func TestLoadExpandsShortColorsAndKeepsFile(t *testing.T) {
+	svc := newTestService(t)
+	bp := testBlueprint()
+	bp.Name = "Short"
+	bp.Palette.Colors[1] = "#f00"
+	bp.Palette.ExtendedColors = map[string]string{"accent": "#AbC", "cursor": ""}
+	bp.AppOverrides = map[string]map[string]string{"kitty": {"background": "#123"}}
+	data, err := json.Marshal(bp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(svc.dir, "short.json")
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := svc.FindByName("Short")
+	if err != nil || got == nil {
+		t.Fatalf("FindByName = %v, %v", got, err)
+	}
+	if got.Palette.Colors[1] != "#ff0000" || got.AppOverrides["kitty"]["background"] != "#112233" {
+		t.Errorf("colors %q, overrides %v", got.Palette.Colors[1], got.AppOverrides)
+	}
+	want := map[string]string{"accent": "#AAbbCC", "cursor": ""}
+	if !reflect.DeepEqual(got.Palette.ExtendedColors, want) {
+		t.Errorf("extended = %v, want %v", got.Palette.ExtendedColors, want)
+	}
+	after, err := os.ReadFile(path)
+	if err != nil || string(after) != string(data) {
+		t.Errorf("load changed the file: %v", err)
 	}
 }

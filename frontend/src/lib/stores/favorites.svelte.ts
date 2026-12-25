@@ -61,7 +61,8 @@ export function isFavorite(path: string): boolean {
     return pathSet.has(path);
 }
 
-// Adds or removes `path`; resolves to the new favorited state. `data` is
+// Adds or removes `path`; resolves to the new favorited state. The state at
+// the call is the one that the user saw, so it decides the direction. `data` is
 // only used when adding (see favorites.Service.buildEntry for the shape
 // each type accepts).
 export function toggleFavorite(
@@ -69,23 +70,22 @@ export function toggleFavorite(
     type: string,
     data: Record<string, unknown> = {}
 ): Promise<boolean> {
+    const favorite = !pathSet.has(path);
     modifiedPaths.set(path, ++mutationRevision);
     const previous = pendingToggles.get(path) ?? Promise.resolve(false);
     const metadata = {...data};
     const operation = previous
         .catch(() => false)
         .then(async () => {
-            const {ToggleFavorite} = await import(
-                '../../../bindings/aether/app'
-            );
-            const nowFavorited = await ToggleFavorite(path, type, metadata);
-            if (nowFavorited) {
+            const {SetFavorite} = await import('../../../bindings/aether/app');
+            await SetFavorite(path, type, metadata, favorite);
+            if (favorite) {
                 if (!pathSet.has(path))
                     favorites = [...favorites, {path, type, data: metadata}];
             } else {
                 favorites = favorites.filter(f => f.path !== path);
             }
-            return nowFavorited;
+            return favorite;
         });
     const queued = operation.finally(() => {
         modifiedPaths.set(path, ++mutationRevision);

@@ -14,7 +14,7 @@ func TestGitHubFavoritePreservesNameAndTypeAcrossReload(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	service := NewService()
 	path := "https://raw.githubusercontent.com/owner/repo/main/wall.png"
-	if !service.Toggle(path, "github", map[string]interface{}{"name": "wall.png"}) {
+	if added, err := service.Toggle(path, "github", map[string]interface{}{"name": "wall.png"}); !added || err != nil {
 		t.Fatal("favorite is not added")
 	}
 	loaded := NewService().GetAll()
@@ -64,7 +64,7 @@ func TestFavoritesKeepWhatAnotherProcessChanged(t *testing.T) {
 	app, cli := NewService(), NewService()
 	cli.Toggle("/cli.png", "local", nil)
 	cli.Toggle("/old.png", "local", nil)
-	if !app.Toggle("/app.png", "local", nil) {
+	if added, err := app.Toggle("/app.png", "local", nil); !added || err != nil {
 		t.Fatal("favorite is not added")
 	}
 
@@ -86,6 +86,15 @@ func TestFavoritesInMemoryOutliveAFileThatBecomesUnreadable(t *testing.T) {
 	}
 }
 
+func failSaves(t *testing.T) (restore func()) {
+	t.Helper()
+	write := writeJSON
+	restore = func() { writeJSON = write }
+	t.Cleanup(restore)
+	writeJSON = func(string, []json.RawMessage) error { return errors.New("disk full") }
+	return restore
+}
+
 func TestFavoritesInMemoryOutliveAFailedSave(t *testing.T) {
 	path := writeFavorites(t, `[{"path": "/a.png", "name": "a.png"}]`)
 	service := NewService()
@@ -94,22 +103,138 @@ func TestFavoritesInMemoryOutliveAFailedSave(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	write := writeJSON
-	t.Cleanup(func() { writeJSON = write })
-	writeJSON = func(string, []json.RawMessage) error { return errors.New("disk full") }
-	service.Toggle("/b.png", "local", nil)
+	restore := failSaves(t)
+	if _, err := service.Toggle("/b.png", "local", nil); err == nil {
+		t.Fatal("a failed save returned no error")
+	}
 	if data, err := os.ReadFile(path); err != nil || string(data) != cut {
 		t.Fatalf("after a failed save the file is %q, %v", data, err)
 	}
+	if kept, err := filepath.Glob(path + ".unreadable-*"); err != nil || len(kept) != 0 {
+		t.Fatalf("kept = %v, %v; want no file", kept, err)
+	}
 
-	writeJSON = write
+	restore()
 	service.Toggle("/c.png", "local", nil)
 	saved := NewService()
-	if saved.Count() != 3 || !saved.IsFavorite("/a.png") || !saved.IsFavorite("/b.png") {
+	if saved.Count() != 2 || !saved.IsFavorite("/a.png") || saved.IsFavorite("/b.png") {
 		t.Fatalf("favorites = %+v", saved.GetAll())
 	}
 	if kept, err := filepath.Glob(path + ".unreadable-*"); err != nil || len(kept) != 1 {
 		t.Fatalf("kept = %v, %v; want one file", kept, err)
+	}
+}
+
+func TestFailedSaveChangesNothingNowOrLater(t *testing.T) {
+	writeFavorites(t, `[{"path":"/old.png"}]`)
+	app := NewService()
+	restore := failSaves(t)
+	if _, err := app.Toggle("/added.png", "local", nil); err == nil {
+		t.Fatal("a failed add returned no error")
+	}
+	if err := app.Set("/old.png", "local", nil, false); err == nil {
+		t.Fatal("a failed removal returned no error")
+	}
+	if app.IsFavorite("/added.png") || !app.IsFavorite("/old.png") {
+		t.Fatalf("a failed save changed the list: %+v", app.GetAll())
+	}
+
+	restore()
+	app.Toggle("/next.png", "local", nil)
+	saved := NewService()
+	if saved.Count() != 2 || !saved.IsFavorite("/old.png") || !saved.IsFavorite("/next.png") {
+		t.Fatalf("favorites = %+v", saved.GetAll())
+	}
+}
+
+func TestSetKeepsTheStateThatTheUserAskedFor(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	app := NewService()
+	NewService().Toggle("/wall.png", "local", nil)
+
+	// The app still shows no star. Its click asks to add.
+	if err := app.Set("/wall.png", "local", nil, true); err != nil {
+		t.Fatal(err)
+	}
+	if saved := NewService(); saved.Count() != 1 || !saved.IsFavorite("/wall.png") {
+		t.Fatalf("favorites = %+v", saved.GetAll())
+	}
+	NewService().Toggle("/wall.png", "local", nil)
+	if err := app.Set("/wall.png", "local", nil, false); err != nil {
+		t.Fatal(err)
+	}
+	if saved := NewService(); saved.Count() != 0 {
+		t.Fatalf("favorites = %+v", saved.GetAll())
+	}
+}
+
+func TestSaveCreatesTheTargetOfADanglingSymlink(t *testing.T) {
+	for name, relative := range map[string]bool{"absolute": false, "relative": true} {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+			link := platform.FavoritesFile()
+			target := filepath.Join(filepath.Dir(link), "dotfiles", "favorites.json")
+			if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			dest := target
+			if relative {
+				dest = filepath.Join("dotfiles", "favorites.json")
+			}
+			if err := os.Symlink(dest, link); err != nil {
+				t.Fatal(err)
+			}
+
+			if _, err := NewService().Toggle("/new.png", "local", nil); err != nil {
+				t.Fatal(err)
+			}
+			if got, err := os.Readlink(link); err != nil || got != dest {
+				t.Fatalf("link = %q, %v", got, err)
+			}
+			if _, err := os.Stat(target); err != nil || !NewService().IsFavorite("/new.png") {
+				t.Fatalf("target = %v", err)
+			}
+		})
+	}
+}
+
+func TestRecoveryWithoutHardLinksKeepsTheDamagedFile(t *testing.T) {
+	const cut = `[{"path":`
+	path := writeFavorites(t, cut)
+	link := linkFile
+	t.Cleanup(func() { linkFile = link })
+	linkFile = func(string, string) error { return errors.New("operation not permitted") }
+
+	if _, err := NewService().Toggle("/new.png", "local", nil); err != nil {
+		t.Fatal(err)
+	}
+	kept, err := filepath.Glob(path + ".unreadable-*")
+	if err != nil || len(kept) != 1 {
+		t.Fatalf("kept = %v, %v; want one file", kept, err)
+	}
+	if data, err := os.ReadFile(kept[0]); err != nil || string(data) != cut {
+		t.Fatalf("kept %q, %v", data, err)
+	}
+	if !NewService().IsFavorite("/new.png") {
+		t.Fatal("favorite is not saved")
+	}
+}
+
+func TestOneToggleRemovesAPathThatTheFileHasTwoTimes(t *testing.T) {
+	writeFavorites(t, `[{"path":"/a.png"},{"path":"/b.png"},{"path":"/a.png"}]`)
+	added, err := NewService().Toggle("/a.png", "local", nil)
+	if added || err != nil {
+		t.Fatalf("Toggle = %v, %v", added, err)
+	}
+	if saved := NewService(); saved.Count() != 1 || saved.IsFavorite("/a.png") {
+		t.Fatalf("favorites = %+v", saved.GetAll())
+	}
+}
+
+func TestListReportsAFileThatDoesNotLoad(t *testing.T) {
+	writeFavorites(t, `[{"pa`)
+	if all, err := NewService().List(); err == nil {
+		t.Fatalf("List = %+v, want an error", all)
 	}
 }
 
@@ -149,49 +274,10 @@ func TestSaveLeavesDirectoryAtFavoritesPathAlone(t *testing.T) {
 	if err := os.MkdirAll(path, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	NewService().Toggle("/new.png", "local", nil)
+	if _, err := NewService().Toggle("/new.png", "local", nil); err == nil {
+		t.Fatal("a save onto a directory returned no error")
+	}
 	if info, err := os.Stat(path); err != nil || !info.IsDir() {
 		t.Fatalf("directory replaced: %v, %v", info, err)
-	}
-}
-
-func TestRetryFailedChangesAlongsideNewerFavorites(t *testing.T) {
-	writeFavorites(t, `[{"path":"/old.png"}]`)
-	app := NewService()
-	write := writeJSON
-	t.Cleanup(func() { writeJSON = write })
-	writeJSON = func(string, []json.RawMessage) error { return errors.New("disk full") }
-	app.Toggle("/added.png", "local", nil)
-	app.Toggle("/old.png", "local", nil)
-	app.Toggle("/cli.png", "local", nil)
-	app.Toggle("/cli.png", "local", nil)
-
-	writeJSON = write
-	NewService().Toggle("/cli.png", "local", nil)
-	app.Toggle("/next.png", "local", nil)
-	saved := NewService()
-	if saved.Count() != 3 || !saved.IsFavorite("/added.png") || !saved.IsFavorite("/cli.png") || !saved.IsFavorite("/next.png") {
-		t.Fatalf("favorites after retry = %+v", saved.GetAll())
-	}
-}
-
-func TestRetryRestoredFavoriteAfterCLIRemoval(t *testing.T) {
-	writeFavorites(t, `[{"path":"/old.png"}]`)
-	app := NewService()
-	write := writeJSON
-	t.Cleanup(func() { writeJSON = write })
-	fail := func(string, []json.RawMessage) error { return errors.New("disk full") }
-
-	writeJSON = fail
-	app.Toggle("/old.png", "local", nil)
-	writeJSON = write
-	NewService().Toggle("/old.png", "local", nil)
-	writeJSON = fail
-	app.Toggle("/old.png", "local", nil)
-
-	writeJSON = write
-	app.Toggle("/next.png", "local", nil)
-	if !NewService().IsFavorite("/old.png") {
-		t.Fatal("lost the star restored after the CLI removal")
 	}
 }

@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"syscall"
 	"time"
 
 	"aether/internal/platform"
@@ -88,17 +87,9 @@ func findNamed(blueprints []Blueprint, name string) []*Blueprint {
 }
 
 // A CLI import and a GUI save must choose their names and write under the same lock.
-// Closing the directory releases the lock without leaving a lock file behind.
 func (s *Service) loadForUpdate() ([]Blueprint, *os.File, error) {
-	if err := platform.EnsureDir(s.dir); err != nil {
-		return nil, nil, err
-	}
-	dir, err := os.Open(s.dir)
+	dir, err := platform.LockDir(s.dir)
 	if err != nil {
-		return nil, nil, err
-	}
-	if err := syscall.Flock(int(dir.Fd()), syscall.LOCK_EX); err != nil {
-		dir.Close()
 		return nil, nil, err
 	}
 	blueprints, err := s.LoadAll()
@@ -110,27 +101,49 @@ func (s *Service) loadForUpdate() ([]Blueprint, *os.File, error) {
 }
 
 // LoadAll skips unreadable files. Only reuse a path known to hold the requested name.
-func (s *Service) writeAvailable(stem string, bp *Blueprint, matches []*Blueprint) (string, error) {
+func (s *Service) availablePath(stem string, matches []*Blueprint) (string, error) {
 	stem = strings.NewReplacer("/", "-", " ", "-").Replace(stem)
 	path := filepath.Join(s.dir, stem+".json")
 	for i := 2; ; i++ {
 		_, err := os.Lstat(path)
-		if os.IsNotExist(err) || slices.ContainsFunc(matches, func(m *Blueprint) bool { return m.Path == path }) {
-			break
+		if os.IsNotExist(err) || holds(matches, path) {
+			return path, nil
 		}
 		if err != nil {
 			return "", err
 		}
 		path = filepath.Join(s.dir, fmt.Sprintf("%s_%d.json", stem, i))
 	}
-	if err := platform.WriteJSON(path, bp); err != nil {
-		return "", err
-	}
-	return path, nil
 }
 
-// Save replaces a single match in place. For legacy duplicates, use the default
-// filename so we never pick an arbitrary import to overwrite.
+func holds(matches []*Blueprint, path string) bool {
+	return slices.ContainsFunc(matches, func(m *Blueprint) bool { return m.Path == path })
+}
+
+// savePath returns the file that Save writes, and whether it replaces one of
+// the blueprints with this name. It replaces a single match in place. For legacy
+// duplicates, it uses the default filename so we never pick an arbitrary import
+// to overwrite.
+func (s *Service) savePath(name string, blueprints []Blueprint) (string, bool, error) {
+	matches := findNamed(blueprints, name)
+	if len(matches) == 1 {
+		return matches[0].Path, true, nil
+	}
+	path, err := s.availablePath(name, matches)
+	return path, holds(matches, path), err
+}
+
+// Replaces reports whether Save with this name replaces a blueprint.
+func (s *Service) Replaces(name string) (bool, error) {
+	blueprints, err := s.LoadAll()
+	if err != nil {
+		return false, err
+	}
+	_, replaces, err := s.savePath(name, blueprints)
+	return replaces, err
+}
+
+// Save writes a blueprint under this name. See savePath for the file.
 func (s *Service) Save(name string, bp Blueprint) error {
 	bp.Name = name
 	bp.Timestamp = time.Now().UnixMilli()
@@ -143,12 +156,11 @@ func (s *Service) Save(name string, bp Blueprint) error {
 		return err
 	}
 	defer dir.Close()
-	matches := findNamed(blueprints, name)
-	if len(matches) == 1 {
-		return platform.WriteJSON(matches[0].Path, bp)
+	path, _, err := s.savePath(name, blueprints)
+	if err != nil {
+		return err
 	}
-	_, err = s.writeAvailable(name, &bp, matches)
-	return err
+	return platform.WriteJSON(path, bp)
 }
 
 // Delete removes a blueprint by its full, case-insensitive display name.
@@ -167,10 +179,32 @@ func (s *Service) Delete(name string) error {
 		return fmt.Errorf("blueprint %q not found", name)
 	}
 	if len(matches) > 1 {
-		return fmt.Errorf("blueprint name %q is ambiguous", name)
+		files := make([]string, len(matches))
+		for i, m := range matches {
+			files[i] = m.Path
+		}
+		return fmt.Errorf("blueprint name %q is ambiguous, these files have it: %s", name, strings.Join(files, ", "))
 	}
 	if err := os.Remove(matches[0].Path); err != nil {
 		return fmt.Errorf("delete blueprint %q: %w", name, err)
+	}
+	return nil
+}
+
+// DeleteFile removes the blueprint with this filename. It accepts only the
+// filename of a blueprint that LoadAll returns.
+func (s *Service) DeleteFile(filename string) error {
+	blueprints, dir, err := s.loadForUpdate()
+	if err != nil {
+		return err
+	}
+	defer dir.Close()
+	i := slices.IndexFunc(blueprints, func(bp Blueprint) bool { return bp.Filename == filename })
+	if i < 0 {
+		return fmt.Errorf("blueprint file %q not found", filename)
+	}
+	if err := os.Remove(blueprints[i].Path); err != nil {
+		return fmt.Errorf("delete blueprint file %q: %w", filename, err)
 	}
 	return nil
 }

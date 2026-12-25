@@ -372,12 +372,46 @@ test('a delete asks first and then removes the card and its record', async () =>
 
     button(card(target, 'Aether Night'), 'Delete').click();
     await settle();
-    expect(DeleteBlueprint).toHaveBeenCalledWith('Aether Night');
+    expect(DeleteBlueprint).toHaveBeenCalledWith('Aether Night.json');
     expect(order(target)).not.toContain('Aether Night');
     expect(
         JSON.parse(localStorage.getItem(STORAGE_KEYS.blueprintApplies)!)
     ).not.toHaveProperty('Aether Night');
     expect(badges(target)).toEqual([]);
+});
+
+test('2 blueprints with the same name stay 2 separate cards', async () => {
+    const twins = [1, 2].map(seed => ({
+        ...blueprint('Twin', seed, seed * DAY),
+        filename: `twin-${seed}.json`,
+    }));
+    vi.mocked(ListBlueprints).mockResolvedValue(twins as never);
+    const {target} = await openLibrary();
+    const cards = () => [
+        ...target.querySelectorAll<HTMLElement>('[data-theme-card="Twin"]'),
+    ];
+    const within = (el: HTMLElement, label: string) =>
+        [...el.querySelectorAll('button')].find(
+            b =>
+                (b.getAttribute('aria-label') ?? b.textContent?.trim()) ===
+                label
+        )!;
+
+    within(cards()[1], 'Apply').click();
+    await settle();
+    expect(vi.mocked(ApplyTheme).mock.calls[0][0].palette).toEqual(colors(2));
+    // Only the applied card has the mark, so the other one stays usable.
+    expect(badges(target)).toEqual(['Twin']);
+    expect(within(cards()[1], 'Applied').disabled).toBe(true);
+    expect(within(cards()[0], 'Apply').disabled).toBe(false);
+
+    within(cards()[0], 'Delete Twin').click();
+    await settle();
+    within(cards()[0], 'Delete').click();
+    await settle();
+    expect(DeleteBlueprint).toHaveBeenCalledWith('twin-1.json');
+    expect(cards()).toHaveLength(1);
+    expect(within(cards()[0], 'Applied')).toBeDefined();
 });
 
 test('Cancel in the delete confirmation keeps the card', async () => {

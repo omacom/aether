@@ -60,8 +60,8 @@ async function fetchBlueprints(): Promise<void> {
     }
 }
 
-export function removeBlueprint(name: string): void {
-    blueprints = blueprints.filter(b => b.name !== name);
+export function removeBlueprint(filename: string): void {
+    blueprints = blueprints.filter(b => b.filename !== filename);
 }
 
 // The name of the blueprint that gets the focus after a save.

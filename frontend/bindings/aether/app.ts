@@ -84,7 +84,8 @@ export function ApplyWallpaperOnly(path: string): $CancellablePromise<void> {
 }
 
 /**
- * BlueprintExists checks whether a blueprint with the given name already exists.
+ * BlueprintExists checks whether a save under this name replaces a blueprint.
+ * A failed check returns false, and the save then reports the failure.
  */
 export function BlueprintExists(name: string): $CancellablePromise<boolean> {
     return $Call.ByID(1386789000, name);
@@ -172,10 +173,11 @@ export function ContrastRatio(hex1: string, hex2: string): $CancellablePromise<n
 }
 
 /**
- * DeleteBlueprint removes a blueprint by name.
+ * DeleteBlueprint removes the blueprint in this file of the blueprints folder.
+ * The display name can be the same on 2 cards, so the app sends the filename.
  */
-export function DeleteBlueprint(name: string): $CancellablePromise<void> {
-    return $Call.ByID(272176357, name);
+export function DeleteBlueprint(filename: string): $CancellablePromise<void> {
+    return $Call.ByID(272176357, filename);
 }
 
 /**
@@ -586,6 +588,14 @@ export function SetExtractionMode(mode: string): $CancellablePromise<void> {
 }
 
 /**
+ * SetFavorite adds or removes a favorite. The app sends the state that the user
+ * asked for, so a change from the command line can't reverse a click.
+ */
+export function SetFavorite(path: string, favType: string, data: { [_ in string]?: any } | null, favorite: boolean): $CancellablePromise<void> {
+    return $Call.ByID(3182990819, path, favType, data, favorite);
+}
+
+/**
  * SetWallhavenAPIKey sets the wallhaven API key for authenticated requests.
  */
 export function SetWallhavenAPIKey(key: string): $CancellablePromise<void> {
@@ -620,11 +630,4 @@ export function SyncState(req: $models.SyncStateRequest): $CancellablePromise<vo
  */
 export function ThemeFolderExists(name: string): $CancellablePromise<boolean> {
     return $Call.ByID(3620554394, name);
-}
-
-/**
- * ToggleFavorite adds or removes a favorite. Returns true if now favorited.
- */
-export function ToggleFavorite(path: string, favType: string, data: { [_ in string]?: any } | null): $CancellablePromise<boolean> {
-    return $Call.ByID(1319626997, path, favType, data);
 }
