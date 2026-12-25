@@ -31,6 +31,7 @@ func TestColorCommandsRejectInvalidHex(t *testing.T) {
 		"lighten":            func() int { return runLighten([]string{"", "50"}) },
 		"palette-from-color": func() int { return runPaletteFromColor([]string{"blue"}) },
 		"gradient start":     func() int { return runGradient([]string{"x", "#ffffff"}) },
+		"set-color":          func() int { return RunIPC([]string{"set-color", "0", "white"}) },
 		"gradient end":       func() int { return runGradient([]string{"#ffffff", "x", "--steps", "4"}) },
 	}
 	for name, run := range tests {
