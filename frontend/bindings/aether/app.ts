@@ -373,7 +373,7 @@ export function GetWallpaperTags(): $CancellablePromise<{ [_ in string]?: any } 
 
 /**
  * HandleDroppedFiles processes file paths from drag-and-drop.
- * Takes the first image file from the dropped list.
+ * Takes the first file from the dropped list that opens as an image.
  * Returns the file path if valid, error otherwise.
  */
 export function HandleDroppedFiles(paths: string[] | null): $CancellablePromise<string> {

@@ -1303,11 +1303,11 @@ func (a *App) OpenFileDialog() (string, error) {
 }
 
 // HandleDroppedFiles processes file paths from drag-and-drop.
-// Takes the first image file from the dropped list.
+// Takes the first file from the dropped list that opens as an image.
 // Returns the file path if valid, error otherwise.
 func (a *App) HandleDroppedFiles(paths []string) (string, error) {
 	for _, path := range paths {
-		if theme.IsImageFile(path) {
+		if checkImage(path) == nil {
 			return path, nil
 		}
 	}

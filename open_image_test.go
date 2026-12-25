@@ -2,6 +2,11 @@ package main
 
 import (
 	"bytes"
+	"encoding/base64"
+	"image"
+	"image/jpeg"
+	"image/png"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,11 +23,19 @@ func touch(t *testing.T, path string) string {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, []byte("x"), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte(tinyGIF), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	return path
 }
+
+// Each constant is a 1x1 image. Literal bytes register no decoder, so the tests
+// prove that the program registers each decoder.
+const (
+	tinyGIF  = "GIF89a\x01\x00\x01\x00\x00\x00\x00;"
+	tinyBMP  = "Qk06AAAAAAAAADYAAAAoAAAAAQAAAAEAAAABABgAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAD/AA=="
+	tinyWebP = "UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA"
+)
 
 // fakeHyprctl puts a hyprctl on PATH that logs its arguments and prints reply.
 // No test can reach the compositor of the person who runs it.
@@ -324,5 +337,66 @@ func TestDesktopEntryOpensImages(t *testing.T) {
 		if !wallpaper.IsImageFile("a" + ext) {
 			t.Errorf("Aether cannot open %s", ext)
 		}
+	}
+}
+
+func TestCheckImageContent(t *testing.T) {
+	dir := t.TempDir()
+	img := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	var pngData, jpegData bytes.Buffer
+	if err := png.Encode(&pngData, img); err != nil {
+		t.Fatal(err)
+	}
+	if err := jpeg.Encode(&jpegData, img, nil); err != nil {
+		t.Fatal(err)
+	}
+	decode := func(s string) []byte {
+		data, err := base64.StdEncoding.DecodeString(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return data
+	}
+	random := make([]byte, 4096)
+	rand.NewChaCha8([32]byte{}).Read(random)
+
+	app := &App{state: newSeededState()}
+	for _, tt := range []struct {
+		name  string
+		data  []byte
+		valid bool
+	}{
+		{"a.png", pngData.Bytes(), true},
+		{"a.jpg", jpegData.Bytes(), true},
+		{"a.jpeg", jpegData.Bytes(), true},
+		{"a.gif", []byte(tinyGIF), true},
+		{"a.bmp", decode(tinyBMP), true},
+		{"a.webp", decode(tinyWebP), true},
+		{"wrong.jpg", pngData.Bytes(), true},
+		{"wrong.png", decode(tinyWebP), true},
+		{"zero.jpg", nil, false},
+		{"garbage.png", random, false},
+	} {
+		path := filepath.Join(dir, tt.name)
+		if err := os.WriteFile(path, tt.data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := checkImage(path); (err == nil) != tt.valid {
+			t.Errorf("checkImage(%s) = %v, want valid %v", tt.name, err, tt.valid)
+		}
+		// An error from a drop keeps the current wallpaper.
+		if got, err := app.HandleDroppedFiles([]string{path}); (err == nil) != tt.valid || (got == path) != tt.valid {
+			t.Errorf("HandleDroppedFiles(%s) = %q, %v; want valid %v", tt.name, got, err, tt.valid)
+		}
+		if !tt.valid {
+			if resp := app.HandleIPC(ipc.Request{Cmd: "open-image", Path: path}); resp.OK || app.TakeOpenImage() != "" {
+				t.Errorf("open-image %s queued a damaged file", tt.name)
+			}
+		}
+	}
+	// A damaged file does not hide a valid file in the same drop.
+	good := filepath.Join(dir, "a.png")
+	if got, err := app.HandleDroppedFiles([]string{filepath.Join(dir, "zero.jpg"), good}); got != good || err != nil {
+		t.Errorf("mixed drop = %q, %v; want %q", got, err, good)
 	}
 }

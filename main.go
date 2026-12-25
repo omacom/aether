@@ -4,6 +4,7 @@ import (
 	"embed"
 	"errors"
 	"fmt"
+	"image"
 	"io"
 	"io/fs"
 	"os"
@@ -73,7 +74,13 @@ func checkImage(path string) error {
 	if err != nil {
 		return err
 	}
-	return f.Close()
+	defer f.Close()
+	// Read only the header, so a large image stays fast. The content sets the
+	// format, so a wrong extension is not an error.
+	if _, _, err := image.DecodeConfig(f); err != nil {
+		return errors.New("the file is damaged or is not an image")
+	}
+	return nil
 }
 
 // absolutePath resolves path against the current folder. The running window
