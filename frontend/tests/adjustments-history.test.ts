@@ -5,11 +5,11 @@ import EditorTopBar from '../src/lib/components/layout/EditorTopBar.svelte';
 import * as theme from '../src/lib/stores/theme.svelte';
 import * as history from '../src/lib/stores/history.svelte';
 import {undoAction, redoAction} from '../src/lib/actions/themeActions';
-import {AdjustPaletteColors} from '../wailsjs/go/main/App';
+import {AdjustPaletteColors} from '../bindings/aether/app';
 import {DEFAULT_ADJUSTMENTS} from '../src/lib/types/theme';
 import {button, deferred, render, settle} from './setup';
 
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     AdjustPaletteColors: vi.fn(),
     GetWallhavenConfig: vi.fn().mockResolvedValue({}),
 }));

@@ -1,11 +1,11 @@
 import {beforeEach, expect, test, vi} from 'vitest';
 import {createRawSnippet} from 'svelte';
 import FilterChip from '../src/lib/components/wallpapers/FilterChip.svelte';
-import {SearchWallhaven} from '../wailsjs/go/main/App';
-import type {wallhaven} from '../wailsjs/go/models';
+import {SearchWallhaven} from '../bindings/aether/app';
+import type * as wallhaven from '../bindings/aether/internal/wallhaven/models';
 import {button, render, settle} from './setup';
 
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     GetWallhavenConfig: vi.fn().mockResolvedValue({}),
     SetWallhavenAPIKey: vi.fn().mockResolvedValue(undefined),
     SaveWallhavenConfig: vi.fn().mockResolvedValue(undefined),

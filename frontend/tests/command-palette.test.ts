@@ -1,7 +1,7 @@
 import {beforeEach, expect, test, vi} from 'vitest';
 import {flushSync} from 'svelte';
 import Harness from './CommandPaletteHarness.svelte';
-import {ListBlueprints, ApplyTheme} from '../wailsjs/go/main/App';
+import {ListBlueprints, ApplyTheme} from '../bindings/aether/app';
 import * as theme from '../src/lib/stores/theme.svelte';
 import * as ui from '../src/lib/stores/ui.svelte';
 import {DEFAULT_ADJUSTMENTS, DEFAULT_PALETTE} from '../src/lib/types/theme';
@@ -9,7 +9,7 @@ import {loadBlueprintIntoEditor} from '../src/lib/actions/blueprintActions';
 import {buildCommands} from '../src/lib/commands/commands.svelte';
 import {button, deferred, render, settle} from './setup';
 
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     ListBlueprints: vi.fn(),
     ApplyTheme: vi.fn(),
 }));

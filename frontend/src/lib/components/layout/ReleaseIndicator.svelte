@@ -45,7 +45,7 @@
         status = 'checking';
         try {
             const {GetReleaseStatus} = await import(
-                '../../../../wailsjs/go/main/App'
+                '../../../../bindings/aether/app'
             );
             release = (await GetReleaseStatus(
                 __APP_VERSION__
@@ -67,7 +67,7 @@
         }
         try {
             const {StartUpgrade} = await import(
-                '../../../../wailsjs/go/main/App'
+                '../../../../bindings/aether/app'
             );
             await StartUpgrade();
             showToast(

@@ -3,8 +3,8 @@
 ## Requirements
 
 - **Omarchy** 4.5 or later. Aether checks `omarchy version` at startup and accepts releases from `4.5.0`, patch release candidates from `4.5.1`, release candidates from `4.6`, and `omarchy-dev` builds from `r7474`. On any other system, Aether shows a blocking message and performs no action. To update Omarchy, run `omarchy-update`.
-- **webkit2gtk-4.1** for the GUI runtime.
-- **Go** 1.25+, **Node.js** 22.22.2+ or 24.15+ LTS, and **Wails v2** when building from source.
+- **gtk4** and **webkitgtk-6.0** for the GUI runtime.
+- **Go** 1.26+ and **Node.js** 22.22.2+ or 24.15+ LTS when building from source.
 
 ## Upgrade from Aether 4
 
@@ -45,8 +45,7 @@ For `arm64`, download `aether-linux-arm64` instead.
 Install the build dependencies:
 
 ```bash
-sudo pacman -S go nodejs npm webkit2gtk-4.1
-go install github.com/wailsapp/wails/v2/cmd/wails@latest
+sudo pacman -S go nodejs npm gtk4 webkitgtk-6.0
 ```
 
 Clone and build Aether:

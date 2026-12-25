@@ -9,10 +9,10 @@ import {
     GetFavorites,
     ToggleFavorite,
     ScanLocalWallpapers,
-} from '../wailsjs/go/main/App';
+} from '../bindings/aether/app';
 import {deferred, render, settle} from './setup';
 
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     GetFavorites: vi.fn().mockResolvedValue([]),
     ToggleFavorite: vi.fn(),
     ScanLocalWallpapers: vi.fn().mockResolvedValue([]),

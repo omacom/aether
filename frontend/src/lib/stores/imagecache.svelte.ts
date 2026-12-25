@@ -46,7 +46,7 @@ export async function loadFullImage(path: string): Promise<string> {
     pending = {...pending, [path]: true};
     try {
         const {ReadImageAsDataURL} = await import(
-            '../../../wailsjs/go/main/App'
+            '../../../bindings/aether/app'
         );
         const dataUrl = await ReadImageAsDataURL(path);
         setCachedImage(path, dataUrl);
@@ -68,7 +68,7 @@ export async function loadThumbnail(path: string): Promise<string> {
     pending = {...pending, [key]: true};
     try {
         const {GetThumbnail, ReadImageAsDataURL} = await import(
-            '../../../wailsjs/go/main/App'
+            '../../../bindings/aether/app'
         );
         const thumbPath = await GetThumbnail(path);
         const dataUrl = await ReadImageAsDataURL(thumbPath);
@@ -77,7 +77,7 @@ export async function loadThumbnail(path: string): Promise<string> {
     } catch {
         try {
             const {ReadImageAsDataURL} = await import(
-                '../../../wailsjs/go/main/App'
+                '../../../bindings/aether/app'
             );
             const dataUrl = await ReadImageAsDataURL(path);
             setCachedImage(key, dataUrl);
@@ -128,7 +128,7 @@ async function fetchGitHubThumbnail(url: string): Promise<void> {
     if (remoteFailed[url]) remoteFailed = {...remoteFailed, [url]: false};
     try {
         const {GetGitHubThumbnail} = await import(
-            '../../../wailsjs/go/main/App'
+            '../../../bindings/aether/app'
         );
         const result = await GetGitHubThumbnail(url);
         if (result?.dataURL) {

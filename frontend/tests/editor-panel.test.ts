@@ -6,7 +6,7 @@ import ColorPaletteGrid from '../src/lib/components/editor/ColorPaletteGrid.svel
 import WallpaperHero from '../src/lib/components/editor/WallpaperHero.svelte';
 import * as theme from '../src/lib/stores/theme.svelte';
 import * as ui from '../src/lib/stores/ui.svelte';
-import {ExtractColors, PreviewExtractColors} from '../wailsjs/go/main/App';
+import {ExtractColors, PreviewExtractColors} from '../bindings/aether/app';
 import {
     EXTRACTION_MODES,
     EXTRACTION_MODE_CARDS,
@@ -15,7 +15,7 @@ import {
 import {DEFAULT_PALETTE} from '../src/lib/types/theme';
 import {render, settle} from './setup';
 
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     ExtractColors: vi.fn(),
     ExtractColorsFromImages: vi.fn(),
     SetExtractionMode: vi.fn(),

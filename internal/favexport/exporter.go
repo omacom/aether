@@ -3,7 +3,7 @@
 // Favorites are not necessarily files: wallhaven entries store a remote URL as
 // their path, so exporting has to fetch anything that is not on disk yet before
 // it can archive it. That makes the operation slow enough to need progress
-// reporting and cancellation, so it runs in a goroutine and emits Wails events
+// reporting and cancellation, so it runs in a goroutine and emits events
 // the same way internal/batch does.
 package favexport
 
@@ -21,9 +21,8 @@ import (
 	"sync"
 	"time"
 
+	"aether/internal/events"
 	"aether/internal/platform"
-
-	wailsrt "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // maxConcurrentDownloads bounds the fetch phase. Downloads dominate the wall
@@ -110,7 +109,7 @@ func (e *Exporter) Start(appCtx context.Context, items []Item, destDir string) (
 			e.mu.Unlock()
 			cancel()
 		}()
-		e.run(appCtx, ctx, items, zipPath)
+		e.run(ctx, items, zipPath)
 	}()
 
 	return zipPath, nil
@@ -139,32 +138,30 @@ type resolved struct {
 	skip  string
 }
 
-// run performs the export. emitCtx is the app context used for events (it must
-// stay alive after cancellation so the cancelled event still reaches the UI);
-// ctx is the cancellable one that governs the work itself.
-func (e *Exporter) run(emitCtx, ctx context.Context, items []Item, zipPath string) {
+// run performs the export until ctx is cancelled.
+func (e *Exporter) run(ctx context.Context, items []Item, zipPath string) {
 	partPath := zipPath + ".part"
 
-	results, cancelled := e.resolveAll(emitCtx, ctx, items)
+	results, cancelled := e.resolveAll(ctx, items)
 	if cancelled {
-		emit(emitCtx, "favorites-export-cancelled", nil)
+		events.Emit("favorites-export-cancelled", nil)
 		return
 	}
 
-	result, err := writeArchive(emitCtx, ctx, results, partPath, zipPath)
+	result, err := writeArchive(ctx, results, partPath, zipPath)
 	switch {
 	case errors.Is(err, context.Canceled):
-		emit(emitCtx, "favorites-export-cancelled", nil)
+		events.Emit("favorites-export-cancelled", nil)
 	case err != nil:
-		emit(emitCtx, "favorites-export-failed", map[string]interface{}{"error": err.Error()})
+		events.Emit("favorites-export-failed", map[string]interface{}{"error": err.Error()})
 	default:
-		emit(emitCtx, "favorites-export-completed", result)
+		events.Emit("favorites-export-completed", result)
 	}
 }
 
 // resolveAll turns every item into a local file path, downloading remote ones
 // with bounded concurrency. Results keep the input order.
-func (e *Exporter) resolveAll(emitCtx, ctx context.Context, items []Item) ([]resolved, bool) {
+func (e *Exporter) resolveAll(ctx context.Context, items []Item) ([]resolved, bool) {
 	results := make([]resolved, len(items))
 	sem := make(chan struct{}, maxConcurrentDownloads)
 
@@ -194,7 +191,7 @@ func (e *Exporter) resolveAll(emitCtx, ctx context.Context, items []Item) ([]res
 			progress := done
 			mu.Unlock()
 
-			emitProgress(emitCtx, "download", progress, len(items), entryLabel(item))
+			emitProgress("download", progress, len(items), entryLabel(item))
 		}(i, item)
 	}
 
@@ -241,7 +238,7 @@ type manifestEntry struct {
 
 // writeArchive streams the resolved files into a zip, writing to partPath and
 // renaming to zipPath only once the archive is complete.
-func writeArchive(emitCtx, ctx context.Context, results []resolved, partPath, zipPath string) (Result, error) {
+func writeArchive(ctx context.Context, results []resolved, partPath, zipPath string) (Result, error) {
 	out, err := os.OpenFile(partPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
 		return Result{}, fmt.Errorf("create archive: %w", err)
@@ -270,7 +267,7 @@ func writeArchive(emitCtx, ctx context.Context, results []resolved, partPath, zi
 		}
 
 		name := uniqueEntryName(entryLabel(r.item), used)
-		emitProgress(emitCtx, "archive", i+1, len(results), name)
+		emitProgress("archive", i+1, len(results), name)
 
 		if err := addFile(ctx, zw, name, r.local); err != nil {
 			return Result{}, fmt.Errorf("archive %s: %w", name, err)
@@ -466,22 +463,8 @@ func uniquePath(dir, base, ext string) (string, error) {
 	return "", fmt.Errorf("could not find an unused file name in %s", dir)
 }
 
-// emit publishes a Wails event, tolerating a context that carries no event
-// manager. Wails' getEvents log.Fatalf's in that case, which would take the
-// process down when the exporter runs outside the GUI (tests, CLI).
-func emit(ctx context.Context, event string, payload interface{}) {
-	if ctx == nil || ctx.Value("events") == nil {
-		return
-	}
-	if payload == nil {
-		wailsrt.EventsEmit(ctx, event)
-		return
-	}
-	wailsrt.EventsEmit(ctx, event, payload)
-}
-
-func emitProgress(ctx context.Context, phase string, index, total int, name string) {
-	emit(ctx, "favorites-export-progress", map[string]interface{}{
+func emitProgress(phase string, index, total int, name string) {
+	events.Emit("favorites-export-progress", map[string]interface{}{
 		"phase": phase,
 		"index": index,
 		"total": total,

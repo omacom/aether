@@ -1,10 +1,10 @@
 import {beforeEach, expect, test, vi} from 'vitest';
 import {flushSync} from 'svelte';
-import {SearchWallhaven} from '../wailsjs/go/main/App';
-import type {wallhaven} from '../wailsjs/go/models';
+import {SearchWallhaven} from '../bindings/aether/app';
+import type * as wallhaven from '../bindings/aether/internal/wallhaven/models';
 import {button, deferred, render, settle} from './setup';
 
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     GetWallhavenConfig: vi.fn().mockResolvedValue({sorting: 'favorites'}),
     SetWallhavenAPIKey: vi.fn().mockResolvedValue(undefined),
     SearchWallhaven: vi.fn(),

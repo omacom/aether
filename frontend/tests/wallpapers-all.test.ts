@@ -12,14 +12,14 @@ import {
     ListGitHubImages,
     ScanLocalWallpapers,
     SearchWallhaven,
-} from '../wailsjs/go/main/App';
+} from '../bindings/aether/app';
 import {button, render, settle as settleOnce} from './setup';
 
 async function settle() {
     for (let i = 0; i < 4; i++) await settleOnce();
 }
 
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     SearchWallhaven: vi.fn(),
     ListGitHubImages: vi.fn(),
     ScanLocalWallpapers: vi.fn(),

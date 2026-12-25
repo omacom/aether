@@ -11,8 +11,8 @@
         OpenExternalImportInEditor,
         CancelExternalImport,
         GetPendingExternalImport,
-    } from '../../../wailsjs/go/main/App';
-    import {EventsOn} from '../../../wailsjs/runtime/runtime';
+    } from '../../../bindings/aether/app';
+    import {Events} from '@wailsio/runtime';
     import {onMount} from 'svelte';
     import {t} from '$lib/i18n/i18n.svelte';
 
@@ -39,7 +39,8 @@
     onMount(() => {
         // The backend emits this on startup when a staged file is present,
         // and on each IPC pending-import while the GUI is already running.
-        const cleanup = EventsOn('external-import-requested', (p: Preview) => {
+        const cleanup = Events.On('external-import-requested', event => {
+            const p = event.data as Preview;
             preview = p;
             primeWallpaper(p);
         });

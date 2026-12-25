@@ -52,6 +52,7 @@ Comment[zh_CN]=桌面主题定制应用
 Comment[zh_TW]=桌面主題自訂應用程式
 Exec=aether
 Icon=aether
+StartupWMClass=li.oever.aether
 Type=Application
 Categories=Utility;Settings;
 Keywords=theme;wallpaper;colors;

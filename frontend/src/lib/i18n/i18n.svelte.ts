@@ -173,15 +173,15 @@ export async function setLanguage(code: string): Promise<void> {
  */
 export async function initI18n(): Promise<void> {
     try {
-        const {GetLanguage} = await import('../../../wailsjs/go/main/App');
+        const {GetLanguage} = await import('../../../bindings/aether/app');
         await setLanguage(await GetLanguage());
     } catch {
         // English.
     }
     try {
-        const {EventsOn} = await import('../../../wailsjs/runtime/runtime');
-        EventsOn('language-changed', (code: string) => {
-            void setLanguage(code);
+        const {Events} = await import('@wailsio/runtime');
+        Events.On('language-changed', event => {
+            void setLanguage(event.data as string);
         });
     } catch {
         // No live switch.

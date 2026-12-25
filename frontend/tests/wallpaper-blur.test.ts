@@ -1,13 +1,13 @@
 import {beforeEach, expect, test, vi} from 'vitest';
 import WallpaperHero from '../src/lib/components/editor/WallpaperHero.svelte';
 import * as theme from '../src/lib/stores/theme.svelte';
-import {BlurWallpaper} from '../wailsjs/go/main/App';
+import {BlurWallpaper} from '../bindings/aether/app';
 import {undoAction, redoAction} from '../src/lib/actions/themeActions';
 import {loadBlueprintIntoEditor} from '../src/lib/actions/blueprintActions';
 import {DEFAULT_PALETTE} from '../src/lib/types/theme';
 import {deferred, render, settle} from './setup';
 
-vi.mock('../wailsjs/go/main/App', () => ({BlurWallpaper: vi.fn()}));
+vi.mock('../bindings/aether/app', () => ({BlurWallpaper: vi.fn()}));
 vi.mock('../src/lib/stores/imagecache.svelte', () => ({
     getCachedFullImage: (path: string) => path,
     loadFullImage: vi.fn(),

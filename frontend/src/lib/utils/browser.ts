@@ -1,9 +1,7 @@
 export async function openURL(url: string): Promise<void> {
     try {
-        const {BrowserOpenURL} = await import(
-            '../../../wailsjs/runtime/runtime'
-        );
-        BrowserOpenURL(url);
+        const {Browser} = await import('@wailsio/runtime');
+        await Browser.OpenURL(url);
     } catch {}
 }
 

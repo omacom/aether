@@ -1,14 +1,15 @@
 // The Library lists. The top bar, the tab counts, the cards and the Save
 // dialog share them, so a save or a delete shows everywhere at once.
 import type {Blueprint} from '$lib/types/theme';
-import type {base16, omarchy} from '../../../wailsjs/go/models';
+import type * as base16 from '../../../bindings/aether/internal/base16/models';
+import type * as omarchy from '../../../bindings/aether/internal/omarchy/models';
 
 // The 3 lists load together at the start of the Library. They share 1 import
 // of the bindings.
-let appModule: Promise<typeof import('../../../wailsjs/go/main/App')> | null =
+let appModule: Promise<typeof import('../../../bindings/aether/app')> | null =
     null;
 function loadApp() {
-    appModule ??= import('../../../wailsjs/go/main/App');
+    appModule ??= import('../../../bindings/aether/app');
     return appModule;
 }
 

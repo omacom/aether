@@ -26,7 +26,7 @@
     import LoadingState from '$lib/components/shared/LoadingState.svelte';
     import ViewHeader from '$lib/components/shared/ViewHeader.svelte';
     import ImagePreview from '$lib/components/shared/ImagePreview.svelte';
-    import type {githubsource} from '../../../../wailsjs/go/models';
+    import type * as githubsource from '../../../../bindings/aether/internal/githubsource/models';
     import {showToast} from '$lib/stores/ui.svelte';
     import {loadFullImage} from '$lib/stores/imagecache.svelte';
     import {
@@ -205,7 +205,7 @@
         previewSrc = '';
         try {
             const {DownloadWallpaper} = await import(
-                '../../../../wailsjs/go/main/App'
+                '../../../../bindings/aether/app'
             );
             const path = await DownloadWallpaper(image.url);
             const source = await loadFullImage(path);

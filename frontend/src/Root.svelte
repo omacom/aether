@@ -3,7 +3,7 @@
     import UnsupportedScreen from '$lib/components/screens/UnsupportedScreen.svelte';
     import {UNREADABLE_LINES, supportLines} from '$lib/constants/support';
     import {initI18n} from '$lib/i18n/i18n.svelte';
-    import {GetSupportStatus} from '../wailsjs/go/main/App';
+    import {GetSupportStatus} from '../bindings/aether/app';
 
     interface Blocked {
         state: string;
@@ -53,8 +53,8 @@
 
         blocked = next;
         try {
-            const {WindowShow} = await import('../wailsjs/runtime/runtime');
-            WindowShow();
+            const {Window} = await import('@wailsio/runtime');
+            await Window.Show();
         } catch {}
     });
 </script>

@@ -9,7 +9,7 @@ import * as history from '../src/lib/stores/history.svelte';
 import {undoAction, redoAction} from '../src/lib/actions/themeActions';
 import {render, settle} from './setup';
 
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     GetTemplateColors: vi
         .fn()
         .mockResolvedValue({kitty: ['background', 'foreground']}),

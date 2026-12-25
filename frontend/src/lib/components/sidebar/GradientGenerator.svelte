@@ -12,7 +12,7 @@
     async function generatePreview() {
         try {
             const {GenerateGradient} = await import(
-                '../../../../wailsjs/go/main/App'
+                '../../../../bindings/aether/app'
             );
             preview = await GenerateGradient(startColor, endColor);
         } catch {

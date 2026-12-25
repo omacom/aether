@@ -5,7 +5,7 @@ import {resetPreviews} from '../src/lib/stores/previews.svelte';
 import {render, settle} from './setup';
 
 const GetDominantColors = vi.fn();
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     GetDominantColors: (...args: unknown[]) => GetDominantColors(...args),
 }));
 

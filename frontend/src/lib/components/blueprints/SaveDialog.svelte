@@ -1,6 +1,6 @@
 <script lang="ts">
     import {onDestroy} from 'svelte';
-    import type {main} from '../../../../wailsjs/go/models';
+    import type * as main from '../../../../bindings/aether/models';
     import {showToast} from '$lib/stores/ui.svelte';
     import {
         getPalette,
@@ -102,7 +102,7 @@
         pendingSave = request;
         try {
             const {BlueprintExists} = await import(
-                '../../../../wailsjs/go/main/App'
+                '../../../../bindings/aether/app'
             );
             if (id !== requestId || !open) return;
             const exists = await BlueprintExists(request.name);
@@ -128,7 +128,7 @@
     async function doSave(request: main.SaveBlueprintRequest, id: number) {
         try {
             const {SaveBlueprint} = await import(
-                '../../../../wailsjs/go/main/App'
+                '../../../../bindings/aether/app'
             );
             if (id !== requestId || !open) return;
             await SaveBlueprint(request);

@@ -13,10 +13,10 @@ export function loadTemplateColors(): Promise<Record<string, string[]>> {
     pending = (async () => {
         try {
             const {GetTemplateColors} = await import(
-                '../../../wailsjs/go/main/App'
+                '../../../bindings/aether/app'
             );
             const result = await GetTemplateColors();
-            colors = result || {};
+            colors = (result || {}) as Record<string, string[]>;
             loaded = true;
         } catch {
             // Callers fall back to an empty map.

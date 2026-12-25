@@ -9,7 +9,7 @@ import {formatSavedAgo} from '../src/lib/utils/format';
 import {DEFAULT_PALETTE} from '../src/lib/types/theme';
 import {render, settle} from './setup';
 
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     GetCachedThumbnail: vi.fn().mockResolvedValue(''),
 }));
 

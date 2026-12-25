@@ -6,15 +6,15 @@ import * as wallpapers from '../src/lib/stores/wallpapers.svelte';
 import {resetPreviews} from '../src/lib/stores/previews.svelte';
 import {resetWallhavenTags} from '../src/lib/stores/wallhaventags.svelte';
 import {fromFavorite, fromWallhaven} from '../src/lib/utils/wallpaper-items';
-import type {wallhaven} from '../wailsjs/go/models';
-import {GetWallhavenTags} from '../wailsjs/go/main/App';
+import type * as wallhaven from '../bindings/aether/internal/wallhaven/models';
+import {GetWallhavenTags} from '../bindings/aether/app';
 import {render, settle as settleOnce} from './setup';
 
 async function settle() {
     for (let i = 0; i < 6; i++) await settleOnce();
 }
 
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     GetWallhavenTags: vi.fn(),
     PreviewExtractColors: vi.fn().mockRejectedValue('skip'),
     CacheWallhavenThumbnail: vi.fn().mockRejectedValue('skip'),

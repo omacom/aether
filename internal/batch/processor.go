@@ -4,9 +4,8 @@ import (
 	"context"
 	"sync"
 
+	"aether/internal/events"
 	"aether/internal/extraction"
-
-	wailsrt "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // MaxBatchSize is the maximum number of wallpapers per batch.
@@ -33,7 +32,7 @@ func NewProcessor() *Processor {
 	return &Processor{}
 }
 
-// Start begins sequential extraction, emitting Wails events per item.
+// Start begins sequential extraction, emitting events per item.
 func (p *Processor) Start(appCtx context.Context, paths []string, lightMode bool) {
 	p.mu.Lock()
 	if p.running {
@@ -61,12 +60,12 @@ func (p *Processor) Start(appCtx context.Context, paths []string, lightMode bool
 		for i, path := range paths {
 			select {
 			case <-ctx.Done():
-				wailsrt.EventsEmit(appCtx, "batch-cancelled")
+				events.Emit("batch-cancelled", nil)
 				return
 			default:
 			}
 
-			wailsrt.EventsEmit(appCtx, "batch-item-started", map[string]interface{}{
+			events.Emit("batch-item-started", map[string]interface{}{
 				"index": i, "path": path, "total": len(paths),
 			})
 
@@ -80,10 +79,10 @@ func (p *Processor) Start(appCtx context.Context, paths []string, lightMode bool
 			}
 			results = append(results, result)
 
-			wailsrt.EventsEmit(appCtx, "batch-item-completed", result)
+			events.Emit("batch-item-completed", result)
 		}
 
-		wailsrt.EventsEmit(appCtx, "batch-completed", results)
+		events.Emit("batch-completed", results)
 	}()
 }
 

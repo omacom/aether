@@ -10,7 +10,7 @@ import {
 import {DEFAULT_FILTERS, type Filters} from '../src/lib/utils/canvas-filters';
 import type {Blueprint} from '../src/lib/types/theme';
 
-vi.mock('../wailsjs/go/main/App', () => ({
+vi.mock('../bindings/aether/app', () => ({
     GetWallhavenConfig: vi.fn().mockResolvedValue({}),
 }));
 

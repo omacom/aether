@@ -114,7 +114,7 @@
     async function resolvePreviewSrc(fav: Favorite): Promise<string> {
         if (fav.type === 'github') {
             const {DownloadWallpaper} = await import(
-                '../../../../wailsjs/go/main/App'
+                '../../../../bindings/aether/app'
             );
             return loadFullImage(await DownloadWallpaper(fav.path));
         }

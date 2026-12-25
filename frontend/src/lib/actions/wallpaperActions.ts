@@ -25,7 +25,7 @@ function downloadFailure(item: WallpaperItem): string {
 // The local path of an item. A remote item downloads first.
 async function resolveLocalPath(item: WallpaperItem): Promise<string> {
     if (!item.remote) return item.path;
-    const {DownloadWallpaper} = await import('../../../wailsjs/go/main/App');
+    const {DownloadWallpaper} = await import('../../../bindings/aether/app');
     return DownloadWallpaper(item.path);
 }
 
