@@ -33,6 +33,9 @@ func TestListBlueprintsIncludesExtendedColors(t *testing.T) {
 	if len(blueprints) != 1 {
 		t.Fatalf("blueprint count = %d, want 1", len(blueprints))
 	}
+	if got := blueprints[0]["filename"]; got != "distinct-accent.json" {
+		t.Errorf("filename = %v, want distinct-accent.json", got)
+	}
 	palette, ok := blueprints[0]["palette"].(map[string]interface{})
 	if !ok {
 		t.Fatalf("palette has type %T, want map[string]interface{}", blueprints[0]["palette"])

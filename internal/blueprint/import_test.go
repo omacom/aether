@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -357,6 +358,75 @@ func TestImportJSONRejectsTemplateInjection(t *testing.T) {
 
 	if _, err := ImportJSON(path); err == nil {
 		t.Fatal("ImportJSON() accepted a non-color template payload")
+	}
+}
+
+func TestSaveImportedKeepsNamesUnique(t *testing.T) {
+	svc := newTestService(t)
+	for i, tt := range []struct{ name, want string }{
+		{"Ocean", "Ocean"},
+		{"ocean", "ocean 2"},
+		{"Ocean", "Ocean 3"},
+	} {
+		bp := testBlueprint()
+		bp.Name = tt.name
+		bp.Palette.Colors[1] = fmt.Sprintf("#%06x", i)
+		if _, err := SaveImported(&bp); err != nil {
+			t.Fatal(err)
+		}
+		if bp.Name != tt.want {
+			t.Fatalf("import %d has the name %q, want %q", i+1, bp.Name, tt.want)
+		}
+		found, err := svc.FindByName(tt.want)
+		if err != nil || found == nil || found.Palette.Colors[1] != bp.Palette.Colors[1] {
+			t.Fatalf("FindByName(%q) = %+v, %v; want import %d", tt.want, found, err, i+1)
+		}
+	}
+}
+
+func TestConcurrentImportsKeepEveryBlueprint(t *testing.T) {
+	svc := newTestService(t)
+	const count = 12
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for range count {
+		wg.Go(func() {
+			bp := testBlueprint()
+			bp.Name = "Ocean"
+			<-start
+			if _, err := SaveImported(&bp); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	close(start)
+	wg.Wait()
+
+	bps, err := svc.LoadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := make(map[string]bool)
+	for _, bp := range bps {
+		names[bp.Name] = true
+	}
+	if len(names) != count {
+		t.Fatalf("%d imports left %d files with %d distinct names", count, len(bps), len(names))
+	}
+}
+
+func TestSaveImportedKeepsEveryFile(t *testing.T) {
+	svc := newTestService(t)
+	// The third one becomes "Ocean 2", which gives the same file name as "Ocean-2".
+	for _, name := range []string{"Ocean", "Ocean-2", "Ocean"} {
+		bp := testBlueprint()
+		bp.Name = name
+		if _, err := SaveImported(&bp); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if bps, err := svc.LoadAll(); err != nil || len(bps) != 3 {
+		t.Fatalf("three imports left %d blueprints, %v", len(bps), err)
 	}
 }
 

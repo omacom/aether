@@ -10,7 +10,6 @@ import (
 
 	"aether/internal/color"
 	"aether/internal/omarchy"
-	"aether/internal/platform"
 	"aether/internal/wallpaper"
 )
 
@@ -314,18 +313,20 @@ func extractNameFromURL(url string) string {
 	return "imported_blueprint"
 }
 
-// SaveImported saves an imported blueprint to the blueprints directory.
+// SaveImported saves an imported blueprint to the blueprints directory. When
+// its name is taken, the import gets the next free one, such as "Ocean 2".
 func SaveImported(bp *Blueprint) (string, error) {
-	dir := platform.BlueprintDir()
-	_ = platform.EnsureDir(dir)
-
-	safeName := strings.ReplaceAll(bp.Name, "/", "-")
-	safeName = strings.ReplaceAll(safeName, " ", "-")
-	filename := fmt.Sprintf("%s_imported_%d.json", safeName, time.Now().Unix())
-	path := filepath.Join(dir, filename)
-
-	if err := platform.WriteJSON(path, bp); err != nil {
+	svc := NewService()
+	blueprints, dir, err := svc.loadForUpdate()
+	if err != nil {
 		return "", err
 	}
-	return path, nil
+	defer dir.Close()
+	name := bp.Name
+	for i := 2; len(findNamed(blueprints, bp.Name)) > 0; i++ {
+		bp.Name = fmt.Sprintf("%s %d", name, i)
+	}
+
+	stem := fmt.Sprintf("%s_imported_%d", bp.Name, time.Now().Unix())
+	return svc.writeAvailable(stem, bp, nil)
 }

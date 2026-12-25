@@ -8,6 +8,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"aether/internal/platform"
 )
 
 func TestLoadAllJSON(t *testing.T) {
@@ -117,6 +119,96 @@ func TestFindByNameRetainsFuzzyLookup(t *testing.T) {
 	bp, err := svc.FindByName("night")
 	if err != nil || bp == nil || bp.Name != "Night Sky" {
 		t.Fatalf("fuzzy lookup = %+v, %v", bp, err)
+	}
+}
+
+func TestSaveReplacesImportedBlueprint(t *testing.T) {
+	svc := newTestService(t)
+	imported := testBlueprint()
+	imported.Name = "Ocean"
+	if _, err := SaveImported(&imported); err != nil {
+		t.Fatal(err)
+	}
+	edited := testBlueprint()
+	edited.Palette.Colors[0] = "#654321"
+	if err := svc.Save("Ocean", edited); err != nil {
+		t.Fatal(err)
+	}
+	bps, err := svc.LoadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(bps) != 1 || bps[0].Palette.Colors[0] != "#654321" {
+		t.Fatalf("saving over an import left %d blueprints: %+v", len(bps), bps)
+	}
+}
+
+func TestSaveKeepsBlueprintsThatShareAName(t *testing.T) {
+	svc := newTestService(t)
+	if err := svc.Save("Ocean-Sky", testBlueprint()); err != nil {
+		t.Fatal(err)
+	}
+	shared := testBlueprint()
+	shared.Name = "Ocean Sky"
+	for _, file := range []string{"Ocean_imported_1.json", "Ocean_imported_2.json"} {
+		if err := platform.WriteJSON(filepath.Join(svc.dir, file), shared); err != nil {
+			t.Fatal(err)
+		}
+	}
+	edited := testBlueprint()
+	for _, color := range []string{"#112233", "#654321"} {
+		edited.Palette.Colors[0] = color
+		if err := svc.Save(shared.Name, edited); err != nil {
+			t.Fatal(err)
+		}
+	}
+	bps, err := svc.LoadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, bp := range bps {
+		if changed := bp.Palette.Colors[0] == "#654321"; changed != (bp.Filename == "Ocean-Sky_2.json") {
+			t.Errorf("saving a shared name changed the wrong file: %s, changed %v", bp.Filename, changed)
+		}
+	}
+	if len(bps) != 4 {
+		t.Errorf("found %d blueprints, want 4", len(bps))
+	}
+}
+
+func TestSaveKeepsBlueprintWithTheSameFileName(t *testing.T) {
+	svc := newTestService(t)
+	// Both names give Ocean-Sky.json.
+	names := []string{"Ocean-Sky", "Ocean Sky"}
+	for range 2 {
+		for _, name := range names {
+			if err := svc.Save(name, testBlueprint()); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	bps, err := svc.LoadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range names {
+		if found := findNamed(bps, name); len(found) != 1 {
+			t.Errorf("found %d blueprints named %q, want 1", len(found), name)
+		}
+	}
+}
+
+func TestSavePreservesUnreadableBlueprint(t *testing.T) {
+	svc := newTestService(t)
+	path := filepath.Join(svc.dir, "Ocean-Sky.json")
+	if err := os.WriteFile(path, []byte("{"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.Save("Ocean Sky", testBlueprint()); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(path); err != nil || string(data) != "{" {
+		t.Fatalf("saving replaced an unrecognized file: %q, %v", data, err)
 	}
 }
 
