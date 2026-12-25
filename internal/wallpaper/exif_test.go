@@ -93,6 +93,40 @@ func TestReadJPEGOrientationStops(t *testing.T) {
 	}
 }
 
+func TestReadJPEGOrientationLargeSegment(t *testing.T) {
+	soi := []byte{0xFF, 0xD8, 0xFF, 0xD9}
+
+	// A tag near the start: the rest of the segment is not read.
+	early := append(exifPayload(binary.LittleEndian, 6), make([]byte, 60000)...)
+	r := &countingReader{r: bytes.NewReader(withAPP1(soi, early))}
+	if got := readJPEGOrientation(r); got != 6 || r.n > 8192 {
+		t.Errorf("early tag: orientation %d after %d bytes; want 6 after at most 8192", got, r.n)
+	}
+
+	// An IFD behind the first part.
+	late := binary.LittleEndian.AppendUint32([]byte("Exif\x00\x00II*\x00"), 50000)
+	late = append(late, make([]byte, 50000-8)...)
+	late = append(late, exifPayload(binary.LittleEndian, 8)[14:]...)
+	if got := readJPEGOrientation(bytes.NewReader(withAPP1(soi, late))); got != 8 {
+		t.Errorf("late IFD = %d, want 8", got)
+	}
+	cut := withAPP1(soi, late)
+	if got := readJPEGOrientation(bytes.NewReader(cut[:20000])); got != 1 {
+		t.Errorf("cut late IFD = %d, want 1", got)
+	}
+
+	// A large segment without the tag, then the segment with the tag.
+	for name, first := range map[string][]byte{
+		"XMP":          make([]byte, 60000),
+		"EXIF, no tag": append([]byte("Exif\x00\x00"), make([]byte, 60000)...),
+	} {
+		data := withAPP1(soi, first, exifPayload(binary.BigEndian, 3))
+		if got := readJPEGOrientation(bytes.NewReader(data)); got != 3 {
+			t.Errorf("%s first = %d, want 3", name, got)
+		}
+	}
+}
+
 func FuzzReadJPEGOrientation(f *testing.F) {
 	soi := []byte{0xFF, 0xD8, 0xFF, 0xD9}
 	f.Add(withAPP1(soi, exifPayload(binary.LittleEndian, 6)))

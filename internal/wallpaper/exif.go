@@ -2,6 +2,7 @@ package wallpaper
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/binary"
 	"image"
 	"io"
@@ -11,6 +12,9 @@ import (
 // maxExifScan limits the header bytes that the EXIF search reads. EXIF data
 // is near the start of a JPEG file.
 const maxExifScan = 1 << 20
+
+// exifHeader starts an APP1 payload that has EXIF data.
+const exifHeader = "Exif\x00\x00"
 
 // Orientation returns the EXIF orientation of the JPEG file at path, from 1 to
 // 8. It returns 1 for a file of another type, a file without the tag, damaged
@@ -70,13 +74,26 @@ func readJPEGOrientation(r io.Reader) int {
 			}
 			continue
 		}
-		app1 := make([]byte, size) // At most 65533 bytes.
-		if _, err := io.ReadFull(br, app1); err != nil {
+		// The tag is usually near the start of the segment. Read the full
+		// segment only when the first part is EXIF data without the tag.
+		head, err := br.Peek(min(size, br.Size()))
+		if err != nil {
 			return 1
 		}
-		// XMP also uses APP1, so continue after a segment without the tag.
-		if orientation := parseExifOrientation(app1); orientation != 0 {
+		orientation := parseExifOrientation(head)
+		if orientation == 0 && size > len(head) && bytes.HasPrefix(head, []byte(exifHeader)) {
+			app1 := make([]byte, size) // At most 65533 bytes.
+			if _, err := io.ReadFull(br, app1); err != nil {
+				return 1
+			}
+			orientation, size = parseExifOrientation(app1), 0
+		}
+		if orientation != 0 {
 			return orientation
+		}
+		// XMP also uses APP1, so continue after a segment without the tag.
+		if _, err := br.Discard(size); err != nil {
+			return 1
 		}
 	}
 }
@@ -84,7 +101,7 @@ func readJPEGOrientation(r io.Reader) int {
 // parseExifOrientation returns the orientation tag of an APP1 payload, or 0
 // when the payload is not EXIF data or has no valid tag.
 func parseExifOrientation(app1 []byte) int {
-	if len(app1) < 14 || string(app1[:6]) != "Exif\x00\x00" {
+	if len(app1) < 14 || !bytes.HasPrefix(app1, []byte(exifHeader)) {
 		return 0
 	}
 	tiff := app1[6:]
