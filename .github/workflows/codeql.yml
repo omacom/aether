@@ -35,6 +35,7 @@ jobs:
         uses: actions/setup-go@v6
         with:
           go-version: '1.26'
+          check-latest: true
 
       - name: Set up Node.js
         if: matrix.language == 'go'
