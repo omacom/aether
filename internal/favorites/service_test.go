@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"aether/internal/platform"
@@ -228,6 +229,28 @@ func TestOneToggleRemovesAPathThatTheFileHasTwoTimes(t *testing.T) {
 	}
 	if saved := NewService(); saved.Count() != 1 || saved.IsFavorite("/a.png") {
 		t.Fatalf("favorites = %+v", saved.GetAll())
+	}
+}
+
+func TestChangeKeepsTheListAndTheIndexInStep(t *testing.T) {
+	// The second entry is a string that holds JSON.
+	writeFavorites(t, `[{"path":"/a.png","name":"a"},"{\"path\":\"/b.png\"}",null,{"path":"/c.png","id":"c"}]`)
+	service := NewService()
+	if service.Count() != 3 {
+		t.Fatalf("favorites = %+v", service.GetAll())
+	}
+	for _, path := range []string{"/b.png", "/d.png"} {
+		if _, err := service.Toggle(path, "local", nil); err != nil {
+			t.Fatal(err)
+		}
+		saved := NewService()
+		if !reflect.DeepEqual(service.pathIndex, saved.pathIndex) {
+			t.Fatalf("index = %v, want %v", service.pathIndex, saved.pathIndex)
+		}
+		all, err := saved.List()
+		if err != nil || !reflect.DeepEqual(all, service.GetAll()) {
+			t.Fatalf("List = %+v, %v; want %+v", all, err, service.GetAll())
+		}
 	}
 }
 

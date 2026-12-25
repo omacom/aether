@@ -53,16 +53,30 @@ type Service struct {
 	pathIndex  map[string]int    // path → index into favorites slice
 }
 
-// NewService creates a favorites service and loads existing favorites.
-func NewService() *Service {
-	s := &Service{
+// New creates a favorites service that has not loaded the saved list. Use it
+// when the next call is Load, List, Toggle or Set, because each one loads it.
+func New() *Service {
+	return &Service{
 		configPath: platform.FavoritesFile(),
 		pathIndex:  make(map[string]int),
 	}
-	if err := s.load(); err != nil {
+}
+
+// NewService creates a favorites service and loads existing favorites.
+func NewService() *Service {
+	s := New()
+	if err := s.Load(); err != nil {
 		log.Printf("[favorites] %v", err)
 	}
 	return s
+}
+
+// Load loads the saved favorites. It returns an error when the file is there
+// but Aether can't load it.
+func (s *Service) Load() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.load(nil)
 }
 
 // IsFavorite checks if a path is favorited.
@@ -77,12 +91,15 @@ func (s *Service) IsFavorite(path string) bool {
 // file is there but Aether can't load it.
 func (s *Service) List() ([]Favorite, error) {
 	s.mu.Lock()
-	err := s.load()
-	s.mu.Unlock()
-	if err != nil {
+	defer s.mu.Unlock()
+
+	var result []Favorite
+	if err := s.load(func(path string, obj map[string]interface{}) {
+		result = append(result, newFavorite(path, obj))
+	}); err != nil {
 		return nil, err
 	}
-	return s.GetAll(), nil
+	return result, nil
 }
 
 // Toggle adds or removes a favorite, returning true if now favorited.
@@ -110,7 +127,7 @@ func (s *Service) change(path, favType string, data map[string]interface{}, want
 	defer lock.Close()
 
 	// A damaged file keeps the list in memory, and the save keeps a copy of it.
-	loadErr := s.load()
+	loadErr := s.load(nil)
 	if loadErr != nil && !errors.Is(loadErr, errCorrupt) {
 		return false, loadErr
 	}
@@ -135,7 +152,16 @@ func (s *Service) change(path, favType string, data map[string]interface{}, want
 		return false, fmt.Errorf("save favorites: %w", err)
 	}
 	s.favorites = next
-	s.rebuildIndex()
+	if favorite && !starred {
+		s.pathIndex[path] = len(next) - 1
+	} else if !favorite && starred {
+		delete(s.pathIndex, path)
+		for other, i := range s.pathIndex {
+			if i > idx {
+				s.pathIndex[other] = i - 1
+			}
+		}
+	}
 	return favorite, nil
 }
 
@@ -156,31 +182,36 @@ func (s *Service) GetAll() []Favorite {
 			continue
 		}
 
-		fav := Favorite{Path: path, Data: make(map[string]interface{})}
-
-		if obj["type"] == "github" {
-			fav.Type = "github"
-			fav.Data["name"] = obj["name"]
-		} else if _, ok := obj["id"]; ok {
-			// Wallhaven format
-			fav.Type = "wallhaven"
-			fav.Data["id"] = obj["id"]
-			fav.Data["resolution"] = obj["resolution"]
-			fav.Data["file_size"] = obj["file_size"]
-			if thumbs, ok := obj["thumbs"].(map[string]interface{}); ok {
-				if small, ok := thumbs["small"].(string); ok {
-					fav.Data["thumbUrl"] = small
-				}
-			}
-		} else if _, ok := obj["name"]; ok {
-			// Local format
-			fav.Type = "local"
-			fav.Data["name"] = obj["name"]
-		}
-
-		result = append(result, fav)
+		result = append(result, newFavorite(path, obj))
 	}
 	return result
+}
+
+// newFavorite converts a saved entry to the standard format.
+func newFavorite(path string, obj map[string]interface{}) Favorite {
+	fav := Favorite{Path: path, Data: make(map[string]interface{})}
+
+	if obj["type"] == "github" {
+		fav.Type = "github"
+		fav.Data["name"] = obj["name"]
+	} else if _, ok := obj["id"]; ok {
+		// Wallhaven format
+		fav.Type = "wallhaven"
+		fav.Data["id"] = obj["id"]
+		fav.Data["resolution"] = obj["resolution"]
+		fav.Data["file_size"] = obj["file_size"]
+		if thumbs, ok := obj["thumbs"].(map[string]interface{}); ok {
+			if small, ok := thumbs["small"].(string); ok {
+				fav.Data["thumbUrl"] = small
+			}
+		}
+	} else if _, ok := obj["name"]; ok {
+		// Local format
+		fav.Type = "local"
+		fav.Data["name"] = obj["name"]
+	}
+
+	return fav
 }
 
 // Count returns the number of favorites.
@@ -191,8 +222,10 @@ func (s *Service) Count() int {
 }
 
 // load replaces the list with the saved one. It keeps the list on an error,
-// because a file that can't be loaded says nothing about the favorites.
-func (s *Service) load() error {
+// because a file that can't be loaded says nothing about the favorites. It gives
+// each entry of the new list to visit, so that the caller does not parse again.
+// visit can be nil.
+func (s *Service) load(visit func(path string, obj map[string]interface{})) error {
 	data, err := os.ReadFile(s.configPath)
 	if err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("load favorites: %w", err)
@@ -203,15 +236,17 @@ func (s *Service) load() error {
 			return fmt.Errorf("load favorites from %s: %w: %v", s.configPath, errCorrupt, err)
 		}
 	}
-	s.favorites = nil
-	s.pathIndex = make(map[string]int)
+	s.favorites = make([]json.RawMessage, 0, len(entries))
+	s.pathIndex = make(map[string]int, len(entries))
 
 	for _, raw := range entries {
 		// Handle potential double-encoded strings
-		var str string
-		if err := json.Unmarshal(raw, &str); err == nil {
-			// It was a string — parse the inner JSON
-			raw = json.RawMessage(str)
+		if len(raw) > 0 && raw[0] == '"' {
+			var str string
+			if err := json.Unmarshal(raw, &str); err == nil {
+				// It was a string — parse the inner JSON
+				raw = json.RawMessage(str)
+			}
 		}
 
 		var obj map[string]interface{}
@@ -230,6 +265,9 @@ func (s *Service) load() error {
 		}
 		s.pathIndex[path] = len(s.favorites)
 		s.favorites = append(s.favorites, raw)
+		if visit != nil {
+			visit(path, obj)
+		}
 	}
 	return nil
 }
@@ -297,18 +335,6 @@ func writeTarget(path string) (string, error) {
 		path = dest
 	}
 	return "", fmt.Errorf("too many symlinks at %s", path)
-}
-
-func (s *Service) rebuildIndex() {
-	s.pathIndex = make(map[string]int, len(s.favorites))
-	for i, raw := range s.favorites {
-		var obj map[string]interface{}
-		if err := json.Unmarshal(raw, &obj); err == nil {
-			if path, ok := obj["path"].(string); ok {
-				s.pathIndex[path] = i
-			}
-		}
-	}
 }
 
 func (s *Service) buildEntry(path, favType string, data map[string]interface{}) interface{} {

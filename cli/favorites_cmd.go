@@ -10,7 +10,7 @@ import (
 func runListFavorites(args []string) int {
 	jsonOut, _ := stripJSON(args)
 
-	all, err := favorites.NewService().List()
+	all, err := favorites.New().List()
 	if err != nil {
 		return printError(jsonOut, "Error: "+err.Error())
 	}
@@ -51,7 +51,7 @@ func runToggleFavorite(args []string) int {
 	}
 
 	path := expandHome(args[0])
-	svc := favorites.NewService()
+	svc := favorites.New()
 	isFav, err := svc.Toggle(path, favType, nil)
 	if err != nil {
 		return printError(jsonOut, "Error: "+err.Error())
@@ -84,8 +84,8 @@ func runIsFavorite(args []string) int {
 	}
 
 	path := expandHome(args[0])
-	svc := favorites.NewService()
-	if _, err := svc.List(); err != nil {
+	svc := favorites.New()
+	if err := svc.Load(); err != nil {
 		return printError(jsonOut, "Error: "+err.Error())
 	}
 	isFav := svc.IsFavorite(path)
