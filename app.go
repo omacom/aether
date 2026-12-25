@@ -836,6 +836,21 @@ func (a *App) CancelFavoritesExport() { a.favExport.Cancel() }
 // uses this to recover its progress state after a reload.
 func (a *App) IsFavoritesExportRunning() bool { return a.favExport.IsRunning() }
 
+// OpenContainingFolder shows the folder of a file in the file manager. The
+// Wails runtime cannot do this, because Browser.OpenURL refuses file:// links.
+func (a *App) OpenContainingFolder(path string) error {
+	if !filepath.IsAbs(path) {
+		return fmt.Errorf("path must be absolute: %q", path)
+	}
+	dir := filepath.Dir(path)
+	if info, err := os.Stat(dir); err != nil {
+		return fmt.Errorf("open folder: %w", err)
+	} else if !info.IsDir() {
+		return fmt.Errorf("not a folder: %s", dir)
+	}
+	return platform.RunAsync("xdg-open", dir)
+}
+
 // favoriteItems resolves frontend-supplied paths against the favorites store.
 // Only the path crosses the boundary — names and metadata are read back from
 // the service so the archive cannot be steered by the caller.

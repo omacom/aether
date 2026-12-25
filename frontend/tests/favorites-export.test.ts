@@ -6,6 +6,7 @@ const api = vi.hoisted(() => ({
     ExportFavorites: vi.fn(),
     IsFavoritesExportRunning: vi.fn(),
     CancelFavoritesExport: vi.fn(),
+    OpenContainingFolder: vi.fn(),
 }));
 vi.mock('../bindings/aether/app', () => api);
 vi.mock('@wailsio/runtime', () => ({
@@ -14,7 +15,6 @@ vi.mock('@wailsio/runtime', () => ({
             events.set(name, data => callback({data}))
         ),
     },
-    Browser: {OpenURL: vi.fn()},
 }));
 
 let exports: typeof import('../src/lib/stores/favoritesExport.svelte');
@@ -151,4 +151,11 @@ test('the completion panel retains skipped-file details until dismissal', async 
         await unmount(view);
         target.remove();
     }
+});
+
+test('Open folder passes the archive path to the backend', async () => {
+    await initStore();
+    emit('completed', complete);
+    await exports.openExportFolder();
+    expect(api.OpenContainingFolder).toHaveBeenCalledWith(complete.zipPath);
 });

@@ -346,3 +346,21 @@ test('a new edit clears a failed attempt even when a later edit returns to the s
     expect(ApplyTheme).toHaveBeenCalledTimes(2);
     expect(theme.isDirty()).toBe(false);
 });
+
+test('a slow startup keeps the palette and the extraction of a faster user', async () => {
+    const pending = deferred<StateSnapshot>();
+    vi.mocked(GetInitialState).mockReturnValue(
+        pending.promise as ReturnType<typeof GetInitialState>
+    );
+    render(App, {});
+    await settle();
+    theme.setPalette(Array(16).fill('#123456'));
+    const revision = theme.getThemeRevision();
+    pending.resolve({
+        palette: Array(16).fill('#456789'),
+    } as unknown as StateSnapshot);
+    await settle();
+    expect(theme.getPalette()[0]).toBe('#123456');
+    // An extraction stops when the revision changes.
+    expect(theme.getThemeRevision()).toBe(revision);
+});
