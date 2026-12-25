@@ -2,10 +2,12 @@ package favorites
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"aether/internal/platform"
 )
@@ -32,18 +34,24 @@ type localEntry struct {
 	Name string `json:"name,omitempty"`
 }
 
+// writeJSON is replaced in tests to make a save fail.
+var writeJSON = platform.WriteJSON[[]json.RawMessage]
+
 // Service manages wallpaper favorites with JSON persistence.
 type Service struct {
 	mu         sync.RWMutex
 	configPath string
-	favorites  []json.RawMessage // preserve original format
-	pathIndex  map[string]int    // path → index into favorites slice
+	favorites  []json.RawMessage          // preserve original format
+	pathIndex  map[string]int             // path → index into favorites slice
+	pending    map[string]json.RawMessage // unsaved entries, nil for removals
+	unreadable bool                       // the file is there but couldn't be loaded
 }
 
 // NewService creates a favorites service and loads existing favorites.
 func NewService() *Service {
 	s := &Service{
 		configPath: platform.FavoritesFile(),
+		pending:    make(map[string]json.RawMessage),
 		pathIndex:  make(map[string]int),
 	}
 	s.load()
@@ -63,21 +71,35 @@ func (s *Service) Toggle(path, favType string, data map[string]interface{}) bool
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if idx, ok := s.pathIndex[path]; ok {
-		// Remove
+	// The app and the command line each have a service, so start from what's
+	// saved now rather than write back a list that misses the other's changes.
+	s.load()
+	_, starred := s.pathIndex[path]
+	var raw json.RawMessage
+	if !starred {
+		raw, _ = json.Marshal(s.buildEntry(path, favType, data))
+	}
+	s.set(path, raw)
+
+	// A second toggle cancels an edit that still differs from disk.
+	if _, pending := s.pending[path]; pending {
+		delete(s.pending, path)
+	} else {
+		s.pending[path] = raw
+	}
+	s.save()
+	return !starred
+}
+
+func (s *Service) set(path string, raw json.RawMessage) {
+	if raw == nil {
+		idx := s.pathIndex[path]
 		s.favorites = append(s.favorites[:idx], s.favorites[idx+1:]...)
 		s.rebuildIndex()
-		s.save()
-		return false
+		return
 	}
-
-	// Add
-	entry := s.buildEntry(path, favType, data)
-	raw, _ := json.Marshal(entry)
+	s.pathIndex[path] = len(s.favorites)
 	s.favorites = append(s.favorites, raw)
-	s.pathIndex[path] = len(s.favorites) - 1
-	s.save()
-	return true
 }
 
 // GetAll returns all favorites in a standard format.
@@ -132,15 +154,15 @@ func (s *Service) Count() int {
 }
 
 func (s *Service) load() {
-	data, err := os.ReadFile(s.configPath)
-	if err != nil {
+	entries, err := platform.ReadJSON[[]json.RawMessage](s.configPath)
+	// One that can't be read says nothing about what was loaded before.
+	s.unreadable = err != nil && !os.IsNotExist(err)
+	if s.unreadable {
+		log.Printf("[favorites] load %s: %v", s.configPath, err)
 		return
 	}
-
-	var entries []json.RawMessage
-	if err := json.Unmarshal(data, &entries); err != nil {
-		return
-	}
+	s.favorites = nil
+	s.pathIndex = make(map[string]int)
 
 	for _, raw := range entries {
 		// Handle potential double-encoded strings
@@ -160,31 +182,50 @@ func (s *Service) load() {
 			continue
 		}
 
-		s.favorites = append(s.favorites, raw)
-		s.pathIndex[path] = len(s.favorites) - 1
+		s.set(path, raw)
+	}
+
+	// Another writer may already have saved an edit we meant to retry.
+	for path, raw := range s.pending {
+		_, starred := s.pathIndex[path]
+		if starred == (raw != nil) {
+			delete(s.pending, path)
+		} else {
+			s.set(path, raw)
+		}
 	}
 }
 
 func (s *Service) save() {
-	dir := filepath.Dir(s.configPath)
-	if err := platform.EnsureDir(dir); err != nil {
-		log.Printf("[favorites] ensure dir %s: %v", dir, err)
-	}
-
-	// Parse raw messages back to objects for clean output
-	var objects []interface{}
-	for _, raw := range s.favorites {
-		var obj interface{}
-		if err := json.Unmarshal(raw, &obj); err == nil {
-			objects = append(objects, obj)
+	var kept string
+	if s.unreadable {
+		// Keep the old inode in place until WriteJSON replaces it atomically.
+		// Link the target so the backup survives a write through a symlink.
+		target, err := filepath.EvalSymlinks(s.configPath)
+		if err != nil {
+			log.Printf("[favorites] resolve %s: %v", s.configPath, err)
+			return
+		}
+		kept = fmt.Sprintf("%s.unreadable-%d", target, time.Now().UnixNano())
+		if err := os.Link(target, kept); err != nil {
+			log.Printf("[favorites] keep %s: %v", target, err)
+			return
 		}
 	}
 
-	data, err := json.MarshalIndent(objects, "", "  ")
-	if err != nil {
+	if err := writeJSON(s.configPath, s.favorites); err != nil {
+		log.Printf("[favorites] save %s: %v", s.configPath, err)
+		if kept != "" {
+			if err := os.Remove(kept); err != nil {
+				log.Printf("[favorites] remove %s: %v", kept, err)
+			}
+		}
 		return
 	}
-	_ = os.WriteFile(s.configPath, data, 0644)
+	clear(s.pending)
+	if kept != "" {
+		log.Printf("[favorites] kept the unreadable favorites as %s", kept)
+	}
 }
 
 func (s *Service) rebuildIndex() {
