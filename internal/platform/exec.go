@@ -128,30 +128,6 @@ func IsNvidiaWayland() bool {
 	return err == nil
 }
 
-// SetupOverlayWindow makes the given window class a full-screen floating overlay.
-// On Hyprland it injects session-scoped windowrules via hyprctl; on other WMs
-// it is a no-op (the Wails AlwaysOnTop + Frameless flags handle it).
-func SetupOverlayWindow(appClass string) {
-	if os.Getenv("HYPRLAND_INSTANCE_SIGNATURE") == "" {
-		return
-	}
-	w, h := hyprlandMonitorSize()
-	match := "match:class " + appClass
-	rules := []string{
-		match + ", float true",
-		match + ", pin true",
-		match + ", animation false",
-		match + ", border_size 0",
-		fmt.Sprintf("%s, size %d %d", match, w, h),
-		match + ", move 0 0",
-	}
-	batch := make([]string, len(rules))
-	for i, rule := range rules {
-		batch[i] = "keyword windowrule " + rule
-	}
-	exec.Command("hyprctl", "--batch", strings.Join(batch, " ; ")).Run()
-}
-
 // MonitorSize returns the effective (scaled) pixel dimensions of the focused
 // monitor. On Hyprland it queries hyprctl; elsewhere it falls back to 1920x1080.
 func MonitorSize() (int, int) {
