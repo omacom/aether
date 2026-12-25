@@ -1,7 +1,10 @@
 package extraction
 
 import (
+	"cmp"
 	"math"
+	"math/rand/v2"
+	"slices"
 	"testing"
 
 	"aether/internal/color"
@@ -109,5 +112,31 @@ func TestBoostChromaticPixelsGraded(t *testing.T) {
 			t.Errorf("copies decreased at chroma %.3f: %d < %d", c, n, prev)
 		}
 		prev = n
+	}
+}
+
+// The palettes depend on the order of colors with an equal axis value, because
+// the sort is not stable. The fast comparisons must give the same order as
+// cmp.Compare.
+func TestOKLabCompareKeepsOrderOfEqualValues(t *testing.T) {
+	r := rand.New(rand.NewPCG(1, 2))
+	for n := range 2000 {
+		colors := make([]color.OKLab, n)
+		for i := range colors {
+			v := func() float64 { return float64(r.IntN(5)) / 4 }
+			colors[i] = color.OKLab{L: v(), A: v(), B: v()}
+		}
+		for axis := range oklabCompare {
+			got, want := slices.Clone(colors), slices.Clone(colors)
+			slices.SortFunc(got, oklabCompare[axis])
+			slices.SortFunc(want, func(x, y color.OKLab) int {
+				a := [3]float64{x.L, x.A, x.B}
+				b := [3]float64{y.L, y.A, y.B}
+				return cmp.Compare(a[axis], b[axis])
+			})
+			if !slices.Equal(got, want) {
+				t.Fatalf("axis %d, %d colors: order differs", axis, n)
+			}
+		}
 	}
 }

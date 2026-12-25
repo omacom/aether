@@ -112,7 +112,7 @@ Aether follows the Omarchy language (`~/.config/omarchy/language`, polled by `la
 `extraction.ExtractColors(path, lightMode, mode)` flow:
 
 1. `GetCacheKey` + mode suffix via `buildCacheKey` — returns cached `[16]string` if hit (`LoadCachedPalette`).
-2. `ExtractDominantColors(path, N)` → `LoadAndSamplePixels` (decode, downscale to `ImageScaleSize`, sample up to `MaxPixelsToSample`) → `ExtractDominantColorsFromPixels` (RGB→OKLab → `boostChromaticPixels` → `MedianCut` → sort by count → hex).
+2. `ExtractDominantColors(path, N)` → the sample of `LoadAndSamplePixels` (decode, downscale to `ImageScaleSize`, sample up to `MaxPixelsToSample`) → `ExtractDominantColorsFromPixels` (RGB→OKLab → `boostChromaticPixels` → `MedianCut` → sort by count → hex), 1 time for each file and `N` while the sample is in memory.
 3. `GeneratePaletteByMode(dominantColors, lightMode, mode)` — dispatches to the mode-specific generator (monochromatic / analogous / pastel / material / colorful / muted / bright / auto-detect).
 4. `NormalizeBrightness` — final readability pass.
 5. `SavePaletteToCache`.

@@ -1,7 +1,6 @@
 package extraction
 
 import (
-	"cmp"
 	"fmt"
 	"math"
 	"slices"
@@ -76,9 +75,7 @@ func (b *OKLabBucket) LongestAxis() int {
 func (b *OKLabBucket) Split() (*OKLabBucket, *OKLabBucket) {
 	axis := b.LongestAxis()
 
-	slices.SortFunc(b.Colors, func(x, y color.OKLab) int {
-		return cmp.Compare(oklabAxisValue(x, axis), oklabAxisValue(y, axis))
-	})
+	slices.SortFunc(b.Colors, oklabCompare[axis])
 
 	mid := len(b.Colors) / 2
 	left := make([]color.OKLab, mid)
@@ -118,16 +115,22 @@ func (b *OKLabBucket) Volume() float64 {
 	return b.axisRange(0) * b.axisRange(1) * b.axisRange(2) * float64(len(b.Colors))
 }
 
-// oklabAxisValue extracts a specific axis value from an OKLab color.
-func oklabAxisValue(c color.OKLab, axis int) float64 {
-	switch axis {
-	case 0:
-		return c.L
-	case 1:
-		return c.A
-	default:
-		return c.B
+// oklabCompare has one comparison for each axis of an OKLab color.
+var oklabCompare = [3]func(x, y color.OKLab) int{
+	func(x, y color.OKLab) int { return compareFloat(x.L, y.L) },
+	func(x, y color.OKLab) int { return compareFloat(x.A, y.A) },
+	func(x, y color.OKLab) int { return compareFloat(x.B, y.B) },
+}
+
+// compareFloat is cmp.Compare for values that are not NaN.
+func compareFloat(x, y float64) int {
+	if x < y {
+		return -1
 	}
+	if x > y {
+		return +1
+	}
+	return 0
 }
 
 // colorEntry holds an average color (as hex) and its pixel count.
@@ -179,13 +182,14 @@ func MedianCut(colors []color.OKLab, numColors int) []colorEntry {
 // ExtractDominantColors loads an image, samples its pixels, and returns dominant
 // colors sorted by pixel count descending, alongside the per-color pixel counts
 // (same order). Counts let downstream selection weigh how much of the image each
-// color actually covers.
+// color actually covers. The result of a recent file stays in memory with its
+// sample.
 func ExtractDominantColors(imagePath string, numColors int) ([]string, []int, error) {
-	pixels, err := LoadAndSamplePixels(imagePath)
+	s, err := loadSample(imagePath)
 	if err != nil {
 		return nil, nil, err
 	}
-	return ExtractDominantColorsFromPixels(pixels, numColors)
+	return s.dominantColors(numColors)
 }
 
 // ExtractDominantColorsFromPixels runs the OKLab median-cut pipeline on already-sampled pixels.

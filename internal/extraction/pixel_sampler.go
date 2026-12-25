@@ -17,6 +17,15 @@ import (
 // Returns a slice of color.RGB values. The sample of a recent file stays in
 // memory, so a second call for the same file content does not decode it again.
 func LoadAndSamplePixels(imagePath string) ([]color.RGB, error) {
+	s, err := loadSample(imagePath)
+	if err != nil {
+		return nil, err
+	}
+	return s.copyPixels(), nil
+}
+
+// loadSample returns the shared sample of the file at imagePath.
+func loadSample(imagePath string) (*sample, error) {
 	f, err := os.Open(imagePath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open image: %w", err)

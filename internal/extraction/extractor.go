@@ -20,11 +20,11 @@ func ExtractColors(imagePath string, lightMode bool, mode string) ([16]string, e
 		}
 	}
 
-	pixels, err := LoadAndSamplePixels(imagePath)
+	dominantColors, counts, err := ExtractDominantColors(imagePath, DominantColorsToExtract)
 	if err != nil {
 		return [16]string{}, fmt.Errorf("color extraction failed: %w", err)
 	}
-	palette, err := PaletteFromPixels(pixels, lightMode, mode)
+	palette, err := paletteFromDominant(dominantColors, counts, lightMode, mode)
 	if err != nil {
 		return [16]string{}, err
 	}
@@ -45,6 +45,12 @@ func PaletteFromPixels(pixels []color.RGB, lightMode bool, mode string) ([16]str
 	if err != nil {
 		return [16]string{}, fmt.Errorf("color extraction failed: %w", err)
 	}
+	return paletteFromDominant(dominantColors, counts, lightMode, mode)
+}
+
+// paletteFromDominant builds the palette from the dominant colors and their
+// pixel counts.
+func paletteFromDominant(dominantColors []string, counts []int, lightMode bool, mode string) ([16]string, error) {
 	if len(dominantColors) < 8 {
 		return [16]string{}, fmt.Errorf("not enough colors extracted from image")
 	}

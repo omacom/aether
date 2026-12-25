@@ -8,6 +8,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -20,7 +21,7 @@ func resetSampleCache(t *testing.T) {
 	t.Helper()
 	clear := func() {
 		sampleMu.Lock()
-		sampleCache = map[sampleKey][]color.RGB{}
+		sampleCache = map[sampleKey]*sample{}
 		sampleOrder = nil
 		sampleCalls = map[sampleKey]*sampleCall{}
 		sampleMu.Unlock()
@@ -47,11 +48,12 @@ func TestCachedSampleLoadsOnceForConcurrentCallers(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			px, err := cachedSample(key, load)
+			s, err := cachedSample(key, load)
 			if err != nil {
 				t.Error(err)
+				return
 			}
-			results[i] = px
+			results[i] = s.copyPixels()
 		}()
 	}
 	// Let all callers reach the cache before the decode ends.
@@ -68,8 +70,8 @@ func TestCachedSampleLoadsOnceForConcurrentCallers(t *testing.T) {
 			t.Fatalf("caller %d got %v; want its own copy of the sample", i+1, px)
 		}
 	}
-	if px, _ := cachedSample(key, load); px[0].R != 10 || loads.Load() != 1 {
-		t.Errorf("cached sample = %v after %d loads; want the unchanged sample from 1 load", px, loads.Load())
+	if s, _ := cachedSample(key, load); s.pixels[0].R != 10 || loads.Load() != 1 {
+		t.Errorf("cached sample = %v after %d loads; want the unchanged sample from 1 load", s.pixels, loads.Load())
 	}
 }
 
@@ -79,9 +81,9 @@ func TestCachedSampleDoesNotKeepErrors(t *testing.T) {
 	if _, err := cachedSample(key, func() ([]color.RGB, error) { return nil, errors.New("decode failed") }); err == nil {
 		t.Fatal("cachedSample returned no error")
 	}
-	px, err := cachedSample(key, func() ([]color.RGB, error) { return []color.RGB{{}}, nil })
-	if err != nil || len(px) != 1 {
-		t.Errorf("second call = %v, %v; want a new load after the error", px, err)
+	s, err := cachedSample(key, func() ([]color.RGB, error) { return []color.RGB{{}}, nil })
+	if err != nil || len(s.pixels) != 1 {
+		t.Errorf("second call = %v, %v; want a new load after the error", s, err)
 	}
 }
 
@@ -119,9 +121,9 @@ func TestCachedSampleReleasesWaitersWhenLoadPanics(t *testing.T) {
 		t.Fatal("waiter blocked after the load panicked")
 	}
 
-	px, err := cachedSample(key, func() ([]color.RGB, error) { return []color.RGB{{}}, nil })
-	if err != nil || len(px) != 1 {
-		t.Errorf("call after the panic = %v, %v; want a new load", px, err)
+	s, err := cachedSample(key, func() ([]color.RGB, error) { return []color.RGB{{}}, nil })
+	if err != nil || len(s.pixels) != 1 {
+		t.Errorf("call after the panic = %v, %v; want a new load", s, err)
 	}
 }
 
@@ -189,5 +191,65 @@ func TestLoadAndSamplePixelsReloadsChangedFile(t *testing.T) {
 	sampleMu.Unlock()
 	if n != 1 {
 		t.Errorf("cache holds %d samples for 1 path; want 1", n)
+	}
+}
+
+func TestDominantColorsSharedResultAndChangedFile(t *testing.T) {
+	resetSampleCache(t)
+	path := filepath.Join(t.TempDir(), "wallpaper.png")
+	write := func(c stdcolor.NRGBA, mtime time.Time) {
+		t.Helper()
+		img := image.NewNRGBA(image.Rect(0, 0, 64, 64))
+		for i := 0; i < len(img.Pix); i += 4 {
+			img.Pix[i], img.Pix[i+1], img.Pix[i+2], img.Pix[i+3] = c.R, c.G, c.B, c.A
+		}
+		f, err := os.Create(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := png.Encode(f, img); err != nil {
+			t.Fatal(err)
+		}
+		if err := f.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(path, mtime, mtime); err != nil {
+			t.Fatal(err)
+		}
+	}
+	get := func() ([]string, []int) {
+		t.Helper()
+		colors, counts, err := ExtractDominantColors(path, DominantColorsToExtract)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return colors, counts
+	}
+
+	base := time.Now().Add(-time.Hour)
+	write(stdcolor.NRGBA{R: 255, A: 255}, base)
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			colors, counts, err := ExtractDominantColors(path, DominantColorsToExtract)
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			// A change by one caller must not reach the others.
+			colors[0], counts[0] = "changed", -1
+		}()
+	}
+	wg.Wait()
+	colors, counts := get()
+	if colors[0] != "#FF0000" || counts[0] < 1 {
+		t.Fatalf("dominant colors = %v %v; want the unchanged red", colors, counts)
+	}
+
+	write(stdcolor.NRGBA{B: 255, A: 255}, base.Add(time.Second))
+	if colors, _ := get(); !strings.HasSuffix(colors[0], "FF") || strings.HasPrefix(colors[0], "#FF") {
+		t.Fatalf("dominant colors after the file changed = %v; want blue", colors)
 	}
 }
