@@ -248,3 +248,41 @@ test('AC-W.2, AC-W.3, AC-W.4: title, tabs, counts and the search field on All', 
     expect(target.querySelector('input[type="search"]')).toBeNull();
     flushSync();
 });
+
+test('All shows a failed Wallhaven page and Retry loads it again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockWallhaven([[wh('w2')], [wh('w3')]]);
+    await wallhavenStore.search();
+    vi.mocked(SearchWallhaven).mockReset().mockRejectedValueOnce('offline');
+    const {target} = render(AllSource, {});
+    await settle();
+    button(target, 'Load more').click();
+    await settle();
+    expect(target.textContent).toContain('Could not reach Wallhaven');
+    expect(target.textContent).not.toContain('Load more');
+    vi.mocked(SearchWallhaven).mockResolvedValueOnce({
+        data: [wh('w3')],
+        meta: {last_page: 2, total: 1000},
+    } as never);
+    button(target, 'Retry').click();
+    await settle();
+    expect(SearchWallhaven).toHaveBeenLastCalledWith(
+        expect.objectContaining({page: 2})
+    );
+    expect(names(target)).toEqual(['w2', 'w3', 'a.jpg', 'b.jpg', 'w1']);
+    expect(target.textContent).not.toContain('Could not reach Wallhaven');
+});
+
+test('All shows a failed Wallhaven search and Retry runs it again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(SearchWallhaven).mockRejectedValueOnce('offline');
+    await wallhavenStore.search();
+    const {target} = render(AllSource, {});
+    await settle();
+    expect(target.textContent).toContain('Could not reach Wallhaven');
+    mockWallhaven([[wh('w2')]]);
+    button(target, 'Retry').click();
+    await settle();
+    expect(names(target)).toEqual(['w2', 'a.jpg', 'b.jpg', 'w1']);
+    expect(target.textContent).not.toContain('Could not reach Wallhaven');
+});

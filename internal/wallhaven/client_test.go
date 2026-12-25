@@ -476,3 +476,18 @@ func TestSearchBatchReportsFailedPage(t *testing.T) {
 		})
 	}
 }
+
+// SearchMultiPage takes an API page, so its metadata counts API pages too.
+func TestSearchMultiPageReportsStartPage(t *testing.T) {
+	c, requested := pageRecorder()
+	result, err := c.SearchMultiPage(SearchParams{Page: 2}, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := requested(), []string{"2", "3"}; !slices.Equal(got, want) {
+		t.Errorf("requested pages %v, want %v", got, want)
+	}
+	if result.Meta.CurrentPage != 2 || result.Meta.LastPage != 10 {
+		t.Errorf("meta = %d/%d, want 2/10", result.Meta.CurrentPage, result.Meta.LastPage)
+	}
+}

@@ -253,9 +253,12 @@ async function doSearch(append: boolean): Promise<void> {
     } catch (e) {
         if (request !== searchRequest) return;
         console.error('Wallhaven search failed:', e);
-        searchError = N_(
-            'Could not reach Wallhaven. Check your connection and filters, then retry.'
-        );
+        // The Go client reports the HTTP status in the error text.
+        searchError = String(e).includes('returned 429')
+            ? N_('Too many requests to Wallhaven. Wait a minute, then retry.')
+            : N_(
+                  'Could not reach Wallhaven. Check your connection and filters, then retry.'
+              );
     } finally {
         if (request === searchRequest) {
             isLoadingMore = false;

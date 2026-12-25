@@ -145,3 +145,13 @@ test('a new search discards an older pagination response', async () => {
     expect(store.getResults().map(item => item.id)).toEqual(['new']);
     expect(store.getIsLoadingMore()).toBe(false);
 });
+
+test('a rate limit does not blame the connection or the filters', async () => {
+    vi.mocked(SearchWallhaven).mockRejectedValueOnce(
+        'wallhaven API returned 429: Too Many Requests'
+    );
+    const store = await import('../src/lib/stores/wallhaven.svelte');
+    await store.search();
+    expect(store.getSearchError()).toContain('Too many requests');
+    expect(store.getSearchError()).not.toContain('connection');
+});

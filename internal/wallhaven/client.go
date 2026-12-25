@@ -104,9 +104,9 @@ func (c *Client) Search(params SearchParams) (*SearchResult, error) {
 	return &result, nil
 }
 
-// SearchMultiPage fetches numPages consecutive pages concurrently and merges
-// the results. Metadata is normalized so the caller sees logical pagination
-// (e.g. last_page is adjusted for the multi-page fetch).
+// SearchMultiPage fetches numPages consecutive API pages concurrently and merges
+// the results. The metadata keeps API page numbers: current_page is the first
+// page of the fetch.
 func (c *Client) SearchMultiPage(params SearchParams, numPages int) (*SearchResult, error) {
 	if numPages <= 1 {
 		return c.Search(params)
@@ -154,18 +154,21 @@ func (c *Client) SearchMultiPage(params SearchParams, numPages int) (*SearchResu
 		}
 	}
 
-	// Normalize pagination metadata so the caller sees logical pages
-	merged.Meta.CurrentPage = (params.Page-1)/numPages + 1
-	merged.Meta.LastPage = (merged.Meta.LastPage + numPages - 1) / numPages
-
 	return merged, nil
 }
 
 // SearchBatch returns batch params.Page (1-based) of size API pages each, so
-// batch 2 of size 2 holds API pages 3 and 4.
+// batch 2 of size 2 holds API pages 3 and 4. The metadata counts batches.
 func (c *Client) SearchBatch(params SearchParams, size int) (*SearchResult, error) {
-	params.Page = (max(params.Page, 1)-1)*size + 1
-	return c.SearchMultiPage(params, size)
+	batch := max(params.Page, 1)
+	params.Page = (batch-1)*size + 1
+	result, err := c.SearchMultiPage(params, size)
+	if err != nil {
+		return nil, err
+	}
+	result.Meta.CurrentPage = batch
+	result.Meta.LastPage = (result.Meta.LastPage + size - 1) / size
+	return result, nil
 }
 
 // wallhavenPagePattern matches wallhaven.cc page URLs and extracts the ID.

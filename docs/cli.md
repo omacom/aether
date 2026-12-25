@@ -243,7 +243,7 @@ Wallhaven search options:
 | Option | Description |
 |--------|-------------|
 | `--page N` | Starting page number, default `1` |
-| `--pages N` | Number of consecutive pages for `--wallhaven-thumbs` |
+| `--pages N` | Number of consecutive pages for `--wallhaven-thumbs`. `meta.current_page` is the first of these pages |
 | `--categories 111` | Bitmask for General, Anime, and People |
 | `--purity 100` | Bitmask for SFW, Sketchy, and NSFW |
 | `--sorting MODE` | `date_added`, `relevance`, `random`, `views`, `favorites`, or `toplist` |
