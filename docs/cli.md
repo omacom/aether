@@ -33,6 +33,23 @@ aether --import-colors-toml ~/themes/colors.toml
 aether upgrade
 ```
 
+## Open an Image in the Window
+
+To make a theme from an image that you have, give its path to `aether`:
+
+```bash
+aether ~/Pictures/sunset.jpg
+aether "photos/green hills.png"
+```
+
+The window opens on the Editor with that image as the wallpaper, the same as after a file drop. If Aether is open, the image opens in that window, and the window gets the focus. No second window opens.
+
+- Aether opens `.jpg`, `.jpeg`, `.png`, `.gif`, `.bmp`, and `.webp` files, 1 image at a time.
+- For a missing file, a file that you cannot read, a folder, or another file type, the command prints the reason and exits with code `1`.
+- A command word such as `status` is always a command, also when a file has the same name.
+- A file manager offers Aether in `Open With` for the 5 file types. The default app does not change on a standard Omarchy system.
+- `aether` with no argument gives the focus to the open window.
+
 ## Theme Generation
 
 ### Generate Theme
@@ -160,7 +177,7 @@ aether --tab <name>
 
 ## Color Utilities
 
-These commands work with colors and need no running GUI.
+These commands work with colors and need no running GUI. Each color is `#rrggbb` or `#rgb`, with an optional `#`. An invalid color stops the command with exit code `1`.
 
 ```bash
 # All representations of a hex color

@@ -225,6 +225,7 @@
 
     onDestroy(() => {
         cleanupFileDrop?.();
+        cleanupOpenImage?.();
         invalidateLiveApplySession();
         debouncedLiveApply.cancel();
         syncStateToBackend.cancel();
@@ -234,6 +235,7 @@
     // main.go forwards dropped files as absolute paths. HandleDroppedFiles
     // picks the first supported image and rejects everything else.
     let cleanupFileDrop: (() => void) | null = null;
+    let cleanupOpenImage: (() => void) | null = null;
 
     async function handleWallpaperDrop(paths: string[]): Promise<void> {
         try {
@@ -246,6 +248,18 @@
             else showToast(t('Wallpaper changed. The palette stays the same.'));
         } catch {
             showToast(t('Drop an image file to use as wallpaper'));
+        }
+    }
+
+    // An image from `aether <image>` or `Open With` goes the same way as a
+    // file drop. Go keeps the path until this call takes it.
+    async function openPendingImage(): Promise<void> {
+        try {
+            const {TakeOpenImage} = await import('../bindings/aether/app');
+            const path = await TakeOpenImage();
+            if (path) await handleWallpaperDrop([path]);
+        } catch (e) {
+            console.warn('Open image failed:', e);
         }
     }
 
@@ -320,6 +334,17 @@
         }
         initialLiveSignature = getThemeSignature();
         initialStateLoaded = true;
+
+        // Listen first, then take the image that arrived during the load. The
+        // initial state above must not replace the opened image.
+        try {
+            const {Events} = await import('@wailsio/runtime');
+            cleanupOpenImage = Events.On(
+                'open-image',
+                () => void openPendingImage()
+            );
+        } catch {}
+        void openPendingImage();
 
         initKeyboardShortcuts();
 

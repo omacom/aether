@@ -9,9 +9,13 @@ import (
 	"io"
 	"log"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
 
 	"aether/internal/base16"
 	"aether/internal/batch"
@@ -52,6 +56,15 @@ type App struct {
 	pending      pendingImportState
 	focusTab     string
 	support      omarchy.Support
+
+	// openImage is the image from the command line that the frontend has not
+	// taken yet. openImageMu guards it.
+	openImageMu sync.Mutex
+	openImage   string
+
+	// window is nil until the frontend runtime is ready. A show before that
+	// time can make a second native window.
+	window atomic.Pointer[application.WebviewWindow]
 }
 
 // GetSupportStatus returns the result of the Omarchy version check that the
@@ -175,6 +188,49 @@ func (a *App) startup(ctx context.Context) {
 	// Pick up a one-click import that was staged before the GUI started
 	// (e.g. browser clicked aether:// while Aether was closed).
 	a.loadPendingImport()
+}
+
+// TakeOpenImage returns the image that the user opened from outside the window,
+// or "". The frontend calls it at start and on each "open-image" event, so an
+// image that arrives during the load stays here until the frontend is ready.
+func (a *App) TakeOpenImage() string {
+	a.openImageMu.Lock()
+	defer a.openImageMu.Unlock()
+	path := a.openImage
+	a.openImage = ""
+	return path
+}
+
+func (a *App) queueOpenImage(path string) {
+	a.openImageMu.Lock()
+	a.openImage = path
+	a.openImageMu.Unlock()
+	events.Emit("open-image", nil)
+}
+
+// focusWindow shows the window and gives it the focus. A failure is not an
+// error for the caller.
+func (a *App) focusWindow() {
+	// The frontend shows a window that is not ready yet.
+	if window := a.window.Load(); window != nil {
+		window.UnMinimise()
+		window.Show()
+	}
+	if os.Getenv("HYPRLAND_INSTANCE_SIGNATURE") == "" {
+		return
+	}
+	// Hyprland gives no focus to a window that asks for it, so use hyprctl. The
+	// Lua form comes first and the classic form second, as in
+	// omarchy-launch-or-focus.
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	window := fmt.Sprintf("pid:%d", os.Getpid())
+	out, err := exec.CommandContext(ctx, "hyprctl", "dispatch", fmt.Sprintf("hl.dsp.focus({ window = %q })", window)).Output()
+	if err != nil || strings.TrimSpace(string(out)) != "ok" {
+		if err := exec.CommandContext(ctx, "hyprctl", "dispatch", "focuswindow", window).Run(); err != nil {
+			log.Printf("focus window: %v", err)
+		}
+	}
 }
 
 // CloseIPC shuts down the IPC server. Called on app exit.
@@ -1698,6 +1754,22 @@ func (a *App) HandleIPC(req ipc.Request) ipc.Response {
 
 	case "pending-import":
 		a.loadPendingImport()
+		return ipc.Response{OK: true}
+
+	case "open-image":
+		if !filepath.IsAbs(req.Path) {
+			return ipc.Response{OK: false, Error: "open-image requires an absolute path"}
+		}
+		if err := checkImage(req.Path); err != nil {
+			return ipc.Response{OK: false, Error: err.Error()}
+		}
+		// The frontend opens the image, the same way as a file drop.
+		a.queueOpenImage(req.Path)
+		a.focusWindow()
+		return ipc.Response{OK: true}
+
+	case "focus":
+		a.focusWindow()
 		return ipc.Response{OK: true}
 
 	default:

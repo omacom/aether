@@ -123,7 +123,8 @@ func printUsage() {
 	fmt.Println(`Aether - Desktop Theme Generator
 
 Usage:
-  aether                                    Launch GUI
+  aether                                    Launch GUI, or focus the open window
+  aether <image>                            Open an image in the editor
   aether upgrade                            Upgrade to the latest release
   aether --help                             Show this help
   aether --version                          Show version

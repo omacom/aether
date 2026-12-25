@@ -626,6 +626,15 @@ export function SyncState(req: $models.SyncStateRequest): $CancellablePromise<vo
 }
 
 /**
+ * TakeOpenImage returns the image that the user opened from outside the window,
+ * or "". The frontend calls it at start and on each "open-image" event, so an
+ * image that arrives during the load stays here until the frontend is ready.
+ */
+export function TakeOpenImage(): $CancellablePromise<string> {
+    return $Call.ByID(2286034115);
+}
+
+/**
  * ThemeFolderExists checks the Omarchy themes folder for a saved theme.
  */
 export function ThemeFolderExists(name: string): $CancellablePromise<boolean> {

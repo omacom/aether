@@ -2,15 +2,21 @@ package main
 
 import (
 	"embed"
+	"errors"
 	"fmt"
+	"io"
+	"io/fs"
 	"os"
-	"runtime"
+	"path/filepath"
 	"strings"
+	"syscall"
+	"time"
 
 	"aether/cli"
 	aetherevents "aether/internal/events"
 	"aether/internal/omarchy"
 	"aether/internal/platform"
+	"aether/internal/theme"
 	"aether/ipc"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -41,6 +47,144 @@ func isCLIArgs(args []string) bool {
 	return ipcCommands[first] || first == "upgrade"
 }
 
+// checkImage returns the reason why Aether cannot open path as an image.
+func checkImage(path string) error {
+	info, err := os.Stat(path)
+	var pathErr *fs.PathError
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return errors.New("no such file")
+	case errors.As(err, &pathErr):
+		return pathErr.Err
+	case err != nil:
+		return err
+	case info.IsDir():
+		return errors.New("it is a folder, not an image")
+	case !theme.IsImageFile(path):
+		return errors.New("unsupported file type, use .jpg, .jpeg, .png, .gif, .bmp or .webp")
+	case !info.Mode().IsRegular():
+		return errors.New("not a regular file")
+	}
+	// Open the file after the type checks, because an open of a FIFO blocks.
+	f, err := os.Open(path)
+	if errors.As(err, &pathErr) {
+		return pathErr.Err
+	}
+	if err != nil {
+		return err
+	}
+	return f.Close()
+}
+
+// absolutePath resolves path against the current folder. The running window
+// can have a different current folder.
+func absolutePath(path string) (string, error) {
+	// filepath.Abs removes ".." as text. That names a wrong file when a folder
+	// before ".." is a symlink, so resolve the folder on disk first.
+	if !strings.Contains(path, "..") {
+		return filepath.Abs(path)
+	}
+	if !filepath.IsAbs(path) {
+		wd, err := syscall.Getwd()
+		if err != nil {
+			return "", err
+		}
+		path = wd + "/" + path
+	}
+	dir, name := filepath.Split(path)
+	dir, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, name), nil
+}
+
+// launchImage returns the absolute path of the image that the GUI arguments
+// name, or "" when they name no image.
+func launchImage(args []string) (string, error) {
+	var names []string
+	for i := 0; i < len(args); i++ {
+		if args[i] == "--tab" {
+			i++ // the tab name
+		} else if !strings.HasPrefix(args[i], "-") {
+			names = append(names, args[i])
+		}
+	}
+	if len(names) == 0 {
+		return "", nil
+	}
+	if len(names) > 1 {
+		return "", fmt.Errorf("cannot open %s: Aether opens 1 image at a time", strings.Join(names, ", "))
+	}
+	err := checkImage(names[0])
+	var path string
+	if err == nil {
+		path, err = absolutePath(names[0])
+	}
+	if err != nil {
+		return "", fmt.Errorf("cannot open %s: %w", names[0], err)
+	}
+	return path, nil
+}
+
+// handOff gives a second start to the running window and returns the exit code.
+func handOff(args []string, image string, stderr io.Writer) int {
+	const running = "Aether is already running. Use IPC commands to control it."
+	req := ipc.Request{Cmd: "focus"}
+	if image != "" {
+		req = ipc.Request{Cmd: "open-image", Path: image}
+	} else if len(args) > 0 {
+		fmt.Fprintln(stderr, running)
+		return 1
+	}
+	resp, err := ipc.Send(ipc.DefaultSocketPath(), req)
+	switch {
+	case err != nil:
+		fmt.Fprintf(stderr, "Error: %v\n", err)
+	case !resp.OK && image != "":
+		fmt.Fprintf(stderr, "Error: cannot open %s: %s\n", image, resp.Error)
+	case !resp.OK:
+		fmt.Fprintln(stderr, running)
+	default:
+		return 0
+	}
+	return 1
+}
+
+// windowWait is the longest time that a second start waits for the socket of a
+// window that loads.
+var windowWait = 30 * time.Second
+
+// claimWindow makes this process the window process. The socket starts only
+// after the window loads, so a file lock marks the window process from its
+// start. The caller must keep the returned lock open until the process ends.
+// When another process has the window, claimWindow gives this start to it. It
+// then returns done and the exit code.
+func claimWindow(args []string, image string, stderr io.Writer) (lock *os.File, code int, done bool) {
+	path := ipc.DefaultSocketPath() + ".lock"
+	deadline := time.Now().Add(windowWait)
+	for {
+		// Examine the socket first. A window of an earlier version holds no lock.
+		if ipc.IsRunning() {
+			return nil, handOff(args, image, stderr), true
+		}
+		lock, err := platform.TryLockFile(path)
+		if err != nil {
+			// A start without the lock is better than no start.
+			fmt.Fprintf(stderr, "Warning: %v\n", err)
+			return nil, 0, false
+		}
+		if lock != nil {
+			return lock, 0, false
+		}
+		if time.Now().After(deadline) {
+			fmt.Fprintf(stderr, "Error: another Aether process does not answer after %s: close it, then try again\n", windowWait)
+			return nil, 1, true
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
 func main() {
 	args := os.Args[1:]
 
@@ -63,15 +207,32 @@ func main() {
 		os.Exit(cli.Run(args, EmbeddedTemplates))
 	}
 
-	if ipc.IsRunning() {
-		fmt.Fprintln(os.Stderr, "Aether is already running. Use IPC commands to control it.")
-		os.Exit(1)
+	// An unsupported system shows the blocking message and opens no image.
+	image := ""
+	if support.Supported() {
+		var err error
+		if image, err = launchImage(args); err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+	}
+
+	// A blocked window starts no socket, so it takes no lock.
+	var lock *os.File
+	if support.Supported() {
+		var code int
+		var done bool
+		if lock, code, done = claimWindow(args, image, os.Stderr); done {
+			os.Exit(code)
+		}
+	} else if ipc.IsRunning() {
+		os.Exit(handOff(args, image, os.Stderr))
 	}
 
 	// Work around WebKitGTK + NVIDIA Wayland protocol error (Protocol error 71).
 	// NVIDIA's DMA-BUF/drm_syncobj implementation can crash WebKitGTK's
 	// compositor on Wayland. Disabling compositing mode prevents the crash.
-	if runtime.GOOS == "linux" && platform.IsNvidiaWayland() {
+	if platform.IsNvidiaWayland() {
 		if os.Getenv("WEBKIT_DISABLE_COMPOSITING_MODE") == "" {
 			os.Setenv("WEBKIT_DISABLE_COMPOSITING_MODE", "1")
 		}
@@ -93,7 +254,11 @@ func main() {
 	} else {
 		app = newBlockedApp(support)
 	}
+	// The deferred call also keeps the lock file reachable. The garbage
+	// collector closes a file that is not reachable.
+	defer lock.Close()
 	app.focusTab = focusTab
+	app.openImage = image
 	app.support = support
 
 	if err := runGUI(app); err != nil {
@@ -137,6 +302,9 @@ func runGUI(app *App) error {
 		Linux: application.LinuxWindow{
 			WebviewGpuPolicy: application.WebviewGpuPolicyNever,
 		},
+	})
+	window.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
+		app.window.Store(window)
 	})
 	window.OnWindowEvent(events.Common.WindowFilesDropped, func(e *application.WindowEvent) {
 		aetherevents.Emit("files-dropped", e.Context().DroppedFiles())
