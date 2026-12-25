@@ -58,6 +58,11 @@ func CreateBlurredVariant(srcPath, destDir string) (string, error) {
 
 	key := fmt.Sprintf("v1|%s|%d|%d|%d|%g", srcPath, srcInfo.Size(),
 		srcInfo.ModTime().UnixNano(), blurWorkSize, blurSigma)
+	orientation := Orientation(srcPath)
+	if orientation > 1 {
+		// Replace a sideways variant from an earlier version.
+		key += fmt.Sprintf("|orientation=%d", orientation)
+	}
 	sum := sha256.Sum256([]byte(key))
 
 	// Human-readable name (shown by desktop background cyclers when the
@@ -78,7 +83,7 @@ func CreateBlurredVariant(srcPath, destDir string) (string, error) {
 		return "", fmt.Errorf("load image: %w", err)
 	}
 	defer release()
-	blurred := heavyGaussianBlur(src)
+	blurred := heavyGaussianBlur(src, orientation)
 	release() // The full-size source is not needed for the encode.
 
 	if err := platform.EnsureDir(destDir); err != nil {
@@ -112,8 +117,9 @@ func CreateBlurredVariant(srcPath, destDir string) (string, error) {
 // heavyGaussianBlur downscales the image, runs a separable Gaussian blur at
 // the working resolution and scales the result back up. Working at reduced
 // resolution makes a blur of this strength fast without any visible
-// difference — fine detail is gone either way.
-func heavyGaussianBlur(src image.Image) image.Image {
+// difference — fine detail is gone either way. The result has the EXIF
+// orientation applied.
+func heavyGaussianBlur(src image.Image, orientation int) image.Image {
 	bounds := src.Bounds()
 	srcW := bounds.Dx()
 	srcH := bounds.Dy()
@@ -136,6 +142,13 @@ func heavyGaussianBlur(src image.Image) image.Image {
 	}
 
 	gaussianBlurRGBA(work, blurSigma)
+
+	// Turn the small working image, not the full-size source.
+	work = applyOrientation(work, orientation)
+	workW, workH = work.Rect.Dx(), work.Rect.Dy()
+	if orientation >= 5 {
+		srcW, srcH = srcH, srcW
+	}
 
 	// Upscale back to (a capped version of) the original dimensions.
 	outW, outH := srcW, srcH

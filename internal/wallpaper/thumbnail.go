@@ -20,7 +20,13 @@ import (
 const thumbnailSize = 300
 const previewSize = 800
 
-func cachePath(imagePath, suffix string) string {
+// cachePath returns the cache file for an image. A rotated JPEG gets its own
+// name, so a sideways file from an earlier version is not used. The name of
+// each other image does not change.
+func cachePath(imagePath, suffix string, orientation int) string {
+	if orientation > 1 {
+		suffix += fmt.Sprintf("|orientation=%d", orientation)
+	}
 	hash := fmt.Sprintf("%x", md5.Sum([]byte(imagePath+suffix)))
 	return filepath.Join(platform.ThumbnailDir(), hash+".png")
 }
@@ -29,7 +35,8 @@ func cachePath(imagePath, suffix string) string {
 // it if the cache entry is missing or stale. The thumbnail is a 300x300 PNG
 // stored in ~/.cache/aether/thumbnails/.
 func GetThumbnail(imagePath string) (string, error) {
-	thumbPath := cachePath(imagePath, "")
+	orientation := Orientation(imagePath)
+	thumbPath := cachePath(imagePath, "", orientation)
 
 	// Check if the source image exists.
 	srcInfo, err := os.Stat(imagePath)
@@ -54,7 +61,7 @@ func GetThumbnail(imagePath string) (string, error) {
 		return "", fmt.Errorf("failed to load image %s: %w", imagePath, err)
 	}
 	defer release()
-	thumb := scaleThumbnail(src, thumbnailSize)
+	thumb := applyOrientation(scaleThumbnail(src, thumbnailSize), orientation)
 
 	if err := writePNG(thumbPath, thumb); err != nil {
 		return "", fmt.Errorf("failed to write thumbnail: %w", err)
@@ -65,7 +72,8 @@ func GetThumbnail(imagePath string) (string, error) {
 
 // GetPreview returns a cached preview path (800px) for the slider widget.
 func GetPreview(imagePath string) (string, error) {
-	previewPath := cachePath(imagePath, "-preview")
+	orientation := Orientation(imagePath)
+	previewPath := cachePath(imagePath, "-preview", orientation)
 
 	srcInfo, err := os.Stat(imagePath)
 	if err != nil {
@@ -87,7 +95,7 @@ func GetPreview(imagePath string) (string, error) {
 		return "", fmt.Errorf("failed to load image: %w", err)
 	}
 	defer release()
-	preview := scaleThumbnail(src, previewSize)
+	preview := applyOrientation(scaleThumbnail(src, previewSize), orientation)
 	if err := writePNG(previewPath, preview); err != nil {
 		return "", fmt.Errorf("failed to write preview: %w", err)
 	}
@@ -97,7 +105,7 @@ func GetPreview(imagePath string) (string, error) {
 
 // IsPreviewCached returns true if a fresh preview exists for the given path.
 func IsPreviewCached(imagePath string) bool {
-	previewPath := cachePath(imagePath, "-preview")
+	previewPath := cachePath(imagePath, "-preview", Orientation(imagePath))
 	srcInfo, err := os.Stat(imagePath)
 	if err != nil {
 		return false
@@ -139,13 +147,13 @@ func writePNG(path string, img image.Image) error {
 
 // scaleThumbnail scales an image to fit within a size x size bounding box,
 // preserving aspect ratio.
-func scaleThumbnail(src image.Image, size int) image.Image {
+func scaleThumbnail(src image.Image, size int) *image.RGBA {
 	bounds := src.Bounds()
 	srcW := bounds.Dx()
 	srcH := bounds.Dy()
 
 	if srcW == 0 || srcH == 0 {
-		return src
+		return image.NewRGBA(image.Rectangle{})
 	}
 
 	var dstW, dstH int

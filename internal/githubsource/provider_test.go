@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"hash/crc32"
 	"image"
+	"image/jpeg"
 	"image/png"
 	"io"
 	"net/http"
@@ -196,5 +197,25 @@ func TestListImagesKeepsOnlyValidFolderPageURLs(t *testing.T) {
 	}
 	if got := result.Items[2].HTMLURL; got != "" {
 		t.Errorf("file page URL = %q", got)
+	}
+}
+
+func TestThumbnailReportsUprightSizeOfRotatedPhoto(t *testing.T) {
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	var encoded bytes.Buffer
+	if err := jpeg.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 20, 10)), nil); err != nil {
+		t.Fatal(err)
+	}
+	// An APP1 segment with EXIF orientation 6.
+	exif := "\xff\xe1\x00\x22Exif\x00\x00II\x2a\x00\x08\x00\x00\x00\x01\x00" +
+		"\x12\x01\x03\x00\x01\x00\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00"
+	data := append([]byte{0xFF, 0xD8}, exif...)
+	path := filepath.Join(t.TempDir(), "image.jpg")
+	if err := os.WriteFile(path, append(data, encoded.Bytes()[2:]...), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	result, err := downloadThumbnail("https://example.com/image.jpg", func(string, int64) (string, error) { return path, nil })
+	if err != nil || result.Width != 10 || result.Height != 20 {
+		t.Fatalf("thumbnail = %+v, error = %v", result, err)
 	}
 }

@@ -217,6 +217,9 @@ func downloadThumbnail(rawURL string, download func(string, int64) (string, erro
 	if err != nil {
 		return nil, err
 	}
+	if wallpaper.Orientation(path) >= 5 { // The image shows with the sides swapped.
+		config.Width, config.Height = config.Height, config.Width
+	}
 	data, err := os.ReadFile(thumb)
 	if err != nil {
 		return nil, err
