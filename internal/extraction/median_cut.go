@@ -1,8 +1,10 @@
 package extraction
 
 import (
+	"cmp"
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"strings"
 
@@ -74,8 +76,8 @@ func (b *OKLabBucket) LongestAxis() int {
 func (b *OKLabBucket) Split() (*OKLabBucket, *OKLabBucket) {
 	axis := b.LongestAxis()
 
-	sort.Slice(b.Colors, func(i, j int) bool {
-		return oklabAxisValue(b.Colors[i], axis) < oklabAxisValue(b.Colors[j], axis)
+	slices.SortFunc(b.Colors, func(x, y color.OKLab) int {
+		return cmp.Compare(oklabAxisValue(x, axis), oklabAxisValue(y, axis))
 	})
 
 	mid := len(b.Colors) / 2
