@@ -18,8 +18,7 @@ Persistent user settings, blueprints, custom templates, and IPC state:
 ├── tags.json                # User labels assigned to wallpapers
 ├── wallhaven.json           # Wallhaven API key and search filter settings
 ├── previous-omarchy-theme   # Last non-Aether Omarchy theme for Revert
-├── aether.sock              # Active GUI IPC socket, mode 0600
-└── aether.sock.pid          # PID of the running GUI instance
+└── aether.sock              # Active GUI IPC socket, mode 0600
 ```
 
 ### Key Files

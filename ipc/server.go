@@ -3,13 +3,13 @@ package ipc
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"log"
 	"net"
 	"os"
 	"path/filepath"
-	"strconv"
-	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -50,12 +50,8 @@ func NewServer(sockPath string, disp Dispatcher) (*Server, error) {
 		return nil, fmt.Errorf("ipc: chmod: %w", err)
 	}
 
-	pidPath := sockPath + ".pid"
-	if err := os.WriteFile(pidPath, []byte(strconv.Itoa(os.Getpid())), 0600); err != nil {
-		ln.Close()
-		os.Remove(sockPath)
-		return nil, fmt.Errorf("ipc: write pid: %w", err)
-	}
+	// An earlier version keeps a PID file next to the socket. Nothing reads it.
+	os.Remove(sockPath + ".pid")
 
 	s := &Server{
 		listener: ln,
@@ -76,7 +72,6 @@ func (s *Server) Close() error {
 	err := s.listener.Close()
 	s.wg.Wait()
 	os.Remove(s.sockPath)
-	os.Remove(s.sockPath + ".pid")
 	return err
 }
 
@@ -131,37 +126,22 @@ func writeResponse(conn net.Conn, resp Response) {
 	conn.Write(data)
 }
 
-// cleanStaleSocket removes a leftover socket from a crashed instance.
+// cleanStaleSocket removes a leftover socket from a crashed instance. Only a
+// connection shows if a server is alive. After a crash, another process can get
+// the process ID of the old server.
 func cleanStaleSocket(sockPath string) error {
-	pidPath := sockPath + ".pid"
-	pidData, err := os.ReadFile(pidPath)
-	if err != nil {
-		// No PID file — remove orphan socket if it exists
+	conn, err := net.DialTimeout("unix", sockPath, 500*time.Millisecond)
+	switch {
+	case err == nil:
+		conn.Close()
+		return errors.New("ipc: aether is already running")
+	case errors.Is(err, fs.ErrNotExist):
+		return nil
+	// No server listens, or the socket belongs to another user, such as root.
+	case errors.Is(err, syscall.ECONNREFUSED), errors.Is(err, fs.ErrPermission):
 		os.Remove(sockPath)
 		return nil
 	}
-
-	pid, err := strconv.Atoi(strings.TrimSpace(string(pidData)))
-	if err != nil {
-		os.Remove(pidPath)
-		os.Remove(sockPath)
-		return nil
-	}
-
-	proc, err := os.FindProcess(pid)
-	if err != nil {
-		os.Remove(pidPath)
-		os.Remove(sockPath)
-		return nil
-	}
-
-	if err := proc.Signal(syscall.Signal(0)); err != nil {
-		// Process is dead — clean up stale files
-		os.Remove(pidPath)
-		os.Remove(sockPath)
-		return nil
-	}
-
-	// Process is still running
-	return fmt.Errorf("ipc: aether is already running (pid %d)", pid)
+	// A busy server can fail the connection, so keep its socket.
+	return fmt.Errorf("ipc: examine %s: %w", sockPath, err)
 }

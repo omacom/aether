@@ -133,6 +133,5 @@ Example response:
 ## Socket Details
 
 - **Socket path:** `~/.config/aether/aether.sock`
-- **PID file:** `~/.config/aether/aether.sock.pid`
 - **Permissions:** `0600` owner-only
 - **Lifecycle:** Created when the GUI starts on a supported Omarchy system and removed on clean exit. Stale sockets from crashed instances are cleaned up automatically on the next start.
