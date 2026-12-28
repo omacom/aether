@@ -1,0 +1,7 @@
+["colors"]
+"background" = '#000000'
+'foreground' = """#ffffff"""
+
+["dark" . "hyprland"]
+"gaps_in" = 0x10
+rounding = 1_0

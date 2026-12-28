@@ -1,0 +1,7 @@
+[colors]
+background = "rgb(1A1b26)"
+foreground = "rgba(a9b1d680)"
+red = "#F7768Ecc"
+accent = "rgb(7aa2f7)"
+hyprland_active_border = "rgb(7aa2f7) rgb(bb9af7) 45deg"
+splash_background = "#010203"

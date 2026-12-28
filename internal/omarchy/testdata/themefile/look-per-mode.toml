@@ -1,0 +1,45 @@
+[dark.colors]
+background = "#1a1b26"
+foreground = "#a9b1d6"
+accent = "#7aa2f7"
+red = "#f7768e"
+green = "#9ece6a"
+yellow = "#e0af68"
+blue = "#7aa2f7"
+magenta = "#bb9af7"
+cyan = "#7dcfff"
+
+[light.colors]
+background = "#e1e2e7"
+foreground = "#3760bf"
+accent = "#2e7de9"
+red = "#f52a65"
+green = "#587539"
+yellow = "#8c6c3e"
+blue = "#2e7de9"
+magenta = "#9854f1"
+cyan = "#007197"
+
+[hyprland]
+gaps_in = 5
+gaps_out = [1, 2, 3, 4]
+border_size = 2
+inactive_border = "muted"
+
+[hyprland.blur]
+enabled = false
+size = 8
+
+[light.hyprland]
+gaps_in = 9
+active_border = "#ff0000 rgb(00ff00) -90.5deg"
+
+[light.hyprland.shadow]
+enabled = true
+range = 4
+
+[dark.terminal]
+blur = true
+
+[dark.browser]
+color = "accent"

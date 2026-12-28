@@ -1,0 +1,66 @@
+# Tokyo Night, in one file
+[theme]
+name = "Tokyo Night"  # shown nowhere
+author = "someone"
+mode = "dark"
+
+[hyprland]
+gaps_out = 12
+rounding = 12   # soft
+active_border = "accent magenta 45deg"
+
+[hyprland.shadow]
+range = 18
+color = "darker_background"
+
+[hyprland.animations.windows]
+speed = 3.5
+curve = [0.25, 0.46, 0.45, 0.94]
+style = "popin 87%"
+
+[terminal]
+opacity = 0.92
+blur = true
+font = "JetBrainsMono Nerd Font"
+
+[shell.menu]
+selected_background = "accent"
+
+[bar]
+position = "bottom"
+left = [{ id = "omarchy.menu", label = "Start" }, "omarchy.window-list"]
+
+[desktop]
+icons = ["home", { id = "trash", label = "Regret Bin" }]
+
+[neovim]
+plugin = "folke/tokyonight.nvim"
+colorscheme = "tokyonight"
+
+[neovim.options]
+style = "night"
+
+[dark.colors]
+background = "#1a1b26"
+foreground = "#a9b1d6"
+accent = "#7aa2f7"
+red = "#f7768e"
+green = "#9ece6a"
+yellow = "#e0af68"
+blue = "#7aa2f7"
+magenta = "#bb9af7"
+cyan = "#7dcfff"
+
+[light.colors]
+background = "#e1e2e7"
+foreground = "#3760bf"
+accent = "#2e7de9"
+red = "#f52a65"
+green = "#587539"
+yellow = "#8c6c3e"
+blue = "#2e7de9"
+magenta = "#9854f1"
+cyan = "#007197"
+
+[light.terminal]
+opacity = 0.98

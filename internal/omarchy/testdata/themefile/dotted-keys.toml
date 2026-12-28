@@ -1,0 +1,7 @@
+theme.mode = "dark"
+colors.background = "#000000"
+colors.foreground = "#ffffff"
+hyprland.blur.size = 4
+hyprland.gaps_in = 3
+light.colors.background = "#ffffff"
+light.colors.foreground = "#000000"

@@ -1,0 +1,12 @@
+[colors]
+bg = "#1a1b26"
+fg = "#a9b1d6"
+dark_bg = "#111111"
+darker_bg = "#0a0a0a"
+lighter_bg = "#222222"
+dark_fg = "#333333"
+light_fg = "#cccccc"
+bright_fg = "#ffffff"
+red = "#ff0000"
+purple = "#aa00aa"
+bright_purple = "#ff00ff"

@@ -1,0 +1,30 @@
+[colors]
+background = "#1a1b26"
+foreground = "#a9b1d6"
+accent = "#7aa2f7"
+red = "#f7768e"
+green = "#9ece6a"
+yellow = "#e0af68"
+blue = "#7aa2f7"
+magenta = "#bb9af7"
+cyan = "#7dcfff"
+
+[hyprland]
+gaps_in = 201
+gaps_out = [1, 2]
+border_size = 2.0
+rounding = "8"
+active_border = "nope 45deg"
+inactive_border = "red 1deg 2deg"
+
+[hyprland.blur]
+enabled = 1
+size = -1
+
+[hyprland.shadow]
+range = 101
+enabled = "on"
+
+[terminal]
+opacity = 1.5
+blur = "yes"

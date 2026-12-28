@@ -1,0 +1,14 @@
+[colors]
+background = "#1a1b26"
+foreground = "#a9b1d6"
+red = "red"
+green = 12
+blue = "#12345"
+cyan = "#1234567"
+yellow = true
+mode = "light"
+_x = "#000000"
+"1x" = "#000000"
+hyprland_x = "a;b"
+theme_type = "#000000"
+cursor = "#ff0000"

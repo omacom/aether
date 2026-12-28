@@ -1,0 +1,12 @@
+[colors]
+accent = "#123456"
+background = "#101010"
+color1 = "#aa0000"
+
+[dark.colors]
+foreground = "#eeeeee"
+red = "#ff0000"
+
+[light.colors]
+background = "#eeeeee"
+foreground = "#101010"

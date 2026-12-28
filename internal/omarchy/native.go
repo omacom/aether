@@ -22,6 +22,7 @@ type Capabilities struct {
 	StateDir     string   `json:"stateDir"`
 	CurrentTheme string   `json:"currentTheme"`
 	OverrideApps []string `json:"overrideApps"`
+	ThemeToml    bool     `json:"themeToml"` // Omarchy reads theme.toml
 }
 
 var themeOverrideApps = []string{
@@ -62,6 +63,7 @@ func DetectCapabilities() Capabilities {
 		StateDir:     CurrentStateDir(),
 		CurrentTheme: GetCurrentThemeName(),
 		OverrideApps: ThemeOverrideApps(),
+		ThemeToml:    ReadsThemeToml(),
 	}
 	if !capabilities.Available {
 		return capabilities
@@ -121,12 +123,36 @@ func ActivateTheme(name, wallpaper string) error {
 	})
 }
 
-// ActivateThemeWithInstall snapshots the current background before installing a
+// ActivateOptions are the optional parts of an activation. The zero value
+// changes nothing beyond the theme and its background.
+type ActivateOptions struct {
+	// Mode, ModeLight or ModeDark, becomes Omarchy's light/dark choice just
+	// before the theme is set. Pass it only for a theme with both modes, since
+	// the choice holds for all of those.
+	Mode string
+}
+
+// ActivateThemeWithInstall is ActivateThemeWithOptions without options.
+func ActivateThemeWithInstall(name, wallpaper string, install func(activate func() error) error) error {
+	return ActivateThemeWithOptions(name, wallpaper, ActivateOptions{}, install)
+}
+
+// ActivateThemeWithOptions snapshots the current background before installing a
 // generated bundle. install must call activate once after installation and roll
 // back the bundle before returning an activation error, so the old background's
-// original path can be reused when its contents match. Recovery snapshots remain
-// in Aether's data directory when selected. This does not serialize transactions.
-func ActivateThemeWithInstall(name, wallpaper string, install func(activate func() error) error) error {
+// original path can be reused when its contents match. A nil install only
+// activates. A failure also puts the light/dark choice back. Recovery snapshots
+// remain in Aether's data directory when selected. This does not serialize
+// transactions.
+func ActivateThemeWithOptions(name, wallpaper string, options ActivateOptions, install func(activate func() error) error) error {
+	if install == nil {
+		install = func(activate func() error) error { return activate() }
+	}
+	switch options.Mode {
+	case "", ModeLight, ModeDark:
+	default:
+		return fmt.Errorf("invalid Omarchy theme mode %q", options.Mode)
+	}
 	if !IsInstalled() {
 		return fmt.Errorf("omarchy is not installed")
 	}
@@ -178,29 +204,39 @@ func ActivateThemeWithInstall(name, wallpaper string, install func(activate func
 		}
 	}
 	activationStarted := false
+	var restoreMode func() error
+	setTheme := func(env map[string]string) error {
+		if options.Mode != "" {
+			restore, err := writeThemeMode(options.Mode)
+			if err != nil {
+				return err
+			}
+			restoreMode = restore
+		}
+		if _, err := platform.RunSyncEnv(env, "omarchy", "theme", "set", name); err != nil {
+			return fmt.Errorf("activate Omarchy theme %q: %w", name, err)
+		}
+		return nil
+	}
 	err := install(func() error {
 		if err := rememberPreviousTheme(name); err != nil {
 			return err
 		}
 		activationStarted = true
 		if wallpaper == "" {
-			if _, err := platform.RunSync("omarchy", "theme", "set", name); err != nil {
-				return fmt.Errorf("activate Omarchy theme %q: %w", name, err)
-			}
-			return nil
+			return setTheme(nil)
 		}
 
 		if _, err := platform.RunSync("omarchy", "theme", "bg", "set", wallpaper); err != nil {
 			return fmt.Errorf("set Omarchy background: %w", err)
 		}
-		if _, err := platform.RunSyncEnv(
-			map[string]string{"OMARCHY_THEME_SKIP_BACKGROUND": "1"},
-			"omarchy", "theme", "set", name,
-		); err != nil {
-			return fmt.Errorf("activate Omarchy theme %q: %w", name, err)
-		}
-		return nil
+		return setTheme(map[string]string{"OMARCHY_THEME_SKIP_BACKGROUND": "1"})
 	})
+	if err != nil && restoreMode != nil {
+		if restoreErr := restoreMode(); restoreErr != nil {
+			err = fmt.Errorf("%w; restore light/dark choice: %v", err, restoreErr)
+		}
+	}
 	if err != nil && activationStarted && previousBackground != "" {
 		restorePath := snapshot
 		if !previousInRuntime {

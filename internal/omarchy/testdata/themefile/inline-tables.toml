@@ -1,0 +1,4 @@
+theme = { mode = "dark", name = "Inline" }
+hyprland = { gaps_in = 3, blur = { size = 4 } }
+colors = { background = "#000000", foreground = "#ffffff", red = "#ff0000" }
+light = { colors = { background = "#ffffff", foreground = "#000000" }, terminal = { opacity = 1 } }
