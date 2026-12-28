@@ -431,8 +431,11 @@ func (w *Writer) writeThemeToml(p *writePlan, state *ThemeState, settings Settin
 	if p.supported && !unchanged {
 		if err := verifyWithUnpack(staged, parsed); err != nil {
 			log.Printf("Omarchy does not read the new theme.toml as written: %v", err)
-			if p.source != nil || p.themeOnly {
+			if p.source != nil {
 				return "", &omarchy.ThemeFileError{Code: omarchy.ErrUnsafeEdit}
+			}
+			if p.themeOnly {
+				return "", &omarchy.ThemeFileError{Code: omarchy.ErrRefusedNew}
 			}
 			p.Format, p.Reason, p.IgnoredPicks = FormatColorsToml, ReasonCheckFailed, []string{}
 			return "", os.Remove(staged)

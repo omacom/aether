@@ -259,7 +259,11 @@ export function showWriteRefusal(error: unknown, name = 'aether'): boolean {
     }
     const refusal = readThemeFileError(error);
     if (!refusal) return false;
-    if (refusal.code === 'recovery-full' || refusal.code === 'unsafe-edit') {
+    if (
+        refusal.code === 'recovery-full' ||
+        refusal.code === 'unsafe-edit' ||
+        refusal.code === 'refused-new'
+    ) {
         // Every later write would fail the same way, so live apply stops.
         const liveOff = getLiveApply();
         if (liveOff) setLiveApply(false);

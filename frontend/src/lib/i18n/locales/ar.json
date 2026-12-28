@@ -762,6 +762,7 @@
   "Omarchy can’t use app colors in a theme with window settings. Clear them to keep your app colors.": "لا يستطيع Omarchy استخدام ألوان التطبيقات في سمة فيها إعدادات للنوافذ. امسح تلك الإعدادات للاحتفاظ بألوان تطبيقاتك.",
   "Omarchy can’t use app colors in this theme. Your picks stay in the editor.": "لا يستطيع Omarchy استخدام ألوان التطبيقات في هذه السمة. تبقى اختياراتك في المحرر.",
   "Omarchy couldn’t read the new theme.toml, so Aether left it out and wrote colors.toml.": "تعذّر على Omarchy قراءة ملف theme.toml الجديد، لذا تركه Aether وكتب colors.toml.",
+  "Omarchy couldn’t read the new theme.toml, so nothing was saved. Your edits are still here.": "تعذّر على Omarchy قراءة ملف theme.toml الجديد، لذا لم يُحفظ شيء. تعديلاتك ما تزال هنا.",
   "Omarchy default": "افتراضي Omarchy",
   "Omarchy ignores {value}": "يتجاهل Omarchy القيمة {value}",
   "Omarchy theme installed": "ثُبّتت سمة Omarchy",

@@ -702,6 +702,7 @@
   "Omarchy can’t use app colors in a theme with window settings. Clear them to keep your app colors.": "Omarchy ใช้สีของแอปในธีมที่มีการตั้งค่าหน้าต่างไม่ได้ ล้างการตั้งค่าหน้าต่างเพื่อเก็บสีของแอปไว้",
   "Omarchy can’t use app colors in this theme. Your picks stay in the editor.": "Omarchy ใช้สีของแอปในธีมนี้ไม่ได้ สีที่คุณเลือกยังอยู่ในตัวแก้ไข",
   "Omarchy couldn’t read the new theme.toml, so Aether left it out and wrote colors.toml.": "Omarchy อ่าน theme.toml ใหม่ไม่ได้ Aether จึงไม่ใส่ไฟล์นั้นและเขียน colors.toml แทน",
+  "Omarchy couldn’t read the new theme.toml, so nothing was saved. Your edits are still here.": "Omarchy อ่าน theme.toml ใหม่ไม่ได้ จึงไม่มีการบันทึกสิ่งใด การแก้ไขของคุณยังอยู่ที่นี่",
   "Omarchy default": "ค่าเริ่มต้นของ Omarchy",
   "Omarchy ignores {value}": "Omarchy ละเว้น {value}",
   "Omarchy theme installed": "ติดตั้งธีม Omarchy แล้ว",

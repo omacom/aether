@@ -702,6 +702,7 @@
   "Omarchy can’t use app colors in a theme with window settings. Clear them to keep your app colors.": "在含有視窗設定的主題中，Omarchy 無法使用應用程式顏色。清除視窗設定即可保留您的應用程式顏色。",
   "Omarchy can’t use app colors in this theme. Your picks stay in the editor.": "Omarchy 無法在此主題中使用應用程式顏色。您選的顏色仍保留在編輯器中。",
   "Omarchy couldn’t read the new theme.toml, so Aether left it out and wrote colors.toml.": "Omarchy 無法讀取新的 theme.toml，因此 Aether 未納入它，改為寫入 colors.toml。",
+  "Omarchy couldn’t read the new theme.toml, so nothing was saved. Your edits are still here.": "Omarchy 無法讀取新的 theme.toml，因此未儲存任何內容。您的編輯仍保留在這裡。",
   "Omarchy default": "Omarchy 預設",
   "Omarchy ignores {value}": "Omarchy 會忽略 {value}",
   "Omarchy theme installed": "Omarchy 主題已安裝",

@@ -726,6 +726,7 @@
   "Omarchy can’t use app colors in a theme with window settings. Clear them to keep your app colors.": "Omarchy neumí použít barvy aplikací v motivu s nastavením oken. Chcete-li si barvy aplikací ponechat, vymažte nastavení oken.",
   "Omarchy can’t use app colors in this theme. Your picks stay in the editor.": "Omarchy neumí v tomto motivu použít barvy aplikací. Váš výběr zůstane v editoru.",
   "Omarchy couldn’t read the new theme.toml, so Aether left it out and wrote colors.toml.": "Omarchy nedokázal přečíst nový theme.toml, takže ho Aether vynechal a zapsal colors.toml.",
+  "Omarchy couldn’t read the new theme.toml, so nothing was saved. Your edits are still here.": "Omarchy nedokázal přečíst nový theme.toml, takže se nic neuložilo. Vaše úpravy jsou stále tady.",
   "Omarchy default": "Výchozí Omarchy",
   "Omarchy ignores {value}": "Omarchy ignoruje {value}",
   "Omarchy theme installed": "Motiv Omarchy nainstalován",

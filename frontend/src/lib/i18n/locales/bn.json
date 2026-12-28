@@ -714,6 +714,7 @@
   "Omarchy can’t use app colors in a theme with window settings. Clear them to keep your app colors.": "উইন্ডো সেটিংস থাকা থিমে Omarchy অ্যাপের রঙ ব্যবহার করতে পারে না। অ্যাপের রঙ রাখতে উইন্ডো সেটিংস মুছুন।",
   "Omarchy can’t use app colors in this theme. Your picks stay in the editor.": "Omarchy এই থিমে অ্যাপের রঙ ব্যবহার করতে পারে না। আপনার বেছে নেওয়া রঙ এডিটরে থেকে যায়।",
   "Omarchy couldn’t read the new theme.toml, so Aether left it out and wrote colors.toml.": "Omarchy নতুন theme.toml পড়তে পারেনি, তাই Aether সেটি বাদ দিয়ে colors.toml লিখেছে।",
+  "Omarchy couldn’t read the new theme.toml, so nothing was saved. Your edits are still here.": "Omarchy নতুন theme.toml পড়তে পারেনি, তাই কিছুই সংরক্ষণ হয়নি। আপনার সম্পাদনাগুলো এখনও এখানে আছে।",
   "Omarchy default": "Omarchy ডিফল্ট",
   "Omarchy ignores {value}": "Omarchy {value} উপেক্ষা করে",
   "Omarchy theme installed": "Omarchy থিম ইনস্টল করা হয়েছে",

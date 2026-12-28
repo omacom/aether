@@ -714,6 +714,7 @@
   "Omarchy can’t use app colors in a theme with window settings. Clear them to keep your app colors.": "Omarchy haiwezi kutumia rangi za programu katika mandhari yenye mipangilio ya dirisha. Futa mipangilio ya dirisha ili uhifadhi rangi za programu zako.",
   "Omarchy can’t use app colors in this theme. Your picks stay in the editor.": "Omarchy haiwezi kutumia rangi za programu katika mandhari hii. Chaguo zako zinabaki kwenye kihariri.",
   "Omarchy couldn’t read the new theme.toml, so Aether left it out and wrote colors.toml.": "Omarchy haikuweza kusoma theme.toml mpya, kwa hivyo Aether iliiacha na kuandika colors.toml.",
+  "Omarchy couldn’t read the new theme.toml, so nothing was saved. Your edits are still here.": "Omarchy haikuweza kusoma theme.toml mpya, kwa hivyo hakuna kilichohifadhiwa. Mabadiliko yako bado yapo hapa.",
   "Omarchy default": "Chaguomsingi la Omarchy",
   "Omarchy ignores {value}": "Omarchy hupuuza {value}",
   "Omarchy theme installed": "Mandhari ya Omarchy imesakinishwa",

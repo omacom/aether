@@ -117,6 +117,7 @@ export interface OutputPlan {
 export interface ThemeFileError {
     code:
         | 'unsafe-edit'
+        | 'refused-new'
         | 'unmanaged'
         | 'damaged'
         | 'activation'

@@ -702,6 +702,7 @@
   "Omarchy can’t use app colors in a theme with window settings. Clear them to keep your app colors.": "창 설정이 있는 테마에서는 Omarchy가 앱 색상을 사용할 수 없습니다. 앱 색상을 유지하려면 창 설정을 지우세요.",
   "Omarchy can’t use app colors in this theme. Your picks stay in the editor.": "이 테마에서는 Omarchy가 앱 색상을 사용할 수 없습니다. 선택한 색상은 편집기에 남습니다.",
   "Omarchy couldn’t read the new theme.toml, so Aether left it out and wrote colors.toml.": "Omarchy가 새 theme.toml을 읽을 수 없어 Aether가 이를 제외하고 colors.toml을 기록했습니다.",
+  "Omarchy couldn’t read the new theme.toml, so nothing was saved. Your edits are still here.": "Omarchy가 새 theme.toml을 읽을 수 없어 아무것도 저장되지 않았습니다. 편집 내용은 여기에 남아 있습니다.",
   "Omarchy default": "Omarchy 기본값",
   "Omarchy ignores {value}": "Omarchy가 {value}을(를) 무시합니다",
   "Omarchy theme installed": "Omarchy 테마 설치됨",

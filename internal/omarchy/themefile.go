@@ -43,6 +43,9 @@ const (
 	ErrUnmanaged  = "unmanaged"
 	ErrDamaged    = "damaged"
 	ErrActivation = "activation"
+	// ErrRefusedNew: Omarchy did not read a theme.toml made from no source, and
+	// a colors.toml alone would lose a part of the theme.
+	ErrRefusedNew = "refused-new"
 )
 
 // ApplyBlockedNeedsNewer is the Theme.ApplyBlockedReason of a theme that only
@@ -118,9 +121,9 @@ type NewTheme struct {
 }
 
 // ThemeFileError is every refusal the UI must explain. The UI translates it
-// from the fields; the Go text goes to the log only. Wails sends the fields as
-// the cause of the failed call, so an App method must return it unwrapped or
-// the service must unwrap it in MarshalError.
+// from the fields; the Go text is for the log, the CLI and IPC. Wails sends the
+// fields as the cause of the failed call, so an App method must return it
+// unwrapped or the service must unwrap it in MarshalError.
 type ThemeFileError struct {
 	Code    string `json:"code"`
 	Section string `json:"section,omitempty"`
@@ -129,6 +132,9 @@ type ThemeFileError struct {
 }
 
 func (e *ThemeFileError) Error() string {
+	if e.Code == ErrRefusedNew {
+		return "Omarchy could not read the new theme.toml, so nothing was saved."
+	}
 	parts := []string{"theme.toml: " + e.Code}
 	if e.Section != "" {
 		parts = append(parts, "section "+e.Section)

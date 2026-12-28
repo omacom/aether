@@ -28,6 +28,8 @@
     let error = $derived(question ? null : getWriteError());
     let recovery = $derived(error?.code === 'recovery-full' ? error : null);
     let unsafe = $derived(error?.code === 'unsafe-edit' ? error : null);
+    // Omarchy did not read the theme.toml of a theme that had none.
+    let refused = $derived(error?.code === 'refused-new' ? error : null);
     let setting = $derived(
         [unsafe?.section, unsafe?.key].filter(Boolean).join('.')
     );
@@ -106,7 +108,7 @@
 </script>
 
 <Modal
-    open={!!question || !!recovery || !!unsafe}
+    open={!!question || !!recovery || !!unsafe || !!refused}
     onclose={close}
     z="z-[60]"
     bare
@@ -183,6 +185,15 @@
                 {recovery.path}
             </p>
             {#if recovery.liveOff}
+                <p>{t('Live apply is off.')}</p>
+            {/if}
+        {:else if refused}
+            <p>
+                {t(
+                    'Omarchy couldn’t read the new theme.toml, so nothing was saved. Your edits are still here.'
+                )}
+            </p>
+            {#if refused.liveOff}
                 <p>{t('Live apply is off.')}</p>
             {/if}
         {:else if unsafe}

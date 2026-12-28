@@ -726,6 +726,7 @@
   "Omarchy can’t use app colors in a theme with window settings. Clear them to keep your app colors.": "Omarchy nu poate folosi culori pentru aplicații într-o temă cu setări de fereastră. Golește-le ca să păstrezi culorile aplicațiilor.",
   "Omarchy can’t use app colors in this theme. Your picks stay in the editor.": "Omarchy nu poate folosi culori pentru aplicații în această temă. Alegerile tale rămân în editor.",
   "Omarchy couldn’t read the new theme.toml, so Aether left it out and wrote colors.toml.": "Omarchy nu a putut citi noul theme.toml, așa că Aether l-a omis și a scris colors.toml.",
+  "Omarchy couldn’t read the new theme.toml, so nothing was saved. Your edits are still here.": "Omarchy nu a putut citi noul theme.toml, așa că nu s-a salvat nimic. Editările tale sunt încă aici.",
   "Omarchy default": "Implicit Omarchy",
   "Omarchy ignores {value}": "Omarchy ignoră {value}",
   "Omarchy theme installed": "Tema Omarchy a fost instalată",

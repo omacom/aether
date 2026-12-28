@@ -32,7 +32,7 @@
                 class="text-fg-secondary text-[11px] font-semibold uppercase tracking-[0.08em]"
             >
                 {getOmarchyCapabilities().themeToml
-                    ? t('Background')
+                    ? t('Palette mode')
                     : t('Theme mode')}
             </h3>
             <Segmented

@@ -537,6 +537,19 @@ func TestOmarchyRefusingTheStagedFile(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 	assertMissing(t, filepath.Join(target, "theme.toml"))
+
+	// A new theme that colors.toml cannot hold in full is not written at all.
+	twoPalettes := NewThemeState()
+	twoPalettes.OtherMode = &ModeState{Palette: twoPalettes.Palette[:]}
+	fresh := filepath.Join(t.TempDir(), "fresh")
+	err = testWriter().GenerateOmarchyV4Only(twoPalettes, Settings{}, fresh)
+	if !errors.As(err, &refused) || refused.Code != omarchy.ErrRefusedNew {
+		t.Fatalf("err = %v", err)
+	}
+	if want := "Omarchy could not read the new theme.toml, so nothing was saved."; err.Error() != want {
+		t.Errorf("CLI and IPC text = %q", err.Error())
+	}
+	assertMissing(t, fresh)
 }
 
 func TestDamagedThemeReturnsTheFileError(t *testing.T) {

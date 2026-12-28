@@ -112,9 +112,9 @@ export interface Theme {
 
 /**
  * ThemeFileError is every refusal the UI must explain. The UI translates it
- * from the fields; the Go text goes to the log only. Wails sends the fields as
- * the cause of the failed call, so an App method must return it unwrapped or
- * the service must unwrap it in MarshalError.
+ * from the fields; the Go text is for the log, the CLI and IPC. Wails sends the
+ * fields as the cause of the failed call, so an App method must return it
+ * unwrapped or the service must unwrap it in MarshalError.
  */
 export interface ThemeFileError {
     "code": string;

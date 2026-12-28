@@ -714,6 +714,7 @@
   "Omarchy can’t use app colors in a theme with window settings. Clear them to keep your app colors.": "Omarchy can’t use app colors in a theme with window settings. Clear them to keep your app colors.",
   "Omarchy can’t use app colors in this theme. Your picks stay in the editor.": "Omarchy can’t use app colors in this theme. Your picks stay in the editor.",
   "Omarchy couldn’t read the new theme.toml, so Aether left it out and wrote colors.toml.": "Omarchy couldn’t read the new theme.toml, so Aether left it out and wrote colors.toml.",
+  "Omarchy couldn’t read the new theme.toml, so nothing was saved. Your edits are still here.": "Omarchy couldn’t read the new theme.toml, so nothing was saved. Your edits are still here.",
   "Omarchy default": "Omarchy default",
   "Omarchy ignores {value}": "Omarchy ignores {value}",
   "Omarchy theme installed": "Omarchy theme installed",

@@ -714,6 +714,7 @@
   "Omarchy can’t use app colors in a theme with window settings. Clear them to keep your app colors.": "சாளர அமைப்புகள் உள்ள தீமில் Omarchy செயலி வண்ணங்களைப் பயன்படுத்த முடியாது. செயலி வண்ணங்களை வைத்திருக்க சாளர அமைப்புகளை அழிக்கவும்.",
   "Omarchy can’t use app colors in this theme. Your picks stay in the editor.": "இந்தத் தீமில் Omarchy செயலி வண்ணங்களைப் பயன்படுத்த முடியாது. நீங்கள் தேர்ந்தெடுத்தவை திருத்தியில் இருக்கும்.",
   "Omarchy couldn’t read the new theme.toml, so Aether left it out and wrote colors.toml.": "புதிய theme.toml ஐ Omarchy படிக்க முடியவில்லை, எனவே Aether அதை விட்டுவிட்டு colors.toml ஐ எழுதியது.",
+  "Omarchy couldn’t read the new theme.toml, so nothing was saved. Your edits are still here.": "புதிய theme.toml ஐ Omarchy படிக்க முடியவில்லை, எனவே எதுவும் சேமிக்கப்படவில்லை. உங்கள் திருத்தங்கள் இங்கேயே உள்ளன.",
   "Omarchy default": "Omarchy இயல்புநிலை",
   "Omarchy ignores {value}": "Omarchy {value} ஐப் புறக்கணிக்கிறது",
   "Omarchy theme installed": "Omarchy தீம் நிறுவப்பட்டது",

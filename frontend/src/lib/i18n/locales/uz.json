@@ -714,6 +714,7 @@
   "Omarchy can’t use app colors in a theme with window settings. Clear them to keep your app colors.": "Omarchy oyna sozlamalari bor mavzuda ilova ranglarini ishlata olmaydi. Ilova ranglarini saqlab qolish uchun oyna sozlamalarini tozalang.",
   "Omarchy can’t use app colors in this theme. Your picks stay in the editor.": "Omarchy bu mavzuda ilova ranglarini ishlata olmaydi. Tanlovlaringiz muharrirda qoladi.",
   "Omarchy couldn’t read the new theme.toml, so Aether left it out and wrote colors.toml.": "Omarchy yangi theme.toml faylini oʻqiy olmadi, shuning uchun Aether uni qoldirib, colors.toml yozdi.",
+  "Omarchy couldn’t read the new theme.toml, so nothing was saved. Your edits are still here.": "Omarchy yangi theme.toml faylini oʻqiy olmadi, shuning uchun hech narsa saqlanmadi. Tahrirlaringiz shu yerda.",
   "Omarchy default": "Omarchy standarti",
   "Omarchy ignores {value}": "Omarchy {value} qiymatini eʼtiborsiz qoldiradi",
   "Omarchy theme installed": "Omarchy mavzusi oʻrnatildi",

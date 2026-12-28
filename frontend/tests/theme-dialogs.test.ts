@@ -217,6 +217,20 @@ test('the export dialog names the format and writes nothing on cancel', async ()
     wroteNothing();
 });
 
+test('a refused new theme.toml has its own text and turns live apply off', async () => {
+    render(WriteGateDialogs);
+    ui.setLiveApply(true);
+    actions.showWriteRefusal(
+        new Error('refused', {cause: {code: 'refused-new'}})
+    );
+    await settle();
+    expect(dialog()?.textContent).toContain(
+        'Omarchy couldn’t read the new theme.toml, so nothing was saved.'
+    );
+    expect(dialog()?.textContent).not.toContain('this theme’s theme.toml');
+    expect(ui.getLiveApply()).toBe(false);
+});
+
 test('a full recovery folder is explained and turns live apply off', async () => {
     ui.setLiveApply(true);
     app.ApplyTheme.mockRejectedValue(

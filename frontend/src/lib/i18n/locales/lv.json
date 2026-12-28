@@ -726,6 +726,7 @@
   "Omarchy can’t use app colors in a theme with window settings. Clear them to keep your app colors.": "Omarchy nevar izmantot lietotņu krāsas tēmā ar logu iestatījumiem. Notīriet tos, lai saglabātu lietotņu krāsas.",
   "Omarchy can’t use app colors in this theme. Your picks stay in the editor.": "Omarchy šajā tēmā nevar izmantot lietotņu krāsas. Jūsu izvēles paliek redaktorā.",
   "Omarchy couldn’t read the new theme.toml, so Aether left it out and wrote colors.toml.": "Omarchy nevarēja nolasīt jauno theme.toml, tāpēc Aether to izlaida un ierakstīja colors.toml.",
+  "Omarchy couldn’t read the new theme.toml, so nothing was saved. Your edits are still here.": "Omarchy nevarēja nolasīt jauno theme.toml, tāpēc nekas netika saglabāts. Jūsu labojumi joprojām ir šeit.",
   "Omarchy default": "Omarchy noklusējums",
   "Omarchy ignores {value}": "Omarchy ignorē {value}",
   "Omarchy theme installed": "Omarchy tēma instalēta",

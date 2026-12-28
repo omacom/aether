@@ -714,6 +714,7 @@
   "Omarchy can’t use app colors in a theme with window settings. Clear them to keep your app colors.": "Az Omarchy nem tud alkalmazásszíneket használni ablakbeállításos témában. Töröld az ablakbeállításokat, hogy megmaradjanak az alkalmazásszínek.",
   "Omarchy can’t use app colors in this theme. Your picks stay in the editor.": "Az Omarchy nem tud alkalmazásszíneket használni ebben a témában. A választásaid a szerkesztőben maradnak.",
   "Omarchy couldn’t read the new theme.toml, so Aether left it out and wrote colors.toml.": "Az Omarchy nem tudta beolvasni az új theme.toml fájlt, ezért az Aether kihagyta, és colors.toml fájlt írt.",
+  "Omarchy couldn’t read the new theme.toml, so nothing was saved. Your edits are still here.": "Az Omarchy nem tudta beolvasni az új theme.toml fájlt, ezért semmi sem lett mentve. A szerkesztéseid megvannak.",
   "Omarchy default": "Omarchy alapértelmezés",
   "Omarchy ignores {value}": "Az Omarchy figyelmen kívül hagyja ezt: {value}",
   "Omarchy theme installed": "Omarchy-téma telepítve",
