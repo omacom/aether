@@ -353,6 +353,9 @@ func (w *Writer) generateOmarchyTheme(state *ThemeState, settings Settings, outp
 // writeOmarchyTheme writes the theme. A theme.toml is added to what colors.toml
 // output makes, when PlanThemeOutput says so.
 func (w *Writer) writeOmarchyTheme(state *ThemeState, settings Settings, outputPath, activateName string, export bool, res *omarchyGenResult) error {
+	if filepath.Dir(outputPath) == platform.OmarchyThemesDir() {
+		recoverThemesDir(platform.OmarchyThemesDir())
+	}
 	state, err := materializeWallpaper(state)
 	if err != nil {
 		return err
@@ -384,7 +387,7 @@ func (w *Writer) writeOmarchyTheme(state *ThemeState, settings Settings, outputP
 		return err
 	}
 
-	staging, err := os.MkdirTemp(parent, "."+filepath.Base(outputPath)+".aether-")
+	staging, err := os.MkdirTemp(parent, leftoverDirPattern(outputPath, "aether"))
 	if err != nil {
 		return fmt.Errorf("create Omarchy theme staging directory: %w", err)
 	}
@@ -802,7 +805,7 @@ func replaceThemeDir(staging, target string, activate func() error) error {
 		return cause
 	}
 	if _, err := os.Lstat(target); err == nil {
-		backup, err = os.MkdirTemp(filepath.Dir(target), "."+filepath.Base(target)+".backup-")
+		backup, err = os.MkdirTemp(filepath.Dir(target), leftoverDirPattern(target, "backup"))
 		if err != nil {
 			return fmt.Errorf("reserve Omarchy theme backup: %w", err)
 		}

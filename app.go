@@ -174,6 +174,7 @@ func (a *App) startup(ctx context.Context) {
 		return
 	}
 	_ = platform.EnsureAllDirs()
+	theme.RecoverThemes()
 	if err := theme.RetireLegacyGTKStylesheets(); err != nil {
 		log.Printf("retire legacy GTK stylesheets: %v", err)
 	}
