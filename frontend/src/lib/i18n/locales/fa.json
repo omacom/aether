@@ -583,6 +583,7 @@
   "Lighter background": "پس‌زمینهٔ روشن‌تر",
   "Line {n}": "خط {n}",
   "Links": "پیوندها",
+  "Links that point outside the theme are left out: {items}.": "پیوندهایی که به بیرون از تم اشاره می‌کنند کنار گذاشته می‌شوند: {items}.",
   "Live apply": "اعمال زنده",
   "Live apply is off.": "اعمال زنده خاموش است.",
   "Live preview applied": "پیش‌نمایش زنده اعمال شد",

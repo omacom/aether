@@ -8,6 +8,7 @@ package theme
 import (
 	"errors"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -126,7 +127,19 @@ func winningFile(layers []themeLayer, name string) string {
 	return ""
 }
 
+// readWinning is the content of the winning file, for a copy. A link that
+// leads out of the theme gives none.
 func readWinning(layers []themeLayer, name string) string {
+	if file := winningFile(layers, name); file != "" {
+		if target, err := filepath.EvalSymlinks(file); err != nil || !insideAny(realRoots(layers), target) {
+			return ""
+		}
+	}
+	return readShown(layers, name)
+}
+
+// readShown is the content of the winning file, to take colors from.
+func readShown(layers []themeLayer, name string) string {
 	file := winningFile(layers, name)
 	if file == "" {
 		return ""
@@ -140,8 +153,9 @@ func readWinning(layers []themeLayer, name string) string {
 
 // copyFileEntry is one file of a source theme that a copy carries.
 type copyFileEntry struct {
-	path string // the file to copy
-	link string // non-empty: copy as this relative symlink
+	path  string // the file to copy
+	link  string // non-empty: copy as this relative symlink
+	image bool   // a linked wallpaper: copy only while it is an image
 }
 
 // sourceFolders is a source theme as the folders on disk have it now.
@@ -286,7 +300,7 @@ func RestoreSource(src *ThemeSource, stored string) []string {
 			src.Dirs = append(src.Dirs, layer.dir)
 		}
 		src.Trusted = folders.trusted
-		files, _, _ = folders.sourceFiles()
+		files, _, _, _ = folders.sourceFiles()
 	}
 	if src.Trusted && stored != "" {
 		_, removed, err := omarchy.Sanitize(stored)
@@ -335,15 +349,57 @@ func isWallpaperPath(rel string) bool {
 const maxSourceDepth = 16
 
 // sourceFiles lists the files a copy of the theme carries, by slash path, and
-// names those it must leave out. theme.toml, colors.toml and wallpapers are not
-// among them.
-func (s sourceFolders) sourceFiles() (map[string]copyFileEntry, []string, error) {
-	files := map[string]copyFileEntry{}
-	leftOut := map[string]bool{}
+// names those it must leave out. linksOut are the links of a trusted theme that
+// point outside it; an untrusted theme names them in leftOut with the rest.
+// theme.toml, colors.toml and wallpapers are not among the files.
+func (s sourceFolders) sourceFiles() (files map[string]copyFileEntry, leftOut, linksOut []string, err error) {
+	files = map[string]copyFileEntry{}
+	refused := map[string]bool{}
+	outside := map[string]bool{}
+	var roots []string
+	if len(s.layers) > 0 {
+		roots = realRoots(themeLayers(filepath.Base(s.layers[0].dir)))
+	}
+	leaves := func(sub string) {
+		if s.trusted {
+			outside[sub] = true
+		} else {
+			refused[sub] = true
+		}
+	}
+	add := func(sub string, entry copyFileEntry) {
+		delete(outside, sub)
+		files[sub] = entry
+	}
+	// A linked wallpaper folder of a trusted theme: its own images only.
+	images := func(dir, sub string) error {
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			return err
+		}
+		for _, entry := range entries {
+			name := entry.Name()
+			if strings.HasPrefix(name, ".") {
+				continue
+			}
+			target, err := filepath.EvalSymlinks(filepath.Join(dir, name))
+			if err != nil {
+				continue // broken
+			}
+			rel := path.Join(sub, name)
+			switch {
+			case !IsImageFile(name) || !isImage(target):
+				outside[rel] = true
+			case !isWallpaperPath(rel):
+				add(rel, copyFileEntry{path: target, image: true})
+			}
+		}
+		return nil
+	}
 	for _, layer := range s.layers {
 		root, err := filepath.EvalSymlinks(layer.dir)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		var walk func(dir, rel string, depth int) error
 		walk = func(dir, rel string, depth int) error {
@@ -355,7 +411,13 @@ func (s sourceFolders) sourceFiles() (map[string]copyFileEntry, []string, error)
 				name := entry.Name()
 				file, sub := filepath.Join(dir, name), path.Join(rel, name)
 				if rel == "" {
-					if strings.HasPrefix(name, ".") || name == themeTomlName || name == "colors.toml" || name == "unpacked" {
+					if name == themeTomlName || name == "colors.toml" {
+						if target, err := filepath.EvalSymlinks(file); err == nil && !insideAny(roots, target) {
+							leaves(sub)
+						}
+						continue
+					}
+					if strings.HasPrefix(name, ".") || name == "unpacked" {
 						continue
 					}
 					if layer.backgroundsOnly && name != "backgrounds" {
@@ -368,7 +430,7 @@ func (s sourceFolders) sourceFiles() (map[string]copyFileEntry, []string, error)
 				link := ""
 				if kind&fs.ModeSymlink != 0 {
 					if !s.trusted {
-						leftOut[sub] = true
+						refused[sub] = true
 						continue
 					}
 					target, err := filepath.EvalSymlinks(file)
@@ -377,6 +439,22 @@ func (s sourceFolders) sourceFiles() (map[string]copyFileEntry, []string, error)
 					}
 					info, err := os.Stat(target)
 					if err != nil {
+						continue
+					}
+					if !insideAny(roots, target) {
+						switch {
+						case info.IsDir() && isWallpaperFolder(sub):
+							if err := images(target, sub); err != nil {
+								return err
+							}
+						case info.Mode().IsRegular() && isWallpaperFolder(path.Dir(sub)) &&
+							!strings.HasPrefix(name, ".") && IsImageFile(name) && isImage(target):
+							if !isWallpaperPath(sub) {
+								add(sub, copyFileEntry{path: target, image: true})
+							}
+						default:
+							outside[sub] = true
+						}
 						continue
 					}
 					pointsTo, err := os.Readlink(file)
@@ -388,6 +466,10 @@ func (s sourceFolders) sourceFiles() (map[string]copyFileEntry, []string, error)
 						filepath.IsLocal(filepath.Join(filepath.FromSlash(rel), pointsTo)) {
 						link = pointsTo // stays inside the copy
 					} else {
+						// A link to a folder it is in would never end.
+						if info.IsDir() && within(target, dir) {
+							continue
+						}
 						file = target
 					}
 					kind = info.Mode().Type()
@@ -400,24 +482,23 @@ func (s sourceFolders) sourceFiles() (map[string]copyFileEntry, []string, error)
 						}
 					}
 				case !s.trusted && refusedFromClones(name):
-					leftOut[sub] = true
+					refused[sub] = true
 				case (kind.IsRegular() || link != "") && !isWallpaperPath(sub):
-					files[sub] = copyFileEntry{path: file, link: link}
+					add(sub, copyFileEntry{path: file, link: link})
 				}
 			}
 			return nil
 		}
 		if err := walk(root, "", 0); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 	}
-	names := make([]string, 0, len(leftOut)+len(s.removed))
-	for name := range leftOut {
-		names = append(names, name)
-	}
+	leftOut = slices.AppendSeq(make([]string, 0, len(refused)+len(s.removed)), maps.Keys(refused))
 	for _, section := range s.removed {
-		names = append(names, "["+section+"]")
+		leftOut = append(leftOut, "["+section+"]")
 	}
-	slices.Sort(names)
-	return files, names, nil
+	linksOut = slices.AppendSeq([]string{}, maps.Keys(outside))
+	slices.Sort(leftOut)
+	slices.Sort(linksOut)
+	return files, leftOut, linksOut, nil
 }

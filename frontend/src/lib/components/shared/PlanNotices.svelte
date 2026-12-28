@@ -66,6 +66,13 @@
         })}
     </p>
 {/if}
+{#if plan.linksLeftOut?.length}
+    <p class="[overflow-wrap:anywhere]">
+        {t('Links that point outside the theme are left out: {items}.', {
+            items: leftOutList(plan.linksLeftOut),
+        })}
+    </p>
+{/if}
 {#if plan.droppedPalette}
     <p>
         {plan.droppedPalette === 'light'

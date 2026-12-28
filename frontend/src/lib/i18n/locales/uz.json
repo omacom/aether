@@ -583,6 +583,7 @@
   "Lighter background": "Yorugʻroq fon",
   "Line {n}": "{n}-qator",
   "Links": "Havolalar",
+  "Links that point outside the theme are left out: {items}.": "Mavzudan tashqariga ko‘rsatuvchi havolalar qoldirib ketiladi: {items}.",
   "Live apply": "Jonli qoʻllash",
   "Live apply is off.": "Jonli qoʻllash oʻchiq.",
   "Live preview applied": "Jonli oldindan koʻrish qoʻllandi",

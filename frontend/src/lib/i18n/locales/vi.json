@@ -575,6 +575,7 @@
   "Lighter background": "Nền sáng hơn",
   "Line {n}": "Dòng {n}",
   "Links": "Liên kết",
+  "Links that point outside the theme are left out: {items}.": "Các liên kết trỏ ra ngoài chủ đề sẽ bị bỏ qua: {items}.",
   "Live apply": "Áp dụng trực tiếp",
   "Live apply is off.": "Áp dụng trực tiếp đang tắt.",
   "Live preview applied": "Đã áp dụng xem trước trực tiếp",

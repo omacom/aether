@@ -164,6 +164,12 @@ func ValidateImageFile(filePath string) error {
 	return err
 }
 
+// CheckImage reports whether r starts like a supported image of a safe size.
+func CheckImage(r io.Reader) error {
+	_, err := validateImageHeader(r)
+	return err
+}
+
 // DecodeImage checks the image header before allocating pixel storage, then
 // rewinds and decodes the same open source to avoid a path replacement race.
 // It waits while other decoded images use the pixel budget of decodeGate.

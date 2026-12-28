@@ -575,6 +575,7 @@
   "Lighter background": "더 밝은 배경",
   "Line {n}": "{n}번째 줄",
   "Links": "링크",
+  "Links that point outside the theme are left out: {items}.": "테마 바깥을 가리키는 링크는 제외됩니다: {items}.",
   "Live apply": "실시간 적용",
   "Live apply is off.": "실시간 적용이 꺼져 있습니다.",
   "Live preview applied": "실시간 미리보기 적용됨",

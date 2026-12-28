@@ -583,6 +583,7 @@
   "Lighter background": "زیادہ ہلکا پس منظر",
   "Line {n}": "سطر {n}",
   "Links": "لنکس",
+  "Links that point outside the theme are left out: {items}.": "تھیم سے باہر اشارہ کرنے والے لنکس چھوڑ دیے جاتے ہیں: {items}۔",
   "Live apply": "براہ راست لاگو",
   "Live apply is off.": "براہ راست لاگو بند ہے۔",
   "Live preview applied": "براہ راست پیش نظارہ لاگو ہو گیا",

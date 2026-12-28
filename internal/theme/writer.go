@@ -9,6 +9,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -209,7 +210,7 @@ func prepareThemeDir(targetDir string, state *ThemeState) (string, error) {
 			return "", fmt.Errorf("background basename collision %q: %q and %q", name, previous, src)
 		}
 		seen[name] = src
-		if err := platform.CopyFile(src, filepath.Join(staging, name)); err != nil {
+		if err := copyWallpaper(src, filepath.Join(staging, name)); err != nil {
 			if i == 0 {
 				return "", fmt.Errorf("copy wallpaper %q: %w", src, err)
 			}
@@ -218,6 +219,14 @@ func prepareThemeDir(targetDir string, state *ThemeState) (string, error) {
 	}
 	if err := preserveThemeMedia(targetDir, mediaDir, false, false); err != nil {
 		return "", err
+	}
+
+	// The user's backgrounds folder is a link: it stays one. Done before the
+	// swap, while a relative link still leads to the same place.
+	if isSymlink(bgDir) {
+		if _, err := keepLink(bgDir, staging, ""); err != nil {
+			return "", fmt.Errorf("keep the backgrounds link: %w", err)
+		}
 	}
 
 	backup := filepath.Join(mediaDir, "previous")
@@ -231,7 +240,6 @@ func prepareThemeDir(targetDir string, state *ThemeState) (string, error) {
 		}
 		return "", fmt.Errorf("install theme backgrounds: %w", err)
 	}
-
 	wallpaperDest := ""
 	if state.WallpaperPath != "" {
 		wallpaperDest = filepath.Join(bgDir, filepath.Base(state.WallpaperPath))
@@ -356,6 +364,7 @@ func (w *Writer) writeOmarchyTheme(state *ThemeState, settings Settings, outputP
 	if filepath.Dir(outputPath) == platform.OmarchyThemesDir() {
 		recoverThemesDir(platform.OmarchyThemesDir())
 	}
+	state, leftOut, linksOut := screenWallpapers(state)
 	state, err := materializeWallpaper(state)
 	if err != nil {
 		return err
@@ -377,6 +386,17 @@ func (w *Writer) writeOmarchyTheme(state *ThemeState, settings Settings, outputP
 	plan, err := planWrite(state, settings, outputPath, export)
 	if err != nil {
 		return err
+	}
+	// The plan reads the screened state, which no longer has these.
+	for _, rel := range leftOut {
+		if !slices.Contains(plan.LeftOut, rel) {
+			plan.LeftOut = append(plan.LeftOut, rel)
+		}
+	}
+	for _, rel := range linksOut {
+		if !slices.Contains(plan.LinksLeftOut, rel) {
+			plan.LinksLeftOut = append(plan.LinksLeftOut, rel)
+		}
 	}
 
 	parent := filepath.Dir(outputPath)
@@ -423,7 +443,11 @@ func (w *Writer) writeOmarchyTheme(state *ThemeState, settings Settings, outputP
 	// their own place.
 	var placed []string
 	if perMode {
-		main, sources, err := plan.stageModeWallpapers(state, staging)
+		inPlace := ""
+		if !isAether {
+			inPlace = outputPath
+		}
+		main, sources, err := plan.stageModeWallpapers(state, staging, inPlace)
 		if err != nil {
 			return err
 		}
@@ -475,7 +499,7 @@ func (w *Writer) writeOmarchyTheme(state *ThemeState, settings Settings, outputP
 	// Reads the folders on disk, so it runs once staging is in place.
 	saved := func() {
 		if text != "" {
-			res.source = writtenSource(requested, outputPath, text, added, plan.LeftOut)
+			res.source = writtenSource(requested, outputPath, text, added, plan.LeftOut, plan.LinksLeftOut)
 		}
 		saveThemeRecord(outputPath, record)
 	}
@@ -529,10 +553,6 @@ func (w *Writer) writeOmarchyTheme(state *ThemeState, settings Settings, outputP
 // ApplyTheme writes the native Omarchy theme bundle and activates it through
 // the Omarchy CLI.
 func (w *Writer) ApplyTheme(state *ThemeState, settings Settings) (*ApplyResult, error) {
-	state, err := materializeWallpaper(state)
-	if err != nil {
-		return nil, err
-	}
 	variables := template.BuildVariables(state.ColorRoles, state.LightMode, state.ExtendedColors)
 	themeDir := platform.OmarchyThemeDir()
 	if err := validateTemplateInputs(variables, state.AppOverrides); err != nil {
@@ -552,6 +572,7 @@ func (w *Writer) ApplyTheme(state *ThemeState, settings Settings) (*ApplyResult,
 // GenerateOnly generates theme files to the specified output path without
 // applying them (no symlinks, no service restarts, no omarchy activation).
 func (w *Writer) GenerateOnly(state *ThemeState, settings Settings, outputPath string) error {
+	state, _, _ = screenWallpapers(state)
 	state, err := materializeWallpaper(state)
 	if err != nil {
 		return err
@@ -566,6 +587,9 @@ func (w *Writer) GenerateOnly(state *ThemeState, settings Settings, outputPath s
 	}
 	if err := platform.EnsureDir(targetDir); err != nil {
 		return fmt.Errorf("create theme output directory: %w", err)
+	}
+	if err := w.removeThemeLinks(targetDir); err != nil {
+		return fmt.Errorf("remove links that leave the theme: %w", err)
 	}
 
 	if _, err := prepareThemeDir(targetDir, state); err != nil {
@@ -591,6 +615,41 @@ func (w *Writer) GenerateOnly(state *ThemeState, settings Settings, outputPath s
 	}
 
 	log.Printf("Theme files generated to: %s", targetDir)
+	return nil
+}
+
+// removeThemeLinks clears the way for output that is written into a theme
+// folder: a link there that leads out of the theme would be written through.
+// Links of other output folders are the user's way to redirect a file.
+func (w *Writer) removeThemeLinks(dir string) error {
+	if _, _, ok := themeFileOf(filepath.Join(dir, "colors.toml")); !ok {
+		return nil
+	}
+	names, err := template.ListTemplates(w.templatesFS, w.templatesDir)
+	if err != nil {
+		return fmt.Errorf("list templates: %w", err)
+	}
+	for _, name := range append(names, "light.mode", "vscode-extension") {
+		err := filepath.WalkDir(filepath.Join(dir, name), func(file string, entry fs.DirEntry, err error) error {
+			if os.IsNotExist(err) {
+				return nil
+			}
+			if err != nil || entry.Type()&fs.ModeSymlink == 0 {
+				return err
+			}
+			if _, out := wallpaperLink(file); out {
+				return os.Remove(file)
+			}
+			// A link to nothing would make its target.
+			if _, err := os.Stat(file); os.IsNotExist(err) {
+				return os.Remove(file)
+			}
+			return nil
+		})
+		if err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -658,8 +717,24 @@ func preserveThemeMedia(existing, staging string, preserveFiles, isAether bool) 
 	sourceBackgrounds := filepath.Join(existing, "backgrounds")
 	// A hard link into a symlinked folder would tie the theme to files that
 	// someone else can write.
-	link := !isSymlink(existing) && !isSymlink(sourceBackgrounds)
-	entries, err := os.ReadDir(sourceBackgrounds)
+	link := !isSymlink(existing)
+	movedRoot := ""
+	if !link {
+		root, err := filepath.EvalSymlinks(existing)
+		if err != nil {
+			return fmt.Errorf("resolve existing theme: %w", err)
+		}
+		movedRoot = root
+	}
+	// A linked backgrounds folder stays where it is: its files are not read,
+	// and the link itself is kept after this.
+	var entries []os.DirEntry
+	var err error
+	if !isSymlink(sourceBackgrounds) {
+		entries, err = os.ReadDir(sourceBackgrounds)
+	} else {
+		err = fs.ErrNotExist
+	}
 	if err == nil {
 		targetBackgrounds := filepath.Join(staging, "backgrounds")
 		if err := platform.EnsureDir(targetBackgrounds); err != nil {
@@ -680,11 +755,11 @@ func preserveThemeMedia(existing, staging string, preserveFiles, isAether bool) 
 			if !preserveFiles {
 				continue
 			}
-			if err := preserveFile(source, target, link); err != nil {
+			if err := preserveFile(source, target, link, movedRoot); err != nil {
 				return fmt.Errorf("preserve Omarchy background %q: %w", entry.Name(), err)
 			}
 		}
-	} else if !os.IsNotExist(err) {
+	} else if !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("read existing backgrounds: %w", err)
 	}
 	if !preserveFiles {
@@ -696,7 +771,7 @@ func preserveThemeMedia(existing, staging string, preserveFiles, isAether bool) 
 		if _, err := os.Stat(source); err != nil {
 			continue
 		}
-		if err := preserveFile(source, filepath.Join(staging, name), link); err != nil {
+		if err := preserveFile(source, filepath.Join(staging, name), link, movedRoot); err != nil {
 			return fmt.Errorf("preserve Omarchy preview: %w", err)
 		}
 		break
@@ -704,11 +779,20 @@ func preserveThemeMedia(existing, staging string, preserveFiles, isAether bool) 
 	return nil
 }
 
-// preserveFile hard links a regular file where it can, and copies what a
-// symlink points to, as the top of backgrounds/ always has.
-func preserveFile(source, target string, link bool) error {
-	if link && !isSymlink(source) && os.Link(source, target) == nil {
+// preserveFile hard links a regular file where it can. A symlink stays a
+// symlink: what it points to is never copied.
+func preserveFile(source, target string, link bool, movedRoot string) error {
+	if isSymlink(source) {
+		if err := removeLink(target); err != nil {
+			return err
+		}
+		return copyLink(source, target, movedRoot)
+	}
+	if link && os.Link(source, target) == nil {
 		return nil
+	}
+	if err := removeLink(target); err != nil {
+		return err
 	}
 	return platform.CopyFile(source, target)
 }
@@ -786,7 +870,11 @@ func writeThemePreview(themeDir, wallpaper string) error {
 	default:
 		ext = ".png"
 	}
-	if err := platform.CopyFile(wallpaper, filepath.Join(themeDir, "preview"+ext)); err != nil {
+	preview := filepath.Join(themeDir, "preview"+ext)
+	if err := removeLink(preview); err != nil {
+		return err
+	}
+	if err := platform.CopyFile(wallpaper, preview); err != nil {
 		return fmt.Errorf("write Omarchy theme preview: %w", err)
 	}
 	return nil

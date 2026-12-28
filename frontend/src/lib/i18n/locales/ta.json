@@ -583,6 +583,7 @@
   "Lighter background": "அதிக வெளிர் பின்னணி",
   "Line {n}": "வரி {n}",
   "Links": "இணைப்புகள்",
+  "Links that point outside the theme are left out: {items}.": "தீமுக்கு வெளியே சுட்டும் இணைப்புகள் விடப்படும்: {items}.",
   "Live apply": "நேரடிப் பயன்பாடு",
   "Live apply is off.": "நேரடிப் பயன்பாடு அணைக்கப்பட்டுள்ளது.",
   "Live preview applied": "நேரடி முன்னோட்டம் பயன்படுத்தப்பட்டது",

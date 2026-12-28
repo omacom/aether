@@ -36,6 +36,7 @@ export function normalizeSource(
         dirs: source.dirs ?? [],
         files: source.files ?? [],
         leftOut: source.leftOut ?? [],
+        linksLeftOut: source.linksLeftOut ?? [],
     };
     // An absent baseline means the colors of `toml`, so none is made up.
     if (baseline) {
@@ -106,6 +107,7 @@ export async function loadThemeForEditing(
         terminalBlur: result.terminalBlur ?? {},
         keptSections: result.keptSections ?? [],
         missing: result.missing ?? [],
+        linksLeftOut: result.linksLeftOut ?? [],
         hasFrame: !!result.hasFrame,
     };
 }
@@ -120,6 +122,7 @@ export function normalizePlan(plan: theme.OutputPlan): OutputPlan {
         ignoredPicks: plan.ignoredPicks ?? [],
         lookLeftOut: (plan.lookLeftOut ?? []) as OutputPlan['lookLeftOut'],
         leftOut: plan.leftOut ?? [],
+        linksLeftOut: plan.linksLeftOut ?? [],
         missing: plan.missing ?? [],
     };
 }

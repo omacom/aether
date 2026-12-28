@@ -591,6 +591,7 @@
   "Lighter background": "Sfondo più chiaro",
   "Line {n}": "Riga {n}",
   "Links": "Link",
+  "Links that point outside the theme are left out: {items}.": "I collegamenti che puntano fuori dal tema vengono esclusi: {items}.",
   "Live apply": "Applicazione dal vivo",
   "Live apply is off.": "L'applicazione dal vivo è disattivata.",
   "Live preview applied": "Anteprima dal vivo applicata",

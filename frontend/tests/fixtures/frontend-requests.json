@@ -42,15 +42,11 @@
         "source": {
             "name": "hand",
             "toml": "# Keep this comment.\n[theme]\nmode = \"dark\"\n\n[dark.colors]\nbackground = \"#1a1b26\"\nforeground = \"#a9b1d6\"\naccent = \"#7aa2f7\"\n\n[light.colors]\nbackground = \"#eff1f5\"\nforeground = \"#4c4f69\"\naccent = \"#1e66f5\"\n\n[hyprland]\nrounding = 8\n\n[windows.frame]\nimage = \"frame.png\"\n\n[neovim]\nplugin = \"folke/tokyonight.nvim\"\ncolorscheme = \"tokyonight\"\n",
-            "dirs": [
-                "/home/u/.config/omarchy/themes/hand"
-            ],
+            "dirs": ["/home/u/.config/omarchy/themes/hand"],
             "trusted": true,
-            "files": [
-                "cursors/left_ptr",
-                "frame.png"
-            ],
+            "files": ["cursors/left_ptr", "frame.png"],
             "leftOut": [],
+            "linksLeftOut": [],
             "neovimChanged": false,
             "baseline": {
                 "dark": {
@@ -263,15 +259,11 @@
         "source": {
             "name": "hand",
             "toml": "# Keep this comment.\n[theme]\nmode = \"dark\"\n\n[dark.colors]\nbackground = \"#1a1b26\"\nforeground = \"#a9b1d6\"\naccent = \"#7aa2f7\"\n\n[light.colors]\nbackground = \"#eff1f5\"\nforeground = \"#4c4f69\"\naccent = \"#1e66f5\"\n\n[hyprland]\nrounding = 8\n\n[windows.frame]\nimage = \"frame.png\"\n\n[neovim]\nplugin = \"folke/tokyonight.nvim\"\ncolorscheme = \"tokyonight\"\n",
-            "dirs": [
-                "/home/u/.config/omarchy/themes/hand"
-            ],
+            "dirs": ["/home/u/.config/omarchy/themes/hand"],
             "trusted": true,
-            "files": [
-                "cursors/left_ptr",
-                "frame.png"
-            ],
+            "files": ["cursors/left_ptr", "frame.png"],
             "leftOut": [],
+            "linksLeftOut": [],
             "neovimChanged": false,
             "baseline": {
                 "dark": {
@@ -486,15 +478,11 @@
         "source": {
             "name": "hand",
             "toml": "# Keep this comment.\n[theme]\nmode = \"dark\"\n\n[dark.colors]\nbackground = \"#1a1b26\"\nforeground = \"#a9b1d6\"\naccent = \"#7aa2f7\"\n\n[light.colors]\nbackground = \"#eff1f5\"\nforeground = \"#4c4f69\"\naccent = \"#1e66f5\"\n\n[hyprland]\nrounding = 8\n\n[windows.frame]\nimage = \"frame.png\"\n\n[neovim]\nplugin = \"folke/tokyonight.nvim\"\ncolorscheme = \"tokyonight\"\n",
-            "dirs": [
-                "/home/u/.config/omarchy/themes/hand"
-            ],
+            "dirs": ["/home/u/.config/omarchy/themes/hand"],
             "trusted": true,
-            "files": [
-                "cursors/left_ptr",
-                "frame.png"
-            ],
+            "files": ["cursors/left_ptr", "frame.png"],
             "leftOut": [],
+            "linksLeftOut": [],
             "neovimChanged": false,
             "baseline": {
                 "dark": {
@@ -709,15 +697,11 @@
         "source": {
             "name": "hand",
             "toml": "# Keep this comment.\n[theme]\nmode = \"dark\"\n\n[dark.colors]\nbackground = \"#1a1b26\"\nforeground = \"#a9b1d6\"\naccent = \"#7aa2f7\"\n\n[light.colors]\nbackground = \"#eff1f5\"\nforeground = \"#4c4f69\"\naccent = \"#1e66f5\"\n\n[hyprland]\nrounding = 8\n\n[windows.frame]\nimage = \"frame.png\"\n\n[neovim]\nplugin = \"folke/tokyonight.nvim\"\ncolorscheme = \"tokyonight\"\n",
-            "dirs": [
-                "/home/u/.config/omarchy/themes/hand"
-            ],
+            "dirs": ["/home/u/.config/omarchy/themes/hand"],
             "trusted": true,
-            "files": [
-                "cursors/left_ptr",
-                "frame.png"
-            ],
+            "files": ["cursors/left_ptr", "frame.png"],
             "leftOut": [],
+            "linksLeftOut": [],
             "neovimChanged": false,
             "baseline": {
                 "dark": {
@@ -924,15 +908,11 @@
         "source": {
             "name": "hand",
             "toml": "# Keep this comment.\n[theme]\nmode = \"dark\"\n\n[dark.colors]\nbackground = \"#1a1b26\"\nforeground = \"#a9b1d6\"\naccent = \"#7aa2f7\"\n\n[light.colors]\nbackground = \"#eff1f5\"\nforeground = \"#4c4f69\"\naccent = \"#1e66f5\"\n\n[hyprland]\nrounding = 8\n\n[windows.frame]\nimage = \"frame.png\"\n\n[neovim]\nplugin = \"folke/tokyonight.nvim\"\ncolorscheme = \"tokyonight\"\n",
-            "dirs": [
-                "/home/u/.config/omarchy/themes/hand"
-            ],
+            "dirs": ["/home/u/.config/omarchy/themes/hand"],
             "trusted": true,
-            "files": [
-                "cursors/left_ptr",
-                "frame.png"
-            ],
+            "files": ["cursors/left_ptr", "frame.png"],
             "leftOut": [],
+            "linksLeftOut": [],
             "neovimChanged": false,
             "baseline": {
                 "dark": {
@@ -1153,15 +1133,11 @@
         "source": {
             "name": "hand",
             "toml": "# Keep this comment.\n[theme]\nmode = \"dark\"\n\n[dark.colors]\nbackground = \"#1a1b26\"\nforeground = \"#a9b1d6\"\naccent = \"#7aa2f7\"\n\n[light.colors]\nbackground = \"#eff1f5\"\nforeground = \"#4c4f69\"\naccent = \"#1e66f5\"\n\n[hyprland]\nrounding = 8\n\n[windows.frame]\nimage = \"frame.png\"\n\n[neovim]\nplugin = \"folke/tokyonight.nvim\"\ncolorscheme = \"tokyonight\"\n",
-            "dirs": [
-                "/home/u/.config/omarchy/themes/hand"
-            ],
+            "dirs": ["/home/u/.config/omarchy/themes/hand"],
             "trusted": true,
-            "files": [
-                "cursors/left_ptr",
-                "frame.png"
-            ],
+            "files": ["cursors/left_ptr", "frame.png"],
             "leftOut": [],
+            "linksLeftOut": [],
             "neovimChanged": false,
             "baseline": {
                 "dark": {

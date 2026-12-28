@@ -81,6 +81,7 @@ function notices(plan: OutputPlan | null): string {
         plan?.ignoredPicks ?? [],
         plan?.lookLeftOut ?? [],
         plan?.leftOut ?? [],
+        plan?.linksLeftOut ?? [],
         plan?.droppedPalette ?? '',
         plan?.missing ?? [],
     ]);

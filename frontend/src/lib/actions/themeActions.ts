@@ -218,7 +218,10 @@ async function runApply(
         success: !!result?.success,
         count,
         request,
-        leftOut: !!(plan?.leftOut.length || source?.leftOut?.length),
+        // The plan knows which links a save keeps.
+        leftOut: plan
+            ? !!(plan.leftOut.length || plan.linksLeftOut?.length)
+            : !!(source?.leftOut?.length || source?.linksLeftOut?.length),
         reason: result?.reason,
     };
 }

@@ -591,6 +591,7 @@
   "Lighter background": "Светлија позадина",
   "Line {n}": "Ред {n}",
   "Links": "Везе",
+  "Links that point outside the theme are left out: {items}.": "Везе које воде ван теме се изостављају: {items}.",
   "Live apply": "Аутоматска примена",
   "Live apply is off.": "Аутоматска примена је искључена.",
   "Live preview applied": "Преглед уживо примењен",

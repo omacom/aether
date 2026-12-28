@@ -591,6 +591,7 @@
   "Lighter background": "Šviesesnis fonas",
   "Line {n}": "{n} eilutė",
   "Links": "Nuorodos",
+  "Links that point outside the theme are left out: {items}.": "Nuorodos, vedančios už temos ribų, neįtraukiamos: {items}.",
   "Live apply": "Tiesioginis taikymas",
   "Live apply is off.": "Tiesioginis taikymas išjungtas.",
   "Live preview applied": "Tiesioginė peržiūra pritaikyta",

@@ -583,6 +583,7 @@
   "Lighter background": "Vaaleampi tausta",
   "Line {n}": "Rivi {n}",
   "Links": "Linkit",
+  "Links that point outside the theme are left out: {items}.": "Teeman ulkopuolelle osoittavat linkit jätetään pois: {items}.",
   "Live apply": "Reaaliaikainen käyttö",
   "Live apply is off.": "Reaaliaikainen käyttö on pois päältä.",
   "Live preview applied": "Reaaliaikainen esikatselu otettu käyttöön",

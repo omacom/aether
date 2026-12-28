@@ -174,7 +174,7 @@ Commands that apply a theme do not ask questions. They print a note to stderr an
 
 - Omarchy will ignore some app colors because the theme has a `theme.toml`
 - Window settings are left out because your Omarchy cannot use them, or because a value is bad
-- A copy of a theme leaves out files or settings, or files of a blueprint are gone
+- A copy of a theme leaves out files or settings, or links that point outside the theme, or files of a blueprint are gone
 - A `theme.toml` in the target folder will be replaced
 
 There are no flags for window settings. Applying a blueprint with two palettes writes both and sets Omarchy to the blueprint's mode. See [theme.toml](theme-toml.md).

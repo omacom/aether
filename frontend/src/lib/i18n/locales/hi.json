@@ -583,6 +583,7 @@
   "Lighter background": "और हल्की पृष्ठभूमि",
   "Line {n}": "पंक्ति {n}",
   "Links": "लिंक",
+  "Links that point outside the theme are left out: {items}.": "थीम के बाहर ले जाने वाले लिंक छोड़ दिए जाते हैं: {items}।",
   "Live apply": "लाइव लागू",
   "Live apply is off.": "लाइव लागू बंद है।",
   "Live preview applied": "लाइव प्रीव्यू लागू किया गया",

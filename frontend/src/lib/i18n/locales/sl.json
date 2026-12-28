@@ -599,6 +599,7 @@
   "Lighter background": "Svetlejše ozadje",
   "Line {n}": "Vrstica {n}",
   "Links": "Povezave",
+  "Links that point outside the theme are left out: {items}.": "Povezave, ki kažejo zunaj teme, so izpuščene: {items}.",
   "Live apply": "Sprotno uveljavljanje",
   "Live apply is off.": "Sprotno uveljavljanje je izklopljeno.",
   "Live preview applied": "Predogled v živo uveljavljen",

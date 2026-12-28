@@ -57,6 +57,12 @@ export function followThemeNotes(): () => ThemeNotesView {
                     {items: leftOutList(data.leftOut)}
                 )
             );
+        if (data.linksLeftOut.length)
+            list.push(
+                t('Links that point outside the theme are left out: {items}.', {
+                    items: leftOutList(data.linksLeftOut),
+                })
+            );
         const ignored = plan()?.ignoredPicks ?? [];
         if (ignored.length)
             list.push(

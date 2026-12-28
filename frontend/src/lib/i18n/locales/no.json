@@ -583,6 +583,7 @@
   "Lighter background": "Lysere bakgrunn",
   "Line {n}": "Linje {n}",
   "Links": "Lenker",
+  "Links that point outside the theme are left out: {items}.": "Lenker som peker ut av temaet, utelates: {items}.",
   "Live apply": "Bruk direkte",
   "Live apply is off.": "Bruk direkte er av.",
   "Live preview applied": "Direkte forhåndsvisning tatt i bruk",

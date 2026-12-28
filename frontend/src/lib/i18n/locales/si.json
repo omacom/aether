@@ -583,6 +583,7 @@
   "Lighter background": "වඩා ආලෝකමත් පසුබිම",
   "Line {n}": "පේළිය {n}",
   "Links": "සබැඳි",
+  "Links that point outside the theme are left out: {items}.": "තේමාවෙන් පිටතට යොමු වන සබැඳි ඇතුළත් නොවේ: {items}.",
   "Live apply": "සජීවී යෙදීම",
   "Live apply is off.": "සජීවී යෙදීම අක්‍රියයි.",
   "Live preview applied": "සජීවී පෙරදසුන යෙදුවා",

@@ -583,6 +583,7 @@
   "Lighter background": "Lichtere achtergrond",
   "Line {n}": "Regel {n}",
   "Links": "Links",
+  "Links that point outside the theme are left out: {items}.": "Koppelingen die buiten het thema wijzen, worden weggelaten: {items}.",
   "Live apply": "Live toepassen",
   "Live apply is off.": "Live toepassen staat uit.",
   "Live preview applied": "Live voorbeeld toegepast",

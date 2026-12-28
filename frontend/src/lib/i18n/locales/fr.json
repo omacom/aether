@@ -591,6 +591,7 @@
   "Lighter background": "Fond plus clair",
   "Line {n}": "Ligne {n}",
   "Links": "Liens",
+  "Links that point outside the theme are left out: {items}.": "Les liens qui pointent hors du thème sont omis : {items}.",
   "Live apply": "Application en direct",
   "Live apply is off.": "L'application en direct est désactivée.",
   "Live preview applied": "Aperçu en direct appliqué",

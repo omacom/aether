@@ -101,7 +101,14 @@ func IsManagedThemeDir(path string) bool {
 
 // MarkManagedTheme records that Aether may safely replace the theme directory.
 func MarkManagedTheme(path string) error {
-	return os.WriteFile(filepath.Join(path, managedMarker), []byte("aether\n"), 0o644)
+	marker := filepath.Join(path, managedMarker)
+	// Never written through a link that came with the theme.
+	if info, err := os.Lstat(marker); err == nil && info.Mode()&os.ModeSymlink != 0 {
+		if err := os.Remove(marker); err != nil {
+			return err
+		}
+	}
+	return os.WriteFile(marker, []byte("aether\n"), 0o644)
 }
 
 // ThemeExists reports whether name would collide with a user or stock theme.

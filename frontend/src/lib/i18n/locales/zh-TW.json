@@ -575,6 +575,7 @@
   "Lighter background": "更淺的背景",
   "Line {n}": "第 {n} 行",
   "Links": "連結",
+  "Links that point outside the theme are left out: {items}.": "指向主題之外的連結不會包含：{items}。",
   "Live apply": "即時套用",
   "Live apply is off.": "即時套用已關閉。",
   "Live preview applied": "已套用即時預覽",

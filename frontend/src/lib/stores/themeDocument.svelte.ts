@@ -76,6 +76,7 @@ export function getWallpaperScope(path: string): LookScope | null {
 export interface ThemeNotesData {
     keptSections: string[];
     leftOut: string[];
+    linksLeftOut: string[];
     missing: string[];
     lookLeftOut: string[];
     sourceDamaged: boolean;
@@ -89,6 +90,7 @@ export function getThemeNotes(): ThemeNotesData {
         source,
         keptSections,
         missing,
+        linksLeftOut,
         lookLeftOut,
         sourceDamaged,
         applyBlocked,
@@ -98,6 +100,9 @@ export function getThemeNotes(): ThemeNotesData {
         sourceDamaged,
         keptSections,
         leftOut: source?.leftOut ?? [],
+        linksLeftOut: [
+            ...new Set([...linksLeftOut, ...(source?.linksLeftOut ?? [])]),
+        ],
         missing,
         needsNewer:
             !source?.toml || getOmarchyCapabilities().themeToml

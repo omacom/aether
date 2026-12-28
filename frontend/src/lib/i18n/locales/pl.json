@@ -599,6 +599,7 @@
   "Lighter background": "Jaśniejsze tło",
   "Line {n}": "Wiersz {n}",
   "Links": "Linki",
+  "Links that point outside the theme are left out: {items}.": "Dowiązania prowadzące poza motyw są pomijane: {items}.",
   "Live apply": "Stosuj na żywo",
   "Live apply is off.": "Stosowanie na żywo jest wyłączone.",
   "Live preview applied": "Zastosowano podgląd na żywo",

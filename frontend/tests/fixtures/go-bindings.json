@@ -240,6 +240,7 @@
                     "frame.png"
                 ],
                 "leftOut": [],
+                "linksLeftOut": [],
                 "neovimChanged": false,
                 "baseline": {
                     "dark": {
@@ -336,6 +337,7 @@
                 "frame.png"
             ],
             "leftOut": [],
+            "linksLeftOut": [],
             "neovimChanged": false,
             "baseline": {
                 "dark": {
@@ -522,6 +524,7 @@
             "windows"
         ],
         "missing": [],
+        "linksLeftOut": [],
         "hasFrame": true
     },
     "importResult": {
@@ -578,6 +581,7 @@
             "leftOut": [
                 "neovim"
             ],
+            "linksLeftOut": [],
             "neovimChanged": false,
             "baseline": {
                 "dark": {
@@ -813,6 +817,7 @@
                 "frame.png"
             ],
             "leftOut": [],
+            "linksLeftOut": [],
             "neovimChanged": false,
             "baseline": {
                 "dark": {
@@ -1108,6 +1113,7 @@
                 "frame.png"
             ],
             "leftOut": [],
+            "linksLeftOut": [],
             "neovimChanged": false,
             "baseline": {
                 "dark": {
@@ -1200,6 +1206,7 @@
         "lookOnly": false,
         "lookLeftOut": [],
         "leftOut": [],
+        "linksLeftOut": [],
         "droppedPalette": "",
         "missing": [],
         "needsNewer": false,
@@ -1225,6 +1232,7 @@
                 "frame.png"
             ],
             "leftOut": [],
+            "linksLeftOut": [],
             "neovimChanged": false,
             "baseline": {
                 "dark": {

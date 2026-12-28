@@ -408,6 +408,16 @@ test.each([
     );
 });
 
+test('a link out of an own theme is named without calling it a stranger’s', async () => {
+    app.PlanThemeOutput.mockResolvedValue(plan({linksLeftOut: ['icons']}));
+    pickAlacritty();
+    render(ApplySaveDialog, {open: true, onclose: () => {}});
+    await vi.waitFor(() =>
+        expect(dialog()?.textContent).toContain('point outside the theme')
+    );
+    expect(dialog()?.textContent).not.toContain('came from someone else');
+});
+
 test('every section that can be listed reads as words or as a TOML table', () => {
     expect(leftOutList(['[neovim]', 'icons.theme'])).toContain(
         'Neovim settings'

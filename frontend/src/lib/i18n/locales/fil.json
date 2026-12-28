@@ -583,6 +583,7 @@
   "Lighter background": "Mas maliwanag na background",
   "Line {n}": "Linya {n}",
   "Links": "Mga link",
+  "Links that point outside the theme are left out: {items}.": "Hindi isinasama ang mga link na tumuturo sa labas ng tema: {items}.",
   "Live apply": "Live na paglapat",
   "Live apply is off.": "Naka-off ang live na paglapat.",
   "Live preview applied": "Nailapat ang live preview",

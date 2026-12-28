@@ -29,11 +29,16 @@ func LoadThemeDocument(name string) (*ThemeDocument, error) {
 		TerminalBlur: map[string]bool{},
 		KeptSections: []string{},
 		Missing:      []string{},
+		LinksLeftOut: []string{},
 	}
 	trusted := layersTrusted(layers)
 	palettes := map[string]omarchy.ThemePalette{}
 
 	if tomlFile := winningFile(layers, themeTomlName); tomlFile != "" {
+		// Its whole text goes into every copy.
+		if target, err := filepath.EvalSymlinks(tomlFile); err != nil || !insideAny(realRoots(layers), target) {
+			return nil, fmt.Errorf("theme %q: theme.toml is a link to a file outside the theme", name)
+		}
 		data, err := os.ReadFile(tomlFile)
 		if err != nil {
 			return nil, fmt.Errorf("read theme.toml: %w", err)
@@ -51,11 +56,12 @@ func LoadThemeDocument(name string) (*ThemeDocument, error) {
 		if err != nil {
 			return nil, err
 		}
-		files, leftOut, err := folders.sourceFiles()
+		files, leftOut, linksOut, err := folders.sourceFiles()
 		if err != nil {
 			return nil, fmt.Errorf("list theme files: %w", err)
 		}
 		source.Toml, source.Trusted, source.LeftOut = folders.toml, trusted, leftOut
+		source.LinksLeftOut, doc.LinksLeftOut = linksOut, slices.Clone(linksOut)
 		source.Files = slices.Sorted(maps.Keys(files))
 
 		doc.Source, doc.Modes, doc.ShownMode = source, file.Modes, file.Mode
@@ -67,7 +73,7 @@ func LoadThemeDocument(name string) (*ThemeDocument, error) {
 		palettes = file.Palettes
 
 		// An older Omarchy shows the colors.toml, so the editor does too (C16).
-		if colors := readWinning(layers, "colors.toml"); colors != "" && !omarchy.ReadsThemeToml() {
+		if colors := readShown(layers, "colors.toml"); colors != "" && !omarchy.ReadsThemeToml() {
 			mode := colorsTomlMode(colors)
 			if !slices.Contains(file.Modes, mode) {
 				mode = file.Mode
@@ -76,11 +82,11 @@ func LoadThemeDocument(name string) (*ThemeDocument, error) {
 			palettes[mode] = omarchy.PaletteFromColorsToml(colors)
 			doc.ShownMode = mode
 		}
-	} else if colors := readWinning(layers, "colors.toml"); colors != "" {
+	} else if colors := readShown(layers, "colors.toml"); colors != "" {
 		mode := colorsTomlMode(colors)
 		doc.Modes, doc.ShownMode = []string{mode}, mode
 		palettes[mode] = omarchy.PaletteFromColorsToml(colors)
-	} else if kitty := readWinning(layers, "kitty.conf"); kitty != "" {
+	} else if kitty := readShown(layers, "kitty.conf"); kitty != "" {
 		slots, bg, _ := omarchy.ParseKittyConf(kitty)
 		mode := omarchy.ModeDark
 		if isLightColor(bg) {
@@ -121,6 +127,12 @@ func LoadThemeDocument(name string) (*ThemeDocument, error) {
 				refused[rel] = true
 				continue
 			}
+			if link, out := wallpaperLink(wallpaper.Path); out && !link.allowed {
+				if !slices.Contains(doc.LinksLeftOut, link.rel) {
+					doc.LinksLeftOut = append(doc.LinksLeftOut, link.rel)
+				}
+				continue
+			}
 			wallpapers = append(wallpapers, DocumentWallpaper{Path: wallpaper.Path, Shared: wallpaper.Shared && len(doc.Modes) > 1})
 		}
 		doc.Palettes[mode] = ModePalette{
@@ -138,6 +150,7 @@ func LoadThemeDocument(name string) (*ThemeDocument, error) {
 		}
 		slices.Sort(doc.Source.LeftOut)
 	}
+	slices.Sort(doc.LinksLeftOut)
 	return doc, nil
 }
 

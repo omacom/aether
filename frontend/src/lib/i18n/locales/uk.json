@@ -599,6 +599,7 @@
   "Lighter background": "Світліший фон",
   "Line {n}": "Рядок {n}",
   "Links": "Посилання",
+  "Links that point outside the theme are left out: {items}.": "Посилання, що ведуть за межі теми, не включаються: {items}.",
   "Live apply": "Автозастосування",
   "Live apply is off.": "Автозастосування вимкнено.",
   "Live preview applied": "Живий перегляд застосовано",

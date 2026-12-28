@@ -535,7 +535,7 @@ func (p *writePlan) modeWallpapers(state *ThemeState) (map[string][]string, erro
 		}
 		slices.Reverse(dirs)
 		for _, wallpaper := range omarchy.ModeWallpapers(filepath.Base(dirs[0]), dirs, other) {
-			if _, through := throughLink(p.source.layers, wallpaper.Path); !through || p.source.trusted {
+			if _, through := throughLink(p.source.layers, wallpaper.Path); !through || p.source.trusted && !refusedWallpaper(wallpaper.Path) {
 				add(other, wallpaper.Path)
 			}
 		}
@@ -545,8 +545,9 @@ func (p *writePlan) modeWallpapers(state *ThemeState) (map[string][]string, erro
 
 // stageModeWallpapers puts a wallpaper of both modes in backgrounds/ and the
 // others in backgrounds/<mode>/ (C6). It returns where the main wallpaper of
-// the shown mode went, relative to the theme folder.
-func (p *writePlan) stageModeWallpapers(state *ThemeState, staging string) (string, []string, error) {
+// the shown mode went, relative to the theme folder. inPlace, when set, is the
+// theme folder that the write replaces and keeps the user's links of.
+func (p *writePlan) stageModeWallpapers(state *ThemeState, staging, inPlace string) (string, []string, error) {
 	lists, err := p.modeWallpapers(state)
 	if err != nil {
 		return "", nil, err
@@ -599,12 +600,27 @@ func (p *writePlan) stageModeWallpapers(state *ThemeState, staging string) (stri
 			if err := makeStagedParent(staging, rel); err != nil {
 				return "", nil, err
 			}
-			if err := platform.CopyFile(file, dest); err != nil {
+			if err := stageWallpaper(file, dest, inPlace); err != nil {
 				return "", nil, fmt.Errorf("copy wallpaper %q: %w", file, err)
 			}
 		}
 	}
 	return main, sources, nil
+}
+
+// stageWallpaper copies a wallpaper to dest. A link of the theme being saved
+// stays a link, also when the wallpaper moves to another folder of it.
+func stageWallpaper(file, dest, inPlace string) error {
+	// Removed first: a link that came over from the old folder is not written to.
+	if err := os.Remove(dest); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if inPlace != "" && within(inPlace, file) && isSymlink(file) {
+		if link, out := wallpaperLink(file); out && link.allowed {
+			return os.Symlink(link.target, dest)
+		}
+	}
+	return copyWallpaper(file, dest)
 }
 
 // sameFileContent follows symlinks, unlike sameContent.
@@ -642,7 +658,7 @@ func removeModeImages(staging string) error {
 			return err
 		}
 		for _, entry := range entries {
-			if !entry.IsDir() && isWallpaperPath("backgrounds/"+entry.Name()) {
+			if !entry.IsDir() && IsImageFile(entry.Name()) {
 				if err := os.Remove(filepath.Join(dir, entry.Name())); err != nil {
 					return err
 				}
@@ -705,13 +721,19 @@ func (w *Writer) addSourceFiles(p *writePlan, staging string, previous *previous
 		if err := makeStagedParent(staging, rel); err != nil {
 			return nil, err
 		}
-		if info, err := os.Lstat(dest); err == nil && !info.IsDir() {
+		info, err := os.Lstat(dest)
+		// A linked folder, where the copy already has a folder of its own.
+		if err == nil && info.IsDir() && entry.link != "" {
+			continue
+		}
+		if err == nil && !info.IsDir() {
 			if err := os.Remove(dest); err != nil {
 				return nil, err
 			}
 		}
-		var err error
-		if entry.link != "" {
+		if entry.image {
+			err = copyImage(entry.path, dest)
+		} else if entry.link != "" {
 			err = os.Symlink(entry.link, dest)
 		} else {
 			err = copySourceFile(entry.path, dest, rel, previous)
@@ -720,6 +742,24 @@ func (w *Writer) addSourceFiles(p *writePlan, staging string, previous *previous
 			return nil, fmt.Errorf("copy %q of the source theme: %w", rel, err)
 		}
 		added = append(added, rel)
+	}
+	// A relative link that stayed inside the source can lead out of the copy,
+	// through a folder that the copy does not have the same way.
+	root, err := filepath.EvalSymlinks(staging)
+	if err != nil {
+		return nil, err
+	}
+	for _, rel := range added {
+		if p.source.files[rel].link == "" {
+			continue
+		}
+		dest := filepath.Join(staging, filepath.FromSlash(rel))
+		if target, err := filepath.EvalSymlinks(dest); err == nil && !within(root, target) {
+			if err := os.Remove(dest); err != nil {
+				return nil, err
+			}
+			p.LinksLeftOut = append(p.LinksLeftOut, rel)
+		}
 	}
 	return added, nil
 }
@@ -773,13 +813,14 @@ func cloneFile(source, dest string, perm os.FileMode) bool {
 
 // writtenSource is the source of the editor's next write: the theme as this one
 // left it at target.
-func writtenSource(state *ThemeState, target, text string, files, leftOut []string) *ThemeSource {
+func writtenSource(state *ThemeState, target, text string, files, leftOut, linksOut []string) *ThemeSource {
 	return &ThemeSource{
-		Toml:     text,
-		Dirs:     []string{target},
-		Trusted:  layersTrusted(themeLayers(filepath.Base(target))),
-		Files:    files,
-		LeftOut:  leftOut,
-		Baseline: editorPalettes(state),
+		Toml:         text,
+		Dirs:         []string{target},
+		Trusted:      layersTrusted(themeLayers(filepath.Base(target))),
+		Files:        files,
+		LeftOut:      leftOut,
+		LinksLeftOut: linksOut,
+		Baseline:     editorPalettes(state),
 	}
 }

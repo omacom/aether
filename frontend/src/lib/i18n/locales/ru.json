@@ -599,6 +599,7 @@
   "Lighter background": "Более светлый фон",
   "Line {n}": "Строка {n}",
   "Links": "Ссылки",
+  "Links that point outside the theme are left out: {items}.": "Ссылки, ведущие за пределы темы, не включаются: {items}.",
   "Live apply": "Автоприменение",
   "Live apply is off.": "Автоприменение выключено.",
   "Live preview applied": "Живой предпросмотр применён",

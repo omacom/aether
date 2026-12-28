@@ -583,6 +583,7 @@
   "Lighter background": "আরও হালকা পটভূমি",
   "Line {n}": "লাইন {n}",
   "Links": "লিঙ্ক",
+  "Links that point outside the theme are left out: {items}.": "যে লিঙ্কগুলো থিমের বাইরে নির্দেশ করে সেগুলো বাদ যায়: {items}।",
   "Live apply": "লাইভ প্রয়োগ",
   "Live apply is off.": "লাইভ প্রয়োগ বন্ধ আছে।",
   "Live preview applied": "লাইভ প্রিভিউ প্রয়োগ করা হয়েছে",

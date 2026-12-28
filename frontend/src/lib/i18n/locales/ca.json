@@ -591,6 +591,7 @@
   "Lighter background": "Fons més clar",
   "Line {n}": "Línia {n}",
   "Links": "Enllaços",
+  "Links that point outside the theme are left out: {items}.": "Els enllaços que apunten fora del tema es deixen fora: {items}.",
   "Live apply": "Aplicació en directe",
   "Live apply is off.": "L'aplicació en directe està desactivada.",
   "Live preview applied": "S'ha aplicat la previsualització en directe",

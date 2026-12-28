@@ -583,6 +583,7 @@
   "Lighter background": "Ljusare bakgrund",
   "Line {n}": "Rad {n}",
   "Links": "Länkar",
+  "Links that point outside the theme are left out: {items}.": "Länkar som pekar utanför temat utelämnas: {items}.",
   "Live apply": "Tillämpa live",
   "Live apply is off.": "Tillämpa live är av.",
   "Live preview applied": "Live-förhandsvisning tillämpad",

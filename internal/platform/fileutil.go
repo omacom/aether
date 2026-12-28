@@ -74,6 +74,12 @@ func CopyFile(src, dst string) (err error) {
 		}
 	}()
 
+	return CopyOpenFile(srcFile, dst)
+}
+
+// CopyOpenFile is CopyFile from a file that is open already, for a caller that
+// checked its content.
+func CopyOpenFile(srcFile *os.File, dst string) error {
 	info, err := srcFile.Stat()
 	if err != nil {
 		return err

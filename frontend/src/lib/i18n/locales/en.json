@@ -583,6 +583,7 @@
   "Lighter background": "Lighter background",
   "Line {n}": "Line {n}",
   "Links": "Links",
+  "Links that point outside the theme are left out: {items}.": "Links that point outside the theme are left out: {items}.",
   "Live apply": "Live apply",
   "Live apply is off.": "Live apply is off.",
   "Live preview applied": "Live preview applied",

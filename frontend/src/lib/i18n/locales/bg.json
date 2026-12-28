@@ -583,6 +583,7 @@
   "Lighter background": "По-светъл фон",
   "Line {n}": "Ред {n}",
   "Links": "Връзки",
+  "Links that point outside the theme are left out: {items}.": "Връзките, които сочат извън темата, не се включват: {items}.",
   "Live apply": "Автоприлагане",
   "Live apply is off.": "Автоприлагането е изключено.",
   "Live preview applied": "Прегледът на живо е приложен",

@@ -222,8 +222,14 @@ func (p *previousTheme) carryOver(staging string, isAether, dropThemeToml bool, 
 		return nil
 	}
 	saved := recoveryOf(p.target)
-	var walk func(dir, prefix, into string, linked bool) error
-	walk = func(dir, prefix, into string, linked bool) error {
+	// A symlinked theme folder is replaced by a real one, so its relative links
+	// move with it.
+	movedRoot := ""
+	if p.external {
+		movedRoot = p.root
+	}
+	var walk func(dir, prefix, into string) error
+	walk = func(dir, prefix, into string) error {
 		entries, err := os.ReadDir(dir)
 		if err != nil {
 			return err
@@ -243,19 +249,6 @@ func (p *previousTheme) carryOver(staging string, isAether, dropThemeToml bool, 
 					return err
 				}
 			}
-			viaLink := linked
-			// A linked backgrounds folder: its files stay where they are.
-			if rel == "backgrounds" && info.Mode()&os.ModeSymlink != 0 {
-				if target, err := os.Stat(file); err == nil && target.IsDir() {
-					if isAether && !p.external {
-						if err := saved.keep(rel, file); err != nil {
-							return err
-						}
-						continue
-					}
-					info, viaLink = target, true
-				}
-			}
 			if info.IsDir() {
 				child := ""
 				switch {
@@ -267,7 +260,7 @@ func (p *previousTheme) carryOver(staging string, isAether, dropThemeToml bool, 
 					}
 					child = staged
 				}
-				if err := walk(file, rel, child, viaLink); err != nil {
+				if err := walk(file, rel, child); err != nil {
 					return err
 				}
 				if child != "" && stagedInfo == nil {
@@ -276,6 +269,17 @@ func (p *previousTheme) carryOver(staging string, isAether, dropThemeToml bool, 
 					}
 				}
 				continue
+			}
+			// The user's own link stays a link in a theme that keeps its files.
+			isLink := info.Mode()&os.ModeSymlink != 0
+			if stagedInfo != nil && isLink && !isAether {
+				kept, err := keepLink(file, staged, movedRoot)
+				if err != nil {
+					return fmt.Errorf("keep the link %q: %w", rel, err)
+				}
+				if kept {
+					continue
+				}
 			}
 			owner := p.claimOf(rel, file, info)
 			if owner == claimOwned || slices.Contains(placed, filepath.Join(p.target, filepath.FromSlash(rel))) {
@@ -290,12 +294,18 @@ func (p *previousTheme) carryOver(staging string, isAether, dropThemeToml bool, 
 					continue
 				}
 			} else if owner == claimForeign && !isAether && staged != "" && !(dropThemeToml && rel == themeTomlName) {
-				if err := linkOrCopy(file, staged, !p.external && !viaLink); err != nil {
+				var err error
+				if isLink {
+					err = copyLink(file, staged, movedRoot)
+				} else {
+					err = linkOrCopy(file, staged, !p.external)
+				}
+				if err != nil {
 					return fmt.Errorf("keep %q: %w", rel, err)
 				}
 				continue
 			}
-			if p.external || viaLink {
+			if p.external {
 				continue
 			}
 			if err := saved.keep(rel, file); err != nil {
@@ -304,7 +314,7 @@ func (p *previousTheme) carryOver(staging string, isAether, dropThemeToml bool, 
 		}
 		return nil
 	}
-	if err := walk(p.root, "", staging, false); err != nil {
+	if err := walk(p.root, "", staging); err != nil {
 		return fmt.Errorf("keep the files of theme %q that Aether did not write: %w", filepath.Base(p.target), err)
 	}
 	return nil

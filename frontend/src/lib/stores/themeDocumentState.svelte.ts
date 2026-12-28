@@ -43,6 +43,8 @@ export interface ThemeDocumentData {
     terminalBlur: Partial<Record<ThemeMode, boolean>>;
     keptSections: string[];
     missing: string[];
+    // Links out of the theme that the load did not take.
+    linksLeftOut: string[];
     hasFrame: boolean;
     // What a blueprint load dropped.
     lookLeftOut: string[];
@@ -63,6 +65,7 @@ function emptyDocument(): ThemeDocumentData {
         terminalBlur: {},
         keptSections: [],
         missing: [],
+        linksLeftOut: [],
         hasFrame: false,
         lookLeftOut: [],
         sourceDamaged: false,

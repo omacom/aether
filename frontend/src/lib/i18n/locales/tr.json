@@ -583,6 +583,7 @@
   "Lighter background": "Daha açık arka plan",
   "Line {n}": "Satır {n}",
   "Links": "Bağlantılar",
+  "Links that point outside the theme are left out: {items}.": "Temanın dışını gösteren bağlantılar dışarıda bırakılır: {items}.",
   "Live apply": "Canlı uygula",
   "Live apply is off.": "Canlı uygulama kapalı.",
   "Live preview applied": "Canlı önizleme uygulandı",

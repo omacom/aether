@@ -591,6 +591,7 @@
   "Lighter background": "Svjetlija pozadina",
   "Line {n}": "Redak {n}",
   "Links": "Poveznice",
+  "Links that point outside the theme are left out: {items}.": "Poveznice koje vode izvan teme izostavljaju se: {items}.",
   "Live apply": "Primjena uživo",
   "Live apply is off.": "Primjena uživo je isključena.",
   "Live preview applied": "Pregled uživo primijenjen",

@@ -1340,6 +1340,7 @@ export function openThemeDocument(
         terminalBlur: theme.terminalBlur,
         keptSections: theme.keptSections,
         missing: theme.missing,
+        linksLeftOut: theme.linksLeftOut ?? [],
         hasFrame: theme.hasFrame,
         applyBlocked: !!options.applyBlocked,
     });

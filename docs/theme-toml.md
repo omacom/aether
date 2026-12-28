@@ -77,7 +77,17 @@ A theme installed from git, a symlinked theme folder, or a `theme.toml` from a s
 - Symlinks
 - `alacritty.toml`, `foot.ini`, `ghostty.conf`, `kitty.conf`, `vscode.json` and `.lua` files
 
-Aether names what it left out.
+Aether names what it left out. A save to the theme's own folder keeps its files and links where they are, so it names only the sections it removes from `theme.toml`.
+
+## Links in a Theme
+
+No copy, export or save takes the content of a file outside the theme's own folder, whoever made the theme. A theme with a layer of yours on top of a system theme counts both folders. Links that stay inside the theme work as before. A link that points outside is left out, and Aether names it before it writes.
+
+Wallpapers are the one exception. In a theme that is your own, a wallpaper in `backgrounds/`, `backgrounds/light/` or `backgrounds/dark/` can be a link to a picture elsewhere, such as `~/Pictures`, and the folder itself can be a link too. The copy gets the picture when its content is a supported image. Hidden files and folders inside a linked folder are not taken.
+
+A save to the theme's own folder keeps your links as links. If you add a wallpaper to a theme whose `backgrounds` folder is a link, the folder becomes a real folder that holds the new file and links to the earlier ones, so Aether writes nothing into the folder you linked to.
+
+Aether cannot edit a theme whose `theme.toml` is a link to a file outside the theme.
 
 ## Older Omarchy Versions
 

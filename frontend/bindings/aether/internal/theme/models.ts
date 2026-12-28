@@ -99,6 +99,12 @@ export interface OutputPlan {
     "leftOut": string[] | null;
 
     /**
+     * LinksLeftOut are the links of a theme that is not from someone else
+     * which point outside it.
+     */
+    "linksLeftOut": string[] | null;
+
+    /**
      * DroppedPalette is the mode of a second palette that the output cannot
      * hold, "light" or "dark".
      */
@@ -154,6 +160,7 @@ export interface ThemeDocument {
     "terminalBlur": { [_ in string]?: boolean } | null;
     "keptSections": string[] | null;
     "missing": string[] | null;
+    "linksLeftOut": string[] | null;
     "hasFrame": boolean;
 }
 
@@ -183,6 +190,11 @@ export interface ThemeSource {
      */
     "files": string[] | null;
     "leftOut": string[] | null;
+
+    /**
+     * links out of a trusted theme
+     */
+    "linksLeftOut": string[] | null;
 
     /**
      * C21

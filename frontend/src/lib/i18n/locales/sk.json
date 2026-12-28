@@ -591,6 +591,7 @@
   "Lighter background": "Svetlejšie pozadie",
   "Line {n}": "Riadok {n}",
   "Links": "Odkazy",
+  "Links that point outside the theme are left out: {items}.": "Odkazy smerujúce mimo tému sa vynechajú: {items}.",
   "Live apply": "Živé použitie",
   "Live apply is off.": "Živé použitie je vypnuté.",
   "Live preview applied": "Živý náhľad použitý",

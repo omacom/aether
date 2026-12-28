@@ -591,6 +591,7 @@
   "Lighter background": "Fundal mai deschis",
   "Line {n}": "Linia {n}",
   "Links": "Linkuri",
+  "Links that point outside the theme are left out: {items}.": "Legăturile care duc în afara temei sunt omise: {items}.",
   "Live apply": "Aplicare în timp real",
   "Live apply is off.": "Aplicarea în timp real este oprită.",
   "Live preview applied": "Previzualizare în timp real aplicată",

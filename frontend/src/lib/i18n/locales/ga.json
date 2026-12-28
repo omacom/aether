@@ -607,6 +607,7 @@
   "Lighter background": "Cúlra níos éadroime",
   "Line {n}": "Líne {n}",
   "Links": "Naisc",
+  "Links that point outside the theme are left out: {items}.": "Fágtar ar lár naisc a threoraíonn lasmuigh den téama: {items}.",
   "Live apply": "Cur i bhfeidhm beo",
   "Live apply is off.": "Tá an cur i bhfeidhm beo as.",
   "Live preview applied": "Réamhamharc beo curtha i bhfeidhm",

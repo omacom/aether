@@ -615,6 +615,7 @@
   "Lighter background": "خلفية أفتح",
   "Line {n}": "السطر {n}",
   "Links": "الروابط",
+  "Links that point outside the theme are left out: {items}.": "الروابط التي تشير إلى خارج السمة لا تُضمَّن: {items}.",
   "Live apply": "تطبيق مباشر",
   "Live apply is off.": "التطبيق المباشر متوقف.",
   "Live preview applied": "طُبّقت المعاينة المباشرة",

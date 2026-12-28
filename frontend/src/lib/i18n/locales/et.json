@@ -583,6 +583,7 @@
   "Lighter background": "Heledam taust",
   "Line {n}": "Rida {n}",
   "Links": "Lingid",
+  "Links that point outside the theme are left out: {items}.": "Lingid, mis viitavad teemast väljapoole, jäetakse välja: {items}.",
   "Live apply": "Reaalajas rakendamine",
   "Live apply is off.": "Reaalajas rakendamine on väljas.",
   "Live preview applied": "Reaalajas eelvaade rakendatud",

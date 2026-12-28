@@ -575,6 +575,7 @@
   "Lighter background": "より明るい背景",
   "Line {n}": "{n} 行目",
   "Links": "リンク",
+  "Links that point outside the theme are left out: {items}.": "テーマの外を指すリンクは含まれません: {items}。",
   "Live apply": "ライブ適用",
   "Live apply is off.": "ライブ適用はオフです。",
   "Live preview applied": "ライブプレビューを適用しました",

@@ -591,6 +591,7 @@
   "Lighter background": "רקע בהיר יותר",
   "Line {n}": "שורה {n}",
   "Links": "קישורים",
+  "Links that point outside the theme are left out: {items}.": "קישורים שמצביעים אל מחוץ לערכת הנושא מושמטים: {items}.",
   "Live apply": "החלה חיה",
   "Live apply is off.": "ההחלה החיה כבויה.",
   "Live preview applied": "התצוגה המקדימה החיה הוחלה",

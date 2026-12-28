@@ -575,6 +575,7 @@
   "Lighter background": "更浅的背景",
   "Line {n}": "第 {n} 行",
   "Links": "链接",
+  "Links that point outside the theme are left out: {items}.": "指向主题之外的链接不会包含：{items}。",
   "Live apply": "实时应用",
   "Live apply is off.": "实时应用已关闭。",
   "Live preview applied": "已应用实时预览",

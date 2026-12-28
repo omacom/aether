@@ -583,6 +583,7 @@
   "Lighter background": "Hellerer Hintergrund",
   "Line {n}": "Zeile {n}",
   "Links": "Links",
+  "Links that point outside the theme are left out: {items}.": "Verknüpfungen, die aus dem Design hinausführen, werden weggelassen: {items}.",
   "Live apply": "Live anwenden",
   "Live apply is off.": "Live anwenden ist aus.",
   "Live preview applied": "Live-Vorschau angewendet",

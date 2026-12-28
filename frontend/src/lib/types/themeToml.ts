@@ -52,6 +52,7 @@ export interface ThemeSource {
     trusted: boolean;
     files: string[];
     leftOut: string[];
+    linksLeftOut: string[]; // links out of a theme that is the user's own
     neovimChanged: boolean;
     // What the editor held when `toml` was read or written. A save writes only
     // what differs from it, so requests send it back unchanged.
@@ -96,6 +97,7 @@ export interface ThemeDocument {
     terminalBlur: Partial<Record<ThemeMode, boolean>>;
     keptSections: string[];
     missing: string[];
+    linksLeftOut?: string[];
     hasFrame: boolean;
 }
 
@@ -106,6 +108,7 @@ export interface OutputPlan {
     lookOnly: boolean;
     lookLeftOut: LookKey[];
     leftOut: string[];
+    linksLeftOut?: string[];
     // The mode of a second palette that the output cannot hold.
     droppedPalette?: '' | ThemeMode;
     missing: string[];

@@ -591,6 +591,7 @@
   "Lighter background": "Gaišāks fons",
   "Line {n}": "{n}. rinda",
   "Links": "Saites",
+  "Links that point outside the theme are left out: {items}.": "Saites, kas norāda ārpus tēmas, netiek iekļautas: {items}.",
   "Live apply": "Tūlītēja lietošana",
   "Live apply is off.": "Tūlītēja lietošana ir izslēgta.",
   "Live preview applied": "Tiešais priekšskatījums lietots",

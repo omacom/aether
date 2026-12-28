@@ -42,12 +42,10 @@ func PlanNotices(state *theme.ThemeState, settings theme.Settings, name string, 
 			lines = append(lines, fmt.Sprintf("Warning: could not check what this write leaves out: %v", err))
 		}
 		plan = theme.OutputPlan{}
-	}
-	if state.Source != nil {
-		for _, part := range state.Source.LeftOut {
-			if !slices.Contains(plan.LeftOut, part) {
-				plan.LeftOut = append(plan.LeftOut, part)
-			}
+		// The plan names these itself, and knows which a save keeps.
+		if state.Source != nil {
+			plan.LeftOut = slices.Clone(state.Source.LeftOut)
+			plan.LinksLeftOut = slices.Clone(state.Source.LinksLeftOut)
 		}
 	}
 	for _, path := range gone {
@@ -94,6 +92,7 @@ func writePlanNotices(w io.Writer, plan theme.OutputPlan) {
 	}
 	list("Your Omarchy can't use these settings, so they are left out: %s.", plan.LookLeftOut)
 	list("A copy leaves out: %s.", plan.LeftOut)
+	list("Links that point outside the theme are left out: %s.", plan.LinksLeftOut)
 	if plan.DroppedPalette != "" {
 		fmt.Fprintf(w, "Your Omarchy can't use a second palette, so the %s palette is left out.\n", plan.DroppedPalette)
 	}

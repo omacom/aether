@@ -583,6 +583,7 @@
   "Lighter background": "Πιο ανοιχτό φόντο",
   "Line {n}": "Γραμμή {n}",
   "Links": "Σύνδεσμοι",
+  "Links that point outside the theme are left out: {items}.": "Οι σύνδεσμοι που οδηγούν έξω από το θέμα παραλείπονται: {items}.",
   "Live apply": "Ζωντανή εφαρμογή",
   "Live apply is off.": "Η ζωντανή εφαρμογή είναι ανενεργή.",
   "Live preview applied": "Εφαρμόστηκε ζωντανή προεπισκόπηση",

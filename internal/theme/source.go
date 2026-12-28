@@ -12,6 +12,7 @@ type ThemeSource struct {
 	Trusted       bool     `json:"trusted"`
 	Files         []string `json:"files"` // manifest, to name missing files
 	LeftOut       []string `json:"leftOut"`
+	LinksLeftOut  []string `json:"linksLeftOut"`  // links out of a trusted theme
 	NeovimChanged bool     `json:"neovimChanged"` // C21
 	// Baseline is what the editor held, by mode, when Toml was read or written.
 	// A save changes only what differs from it. Nil means the colors of Toml.
@@ -67,6 +68,7 @@ type ThemeDocument struct {
 	TerminalBlur map[string]bool        `json:"terminalBlur"` // by mode, see omarchy.ThemeFile
 	KeptSections []string               `json:"keptSections"`
 	Missing      []string               `json:"missing"`
+	LinksLeftOut []string               `json:"linksLeftOut"`
 	HasFrame     bool                   `json:"hasFrame"`
 }
 
@@ -101,6 +103,9 @@ type OutputPlan struct {
 	LookOnly     bool     `json:"lookOnly"`     // clearing look settings would make the picks work (C30)
 	LookLeftOut  []string `json:"lookLeftOut"`  // look keys, no theme.toml in the output (C31)
 	LeftOut      []string `json:"leftOut"`
+	// LinksLeftOut are the links of a theme that is not from someone else
+	// which point outside it.
+	LinksLeftOut []string `json:"linksLeftOut"`
 	// DroppedPalette is the mode of a second palette that the output cannot
 	// hold, "light" or "dark".
 	DroppedPalette string   `json:"droppedPalette"`

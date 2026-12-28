@@ -583,6 +583,7 @@
   "Lighter background": "Világosabb háttér",
   "Line {n}": "{n}. sor",
   "Links": "Hivatkozások",
+  "Links that point outside the theme are left out: {items}.": "A témán kívülre mutató hivatkozások kimaradnak: {items}.",
   "Live apply": "Élő alkalmazás",
   "Live apply is off.": "Az élő alkalmazás ki van kapcsolva.",
   "Live preview applied": "Élő előnézet alkalmazva",

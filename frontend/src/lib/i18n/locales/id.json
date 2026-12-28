@@ -575,6 +575,7 @@
   "Lighter background": "Latar lebih terang",
   "Line {n}": "Baris {n}",
   "Links": "Tautan",
+  "Links that point outside the theme are left out: {items}.": "Tautan yang menunjuk ke luar tema tidak disertakan: {items}.",
   "Live apply": "Terapkan langsung",
   "Live apply is off.": "Terapkan langsung mati.",
   "Live preview applied": "Pratinjau langsung diterapkan",

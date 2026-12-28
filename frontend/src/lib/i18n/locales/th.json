@@ -575,6 +575,7 @@
   "Lighter background": "พื้นหลังสว่างขึ้น",
   "Line {n}": "บรรทัด {n}",
   "Links": "ลิงก์",
+  "Links that point outside the theme are left out: {items}.": "ลิงก์ที่ชี้ออกนอกธีมจะไม่ถูกรวม: {items}",
   "Live apply": "นำไปใช้สด",
   "Live apply is off.": "การนำไปใช้สดปิดอยู่",
   "Live preview applied": "นำตัวอย่างสดไปใช้แล้ว",

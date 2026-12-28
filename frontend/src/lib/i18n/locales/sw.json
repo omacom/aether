@@ -583,6 +583,7 @@
   "Lighter background": "Usuli mwepesi zaidi",
   "Line {n}": "Mstari {n}",
   "Links": "Viungo",
+  "Links that point outside the theme are left out: {items}.": "Viungo vinavyoelekeza nje ya mandhari huachwa: {items}.",
   "Live apply": "Tekeleza moja kwa moja",
   "Live apply is off.": "Utekelezaji wa moja kwa moja umezimwa.",
   "Live preview applied": "Onyesho la moja kwa moja limetekelezwa",

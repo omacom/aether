@@ -30,6 +30,7 @@ type loadedSource struct {
 	file    *omarchy.ThemeFile
 	files   map[string]copyFileEntry
 	leftOut []string
+	links   []string
 	colors  string // its colors.toml
 }
 
@@ -43,6 +44,7 @@ type writePlan struct {
 	themeOnly bool    // only a theme.toml holds everything the theme has
 	browser   string  // [browser] color of the Chromium pick
 	neovim    *string // [neovim] to set; "" removes it
+	target    string  // the folder a save writes, "" for an export
 }
 
 func modeName(light bool) string {
@@ -72,14 +74,41 @@ func PlanThemeOutput(state *ThemeState, settings Settings, name string, export b
 			}
 		}
 	}
+	if target := plan.target; target != "" {
+		kept := func(rel string) bool { return plan.keptInPlace(state, target, rel) }
+		plan.LeftOut = slices.DeleteFunc(plan.LeftOut, kept)
+		plan.LinksLeftOut = slices.DeleteFunc(plan.LinksLeftOut, kept)
+	}
 	return plan.OutputPlan, nil
+}
+
+// keptInPlace reports whether a save to target leaves rel there: the target is
+// the theme's own folder, and what Aether did not write stays in it. The
+// "aether" folder keeps nothing.
+func (p *writePlan) keptInPlace(state *ThemeState, target, rel string) bool {
+	// Aether writes its own colors.toml, over a link too.
+	if filepath.Clean(target) == filepath.Clean(platform.OmarchyThemeDir()) || strings.HasPrefix(rel, "[") || rel == "colors.toml" {
+		return false
+	}
+	file := filepath.Join(target, filepath.FromSlash(rel))
+	own := p.source != nil && slices.ContainsFunc(p.source.layers, func(l themeLayer) bool { return l.dir == target })
+	if !own && !slices.Contains(append([]string{state.WallpaperPath, state.OriginalWallpaperPath}, state.AdditionalImages...), file) {
+		return false
+	}
+	info, err := os.Lstat(file)
+	if err != nil {
+		return false
+	}
+	previous, err := openPreviousTheme(target)
+	return err == nil && previous != nil &&
+		(info.Mode()&os.ModeSymlink != 0 || previous.claimOf(rel, file, info) == claimForeign)
 }
 
 func planWrite(state *ThemeState, settings Settings, target string, export bool) (*writePlan, error) {
 	plan := &writePlan{
 		OutputPlan: OutputPlan{
 			Format: FormatColorsToml, IgnoredPicks: []string{}, LookLeftOut: []string{},
-			LeftOut: []string{}, Missing: []string{}, Folder: FolderNew,
+			LeftOut: []string{}, LinksLeftOut: []string{}, Missing: []string{}, Folder: FolderNew,
 		},
 		supported: omarchy.ReadsThemeToml(),
 		shown:     modeName(state.LightMode),
@@ -91,13 +120,25 @@ func planWrite(state *ThemeState, settings Settings, target string, export bool)
 		}
 		plan.source = source
 		plan.LeftOut = append(plan.LeftOut, source.leftOut...)
+		plan.LinksLeftOut = append(plan.LinksLeftOut, source.links...)
 		for _, file := range state.Source.Files {
-			if _, ok := source.files[file]; !ok && !slices.Contains(source.leftOut, file) && !isWallpaperPath(file) {
+			if _, ok := source.files[file]; !ok && !slices.Contains(source.leftOut, file) && !slices.Contains(source.links, file) && !isWallpaperPath(file) {
 				plan.Missing = append(plan.Missing, file)
 			}
 		}
 	}
 	plan.Missing = append(plan.Missing, missingWallpapers(state)...)
+	_, refused, linked := screenWallpapers(state)
+	for _, rel := range refused {
+		if !slices.Contains(plan.LeftOut, rel) {
+			plan.LeftOut = append(plan.LeftOut, rel)
+		}
+	}
+	for _, rel := range linked {
+		if !slices.Contains(plan.LinksLeftOut, rel) {
+			plan.LinksLeftOut = append(plan.LinksLeftOut, rel)
+		}
+	}
 
 	look := state.Look
 	if look == nil && plan.source != nil {
@@ -149,6 +190,7 @@ func planWrite(state *ThemeState, settings Settings, target string, export bool)
 		}
 	}
 	if !export && target != "" {
+		plan.target = filepath.Clean(target)
 		plan.Folder = plan.folderState(state, target)
 	}
 	return plan, nil
@@ -164,12 +206,12 @@ func loadSource(src *ThemeSource) (*loadedSource, error) {
 	if err != nil {
 		return nil, err
 	}
-	files, leftOut, err := folders.sourceFiles()
+	files, leftOut, links, err := folders.sourceFiles()
 	if err != nil {
 		return nil, fmt.Errorf("list the files of the source theme: %w", err)
 	}
 	return &loadedSource{
-		sourceFolders: folders, src: src, file: file, files: files, leftOut: leftOut,
+		sourceFolders: folders, src: src, file: file, files: files, leftOut: leftOut, links: links,
 		colors: readWinning(folders.layers, "colors.toml"),
 	}, nil
 }
