@@ -13,7 +13,7 @@ aether://apply?<param>=<value>[&<param>=<value>...]
 | Parameter | Value | Effect |
 | --- | --- | --- |
 | `external_theme` | HTTPS URL to a blueprint JSON | Loads the palette and extended colors from an Aether blueprint |
-| `colors` | HTTPS URL to a `colors.toml` | Loads the 16-color palette verbatim without running extraction |
+| `colors` | HTTPS URL to a `colors.toml` or `theme.toml` | Loads the colors without running extraction |
 | `wallpaper` | HTTPS URL to an image | Sets the wallpaper without running extraction |
 | `mode` | `light` or `dark` | Forces light or dark mode before applying |
 | `silent` | `true` | Applies directly after validation without opening the confirmation dialog |
@@ -74,7 +74,7 @@ URL-encode any value that contains `&`, `?`, `=`, or spaces.
 
 1. Your browser asks to allow `aether://` links.
 2. Aether downloads referenced assets into `~/.cache/aether/web-imports/` using SHA-256 filenames so repeated clicks reuse the cache.
-3. Unless `silent=true` is set, Aether opens a confirmation dialog showing the palette, wallpaper thumbnail, source URL, and requested theme name. If Aether is closed, the handler launches it automatically.
+3. Unless `silent=true` is set, Aether opens a confirmation dialog showing the palette, wallpaper thumbnail, source URL, and requested theme name. For a link that writes, it also names what the write will ignore or leave out, such as app colors, window settings, a second palette or files that are gone. If Aether is closed, the handler launches it automatically.
 4. On confirmation:
    - `colors.toml` or blueprint JSON colors load into the editor verbatim without running extraction.
    - A normal link writes `~/.config/omarchy/themes/aether/`, renders custom app folders, runs `omarchy theme set aether`, and starts custom `post-apply.sh` scripts.
@@ -87,9 +87,17 @@ Installs the theme into `~/.config/omarchy/themes/<name>/` and activates it with
 
 Wallpaper-only `as_omarchy_theme` links read the active Omarchy theme palette from `~/.local/state/omarchy/current/theme/colors.toml`.
 
+### `theme.toml` and Two Palettes
+
+`colors=` with a `theme.toml` imports the colors of one palette and nothing else. It takes the `mode=` palette. Without `mode=`, the confirmation dialog takes the editor's current mode, and `silent=true` takes the mode Omarchy would show.
+
+An `external_theme` blueprint can also carry a second palette and window settings, and `mode=` picks the palette. It brings no wallpaper paths or theme files from your computer.
+
+See [theme.toml](theme-toml.md) for what Aether writes.
+
 ### Light and Dark Precedence
 
-A published `colors.toml` can set `mode = "light"` or `mode = "dark"`. Precedence order is:
+A published `colors.toml` can set `mode = "light"` or `mode = "dark"`. For a theme with one palette, precedence order is:
 
 1. Explicit `mode=` query parameter in the URL
 2. `mode` or legacy `light_mode` field in `colors.toml`

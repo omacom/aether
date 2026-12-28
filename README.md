@@ -139,6 +139,7 @@ After you change an exported method of `App`, run `make bindings` and commit `fr
 | [Blueprints](docs/blueprints.md) | Save, load, sort, and share full theme snapshots |
 | [Custom Templates](docs/custom-templates.md) | Template syntax, variables, and format modifiers |
 | [Custom Apps](docs/custom-apps.md) | Custom app folders, template overrides, and `post-apply.sh` |
+| [theme.toml](docs/theme-toml.md) | Light and dark palettes, window settings, and what each Omarchy version gets |
 | [File System](docs/filesystem.md) | XDG paths, caches, and Omarchy bundle layout |
 | [Remote Control](docs/remote-control.md) | Unix socket IPC commands and AI tool integration |
 | [Protocol Handler](docs/protocol-handler.md) | Register the `aether://` URL handler |

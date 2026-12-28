@@ -8,7 +8,7 @@ Override supported Aether templates or add templates for extra applications in `
 mkdir -p ~/.config/aether/custom
 ```
 
-Aether checks `~/.config/aether/custom/` before using its embedded templates. On Omarchy, custom template overrides affect the bundle only for the filenames listed in [Template overrides on Omarchy](custom-apps.md#template-overrides-on-omarchy).
+Aether checks `~/.config/aether/custom/` before using its embedded templates. On Omarchy, custom template overrides affect the bundle only for the filenames listed in [Template overrides on Omarchy](custom-apps.md#template-overrides-on-omarchy). Omarchy ignores app files in a theme that has a [theme.toml](theme-toml.md).
 
 ## Template Variables
 

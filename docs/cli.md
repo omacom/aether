@@ -54,7 +54,7 @@ The window opens on the Editor with that image as the wallpaper, the same as aft
 
 ### Generate Theme
 
-Extract colors from an image and apply the theme through Omarchy:
+Extract colors from an image and apply the theme through Omarchy. On an Omarchy that supports [theme.toml](theme-toml.md), the applied theme has that file:
 
 ```bash
 aether --generate /path/to/wallpaper.jpg
@@ -152,6 +152,14 @@ aether --import-colors-toml ~/themes/colors.toml --wallpaper ~/wallpaper.jpg --l
 
 Aether accepts both Omarchy v4 semantic `colors.toml` files and legacy `color0` to `color15` files.
 
+The same option takes a `theme.toml`. Aether imports the colors of one palette and nothing else, and says so. `--light-mode` picks the light palette when the theme has one. Without it, Aether takes the mode Omarchy would show.
+
+```bash
+aether --import-colors-toml ~/themes/theme.toml --light-mode
+```
+
+To install a whole theme with its settings, use `omarchy theme install`.
+
 ### Handle `aether://` Links
 
 ```bash
@@ -159,6 +167,17 @@ aether --handle-url 'aether://apply?colors=https://example.com/colors.toml&wallp
 ```
 
 See [Web Handler](web-handler.md) for all link parameters.
+
+## Notices When Applying
+
+Commands that apply a theme do not ask questions. They print a note to stderr and go on when:
+
+- Omarchy will ignore some app colors because the theme has a `theme.toml`
+- Window settings are left out because your Omarchy cannot use them, or because a value is bad
+- A copy of a theme leaves out files or settings, or files of a blueprint are gone
+- A `theme.toml` in the target folder will be replaced
+
+There are no flags for window settings. Applying a blueprint with two palettes writes both and sets Omarchy to the blueprint's mode. See [theme.toml](theme-toml.md).
 
 ## Open GUI at a Specific Screen
 
@@ -230,7 +249,7 @@ aether --current-theme --json
 aether --preview-template kitty ~/wallpaper.jpg
 ```
 
-`--current-theme` reads the active Omarchy theme at `~/.local/state/omarchy/current/theme/colors.toml`.
+`--current-theme` reads the active Omarchy theme at `~/.local/state/omarchy/current/theme/colors.toml`. It shows the current mode, also after `omarchy theme mode` switches it.
 
 ## Wallpapers and Favorites
 

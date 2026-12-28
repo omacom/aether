@@ -9,7 +9,7 @@ Aether bundles 374 community [Base16](https://github.com/tinted-theming/schemes)
 3. Search by scheme name.
 4. Click **Edit** to load the 16 colors into **Editor** without changing your desktop, or click **Apply** to load and apply them at once.
 
-Using a bundled preset writes no blueprint file until you save one explicitly.
+Using a bundled preset writes no blueprint file until you save one explicitly. A preset from **Library** starts a new theme with one palette and no window settings.
 
 ## Importing a Base16 File
 
@@ -18,6 +18,8 @@ Using a bundled preset writes no blueprint file until you save one explicitly.
 1. Open **Library** and click **Import** in the top bar, or open `More actions` in **Editor** and choose **Import**.
 2. Select **Base16 (.yaml)**.
 3. Choose a `.yaml` or `.yml` file.
+
+Importing a file changes the colors of the palette on screen. A second palette and window settings stay. See [theme.toml](theme-toml.md).
 
 ### From the CLI
 

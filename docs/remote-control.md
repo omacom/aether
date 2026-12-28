@@ -31,7 +31,7 @@ aether status
 aether status --json
 ```
 
-Returns the 16-color palette, extraction mode, light or dark mode, and wallpaper path.
+Returns the 16-color palette, extraction mode, light or dark mode, and wallpaper path. It does not list a second palette or window settings.
 
 ### Extract Colors
 
@@ -87,7 +87,13 @@ aether get-variables --json
 aether apply
 ```
 
+With two palettes, `toggle-light-mode` shows the other one. With one, it changes the mode of the theme.
+
 `aether apply` writes the native Omarchy theme bundle to `~/.config/omarchy/themes/aether/`, renders custom app folders in `~/.config/aether/custom/`, activates the theme with `omarchy theme set aether`, and starts any custom `post-apply.sh` scripts after activation succeeds.
+
+On an Omarchy that supports [theme.toml](theme-toml.md), the bundle can include that file. Applying a theme with two palettes also sets Omarchy to the mode on screen. `aether apply` and `aether apply-blueprint` do not ask questions.
+
+The response to `apply`, `load-blueprint` and `apply-blueprint` can carry a `notices` list: one English sentence for each thing that was ignored or left out, such as app colors that Omarchy will ignore, window settings, a second palette or files that are gone. The CLI prints them to stderr and continues. With `--json` they are in the `notices` field of the response instead.
 
 ### Blueprints
 

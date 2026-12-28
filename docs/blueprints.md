@@ -11,6 +11,8 @@ Blueprints save full Aether themes so you can reopen, edit, and apply them later
 - Per-app color overrides
 - Light or dark mode setting
 - Locked color indices
+- The second palette of a theme with light and dark modes
+- Window settings, and the `theme.toml` and name of the theme it was loaded from
 
 Legacy `iconTheme` fields in older blueprint files are ignored safely on load.
 
@@ -37,13 +39,15 @@ To delete 1 of the duplicates, use the delete button on its card in **Library**.
 
 `My blueprints` sorts cards by most recently applied first, then by save time. Each card shows its save age, light-mode marker when set, and override count when overrides exist.
 
+A blueprint does not hold the other files of its source theme, such as cursors and fonts. Aether finds them again in the installed theme of the same name, and names what is gone. It applies without missing pictures. The `neovim` and `vscode` sections of a `theme.toml` come back only when that theme is your own or Omarchy's and still has the same ones. A blueprint imported from a URL or link brings no wallpaper paths or theme files from your computer. See [theme.toml](theme-toml.md).
+
 Saved palettes store the final adjusted colors. On load, the editor treats those colors as a fresh baseline and resets sliders and curves so later edits do not double-apply past adjustments.
 
 ## System Themes in Library
 
 Open the `System themes` tab in **Library** to browse installed Omarchy themes from `~/.config/omarchy/themes`, `/usr/share/omarchy/themes`, `~/.config/themes`, and `AETHER_EXTRA_THEME_DIRS`.
 
-- Click **Edit** to copy a theme's colors and wallpapers into the **Editor**. Aether never modifies foreign theme folders.
+- Click **Edit** to copy a theme's colors and wallpapers into the **Editor**. A theme with a `theme.toml` also brings its second palette and settings. Aether never modifies foreign theme folders.
 - Click **Apply** to activate an installed Omarchy theme directly through `omarchy theme set`.
 
 ## Storage Location
@@ -86,3 +90,5 @@ Blueprints are JSON files stored in `~/.config/aether/blueprints/`:
   }
 }
 ```
+
+Blueprints of themes with a `theme.toml`, two palettes or window settings also have `source`, `otherMode` or `look` fields.

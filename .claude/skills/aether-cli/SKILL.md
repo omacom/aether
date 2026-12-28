@@ -43,7 +43,7 @@ aether set-color 4 '#89b4fa'     # change palette slot 4
 aether adjust --vibrance 0.3 --saturation -0.1
 aether set-mode pastel
 aether apply                     # write theme files and reload apps
-aether toggle-light-mode
+aether toggle-light-mode         # two palettes: show the other one
 aether load-blueprint my-theme   # load into editor (does NOT apply)
 aether apply-blueprint my-theme  # load AND apply in one step
 aether set-wallpaper ~/w/forest.jpg
@@ -52,6 +52,17 @@ aether set-wallpaper ~/w/forest.jpg
 If the GUI isn't running, these fail with a socket error. Launch `aether` first or run the non-dash variants.
 
 **`aether status` returns what the editor currently shows** (as of the state-sync feature) — edits in the GUI propagate to the Go state within ~300ms of the last change. Before that feature, status was stale after GUI edits; don't write scripts assuming the old behavior.
+
+## theme.toml
+
+On an Omarchy that supports `theme.toml`, an apply writes it beside `colors.toml`. See `docs/theme-toml.md`.
+
+- App colors other than Chromium do not fit in `theme.toml`. With one palette and no window settings, Aether writes `colors.toml` only. Otherwise Omarchy ignores them.
+- What a write ignores or leaves out is named on stderr, and the command continues. IPC `apply`, `load-blueprint` and `apply-blueprint` send it in the response's `notices` list, which the CLI prints to stderr (with `--json` it stays in the JSON).
+- `aether --import-colors-toml theme.toml [--light-mode]` imports the colors of one palette only.
+- Applying a two-palette blueprint also sets Omarchy's light/dark choice.
+- No CLI flags edit window settings, and `aether status` does not report them.
+- `--generate --no-apply` writes no `theme.toml`.
 
 ## Extraction modes
 

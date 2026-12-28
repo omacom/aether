@@ -3,6 +3,7 @@
 ## Requirements
 
 - **Omarchy** 4.5 or later. Aether checks `omarchy version` at startup and accepts releases from `4.5.0`, patch release candidates from `4.5.1`, release candidates from `4.6`, and `omarchy-dev` builds from `r7474`. On any other system, Aether shows a blocking message and performs no action. To update Omarchy, run `omarchy-update`.
+- Window settings and themes with both a light and a dark palette need an Omarchy that supports `theme.toml`. See [theme.toml](theme-toml.md).
 - **gtk4** and **webkitgtk-6.0** for the GUI runtime.
 - **Go** 1.26+ and **Node.js** 22.22.2+ or 24.15+ LTS when building from source.
 

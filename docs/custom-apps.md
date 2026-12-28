@@ -108,9 +108,11 @@ cp /path/to/aether/templates/colors.v4.toml ~/.config/aether/custom/
 
 Aether writes the Omarchy theme bundle to `~/.config/omarchy/themes/aether/`. A custom file changes the bundle only for the names in this table.
 
+When the bundle has a `theme.toml`, Omarchy makes the app themes itself and ignores the app files in the bundle. See [theme.toml](theme-toml.md#app-colors-and-neovim). Custom app folders work the same with or without it.
+
 | File in `~/.config/aether/custom/` | Changes the Omarchy bundle | Note |
 |---|---|---|
-| `colors.v4.toml` | Yes, `colors.toml` | The bundle `colors.toml` comes from `colors.v4.toml`. A file named `colors.toml` changes only the output of `aether --generate --no-apply`. |
+| `colors.v4.toml` | Yes, `colors.toml` and the colors in a new `theme.toml` | A theme loaded from a `theme.toml` keeps its own colors. A file named `colors.toml` changes only the output of `aether --generate --no-apply`. |
 | `alacritty.toml`, `btop.theme`, `chromium.theme`, `foot.ini`, `ghostty.conf`, `kitty.conf` | Yes, when the app has an override in the editor | Aether writes these files only for an app with an override. |
 | `neovim.lua` | Yes, when Neovim has an override in the editor | A Neovim pick with no override writes the pick, not the template. |
 | `vscode.json` | No | The bundle `vscode-theme.json` comes from the Aether VS Code theme, which reads no override. |
