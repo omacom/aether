@@ -29,10 +29,17 @@
     import {clearActive} from '$lib/stores/activeTheme.svelte';
     import {loadSystemThemeIntoEditor} from '$lib/actions/importActions';
     import {t} from '$lib/i18n/i18n.svelte';
+    import {showWriteRefusal} from '$lib/actions/themeActions';
+    import type {ThemeFileError} from '$lib/types/themeToml';
 
-    type Theme = omarchy.Theme;
+    // The theme.toml fields of a scanned theme.
+    type Theme = omarchy.Theme & {
+        modes?: string[];
+        problem?: ThemeFileError | null;
+        applyBlockedReason?: string;
+    };
 
-    let allThemes = $derived(getSystemThemes());
+    let allThemes = $derived(getSystemThemes() as Theme[]);
     let themes = $derived(filterByQuery(allThemes, theme => theme.name));
     let query = $derived(getLibraryQuery());
     let isLoading = $derived(getSystemThemesLoading());
@@ -72,13 +79,14 @@
             await loadSystemThemes();
             showToast(t('Applied theme: {name}', {name: theme.name}));
         } catch (error: unknown) {
-            const message =
-                typeof error === 'string'
-                    ? error
-                    : error instanceof Error
-                      ? error.message
-                      : t('Failed to apply theme');
-            showToast(message);
+            if (!showWriteRefusal(error, theme.name))
+                showToast(
+                    typeof error === 'string'
+                        ? error
+                        : error instanceof Error
+                          ? error.message
+                          : t('Failed to apply theme')
+                );
         } finally {
             applyingName = '';
         }
@@ -144,26 +152,42 @@
         ]}px, 1fr))"
     >
         {#each themes as theme, i (theme.name + '_' + i)}
-            {@const preview = theme.preview || theme.wallpapers?.[0]}
+            {@const damaged = theme.problem ?? undefined}
+            {@const needsNewer =
+                theme.applyBlockedReason === 'needs-newer-omarchy'}
+            {@const preview = damaged
+                ? undefined
+                : theme.preview || theme.wallpapers?.[0]}
+            {@const blocked = damaged
+                ? t('Fix theme.toml to use this theme')
+                : needsNewer
+                  ? t('Needs a newer Omarchy to apply')
+                  : ''}
             <ThemeCard
                 name={theme.name}
                 colors={theme.colors || []}
                 thumbnail={preview ? getCachedThumbnail(preview) || '' : ''}
                 slug={slugOf(theme.name)}
-                meta={t('Omarchy · installed')}
+                meta={blocked || t('Omarchy · installed')}
+                {damaged}
+                editDisabledTitle={damaged ? blocked : ''}
                 active={!!theme.isCurrentTheme}
                 editTitle={t('Open its colors in the editor')}
                 onedit={() => loadSystemThemeIntoEditor(theme)}
                 applyLabel={applyingName === theme.name
                     ? t('Applying...')
                     : t('Apply')}
-                applyDisabled={!!applyingName || !theme.canApply}
-                applyTitle={theme.canApply
-                    ? t('Apply with Omarchy')
-                    : t('This theme is available for editing only')}
+                applyDisabled={!!applyingName || !!blocked || !theme.canApply}
+                applyTitle={blocked ||
+                    (theme.canApply
+                        ? t('Apply with Omarchy')
+                        : t('This theme is available for editing only'))}
                 onapply={() => handleApply(theme)}
             >
                 {#snippet tags()}
+                    {#if theme.modes?.length === 2}
+                        {@render tag(t('Light and dark'))}
+                    {/if}
                     {#if theme.isOverlay}
                         {@render tag(t('Overlay'))}
                     {/if}

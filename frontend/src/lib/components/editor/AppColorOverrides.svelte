@@ -22,6 +22,9 @@
     import {getSettings, setNeovimConfig} from '$lib/stores/settings.svelte';
     import {NEOVIM_PRESETS} from '$lib/constants/neovim-presets';
     import {t, splitAt, formatNumber} from '$lib/i18n/i18n.svelte';
+    import {followCurrentPlan} from '$lib/components/shared/currentPlan.svelte';
+    import {getOmarchyCapabilities} from '$lib/stores/omarchy.svelte';
+    import {appList} from '$lib/utils/themeText';
 
     let selectedApp = $state(getColorPickerOverrideApp());
     let templateColors = $state<Record<string, string[]>>({});
@@ -71,6 +74,31 @@
         )
     );
     let appOverrideCount = $derived(Object.keys(appOverrides).length);
+
+    let plan = followCurrentPlan(
+        () =>
+            !!getOmarchyCapabilities().themeToml &&
+            (!!config || totalOverrideCount > 0)
+    );
+    // Why a theme is written as colors.toml (C20). Chromium colors fit
+    // theme.toml, so they are never the reason.
+    let formatReason = $derived.by(() => {
+        const reason = plan()?.reason;
+        if (reason === 'neovim')
+            return t(
+                'This theme is written as colors.toml because of its Neovim colorscheme.'
+            );
+        if (reason !== 'app-picks') return '';
+        const picked = Object.keys(overrides).filter(
+            app => app !== 'chromium' && Object.keys(overrides[app]).length > 0
+        );
+        return picked.length
+            ? t(
+                  'This theme is written as colors.toml because of its app colors for {apps}.',
+                  {apps: appList(picked)}
+              )
+            : '';
+    });
     let appColors = $derived(templateColors[selectedApp] || []);
 
     onMount(async () => {
@@ -83,6 +111,11 @@
         if (app !== selectedApp && getColorPickerOverrideApp())
             closeColorPicker();
         selectedApp = app;
+    }
+
+    // `Show setting` of a refused [browser] color.
+    export function showApp(app: string) {
+        selectApp(app);
     }
 
     export async function focusNeovim() {
@@ -217,6 +250,11 @@
                 'Choose an app. Click a color or drag a palette color onto it to change only this app.'
             )}
         </p>
+        {#if formatReason}
+            <p class="text-fg-secondary -mt-1.5 text-[12px]" role="status">
+                {formatReason}
+            </p>
+        {/if}
         <div class="flex flex-wrap gap-1">
             {#each apps as app}
                 {@const count = overrides[app]

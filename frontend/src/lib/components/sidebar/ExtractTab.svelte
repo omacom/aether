@@ -10,6 +10,8 @@
         getIsExtracting,
     } from '$lib/stores/theme.svelte';
     import {extractColors} from '$lib/actions/themeActions';
+    import {hasTwoPalettes} from '$lib/stores/themeDocument.svelte';
+    import {getOmarchyCapabilities} from '$lib/stores/omarchy.svelte';
     import {t} from '$lib/i18n/i18n.svelte';
 
     let lightMode = $derived(getLightMode());
@@ -23,20 +25,25 @@
 </script>
 
 <div class="flex flex-col gap-5 px-4 py-[18px]">
-    <section class="flex flex-col gap-2" aria-label={t('Base')}>
-        <h3
-            class="text-fg-secondary text-[11px] font-semibold uppercase tracking-[0.08em]"
-        >
-            {t('Theme mode')}
-        </h3>
-        <Segmented
-            options={paletteModes}
-            value={lightMode ? 'light' : 'dark'}
-            onchange={mode => changePaletteMode(mode === 'light')}
-            label={t('Palette mode')}
-            fill
-        />
-    </section>
+    <!-- A theme with two palettes picks its mode in the theme bar. -->
+    {#if !hasTwoPalettes()}
+        <section class="flex flex-col gap-2" aria-label={t('Base')}>
+            <h3
+                class="text-fg-secondary text-[11px] font-semibold uppercase tracking-[0.08em]"
+            >
+                {getOmarchyCapabilities().themeToml
+                    ? t('Background')
+                    : t('Theme mode')}
+            </h3>
+            <Segmented
+                options={paletteModes}
+                value={lightMode ? 'light' : 'dark'}
+                onchange={mode => changePaletteMode(mode === 'light')}
+                label={t('Palette mode')}
+                fill
+            />
+        </section>
+    {/if}
 
     {#if !hasWallpaper}
         <p class="text-fg-secondary text-[12px]">

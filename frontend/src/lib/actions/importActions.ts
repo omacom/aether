@@ -15,7 +15,16 @@ import {
     setAdditionalImages,
     setAppOverrides,
     getThemeSignature,
+    getThemeRevision,
+    clearThemeDocument,
+    openThemeDocument,
+    adoptThemeFiles,
 } from '$lib/stores/theme.svelte';
+import {
+    loadThemeForEditing,
+    readThemeFileError,
+    readThemeFiles,
+} from '$lib/actions/themeBackend';
 
 export type ImportFileType = 'base16' | 'toml' | 'blueprint';
 
@@ -26,13 +35,20 @@ export type ImportResultFields = {
     wallpaperPath?: string;
     wallpaperBlur?: boolean;
     lightMode?: boolean;
+    // Only the colors of a theme.toml were imported (C14).
+    fromThemeToml?: boolean;
 };
 
 // Puts the result of a Base16, colors or blueprint import into the editor.
 // The file import and the Base16 presets share it, so the 2 paths give the
-// same editor state for the same scheme.
-export function applyImportResult(result: ImportResultFields): void {
+// same editor state for the same scheme. `newTheme` drops the source, the other
+// palette and the settings of the open theme. A color import keeps them (C28).
+export function applyImportResult(
+    result: ImportResultFields,
+    newTheme = false
+): void {
     setPalette(result.colors);
+    if (newTheme) clearThemeDocument();
     setExtendedColors(result.extendedColors ?? {});
     setNativeColors(result.nativeColors ?? {});
     if (result.wallpaperPath) setWallpaperPath(result.wallpaperPath);
@@ -52,8 +68,33 @@ export async function importThemeFile(
             showToast(t('Import returned no colors'));
             return false;
         }
-        applyImportResult(result as ImportResultFields);
-        showImportResult('imported', result.name || fileType, result.colors);
+        const fields: ImportResultFields = {
+            colors: result.colors,
+            extendedColors: (result.extendedColors ?? {}) as Record<
+                string,
+                string
+            >,
+            nativeColors: (result.nativeColors ?? {}) as Record<string, string>,
+            wallpaperPath: result.wallpaperPath,
+            wallpaperBlur: result.wallpaperBlur,
+            lightMode: result.lightMode,
+            fromThemeToml: result.fromThemeToml,
+        };
+        applyImportResult(fields, fileType === 'blueprint');
+        // A blueprint brings its other palette, settings and notices along.
+        if (fileType === 'blueprint') {
+            if (result.additionalImages)
+                setAdditionalImages(result.additionalImages);
+            adoptThemeFiles(readThemeFiles(result));
+        }
+        if (fields.fromThemeToml)
+            showToast(t('Imported the colors only from theme.toml'));
+        else
+            showImportResult(
+                'imported',
+                result.name || fileType,
+                result.colors
+            );
         return true;
     } catch (e: any) {
         // The dialog reports a cancel as an error. That is not a failure.
@@ -101,15 +142,59 @@ function showImportResult(
     );
 }
 
+let loadSequence = 0;
+
+async function loadThemeFile(theme: omarchy.Theme): Promise<boolean> {
+    const sequence = ++loadSequence;
+    const revision = getThemeRevision();
+    // A later load or edit wins over a slow answer.
+    const isCurrent = () =>
+        sequence === loadSequence && revision === getThemeRevision();
+    try {
+        const loaded = await loadThemeForEditing(theme.name);
+        if (!isCurrent()) return false;
+        if (
+            !openThemeDocument(loaded, {
+                applyBlocked: theme.canApply === false,
+            })
+        ) {
+            showToast(t('This theme has no editable colors.'));
+            return false;
+        }
+        setActiveTab('editor');
+        showImportResult(
+            'loaded',
+            theme.name,
+            loaded.palettes[loaded.shownMode]!.palette
+        );
+        return true;
+    } catch (error) {
+        if (!isCurrent()) return false;
+        console.warn('LoadThemeForEditing failed:', error);
+        showToast(
+            readThemeFileError(error)?.code === 'damaged'
+                ? t('theme.toml is damaged')
+                : t('This theme has no editable colors.')
+        );
+        return false;
+    }
+}
+
 // The `Edit` button of a system theme card. It copies the colors and the
 // wallpapers into the editor. It writes no file in the theme folder.
-// Returns true when the editor received the colors.
-export function loadSystemThemeIntoEditor(theme: omarchy.Theme): boolean {
+// Returns true when the editor received the colors. A theme with a theme.toml
+// loads through the backend, so its answer comes later.
+export function loadSystemThemeIntoEditor(
+    theme: omarchy.Theme
+): boolean | Promise<boolean> {
+    if (theme.hasThemeToml) return loadThemeFile(theme);
+    loadSequence++;
     if (!theme.colors?.some(isValidHex)) {
         showToast(t('This theme has no editable colors.'));
         return false;
     }
     setPalette(theme.colors);
+    clearThemeDocument();
     setExtendedColors((theme.extendedColors ?? {}) as Record<string, string>);
     setNativeColors((theme.nativeColors ?? {}) as Record<string, string>);
     if (theme.mode) setLightMode(theme.mode === 'light');
@@ -126,14 +211,17 @@ export function loadSystemThemeIntoEditor(theme: omarchy.Theme): boolean {
 // light mode for a light scheme. Nothing is written to a file.
 function loadBase16Preset(preset: base16.Preset): boolean {
     if (!preset.colors || preset.colors.length < 16) return false;
-    applyImportResult({
-        colors: preset.colors,
-        extendedColors: {},
-        nativeColors: {},
-        wallpaperPath: '',
-        wallpaperBlur: false,
-        lightMode: preset.lightMode,
-    });
+    applyImportResult(
+        {
+            colors: preset.colors,
+            extendedColors: {},
+            nativeColors: {},
+            wallpaperPath: '',
+            wallpaperBlur: false,
+            lightMode: preset.lightMode,
+        },
+        true
+    );
     noteLoaded({kind: 'base16', id: preset.id}, getThemeSignature());
     return true;
 }

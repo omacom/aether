@@ -23,6 +23,8 @@
         loadFullImage,
         isPending,
     } from '$lib/stores/imagecache.svelte';
+    import {getWallpaperScope} from '$lib/stores/themeDocument.svelte';
+    import {scopeLabel} from './wallpaper-scope';
     import ImagePreview from '$lib/components/shared/ImagePreview.svelte';
     import {t, tn, formatNumber} from '$lib/i18n/i18n.svelte';
 
@@ -56,6 +58,7 @@
     let objectFit = $derived(expanded ? 'object-contain' : 'object-cover');
     let extraCount = $derived(getAdditionalImages().length);
     let extracting = $derived(getIsExtracting());
+    let scope = $derived(getWallpaperScope(wallpaperPath));
 
     let imgEl = $state<HTMLImageElement | null>(null);
 
@@ -379,6 +382,14 @@
             </div>
         {/if}
     </div>
+
+    {#if scope && !eyedropperActive}
+        <span
+            class="bg-overlay text-overlay-fg pointer-events-none absolute right-3 top-3 px-2 py-0.5 text-[11px] font-semibold backdrop-blur-[10px]"
+            dir="auto"
+            data-scope={scope}>{t(scopeLabel(scope))}</span
+        >
+    {/if}
 
     {#if !eyedropperActive}
         <div

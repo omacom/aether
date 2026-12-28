@@ -1,4 +1,5 @@
 import {STORAGE_KEYS} from '$lib/constants/storage';
+import type {LookKey, OutputPlan} from '$lib/types/themeToml';
 
 export type Tab =
     | 'editor'
@@ -80,6 +81,11 @@ let commandPaletteOpen = $state<boolean>(false);
 let keymapOpen = $state<boolean>(false);
 let imageEditorOpen = $state<boolean>(false);
 let applySaveDialogOpen = $state<boolean>(false);
+let applySaveTarget = $state.raw<{name: string; plan: OutputPlan} | null>(null);
+// The view of the Editor. It lives for the session.
+export type EditorView = 'colors' | 'windows';
+let editorView = $state<EditorView>('colors');
+let settingTarget = $state.raw<{key: string} | null>(null);
 
 // --- Getters ---
 export function getScreen(): Screen {
@@ -380,6 +386,33 @@ export function getApplySaveDialogOpen(): boolean {
 }
 export function setApplySaveDialogOpen(v: boolean): void {
     applySaveDialogOpen = v;
+    if (!v) applySaveTarget = null;
+}
+// The saved folder for which the dialog opens at its update step.
+export function getApplySaveUpdateTarget(): {
+    name: string;
+    plan: OutputPlan;
+} | null {
+    return applySaveTarget;
+}
+export function openApplySaveUpdate(name: string, plan: OutputPlan): void {
+    applySaveTarget = {name, plan};
+    applySaveDialogOpen = true;
+}
+
+export function getEditorView(): EditorView {
+    return editorView;
+}
+export function setEditorView(view: EditorView): void {
+    editorView = view;
+}
+// A control to focus and mark invalid (`Show setting`). A look key, or
+// `section.key` of a color.
+export function getSettingTarget(): {key: LookKey | string} | null {
+    return settingTarget;
+}
+export function setSettingTarget(key: string | null): void {
+    settingTarget = key ? {key} : null;
 }
 
 export function getColorDrag(): {color: string; x: number; y: number} | null {

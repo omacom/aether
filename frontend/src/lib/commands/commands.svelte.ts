@@ -2,7 +2,13 @@ import {
     setActiveTab,
     setKeymapOpen,
     setImageEditorOpen,
+    setEditorView,
 } from '$lib/stores/ui.svelte';
+import {
+    canAddPalette,
+    getLookAvailability,
+} from '$lib/stores/themeDocument.svelte';
+import {addOtherPalette} from '$lib/actions/paletteActions.svelte';
 import {
     getWallpaperPath,
     getLightMode,
@@ -150,6 +156,19 @@ export function buildCommands(): Command[] {
             run: () => changePaletteMode(!getLightMode()),
         },
         {
+            id: 'theme.addPalette',
+            label: getLightMode()
+                ? N_('Add dark palette')
+                : N_('Add light palette'),
+            category: N_('Theme'),
+            keywords: 'mode appearance',
+            visible: canAddPalette,
+            run: async () => {
+                setActiveTab('editor');
+                await addOtherPalette();
+            },
+        },
+        {
             id: 'theme.resetAdjustments',
             label: N_('Reset palette adjustments'),
             category: N_('Theme'),
@@ -209,6 +228,27 @@ export function buildCommands(): Command[] {
             run: () => setImageEditorOpen(true),
         },
 
+        {
+            id: 'view.windows',
+            label: N_('Show window settings'),
+            category: N_('View'),
+            keywords: 'gaps borders blur shadow opacity corners',
+            visible: () => getLookAvailability() !== 'hidden',
+            run: () => {
+                setActiveTab('editor');
+                setEditorView('windows');
+            },
+        },
+        {
+            id: 'view.colors',
+            label: N_('Show colors'),
+            category: N_('View'),
+            keywords: 'palette editor',
+            run: () => {
+                setActiveTab('editor');
+                setEditorView('colors');
+            },
+        },
         {
             id: 'view.zoomIn',
             label: N_('Zoom in'),

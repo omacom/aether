@@ -6,7 +6,7 @@
 </script>
 
 <div
-    class="border-border bg-bg-surface flex items-center justify-end gap-2 border-t px-5 py-3"
+    class="border-border bg-bg-surface flex shrink-0 flex-wrap items-center justify-end gap-2 border-t px-5 py-3"
 >
     {@render children()}
 </div>

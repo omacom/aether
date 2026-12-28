@@ -27,8 +27,10 @@ export function initKeyboardShortcuts() {
 
         // Don't intercept when typing in inputs
         const target = e.target as HTMLElement;
+        // A slider holds no text: Ctrl shortcuts such as undo work on it.
+        const slider = (target as HTMLInputElement).type === 'range';
         if (
-            target.tagName === 'INPUT' ||
+            (target.tagName === 'INPUT' && !(slider && e.ctrlKey)) ||
             target.tagName === 'TEXTAREA' ||
             target.isContentEditable
         ) {

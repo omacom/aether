@@ -1,3 +1,5 @@
+import type {LookSettings, ModeState, ThemeSource} from './themeToml';
+
 export interface ColorRoles {
     background: string;
     foreground: string;
@@ -61,6 +63,9 @@ export interface Blueprint {
     appOverrides?: Record<string, Record<string, string>>;
     settings?: Record<string, unknown>;
     timestamp: number;
+    source?: ThemeSource;
+    otherMode?: ModeState;
+    look?: LookSettings;
     path?: string;
     filename?: string;
 }

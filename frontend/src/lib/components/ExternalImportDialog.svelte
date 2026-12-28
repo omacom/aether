@@ -15,6 +15,10 @@
     import {Events} from '@wailsio/runtime';
     import {onMount} from 'svelte';
     import {t} from '$lib/i18n/i18n.svelte';
+    import PlanNotices from '$lib/components/shared/PlanNotices.svelte';
+    import {normalizePlan} from '$lib/actions/themeBackend';
+    import {noteCheckFailed, showWriteRefusal} from '$lib/actions/themeActions';
+    import type * as themeModels from '../../../bindings/aether/internal/theme/models';
 
     type Preview = {
         has_external_theme: boolean;
@@ -27,6 +31,7 @@
         mode?: string;
         edit?: boolean;
         omarchy_theme_name?: string;
+        plan?: themeModels.OutputPlan | null;
     };
 
     let preview = $state<Preview | null>(null);
@@ -111,14 +116,16 @@
                 setActiveTab('editor');
                 showToast(t('Loaded into editor'));
             } else {
-                await ConfirmExternalImport(sourceUrl);
+                const result = await ConfirmExternalImport(sourceUrl);
                 showToast(
                     omarchyInstall ? t('Omarchy theme installed') : t('Applied')
                 );
+                noteCheckFailed(result?.reason);
             }
             if (preview?.source_url === sourceUrl) preview = null;
         } catch (err) {
-            showToast(edit ? t('Failed to load') : t('Failed to apply'));
+            if (!showWriteRefusal(err, preview?.omarchy_theme_name))
+                showToast(edit ? t('Failed to load') : t('Failed to apply'));
             // eslint-disable-next-line no-console
             console.error('external-import confirm:', err);
         } finally {
@@ -210,6 +217,14 @@
             >
                 {displayHost()}
             </p>
+
+            {#if preview.plan}
+                <div
+                    class="text-fg-secondary flex max-h-40 flex-col gap-2 overflow-y-auto text-[12px] leading-relaxed"
+                >
+                    <PlanNotices plan={normalizePlan(preview.plan)} />
+                </div>
+            {/if}
 
             <p class="text-fg-dimmed text-[12px] leading-relaxed">
                 {#if isEdit}

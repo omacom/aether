@@ -1,6 +1,7 @@
 // Frontend-side undo/redo history
 
 import type {Adjustments} from '$lib/types/theme';
+import type {ThemeDocumentData} from '$lib/stores/themeDocumentState.svelte';
 
 const MAX_HISTORY = 50;
 
@@ -29,6 +30,12 @@ export interface Snapshot {
     paletteCurvePoints: [number, number][];
     extractionMode: string;
     pendingAdjustment: PendingAdjustment | null;
+    // Kept when a change can replace them: a theme with more than one palette
+    // or with theme.toml fields, and the step before another theme opens.
+    additionalImages?: string[];
+    lockedColors?: Record<number, boolean>;
+    // Immutable, so snapshots share it.
+    document?: ThemeDocumentData;
 }
 
 let undoStack = $state<Snapshot[]>([]);
@@ -70,6 +77,11 @@ export function copySnapshot(snapshot: Snapshot): Snapshot {
         adjustments: {...snapshot.adjustments},
         paletteCurvePoints: snapshot.paletteCurvePoints.map(([x, y]) => [x, y]),
         extractionMode: snapshot.extractionMode,
+        additionalImages: snapshot.additionalImages && [
+            ...snapshot.additionalImages,
+        ],
+        lockedColors: snapshot.lockedColors && {...snapshot.lockedColors},
+        document: snapshot.document,
         pendingAdjustment: pending
             ? {
                   previousAdjustments: {...pending.previousAdjustments},

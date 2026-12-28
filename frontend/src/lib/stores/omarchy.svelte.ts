@@ -5,6 +5,8 @@ export interface OmarchyCapabilities {
     stateDir: string;
     currentTheme: string;
     overrideApps: string[];
+    // Omarchy reads theme.toml.
+    themeToml?: boolean;
 }
 
 const EMPTY_CAPABILITIES: OmarchyCapabilities = {

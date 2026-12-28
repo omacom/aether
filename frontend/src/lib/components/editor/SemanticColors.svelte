@@ -227,6 +227,7 @@
                             style:background-color={value}
                             style:color={bestInk(value)}
                             aria-pressed={getColorPickerNativeKey() === key}
+                            data-color-role={key}
                             title={t('Edit {key} · {hex}', {key, hex: value})}
                             onclick={e =>
                                 e.ctrlKey

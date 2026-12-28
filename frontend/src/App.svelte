@@ -67,6 +67,7 @@
         getIsAdjusting,
         getIsExtracting,
         setLastExtractedPath,
+        adoptThemeFiles,
         type BackendStatePayload,
     } from '$lib/stores/theme.svelte';
     import {debounce} from '$lib/utils/debounce';
@@ -92,6 +93,7 @@
     import CommandPalette from '$lib/components/shared/CommandPalette.svelte';
     import ExternalImportDialog from '$lib/components/ExternalImportDialog.svelte';
     import ApplySaveDialog from '$lib/components/layout/ApplySaveDialog.svelte';
+    import WriteGateDialogs from '$lib/components/shared/WriteGateDialogs.svelte';
     import {initKeyboardShortcuts, registerShortcut} from '$lib/utils/keyboard';
     import {
         hexToRgb,
@@ -104,6 +106,7 @@
     import type * as main from '../bindings/aether/models';
     import {initOmarchyCapabilities} from '$lib/stores/omarchy.svelte';
     import {t} from '$lib/i18n/i18n.svelte';
+    import {readThemeFiles} from '$lib/actions/themeBackend';
 
     let screen = $derived(getScreen());
     let commands = $derived(buildCommands());
@@ -148,7 +151,11 @@
     let lastSyncedSignature = '';
     $effect(() => {
         const snapshot = getThemeSnapshot();
-        const signature = getThemeSignature(snapshot);
+        // Switching palettes is no edit, but Go must know the shown one.
+        // The source is not part of the theme's look, but Go needs it for an
+        // IPC apply.
+        const {toml, dirs, neovimChanged} = snapshot.source ?? {};
+        const signature = `${snapshot.lightMode} ${getThemeSignature(snapshot)} ${JSON.stringify([toml, dirs, neovimChanged])}`;
         if (signature === lastSyncedSignature) return;
         lastSyncedSignature = signature;
         syncStateToBackend(snapshot as unknown as main.SyncStateRequest);
@@ -329,6 +336,8 @@
             }
             if (s) setWallpaperBlur(!!s.wallpaperBlur, true);
             if (s?.additionalImages) setAdditionalImages(s.additionalImages);
+            if (s?.source || s?.otherMode || s?.look)
+                adoptThemeFiles(readThemeFiles(s));
         } catch (e) {
             console.warn('GetInitialState failed:', e);
         }
@@ -571,7 +580,13 @@
                 // skips fields that already match, so an echo of our own
                 // SyncState cannot re-arm the sync effect above.
                 Events.On('ipc-state-changed', event => {
-                    applyBackendState(event.data as BackendStatePayload);
+                    const state = event.data as BackendStatePayload;
+                    const files = readThemeFiles(state);
+                    applyBackendState({...state, ...files});
+                    if (files.fromThemeToml)
+                        showToast(
+                            t('Imported the colors only from theme.toml')
+                        );
                 });
             } catch {}
         })();
@@ -618,4 +633,5 @@
         open={getApplySaveDialogOpen()}
         onclose={() => setApplySaveDialogOpen(false)}
     />
+    <WriteGateDialogs />
 </div>

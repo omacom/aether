@@ -10,6 +10,7 @@
         z = 'z-50',
         bare = false,
         label,
+        describedby,
         children,
     }: {
         open: boolean;
@@ -21,6 +22,7 @@
         // run edge to edge.
         bare?: boolean;
         label?: string;
+        describedby?: string;
         children: Snippet;
     } = $props();
 
@@ -106,14 +108,32 @@
     >
         <div
             bind:this={panelEl}
-            class="bg-bg-secondary border-border {panelClass} shadow-(--shadow-panel) max-w-[90vw] border focus:outline-none"
+            class="dialog-in bg-bg-secondary border-border {panelClass} shadow-(--shadow-panel) max-w-[90vw] border focus:outline-none"
             class:p-5={!bare}
             role="dialog"
             aria-modal="true"
             aria-label={label}
+            aria-describedby={describedby}
             tabindex="-1"
         >
             {@render children()}
         </div>
     </div>
 {/if}
+
+<style>
+    .dialog-in {
+        animation: dialog-in 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    @keyframes dialog-in {
+        from {
+            opacity: 0;
+            transform: translateY(-4px);
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .dialog-in {
+            animation: none;
+        }
+    }
+</style>

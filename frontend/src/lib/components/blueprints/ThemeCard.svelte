@@ -2,7 +2,7 @@
     import type {Snippet} from 'svelte';
     import TerminalArt from './TerminalArt.svelte';
     import {completePalette, isValidHex} from '$lib/utils/color';
-    import {t} from '$lib/i18n/i18n.svelte';
+    import {t, formatNumber} from '$lib/i18n/i18n.svelte';
 
     // One card of the Library: the art with a terminal sample, the 16-color
     // strip, the name, the meta line and the actions. Blueprint cards and
@@ -20,6 +20,8 @@
         applyLabel,
         applyDisabled = false,
         applyTitle = '',
+        damaged,
+        editDisabledTitle = '',
         onapply,
         ondelete,
     }: {
@@ -35,6 +37,10 @@
         applyLabel?: string;
         applyDisabled?: boolean;
         applyTitle?: string;
+        // A theme.toml that Omarchy cannot read, with the line at fault.
+        damaged?: {line?: number};
+        // Why `Edit` is off, when it is not for want of colors.
+        editDisabledTitle?: string;
         onapply: () => void;
         ondelete?: () => void;
     } = $props();
@@ -76,7 +82,21 @@
                 class="absolute inset-0 h-full w-full object-cover"
             />
         {/if}
-        {#if hasColors}
+        {#if damaged}
+            <div
+                class="flex h-full flex-col items-center justify-center gap-1.5 px-4 text-center"
+            >
+                <span class="bg-warning h-1.5 w-1.5" aria-hidden="true"></span>
+                <span class="text-fg-primary text-[12px] font-semibold"
+                    >{t('theme.toml is damaged')}</span
+                >
+                {#if damaged.line}
+                    <span class="text-fg-secondary text-[12px]"
+                        >{t('Line {n}', {n: formatNumber(damaged.line)})}</span
+                    >
+                {/if}
+            </div>
+        {:else if hasColors}
             <TerminalArt
                 colors={palette}
                 {slug}
@@ -184,10 +204,11 @@
                     type="button"
                     class="border-border text-fg-primary hover:bg-bg-hover hover:border-border-focus h-[30px] border px-2.5 text-[12px] transition-colors disabled:opacity-50"
                     onclick={onedit}
-                    disabled={!hasColors}
-                    title={hasColors
-                        ? editTitle
-                        : t('No editable colors in this theme')}
+                    disabled={!!editDisabledTitle || !hasColors}
+                    title={editDisabledTitle ||
+                        (hasColors
+                            ? editTitle
+                            : t('No editable colors in this theme'))}
                     >{t('Edit')}</button
                 >
                 <button

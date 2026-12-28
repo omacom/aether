@@ -2,18 +2,8 @@
     import {onDestroy} from 'svelte';
     import type * as main from '../../../../bindings/aether/models';
     import {showToast} from '$lib/stores/ui.svelte';
-    import {
-        getPalette,
-        getLockedColors,
-        getWallpaperPath,
-        getWallpaperBlur,
-        getLightMode,
-        getAdditionalImages,
-        getExtendedColors,
-        getNativeColors,
-        getAppOverrides,
-        getAdjustments,
-    } from '$lib/stores/theme.svelte';
+    import {getPalette} from '$lib/stores/theme.svelte';
+    import {captureBlueprintRequest} from '$lib/actions/blueprintActions';
     import Modal from '$lib/components/shared/Modal.svelte';
     import DialogFooter from '$lib/components/shared/DialogFooter.svelte';
     import {t} from '$lib/i18n/i18n.svelte';
@@ -79,26 +69,9 @@
         isSaving = true;
         const id = ++requestId;
         // The existence check and any explicit override must use this exact payload.
-        const request: main.SaveBlueprintRequest = {
-            name: name.trim(),
-            palette: [...getPalette()],
-            wallpaperPath: getWallpaperPath(),
-            wallpaperBlur: getWallpaperBlur(),
-            lightMode: getLightMode(),
-            additionalImages: [...getAdditionalImages()],
-            lockedColors: Object.keys(getLockedColors())
-                .map(Number)
-                .filter(index => getLockedColors()[index]),
-            extendedColors: {...getExtendedColors()},
-            nativeColors: {...getNativeColors()},
-            appOverrides: Object.fromEntries(
-                Object.entries(getAppOverrides()).map(([app, colors]) => [
-                    app,
-                    {...colors},
-                ])
-            ),
-            adjustments: {...getAdjustments()},
-        } as unknown as main.SaveBlueprintRequest;
+        const request = captureBlueprintRequest(
+            name.trim()
+        ) as unknown as main.SaveBlueprintRequest;
         pendingSave = request;
         try {
             const {BlueprintExists} = await import(

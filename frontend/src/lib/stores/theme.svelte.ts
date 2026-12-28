@@ -3,6 +3,26 @@ import {
     DEFAULT_ADJUSTMENTS,
     type Adjustments,
 } from '$lib/types/theme';
+import type {
+    BlueprintNotices,
+    LookSettings,
+    ModeState,
+    ThemeDocument,
+    ThemeFileFields,
+    ThemeMode,
+    ThemeSource,
+} from '$lib/types/themeToml';
+import {
+    getDocumentData,
+    setDocumentData,
+    patchDocument,
+    replaceDocument,
+    endSettingGesture,
+    hasLookValues,
+    paletteContent,
+    themeFileFields,
+    type ParkedPalette,
+} from '$lib/stores/themeDocumentState.svelte';
 import {
     pushState,
     clearHistory,
@@ -95,6 +115,9 @@ export function hasThemeContent(): boolean {
     return (
         !!wallpaperPath ||
         lightMode ||
+        !!getDocumentData().source ||
+        !!getDocumentData().parked ||
+        hasLookValues(getDocumentData().look) ||
         palette.some((c, i) => c !== DEFAULT_PALETTE[i]) ||
         !sameSerialized(extendedColors, initialRoles(DEFAULT_PALETTE)) ||
         Object.keys(nativeColors).length > 0 ||
@@ -290,7 +313,10 @@ export function getAppOverrides(): Record<string, Record<string, string>> {
     return appOverrides;
 }
 
-export function getHistorySnapshot(): Snapshot {
+export function getHistorySnapshot(whole = false): Snapshot {
+    const data = getDocumentData();
+    const all =
+        whole || !!data.source || !!data.parked || hasLookValues(data.look);
     return copySnapshot({
         wallpaperPath,
         wallpaperBlur,
@@ -306,13 +332,45 @@ export function getHistorySnapshot(): Snapshot {
         paletteCurvePoints,
         extractionMode,
         pendingAdjustment,
+        additionalImages: all ? additionalImages : undefined,
+        lockedColors: all ? lockedColors : undefined,
+        document: data,
     });
 }
 
+// True when the snapshot belongs to this theme with the same palettes, so only
+// one palette and the look settings differ.
+function hasSamePalettes(snapshot: Snapshot): boolean {
+    const current = getDocumentData();
+    return (
+        !!snapshot.document &&
+        snapshot.document.id === current.id &&
+        !!snapshot.document.parked === !!current.parked
+    );
+}
+
+// Shows the palette that a history entry changed, before undo or redo reads
+// the current state.
+export function showPaletteOf(snapshot: Snapshot): void {
+    if (hasSamePalettes(snapshot))
+        switchPalette(snapshot.lightMode ? 'light' : 'dark');
+}
+
 export function restoreHistorySnapshot(snapshot: Snapshot): void {
+    showPaletteOf(snapshot);
     invalidateThemeRequests();
     endColorEditSessions();
+    endSettingGesture();
     const restored = copySnapshot(snapshot);
+    if (hasSamePalettes(restored)) {
+        patchDocument({look: restored.document!.look});
+    } else if (restored.document) {
+        // Another theme, or a palette that was added: bring back all of it.
+        closeColorPicker();
+        setDocumentData(restored.document);
+        additionalImages = restored.additionalImages ?? additionalImages;
+        lockedColors = restored.lockedColors ?? lockedColors;
+    }
     wallpaperPath = restored.wallpaperPath;
     wallpaperBlur = restored.wallpaperBlur;
     lastExtractedPath = restored.lastExtractedPath;
@@ -454,7 +512,7 @@ const applyPendingAdjustment = debounce(
 
 // Snapshot of the fields mirrored into Go for IPC reads (aether status) and
 // for constructing ApplyThemeRequest/SaveBlueprintRequest payloads.
-export function getThemeSnapshot(): {
+export function getThemeSnapshot(): ThemeFileFields & {
     palette: string[];
     wallpaperPath: string;
     wallpaperBlur: boolean;
@@ -478,22 +536,34 @@ export function getThemeSnapshot(): {
             ])
         ),
         additionalImages: [...additionalImages],
+        ...themeFileFields(),
     };
 }
 
 // Snapshot signature is used as a cheap dirty-state and live-apply trigger.
-// Field order here is fixed so JSON.stringify is stable across calls.
+// Field order here is fixed so JSON.stringify is stable across calls. With two
+// palettes it is the same for both views, so switching is not an edit.
 export function getThemeSignature(snapshot = getThemeSnapshot()): string {
-    return JSON.stringify([
-        snapshot.palette,
-        snapshot.wallpaperPath,
-        snapshot.wallpaperBlur,
-        snapshot.lightMode,
-        snapshot.extendedColors,
-        snapshot.nativeColors,
-        snapshot.appOverrides,
-        snapshot.additionalImages,
-    ]);
+    const {otherMode, look} = snapshot;
+    const fields: unknown[] = otherMode
+        ? [
+              ...[snapshot, otherMode]
+                  .sort((a, b) => Number(a.lightMode) - Number(b.lightMode))
+                  .map(paletteContent),
+              snapshot.appOverrides,
+          ]
+        : [
+              snapshot.palette,
+              snapshot.wallpaperPath,
+              snapshot.wallpaperBlur,
+              snapshot.lightMode,
+              snapshot.extendedColors,
+              snapshot.nativeColors,
+              snapshot.appOverrides,
+              snapshot.additionalImages,
+          ];
+    if (hasLookValues(look)) fields.push(stableStringify(look));
+    return JSON.stringify(fields);
 }
 
 let lastAppliedSignature = $state<string>('');
@@ -759,12 +829,19 @@ export function setWallpaperPath(path: string): void {
     dropImagesCollidingWith(path);
 }
 export function setLightMode(enabled: boolean): void {
+    // With two palettes the mode is the slot of the palette, never a value.
+    if (getDocumentData().parked) return;
     invalidateThemeRequests(false);
     lightMode = enabled;
 }
 
-// A manual mode change swaps the base colors without a new extraction.
+// A manual mode change swaps the base colors without a new extraction. A theme
+// with two palettes shows its other palette instead.
 export function changePaletteMode(light: boolean): void {
+    if (getDocumentData().parked) {
+        switchPalette(light ? 'light' : 'dark');
+        return;
+    }
     if (light === lightMode) return;
     endColorEditSessions();
     pushState(getHistorySnapshot());
@@ -855,7 +932,7 @@ export function swapMainWithAdditional(path: string): void {
 
 // Shape of the editor snapshot the Go backend pushes over the
 // `ipc-state-changed` Wails event for IPC remote control.
-export interface BackendStatePayload {
+export interface BackendStatePayload extends BlueprintNotices {
     origin?: 'extract' | 'adjust' | 'set-color' | '';
     palette?: string[];
     extendedColors?: Record<string, string>;
@@ -867,12 +944,56 @@ export interface BackendStatePayload {
     adjustments?: Adjustments;
     appOverrides?: Record<string, Record<string, string>>;
     additionalImages?: string[];
+    source?: ThemeSource;
+    otherMode?: ModeState;
+    look?: LookSettings;
 }
 
 // Mirrors a backend-pushed snapshot into local state. Values that already
 // match local state are skipped, so an equal push does not cancel pending
 // theme requests or send the same snapshot back to Go.
 export function applyBackendState(state: BackendStatePayload): void {
+    // An extraction or edit of the other mode is one of the other palette.
+    if (state.origin && state.lightMode !== undefined)
+        switchPalette(state.lightMode ? 'light' : 'dark');
+    const hasFiles = !!(state.source || state.otherMode || state.look);
+    const parked = getDocumentData().parked;
+    if (!hasFiles && parked && !state.origin) {
+        const differs = (value: unknown, shown: unknown, other: unknown) =>
+            value !== undefined &&
+            !sameSerialized(value, shown) &&
+            !sameSerialized(value, other);
+        const newColors = differs(state.palette, palette, parked.palette);
+        const newWallpaper = differs(
+            state.wallpaper,
+            wallpaperPath,
+            parked.wallpaperPath
+        );
+        if (
+            !newColors &&
+            !newWallpaper &&
+            state.lightMode !== undefined &&
+            state.lightMode !== lightMode
+        ) {
+            // A light/dark toggle. The other fields echo the earlier palette.
+            switchPalette(state.lightMode ? 'light' : 'dark');
+            return;
+        }
+        // New colors and a new wallpaper are another theme.
+        if (
+            state.palette &&
+            !sameSerialized(state.palette, palette) &&
+            state.wallpaper !== undefined &&
+            state.wallpaper !== wallpaperPath
+        ) {
+            pushHistory();
+            clearThemeDocument();
+        }
+    }
+    if (hasFiles) {
+        pushHistory();
+        clearThemeDocument();
+    }
     if (
         state.palette &&
         state.palette.length >= 16 &&
@@ -927,6 +1048,7 @@ export function applyBackendState(state: BackendStatePayload): void {
         setAppOverrides(state.appOverrides);
     }
     if (state.additionalImages) setAdditionalImages(state.additionalImages);
+    if (hasFiles) adoptThemeFiles(state);
 }
 
 // --- Shuffle (experimental) ---
@@ -986,4 +1108,240 @@ export function reset(): void {
     nativeColors = {};
     paletteCurvePoints = [];
     lastExtractedPath = '';
+    endSettingGesture();
+    replaceDocument();
+}
+
+// --- theme.toml documents ---
+
+// One undo step for a change that no color setter records.
+export function pushHistory(whole = false): void {
+    endColorEditSessions();
+    pushState(getHistorySnapshot(whole));
+}
+
+// Drops the source, the other palette and the look settings of the theme.
+export function clearThemeDocument(): void {
+    endSettingGesture();
+    replaceDocument();
+}
+
+function parkShownPalette(): ParkedPalette {
+    return {
+        lightMode,
+        palette: [...palette],
+        basePalette: [...basePalette],
+        extendedColors: {...extendedColors},
+        baseExtendedColors: {...baseExtendedColors},
+        nativeColors: {...nativeColors},
+        wallpaperPath,
+        wallpaperBlur,
+        additionalImages: [...additionalImages],
+        adjustments: {...adjustments},
+        paletteCurvePoints: paletteCurvePoints.map(([x, y]) => [x, y]),
+        lockedColors: {...lockedColors},
+        lastExtractedPath,
+    };
+}
+
+function showParkedPalette(next: ParkedPalette): void {
+    lightMode = next.lightMode;
+    palette = [...next.palette];
+    basePalette = [...next.basePalette];
+    extendedColors = {...next.extendedColors};
+    baseExtendedColors = {...next.baseExtendedColors};
+    nativeColors = {...next.nativeColors};
+    wallpaperPath = next.wallpaperPath;
+    wallpaperBlur = next.wallpaperBlur;
+    additionalImages = [...next.additionalImages];
+    adjustments = {...next.adjustments};
+    paletteCurvePoints = next.paletteCurvePoints.map(([x, y]) => [x, y]);
+    lockedColors = {...next.lockedColors};
+    lastExtractedPath = next.lastExtractedPath;
+    selectedColors = {};
+    selectedExtColors = {};
+    blurPreview = null;
+    wallpaperRevision++;
+}
+
+// Shows the other palette of a two-palette theme. It is not an edit and no undo
+// step. Returns false when there is nothing to switch to.
+export function switchPalette(mode: ThemeMode): boolean {
+    const next = getDocumentData().parked;
+    if (!next || (mode === 'light') === lightMode) return false;
+    endColorEditSessions();
+    endSettingGesture();
+    invalidateThemeRequests();
+    closeColorPicker();
+    const parked = parkShownPalette();
+    showParkedPalette(next);
+    patchDocument({parked});
+    return true;
+}
+
+function fromModeState(state: ModeState): ParkedPalette {
+    const slots = completePalette(state.palette ?? []);
+    const ext = initialRoles(slots, state.extendedColors ?? {});
+    return {
+        lightMode: state.lightMode,
+        palette: slots,
+        basePalette:
+            state.basePalette?.length === 16
+                ? [...state.basePalette]
+                : [...slots],
+        extendedColors: ext,
+        baseExtendedColors: {...ext},
+        nativeColors: {...state.nativeColors},
+        wallpaperPath: state.wallpaperPath ?? '',
+        wallpaperBlur: !!state.wallpaperBlur,
+        additionalImages: dedupeAdditionalImages(
+            state.additionalImages ?? [],
+            state.wallpaperPath ?? ''
+        ),
+        adjustments: {...DEFAULT_ADJUSTMENTS, ...state.adjustments},
+        paletteCurvePoints: [],
+        lockedColors: Object.fromEntries(
+            (state.lockedColors ?? []).map(index => [index, true])
+        ),
+        lastExtractedPath: state.wallpaperPath ?? '',
+    };
+}
+
+// Pictures that are gone leave the editor, so that a write works and the empty
+// wallpaper shows. The notes name them.
+function dropGonePictures(
+    gone: Set<string>,
+    parked: ParkedPalette | null
+): void {
+    if (!gone.size) return;
+    if (gone.has(wallpaperPath)) {
+        wallpaperPath = '';
+        wallpaperBlur = false;
+        blurPreview = null;
+        lastExtractedPath = '';
+        wallpaperRevision++;
+    }
+    additionalImages = additionalImages.filter(path => !gone.has(path));
+    if (!parked) return;
+    if (gone.has(parked.wallpaperPath)) {
+        parked.wallpaperPath = parked.lastExtractedPath = '';
+        parked.wallpaperBlur = false;
+    }
+    parked.additionalImages = parked.additionalImages.filter(
+        path => !gone.has(path)
+    );
+}
+
+// Takes the theme.toml fields and notices that came with the palette on screen,
+// from a blueprint or the backend. Call it after the palette is in place.
+export function adoptThemeFiles(
+    fields: ThemeFileFields & BlueprintNotices
+): void {
+    const parked = fields.otherMode ? fromModeState(fields.otherMode) : null;
+    // The palette on screen is the slot that the other palette does not fill.
+    if (parked) parked.lightMode = !lightMode;
+    const missing = fields.missing ?? [];
+    dropGonePictures(new Set(missing), parked);
+    // A palette that was saved without edits has no `Edited` mark.
+    const baselines: Partial<Record<ThemeMode, string>> = {};
+    if (parked && !fields.otherMode!.edited) {
+        baselines[parked.lightMode ? 'light' : 'dark'] = paletteContent(parked);
+        baselines[lightMode ? 'light' : 'dark'] =
+            paletteContent(getThemeSnapshot());
+    }
+    replaceDocument({
+        baselines,
+        missing,
+        lookLeftOut: fields.lookLeftOut ?? [],
+        sourceDamaged: !!fields.sourceDamaged,
+        keptSections: fields.keptSections ?? [],
+        terminalBlur: fields.terminalBlur ?? {},
+        hasFrame: !!fields.hasFrame,
+        source: fields.source,
+        parked,
+        look: fields.look && {
+            both: {...fields.look.both},
+            light: {...fields.look.light},
+            dark: {...fields.look.dark},
+        },
+        baseMode: parked ? null : lightMode ? 'light' : 'dark',
+    });
+}
+
+// The palette mode C22 adds to a one-palette theme, as one undo step.
+export function addParkedPalette(converted: ModeState): void {
+    pushHistory(true);
+    invalidateThemeRequests();
+    closeColorPicker();
+    const original = parkShownPalette();
+    const originalMode = original.lightMode ? 'light' : 'dark';
+    const data = getDocumentData();
+    const added = fromModeState(converted);
+    added.lightMode = !original.lightMode;
+    showParkedPalette(added);
+    patchDocument({
+        parked: original,
+        baselines: {
+            [originalMode]:
+                data.baselines[originalMode] ?? paletteContent(original),
+        },
+    });
+}
+
+// Puts a loaded theme into the editor, both palettes included. Returns false
+// when the shown mode has no usable palette.
+export function openThemeDocument(
+    theme: ThemeDocument,
+    options: {applyBlocked?: boolean} = {}
+): boolean {
+    const shown = theme.palettes[theme.shownMode];
+    if (!shown?.palette.some(isValidHex)) return false;
+    const toEditor = (mode: ThemeMode): ModeState => {
+        const source = theme.palettes[mode]!;
+        const slots = completePalette(source.palette);
+        const [main, ...rest] = source.wallpapers.map(item => item.path);
+        return {
+            lightMode: mode === 'light',
+            palette: slots,
+            basePalette: slots,
+            extendedColors: source.extendedColors,
+            nativeColors: source.nativeColors,
+            wallpaperPath: main ?? '',
+            wallpaperBlur: false,
+            additionalImages: rest,
+            edited: false,
+        };
+    };
+    pushHistory(true);
+    invalidateThemeRequests();
+    closeColorPicker();
+    endSettingGesture();
+    const first = fromModeState(toEditor(theme.shownMode));
+    first.lastExtractedPath = '';
+    showParkedPalette(first);
+    appOverrides = {};
+    extractionMode = 'normal';
+
+    const otherMode: ThemeMode = theme.shownMode === 'dark' ? 'light' : 'dark';
+    const other = theme.palettes[otherMode]
+        ? fromModeState(toEditor(otherMode))
+        : null;
+    if (other) other.lastExtractedPath = '';
+    const baselines: Partial<Record<ThemeMode, string>> = {
+        [theme.shownMode]: paletteContent(first),
+    };
+    if (other) baselines[otherMode] = paletteContent(other);
+    replaceDocument({
+        source: theme.source,
+        parked: other,
+        look: theme.look,
+        baseMode: other ? null : theme.shownMode,
+        baselines,
+        terminalBlur: theme.terminalBlur,
+        keptSections: theme.keptSections,
+        missing: theme.missing,
+        hasFrame: theme.hasFrame,
+        applyBlocked: !!options.applyBlocked,
+    });
+    return true;
 }

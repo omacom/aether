@@ -81,6 +81,13 @@
     border-radius: 0 !important;
 }
 
+/* The one exception: the preview draws the window corners a theme sets. */
+[data-preview-sample] [data-part='window'],
+[data-preview-sample] [data-part='frame'],
+[data-preview-sample] [data-part='ring'] {
+    border-radius: var(--preview-radius, 0px) !important;
+}
+
 body {
     background: var(--color-bg-primary);
     color: var(--color-fg-primary);

@@ -1,4 +1,3 @@
-import type * as main from '../../../bindings/aether/models';
 import {THEME_APPLIED} from '$lib/constants/messages';
 import {EXTRACTION_MODES} from '$lib/constants/colors';
 import {t, tn} from '$lib/i18n/i18n.svelte';
@@ -7,8 +6,30 @@ import {
     getLiveApply,
     getLiveApplySession,
     setApplySaveDialogOpen,
+    openApplySaveUpdate,
+    setEditorView,
+    setSettingTarget,
+    setScreen,
+    setLiveApply,
 } from '$lib/stores/ui.svelte';
 import {
+    passWriteGate,
+    needsOutputPlan,
+    fetchPlan,
+    filterNativeAppOverrides,
+    withoutFiles,
+    type WriteRequest,
+} from '$lib/actions/writeGate';
+import {readThemeFileError, normalizeSource} from '$lib/actions/themeBackend';
+import {getWriteError, setWriteError} from '$lib/stores/writeGate.svelte';
+import {
+    getDocumentData,
+    patchDocument,
+    paletteContent,
+} from '$lib/stores/themeDocumentState.svelte';
+import type {OutputPlan, ThemeMode, ThemeSource} from '$lib/types/themeToml';
+import {
+    showPaletteOf,
     getIsApplying,
     setIsApplying,
     getIsExtracting,
@@ -31,6 +52,7 @@ import {
     setExtractionMode,
     setPendingExtractionMode,
     markApplied,
+    switchPalette,
 } from '$lib/stores/theme.svelte';
 import {getSettings} from '$lib/stores/settings.svelte';
 import {onApplySucceeded, clearActive} from '$lib/stores/activeTheme.svelte';
@@ -58,16 +80,7 @@ export function getNativeAppOverrides(): Record<
     return filterNativeAppOverrides(overrides);
 }
 
-function filterNativeAppOverrides(
-    overrides: Record<string, Record<string, string>>
-) {
-    const supported = new Set(getOmarchyCapabilities().overrideApps);
-    return Object.fromEntries(
-        Object.entries(overrides).filter(([app]) => supported.has(app))
-    );
-}
-
-export function captureApplyRequest() {
+export function captureApplyRequest(): WriteRequest {
     const settings = getSettings();
     return {
         ...getThemeSnapshot(),
@@ -83,24 +96,91 @@ function countTargetedApps(
     ).length;
 }
 
+// The saved theme is the new source of the next write, and its palettes have
+// no unsaved edits.
+function markSaved(
+    documentId: number,
+    request: WriteRequest,
+    source: ThemeSource | undefined
+): void {
+    const data = getDocumentData();
+    if (data.id !== documentId) return;
+    const mode = (light: boolean): ThemeMode => (light ? 'light' : 'dark');
+    const shown = mode(request.lightMode);
+    const baselines = {...data.baselines, [shown]: paletteContent(request)};
+    if (request.otherMode) {
+        baselines[mode(request.otherMode.lightMode)] = paletteContent(
+            request.otherMode
+        );
+    }
+    let {look, baseMode} = data;
+    // A save of a one-palette theme in the other mode renames its tables.
+    if (!request.otherMode && baseMode && baseMode !== shown) {
+        if (look) look = {...look, [shown]: look[baseMode], [baseMode]: {}};
+        baseMode = shown;
+    }
+    patchDocument({
+        source: source ?? data.source,
+        neovimAtLoad: source
+            ? request.settings.selectedNeovimConfig
+            : data.neovimAtLoad,
+        baselines,
+        look,
+        baseMode,
+    });
+}
+
 async function runApply(
-    request: ReturnType<typeof captureApplyRequest>,
+    request: WriteRequest,
     options: {
         name?: string;
         updateExisting?: boolean;
         isCurrent?: () => boolean;
         // A live preview is not an `Apply`. It never marks a Library item.
         markActive?: boolean;
+        live?: boolean;
+        // The plan that the dialog of the caller already showed.
+        seenPlan?: OutputPlan;
+        accepted?: string[];
     } = {}
-): Promise<{success: boolean; count: number} | null> {
-    const signature = getThemeSignature(request);
+): Promise<{
+    success: boolean;
+    count: number;
+    request: WriteRequest;
+    leftOut: boolean;
+    reason?: string;
+} | null> {
+    const documentId = getDocumentData().id;
     await initOmarchyCapabilities();
+    let plan = options.seenPlan;
+    if (!plan && needsOutputPlan(request)) {
+        const gate = await passWriteGate(request, {
+            name: options.name ?? 'aether',
+            recapture: captureApplyRequest,
+            undo: undoAction,
+            live: options.live,
+            isCurrent: options.isCurrent,
+            accepted: options.accepted,
+        });
+        if (gate.kind === 'failed') throw new PlanFailure();
+        if (gate.kind !== 'write') return null;
+        request = gate.request;
+        plan = gate.plan;
+    }
+    if (plan?.updatesFolder === 'unmanaged' && options.name !== undefined) {
+        showToast(unmanagedMessage(options.name));
+        return null;
+    }
+    const signature = getThemeSignature(request);
     const {ApplyTheme, SaveAndApplyTheme} = await import(
         '../../../bindings/aether/app'
     );
     if (options.isCurrent && !options.isCurrent()) return null;
     const appOverrides = filterNativeAppOverrides(request.appOverrides);
-    const payload = {...request, appOverrides};
+    const payload = {
+        ...withoutFiles(request, plan?.missing ?? []),
+        appOverrides,
+    };
     const count = countTargetedApps(appOverrides);
     const result =
         options.name !== undefined
@@ -108,8 +188,9 @@ async function runApply(
                   ...payload,
                   name: options.name,
                   updateExisting: !!options.updateExisting,
-              } as unknown as main.SaveAndApplyThemeRequest)
-            : await ApplyTheme(payload as unknown as main.ApplyThemeRequest);
+              })
+            : await ApplyTheme(payload);
+    const source = normalizeSource(result?.source);
     if (result?.success) {
         markApplied(signature);
         if (options.markActive !== false) {
@@ -120,15 +201,164 @@ async function runApply(
             request.lightMode
         );
     }
-    return {success: !!result?.success, count};
+    // A save writes the folder even when the activation reports no success.
+    if (options.name !== undefined && result) {
+        markSaved(documentId, request, source);
+    }
+    return {
+        success: !!result?.success,
+        count,
+        request,
+        leftOut: !!(plan?.leftOut.length || source?.leftOut?.length),
+        reason: result?.reason,
+    };
+}
+
+// The live apply session and theme that were told about the last `check-failed`.
+let toldLive = '';
+
+// Says that Omarchy's own reader refused the new theme.toml, so the write made
+// colors.toml alone. Call it after the write. Live apply says it one time until
+// it is turned on again or another theme is open.
+export function noteCheckFailed(
+    reason: string | undefined,
+    live = false
+): void {
+    if (reason !== 'check-failed') return;
+    if (live) {
+        const key = `${getLiveApplySession()}:${getDocumentData().id}`;
+        if (key === toldLive) return;
+        toldLive = key;
+    }
+    showToast(
+        t(
+            'Omarchy couldn’t read the new theme.toml, so Aether left it out and wrote colors.toml.'
+        ),
+        6000
+    );
+}
+
+class PlanFailure extends Error {}
+
+function planFailureMessage(): string {
+    return t('Couldn’t check what would be written. Try again.');
+}
+
+function unmanagedMessage(name: string): string {
+    return t(
+        'Aether didn’t make the folder {name}, so it won’t change it. Choose another name.',
+        {name}
+    );
+}
+
+// Handles the refusals that have their own text. Returns false for others.
+export function showWriteRefusal(error: unknown, name = 'aether'): boolean {
+    if (error instanceof PlanFailure) {
+        showToast(planFailureMessage());
+        return true;
+    }
+    const refusal = readThemeFileError(error);
+    if (!refusal) return false;
+    if (refusal.code === 'recovery-full' || refusal.code === 'unsafe-edit') {
+        // Every later write would fail the same way, so live apply stops.
+        const liveOff = getLiveApply();
+        if (liveOff) setLiveApply(false);
+        setWriteError({...refusal, liveOff});
+    } else if (refusal.code === 'unmanaged') showToast(unmanagedMessage(name));
+    else if (refusal.code === 'activation')
+        showToast(t('Couldn’t apply the theme. Your previous theme is back.'));
+    else showToast(t('theme.toml is damaged'));
+    return true;
+}
+
+export function dismissWriteError(): void {
+    setWriteError(null);
+}
+
+// `Show setting` of the `Nothing was saved` dialog. The section is a table of
+// theme.toml, such as `hyprland` or `dark.colors`.
+export function showFailedSetting(): void {
+    const refusal = getWriteError();
+    setWriteError(null);
+    if (!refusal) return;
+    const tables = (refusal.section ?? '').split('.').filter(Boolean);
+    if (tables[0] === 'light' || tables[0] === 'dark')
+        switchPalette(tables.shift() as ThemeMode);
+    setScreen('editor');
+    setEditorView(
+        tables[0] === 'hyprland' || tables[0] === 'terminal'
+            ? 'windows'
+            : 'colors'
+    );
+    setSettingTarget(
+        [...tables, refusal.key].filter(Boolean).join('.') || null
+    );
+}
+
+// What the plan of the current state says, for dialogs and notes. It writes
+// nothing. `name` is the target folder.
+export async function planCurrentOutput(
+    name = 'aether',
+    forExport = false,
+    request = captureApplyRequest()
+): Promise<OutputPlan> {
+    await initOmarchyCapabilities();
+    return fetchPlan(request, name, forExport);
+}
+
+// Returns the export folder, or null when the user cancels. Pass the plan that
+// the dialog showed, so its notices are not asked again. The caller passes
+// `reason` to `noteCheckFailed` after its own message.
+export async function exportTheme(
+    name: string,
+    installToOmarchy: boolean,
+    seenPlan?: OutputPlan
+): Promise<{path: string; reason?: string} | null> {
+    await initOmarchyCapabilities();
+    let request = captureApplyRequest();
+    let gateMissing: string[] = [];
+    if (!seenPlan) {
+        const gate = await passWriteGate(request, {
+            name,
+            recapture: captureApplyRequest,
+            undo: undoAction,
+            forExport: true,
+        });
+        if (gate.kind === 'failed') throw new Error(planFailureMessage());
+        if (gate.kind !== 'write') return null;
+        request = gate.request;
+        gateMissing = gate.plan?.missing ?? [];
+    }
+    const {ExportTheme} = await import('../../../bindings/aether/app');
+    const {settings: _, ...state} = withoutFiles(
+        request,
+        seenPlan?.missing ?? gateMissing
+    );
+    try {
+        const result = await ExportTheme({
+            ...state,
+            name,
+            installToOmarchy,
+            appOverrides: filterNativeAppOverrides(state.appOverrides),
+        });
+        return result && {path: result.themePath, reason: result.reason};
+    } catch (error) {
+        if (showWriteRefusal(error, name)) return null;
+        throw error;
+    }
 }
 
 export async function applyTheme(): Promise<void> {
+    await applyThemeWithout([]);
+}
+
+// `applyTheme` after the user agreed to go on without the gone files.
+export async function applyThemeWithout(accepted: string[]): Promise<void> {
     if (getIsApplying()) return;
     const request = captureApplyRequest();
     setIsApplying(true);
     try {
-        const result = await runApply(request);
+        const result = await runApply(request, {accepted});
         if (!result) return;
         if (result.success) {
             showToast(
@@ -151,8 +381,10 @@ export async function applyTheme(): Promise<void> {
                     : t('Theme files generated')
             );
         }
-    } catch {
-        showToast(t('Couldn’t apply theme — see logs for details'));
+        noteCheckFailed(result.reason);
+    } catch (error) {
+        if (!showWriteRefusal(error))
+            showToast(t('Couldn’t apply theme — see logs for details'));
     } finally {
         setIsApplying(false);
     }
@@ -168,10 +400,33 @@ export function requestThemeApply(): void {
     if (getIsApplying()) return;
     const savedFolder = getSavedThemeFolder();
     if (savedFolder) {
-        saveAndApplyTheme(savedFolder, true);
+        const caps = getOmarchyCapabilities();
+        if (caps.themeToml || needsOutputPlan(captureApplyRequest()))
+            void updateSavedFolder(savedFolder);
+        else saveAndApplyTheme(savedFolder, true);
     } else {
         saveThemeAsNew();
     }
+}
+
+// The quick update has no dialog of its own, so a folder whose settings it
+// would replace opens the update step first (C7).
+async function updateSavedFolder(name: string): Promise<void> {
+    const request = captureApplyRequest();
+    try {
+        const plan = await planCurrentOutput(name, false, request);
+        if (
+            plan.updatesFolder === 'replaces-settings' ||
+            plan.updatesFolder === 'unmanaged'
+        ) {
+            openApplySaveUpdate(name, plan);
+            return;
+        }
+    } catch {
+        showToast(planFailureMessage());
+        return;
+    }
+    await saveAndApplyTheme(name, true, request);
 }
 
 export function saveThemeAsNew(): void {
@@ -181,32 +436,55 @@ export function saveThemeAsNew(): void {
 export async function saveAndApplyTheme(
     name: string,
     updateExisting = false,
-    request = captureApplyRequest()
+    request = captureApplyRequest(),
+    seenPlan?: OutputPlan
 ): Promise<boolean> {
     if (getIsApplying()) return false;
     setIsApplying(true);
     try {
-        const result = await runApply(request, {name, updateExisting});
-        if (!result?.success) return false;
-        setSavedThemeFolder(request.wallpaperPath, name);
-        showToast(
-            updateExisting
-                ? t('Applied: {name}', {name})
-                : t('Saved and applied: {name}', {name})
-        );
-        return true;
+        const result = await runApply(request, {
+            name,
+            updateExisting,
+            seenPlan,
+        });
+        if (!result) return false;
+        if (result.success) {
+            setSavedThemeFolder(result.request.wallpaperPath, name);
+            showToast(savedMessage(name, updateExisting, result));
+        }
+        noteCheckFailed(result.reason);
+        return result.success;
     } catch (e: unknown) {
-        showToast(
-            typeof e === 'string'
-                ? e
-                : e instanceof Error
-                  ? e.message
-                  : t('Could not save and apply the theme')
-        );
+        if (!showWriteRefusal(e, name)) {
+            showToast(
+                typeof e === 'string'
+                    ? e
+                    : e instanceof Error
+                      ? e.message
+                      : t('Could not save and apply the theme')
+            );
+        }
         return false;
     } finally {
         setIsApplying(false);
     }
+}
+
+function savedMessage(
+    name: string,
+    updateExisting: boolean,
+    result: {request: WriteRequest; leftOut: boolean}
+): string {
+    if (result.leftOut)
+        return t('Saved: {name}. Some files were left out.', {name});
+    if (result.request.otherMode) {
+        return result.request.lightMode
+            ? t('Applied in light mode: {name}', {name})
+            : t('Applied in dark mode: {name}', {name});
+    }
+    return updateExisting
+        ? t('Applied: {name}', {name})
+        : t('Saved and applied: {name}', {name});
 }
 
 // Change the background without replacing the active Omarchy theme.
@@ -274,7 +552,11 @@ export async function applyThemeLive(): Promise<
         !getIsExtracting();
     setIsApplying(true);
     try {
-        const result = await runApply(request, {isCurrent, markActive: false});
+        const result = await runApply(request, {
+            isCurrent,
+            markActive: false,
+            live: true,
+        });
         if (!result) return 'canceled';
         if (result.success) clearActive();
         if (result.success && isCurrent()) {
@@ -290,10 +572,13 @@ export async function applyThemeLive(): Promise<
                 action: {label: t('Undo'), run: undoAction},
             });
         }
+        noteCheckFailed(result.reason, true);
         return result.success ? 'applied' : 'failed';
-    } catch {
+    } catch (error) {
         // Stay quiet on transient live-apply failures; the user can hit
         // Apply manually if something is wrong.
+        const code = readThemeFileError(error)?.code;
+        if (code && code !== 'unmanaged') showWriteRefusal(error);
         return 'failed';
     } finally {
         setIsApplying(false);
@@ -303,6 +588,7 @@ export async function applyThemeLive(): Promise<
 export function undoAction(): void {
     const snapshot = historyUndo();
     if (!snapshot) return;
+    showPaletteOf(snapshot);
     pushRedo(getHistorySnapshot());
     restoreHistorySnapshot(snapshot);
 }
@@ -310,6 +596,7 @@ export function undoAction(): void {
 export function redoAction(): void {
     const snapshot = historyRedo();
     if (!snapshot) return;
+    showPaletteOf(snapshot);
     pushUndo(getHistorySnapshot());
     restoreHistorySnapshot(snapshot);
 }

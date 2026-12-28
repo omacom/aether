@@ -8,6 +8,11 @@
     import {showToast} from '$lib/stores/ui.svelte';
     import CloseIcon from '$lib/components/shared/CloseIcon.svelte';
     import {t} from '$lib/i18n/i18n.svelte';
+    import {
+        getShownMode,
+        getWallpaperScope,
+    } from '$lib/stores/themeDocument.svelte';
+    import {scopeLabel} from './wallpaper-scope';
 
     let thumbnails = $state<Record<string, string>>({});
 
@@ -86,6 +91,12 @@
         <!-- Unkeyed on purpose. A keyed each throws on a repeated path,
              and that error stopped every later effect (issue #130). -->
         {#each getAdditionalImages() as img}
+            {@const scope = getWallpaperScope(img)}
+            {@const remove = !scope
+                ? t('Remove image')
+                : getShownMode() === 'light'
+                  ? t('Remove from the light palette')
+                  : t('Remove from the dark palette')}
             <div
                 class="border-border group relative aspect-video overflow-hidden border bg-black"
             >
@@ -111,11 +122,17 @@
                 <button
                     class="absolute end-1 top-1 flex h-[22px] w-[22px] items-center justify-center bg-black/55 text-white transition-colors hover:bg-black/80"
                     onclick={() => handleRemove(img)}
-                    aria-label={t('Remove image')}
-                    title={t('Remove image')}
+                    aria-label={remove}
+                    title={remove}
                 >
                     <CloseIcon size="h-[11px] w-[11px]" />
                 </button>
+                {#if scope}
+                    <span
+                        class="bg-overlay text-overlay-fg pointer-events-none absolute bottom-1 start-1 max-w-[calc(100%-8px)] px-1.5 py-0.5 text-[11px] font-semibold"
+                        data-scope={scope}>{t(scopeLabel(scope))}</span
+                    >
+                {/if}
             </div>
         {/each}
         <button

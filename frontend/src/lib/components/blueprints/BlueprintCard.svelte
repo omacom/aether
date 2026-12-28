@@ -24,10 +24,15 @@
 
     let wallpaperPath = $derived(blueprint.palette?.wallpaper ?? '');
     let colors = $derived(blueprint.palette?.colors || []);
+    let twoPalettes = $derived(
+        !!(blueprint as {otherMode?: unknown}).otherMode
+    );
+    // A theme with both palettes has a tag instead of the `light` word.
     let isLight = $derived(
-        blueprint.palette?.mode
-            ? blueprint.palette.mode === 'light'
-            : !!blueprint.palette?.lightMode
+        !twoPalettes &&
+            (blueprint.palette?.mode
+                ? blueprint.palette.mode === 'light'
+                : !!blueprint.palette?.lightMode)
     );
     let overrideCount = $derived(
         Object.values(blueprint.appOverrides ?? {}).filter(
@@ -71,4 +76,13 @@
     applyDisabled={active || getIsApplying()}
     {onapply}
     {ondelete}
-/>
+>
+    {#snippet tags()}
+        {#if twoPalettes}
+            <span
+                class="border-border text-fg-secondary whitespace-nowrap border px-1.5 py-0.5 text-[10.5px]"
+                >{t('Light and dark')}</span
+            >
+        {/if}
+    {/snippet}
+</ThemeCard>

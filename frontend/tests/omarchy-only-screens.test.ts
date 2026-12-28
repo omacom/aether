@@ -38,7 +38,7 @@ test('the Export dialog shows the name field, the native text and the install ch
     const dialog = document.body;
     expect(dialog.querySelector('input[type="text"]')).not.toBeNull();
     expect(text(dialog)).toContain(
-        'Exports a native colors.toml theme. Omarchy generates and reloads application themes when it is applied.'
+        'Exports colors.toml. Omarchy makes the app themes when you apply it.'
     );
     expect(dialog.querySelector('[role="checkbox"]')?.textContent?.trim()).toBe(
         'Install as Omarchy theme'

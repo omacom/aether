@@ -7,6 +7,11 @@
         setPreviewTab,
         type PreviewTab,
     } from '$lib/stores/ui.svelte';
+    import {
+        getTerminalBlur,
+        resolvedLook,
+    } from '$lib/stores/themeDocument.svelte';
+    import {drawnLook, hasValues} from '$lib/constants/theme-settings';
     import {t, N_} from '$lib/i18n/i18n.svelte';
 
     let {onchooseneovim}: {onchooseneovim?: () => void} = $props();
@@ -19,6 +24,13 @@
     ];
 
     let active = $derived(getPreviewTab());
+    // A theme with no window settings keeps the plain samples.
+    let values = $derived(resolvedLook());
+    let look = $derived(hasValues(values) ? values : undefined);
+    let terminalBlur = $derived(getTerminalBlur());
+    let capped = $derived(
+        active === 'desktop' && !!look && drawnLook(look).capped
+    );
     let tabEls = $state<HTMLButtonElement[]>([]);
 
     function select(index: number, focus = false) {
@@ -82,9 +94,9 @@
         aria-labelledby="preview-tab-{active}"
     >
         {#if active === 'desktop'}
-            <DesktopSample />
+            <DesktopSample {look} {terminalBlur} />
         {:else if active === 'terminal'}
-            <TerminalSample />
+            <TerminalSample {look} {terminalBlur} />
         {:else}
             {#if onchooseneovim}
                 <div
@@ -110,6 +122,11 @@
                 </div>
             {/if}
             <NeovimSample />
+        {/if}
+        {#if capped}
+            <p class="text-fg-secondary mt-2 text-[11.5px]">
+                {t('The preview draws large values smaller.')}
+            </p>
         {/if}
     </div>
 </section>
