@@ -3,7 +3,8 @@ package theme
 // A write builds the new theme in a hidden staging folder, moves the old folder
 // to a hidden backup and moves staging into its place. A process that is killed
 // on the way leaves those folders, and between the two moves no theme folder at
-// all. The next start or write clears that up.
+// all. A kill after them leaves the backup beside the new theme. The next start
+// or write clears that up.
 
 import (
 	"errors"
@@ -16,6 +17,7 @@ import (
 	"syscall"
 	"time"
 
+	"aether/internal/omarchy"
 	"aether/internal/platform"
 )
 
@@ -36,12 +38,13 @@ type leftover struct {
 }
 
 // RecoverThemes puts back a theme folder that a killed write had moved away, and
-// removes the staging folders such writes left.
+// removes what such writes left.
 func RecoverThemes() {
 	recoverThemesDir(platform.OmarchyThemesDir())
 }
 
 func recoverThemesDir(dir string) {
+	removeRecoveryTemps()
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return
@@ -88,6 +91,20 @@ func recoverThemesDir(dir string) {
 		}
 	}
 
+	// A backup beside a theme of Aether's is left of a write that died once the
+	// new theme was in place. Every Aether that wrote such a folder with a pid
+	// marked its themes, so a folder of the user's with a similar name stays.
+	for _, backup := range found {
+		target := filepath.Join(dir, backup.theme)
+		if backup.kind != "backup" || backup.pid == "" || !isDir(backup.path) ||
+			!omarchy.IsManagedThemeDir(backup.path) || !omarchy.IsManagedThemeDir(target) {
+			continue
+		}
+		if err := removeBackup(backup.path, target); err != nil {
+			log.Printf("Keeping %s of an interrupted write: %v", backup.path, err)
+		}
+	}
+
 	for _, staging := range found {
 		if staging.kind != "aether" {
 			continue
@@ -114,21 +131,14 @@ func writerAlive(pid string, modified time.Time) bool {
 // disposable reports whether removing a staging folder loses no file: each is
 // one Aether generates, has another hard link, or is in the theme folder too.
 func disposable(staging, target string) bool {
-	bySize := map[int64][]string{}
-	if root, err := filepath.EvalSymlinks(target); err == nil {
-		_ = filepath.WalkDir(root, func(file string, entry fs.DirEntry, err error) error {
-			if err == nil && !entry.IsDir() {
-				if info, err := entry.Info(); err == nil {
-					bySize[info.Size()] = append(bySize[info.Size()], file)
-				}
-			}
-			return nil
-		})
-	}
+	elsewhere := filesBySize(target)
 	all := true
 	err := filepath.WalkDir(staging, func(file string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() {
 			return err
+		}
+		if isTempFile(entry) {
+			return nil
 		}
 		info, err := entry.Info()
 		if err != nil {
@@ -144,13 +154,107 @@ func disposable(staging, target string) bool {
 		if writtenNames[name] || isPreviewName(name) || name == themeTomlName || name == ownershipMarker {
 			return nil
 		}
-		for _, other := range bySize[info.Size()] {
-			if same, err := sameContent(file, other); err == nil && same {
-				return nil
-			}
+		if elsewhere.holds(file, info.Size()) {
+			return nil
 		}
 		all = false
 		return fs.SkipAll
 	})
 	return err == nil && all
+}
+
+// removeBackup removes the old folder of a theme. A file that Aether did not
+// write, as far as the record of the theme can tell, and that neither the theme
+// nor its recovery folder holds, goes to the recovery folder first. On an error
+// the backup stays.
+func removeBackup(backup, target string) error {
+	// The record is saved after the backup is gone, so it lists the old folder.
+	// Without one, no file counts as Aether's.
+	record, err := platform.ReadJSON[themeRecord](themeRecordPath(target))
+	if err != nil {
+		record = nil
+	}
+	previous := &previousTheme{record: record}
+	saved := recoveryOf(target)
+	elsewhere := filesBySize(target, saved.dir)
+	err = filepath.WalkDir(backup, func(file string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		info, err := entry.Info()
+		if err != nil {
+			return err
+		}
+		name, err := filepath.Rel(backup, file)
+		if err != nil {
+			return err
+		}
+		rel := filepath.ToSlash(name)
+		if isTempFile(entry) || previous.claimOf(rel, file, info) == claimOwned || elsewhere.holds(file, info.Size()) {
+			return nil
+		}
+		return saved.keep(rel, file)
+	})
+	if err != nil {
+		return err
+	}
+	return os.RemoveAll(backup)
+}
+
+// sizedFiles are files by their size, to find one with the same content.
+type sizedFiles map[int64][]string
+
+// filesBySize lists the files below the folders. A temporary file is left out,
+// because it gets removed.
+func filesBySize(dirs ...string) sizedFiles {
+	files := sizedFiles{}
+	for _, dir := range dirs {
+		root, err := filepath.EvalSymlinks(dir)
+		if err != nil {
+			continue
+		}
+		_ = filepath.WalkDir(root, func(file string, entry fs.DirEntry, err error) error {
+			if err == nil && !entry.IsDir() && !isTempFile(entry) {
+				if info, err := entry.Info(); err == nil {
+					files[info.Size()] = append(files[info.Size()], file)
+				}
+			}
+			return nil
+		})
+	}
+	return files
+}
+
+func (f sizedFiles) holds(file string, size int64) bool {
+	for _, other := range f[size] {
+		if same, err := sameContent(file, other); err == nil && same {
+			return true
+		}
+	}
+	return false
+}
+
+func isTempFile(entry fs.DirEntry) bool {
+	return entry.Type().IsRegular() && platform.IsTempName(entry.Name())
+}
+
+func isDir(path string) bool {
+	info, err := os.Lstat(path)
+	return err == nil && info.IsDir()
+}
+
+// removeRecoveryTemps removes what a killed copy left in the recovery folder.
+// The name has no pid, so only its age tells that the writer is gone.
+func removeRecoveryTemps() {
+	_ = filepath.WalkDir(recoveryRoot(), func(file string, entry fs.DirEntry, err error) error {
+		if err != nil || !isTempFile(entry) {
+			return nil
+		}
+		if info, err := entry.Info(); err == nil && !writerAlive("", info.ModTime()) {
+			if err := os.Remove(file); err != nil {
+				log.Printf("Warning: could not remove the temporary file %s: %v", file, err)
+			}
+		}
+		return nil
+	})
 }

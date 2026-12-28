@@ -9,8 +9,17 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
+
+// tempNamePattern is the name of the temporary file of an atomic write, with the
+// 16 random bytes of writeFileAtomic.
+var tempNamePattern = regexp.MustCompile(`^\.aether-[0-9a-f]{32}\.tmp$`)
+
+// IsTempName reports whether name is that of a temporary file of an atomic write,
+// which a killed process leaves behind.
+func IsTempName(name string) bool { return tempNamePattern.MatchString(name) }
 
 // ReadJSON reads and unmarshals a JSON file into T.
 func ReadJSON[T any](path string) (T, error) {

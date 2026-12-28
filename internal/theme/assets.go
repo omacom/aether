@@ -221,7 +221,7 @@ func (p *previousTheme) carryOver(staging string, isAether, dropThemeToml bool, 
 	if p == nil {
 		return nil
 	}
-	saved := &recovery{dir: filepath.Join(platform.DataDir(), "theme-recovery", filepath.Base(p.target))}
+	saved := recoveryOf(p.target)
 	var walk func(dir, prefix, into string, linked bool) error
 	walk = func(dir, prefix, into string, linked bool) error {
 		entries, err := os.ReadDir(dir)
@@ -397,6 +397,12 @@ type recovery struct {
 	dir     string
 	used    int64 // by all themes together, counted on the first copy
 	counted bool
+}
+
+func recoveryRoot() string { return filepath.Join(platform.DataDir(), "theme-recovery") }
+
+func recoveryOf(target string) *recovery {
+	return &recovery{dir: filepath.Join(recoveryRoot(), filepath.Base(target))}
 }
 
 // keep copies file to rel in the recovery folder. An identical copy that is
