@@ -75,7 +75,7 @@
     <button
         bind:this={button}
         type="button"
-        class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary relative flex h-[34px] w-[34px] shrink-0 items-center justify-center transition-colors {open
+        class="text-fg-secondary hover:bg-bg-hover hover:text-fg-primary relative flex h-[34px] w-[34px] shrink-0 items-center justify-center transition-colors motion-reduce:transition-none {open
             ? 'bg-bg-elevated text-fg-primary'
             : ''}"
         aria-label={t('About this theme ({count})', {

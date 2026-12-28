@@ -16,6 +16,8 @@ const app = vi.hoisted(() => ({
     ExportTheme: vi.fn(),
 }));
 vi.mock('../bindings/aether/app', () => app);
+// The real runtime starts a timer that can fire after jsdom is gone.
+vi.mock('@wailsio/runtime', () => ({Events: {On: () => () => {}}}));
 
 import * as theme from '../src/lib/stores/theme.svelte';
 import * as document_ from '../src/lib/stores/themeDocument.svelte';

@@ -7,6 +7,9 @@ import {
     resetPreviews,
 } from '../src/lib/stores/previews.svelte';
 
+// The real runtime starts a timer that can fire after jsdom is gone.
+vi.mock('@wailsio/runtime', () => ({Events: {On: () => () => {}}}));
+
 beforeEach(() => {
     vi.useFakeTimers();
     theme.reset();
