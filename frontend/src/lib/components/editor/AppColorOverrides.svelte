@@ -80,10 +80,18 @@
             !!getOmarchyCapabilities().themeToml &&
             (!!config || totalOverrideCount > 0)
     );
-    // Why a theme is written as colors.toml (C20). Chromium colors fit
-    // theme.toml, so they are never the reason.
+    // Why a theme is written as colors.toml (C20), or what a theme.toml loses.
+    // Chromium colors fit theme.toml, so they are never the reason.
     let formatReason = $derived.by(() => {
-        const reason = plan()?.reason;
+        const current = plan();
+        if (!current) return '';
+        const {format, reason, ignoredPicks} = current;
+        if (format !== 'colors.toml')
+            return ignoredPicks.length
+                ? t('Omarchy will ignore these app colors: {apps}.', {
+                      apps: appList(ignoredPicks),
+                  })
+                : '';
         if (reason === 'neovim')
             return t(
                 'This theme is written as colors.toml because of its Neovim colorscheme.'

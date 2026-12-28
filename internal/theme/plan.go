@@ -63,6 +63,15 @@ func PlanThemeOutput(state *ThemeState, settings Settings, name string, export b
 	if err != nil {
 		return OutputPlan{}, err
 	}
+	// What the load already took out of an untrusted theme is not in the text
+	// the plan reads. The write does not carry it into the next source.
+	if state.Source != nil && state.Source.Toml != "" {
+		for _, part := range state.Source.LeftOut {
+			if !slices.Contains(plan.LeftOut, part) {
+				plan.LeftOut = append(plan.LeftOut, part)
+			}
+		}
+	}
 	return plan.OutputPlan, nil
 }
 
@@ -128,13 +137,13 @@ func planWrite(state *ThemeState, settings Settings, target string, export bool)
 			plan.Format = FormatThemeToml
 			break
 		}
-		plan.IgnoredPicks = unfit
 		plan.Reason = ReasonAppPicks
 		if onlyNeovim && len(foreign) == 0 {
 			plan.Reason = ReasonNeovim
 		}
+		// colors.toml holds every pick. Only a theme.toml loses them.
 		if plan.themeOnly {
-			plan.Format = FormatThemeToml
+			plan.Format, plan.IgnoredPicks = FormatThemeToml, unfit
 			plan.LookOnly = len(lookKeys) > 0 && !plan.twoModes &&
 				(plan.source == nil || plan.source.generated(plan, settings))
 		}

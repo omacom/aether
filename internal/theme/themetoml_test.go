@@ -408,9 +408,9 @@ func TestPlanThemeOutput(t *testing.T) {
 	}{
 		{"plain", func(*ThemeState, *Settings) {}, FormatThemeToml, "", nil, false},
 		{"chromium fits", func(s *ThemeState, _ *Settings) { s.AppOverrides = override("chromium") }, FormatThemeToml, "", nil, false},
-		{"pick keeps colors.toml", func(s *ThemeState, _ *Settings) { s.AppOverrides = override(kitty) }, FormatColorsToml, ReasonAppPicks, []string{kitty}, false},
-		{"neovim", func(_ *ThemeState, c *Settings) { c.SelectedNeovimConfig = lazy }, FormatColorsToml, ReasonNeovim, []string{"neovim"}, false},
-		{"alpha native", func(s *ThemeState, _ *Settings) { s.NativeColors = map[string]string{"tint": "#11223344"} }, FormatColorsToml, ReasonAppPicks, []string{"tint"}, false},
+		{"pick keeps colors.toml", func(s *ThemeState, _ *Settings) { s.AppOverrides = override(kitty) }, FormatColorsToml, ReasonAppPicks, nil, false},
+		{"neovim", func(_ *ThemeState, c *Settings) { c.SelectedNeovimConfig = lazy }, FormatColorsToml, ReasonNeovim, nil, false},
+		{"alpha native", func(s *ThemeState, _ *Settings) { s.NativeColors = map[string]string{"tint": "#11223344"} }, FormatColorsToml, ReasonAppPicks, nil, false},
 		{"pick and look", func(s *ThemeState, _ *Settings) { s.AppOverrides, s.Look = override(kitty), look }, FormatThemeToml, ReasonAppPicks, []string{kitty}, true},
 		{"pick and two palettes", func(s *ThemeState, _ *Settings) {
 			s.AppOverrides, s.Look = override(kitty), look

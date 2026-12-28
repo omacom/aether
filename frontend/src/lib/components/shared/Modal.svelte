@@ -1,6 +1,7 @@
 <script lang="ts">
     import type {Snippet} from 'svelte';
     import {tick} from 'svelte';
+    import {trackDialog} from '$lib/utils/dialogs';
 
     let {
         open,
@@ -89,7 +90,9 @@
             }
         };
         window.addEventListener('keydown', onKey);
+        const untrack = trackDialog(() => onclose());
         return () => {
+            untrack();
             window.removeEventListener('keydown', onKey);
             // Restore focus to whatever opened the dialog.
             if (trigger && typeof trigger.focus === 'function') trigger.focus();

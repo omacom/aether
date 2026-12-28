@@ -134,7 +134,7 @@ func TestThemeFileModes(t *testing.T) {
 
 func TestThemeFileRead(t *testing.T) {
 	f := mustParse(t, themeFixtures(t)["full"])
-	want := []string{"bar", "desktop", "hyprland", "neovim", "shell", "terminal", "theme"}
+	want := []string{"bar", "desktop", "hyprland", "neovim", "shell", "terminal"}
 	if !slices.Equal(f.Kept, want) {
 		t.Errorf("kept %v, want %v", f.Kept, want)
 	}
@@ -882,4 +882,29 @@ func FuzzThemeFileEdit(f *testing.F) {
 			t.Fatalf("more than colors changed:\n%q\n%q", text, got)
 		}
 	})
+}
+
+// A refusal names the line of the file the user has, not of the text with the
+// edits made so far.
+func TestRefusalNamesTheLineOfTheFile(t *testing.T) {
+	const text = "[colors]\nbackground = \"#000000\"\nforeground = \"#ffffff\"\n\n[hyprland]\nborder_size = 1\n\n[light.browser]\ncolor = \"#111111\"\n\n[dark.colors]\nbackground = \"#000000\"\n"
+	f := mustParse(t, text)
+	// The new look settings are written above the refused line.
+	_, err := f.Edit(ThemeEdits{
+		Look:         &LookSettings{Both: map[string]LookValue{LookBorderSize: {Value: 1, State: LookOK}, LookRounding: {Value: 4, State: LookOK}, LookGapsIn: {Value: 2, State: LookOK}}},
+		BrowserColor: "#222222",
+	})
+	var refused *ThemeFileError
+	if !errors.As(err, &refused) || refused.Line != 9 {
+		t.Errorf("error = %v, want line 9", err)
+	}
+}
+
+// Only tables that style something are named (C4): not [theme], which describes
+// the theme, and not a value outside every table.
+func TestKeptSectionsNameOnlyStyling(t *testing.T) {
+	f := mustParse(t, "name = \"x\"\n[theme]\nname = \"Night\"\nauthor = \"a\"\n[colors]\nbackground = \"#000000\"\nforeground = \"#ffffff\"\n[light.theme]\nname = \"Day\"\n[mystery]\nkey = 1\n")
+	if !slices.Equal(f.Kept, []string{"mystery"}) {
+		t.Errorf("kept %v", f.Kept)
+	}
 }

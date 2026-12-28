@@ -27,6 +27,7 @@ import {
 } from '../src/lib/stores/writeGate.svelte';
 import {refreshOmarchyCapabilities} from '../src/lib/stores/omarchy.svelte';
 import * as actions from '../src/lib/actions/themeActions';
+import {setNeovimConfig} from '../src/lib/stores/settings.svelte';
 import {addOtherPalette} from '../src/lib/actions/paletteActions.svelte';
 import {
     applyImportResult,
@@ -279,6 +280,30 @@ test('a color import changes the shown palette only', async () => {
     expect(theme.getThemeSnapshot()).toHaveProperty('otherMode');
 });
 
+test.each([
+    [
+        'an extraction',
+        () => theme.setPaletteFromExtraction('/w/new.png', LIGHT),
+    ],
+    ['a preset', () => theme.loadPreset(LIGHT)],
+    [
+        'an adjustment',
+        () => theme.setAdjustments({...theme.getAdjustments(), contrast: 10}),
+    ],
+])('%s changes no window setting', async (_, change) => {
+    await load();
+    const look = JSON.stringify(theme.getThemeSnapshot().look);
+    change();
+    expect(JSON.stringify(theme.getThemeSnapshot().look)).toBe(look);
+});
+
+test('a reset leaves no window setting behind', async () => {
+    await load();
+    theme.reset();
+    expect(document_.resolvedLook()).toEqual({});
+    expect(theme.getThemeSnapshot()).not.toHaveProperty('look');
+});
+
 test('a blueprint brings both palettes and its settings', () => {
     loadBlueprintIntoEditor({
         name: 'b',
@@ -514,4 +539,12 @@ test('an export hands on why theme.toml was left out', async () => {
         path: '/tmp/omarchy-dusk-theme',
         reason: 'check-failed',
     });
+});
+
+test('a new colorscheme on an open theme is marked for the write', async () => {
+    await load();
+    expect(theme.getThemeSnapshot().source!.neovimChanged).toBe(false);
+    setNeovimConfig('return {}');
+    expect(theme.getThemeSnapshot().source!.neovimChanged).toBe(true);
+    setNeovimConfig('');
 });

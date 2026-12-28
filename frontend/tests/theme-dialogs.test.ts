@@ -14,6 +14,8 @@ const app = vi.hoisted(() => ({
     ConfirmExternalImport: vi.fn(),
     GetSettings: vi.fn().mockResolvedValue({}),
     SaveSettings: vi.fn().mockResolvedValue(undefined),
+    CancelExternalImport: vi.fn(),
+    LoadTemplateColors: vi.fn(),
 }));
 vi.mock('../bindings/aether/app', () => app);
 vi.mock('@wailsio/runtime', () => ({Events: {On: () => () => {}}}));
@@ -31,6 +33,8 @@ import {
     setWriteError,
 } from '../src/lib/stores/writeGate.svelte';
 import * as actions from '../src/lib/actions/themeActions';
+import AppColorOverrides from '../src/lib/components/editor/AppColorOverrides.svelte';
+import {leftOutList, sectionList} from '../src/lib/utils/themeText';
 
 function plan(patch: Partial<OutputPlan> = {}): OutputPlan {
     return {
@@ -317,4 +321,103 @@ test.each([
     await vi.waitFor(() => expect(ui.getToastQueueDepth()).toBe(2));
     ui.dismissCurrentToast();
     expect(ui.getToastMessage()).toContain('left it out');
+});
+
+test('the color section says what is ignored when theme.toml is written', async () => {
+    app.LoadTemplateColors.mockResolvedValue({});
+    app.PlanThemeOutput.mockResolvedValue(
+        plan({reason: 'app-picks', ignoredPicks: ['alacritty']})
+    );
+    pickAlacritty();
+    const {target} = render(AppColorOverrides, {});
+    await vi.waitFor(() =>
+        expect(target.textContent).toContain(
+            'Omarchy will ignore these app colors: Alacritty.'
+        )
+    );
+    expect(target.textContent).not.toContain('written as colors.toml');
+
+    app.PlanThemeOutput.mockResolvedValue(
+        plan({format: 'colors.toml', reason: 'app-picks'})
+    );
+    theme.setAppOverride('kitty', 'background', '#123456');
+    await vi.waitFor(() =>
+        expect(target.textContent).toContain(
+            'This theme is written as colors.toml because of its app colors'
+        )
+    );
+});
+
+test('the toast counts no override that the write ignores', async () => {
+    pickAlacritty();
+    theme.setAppOverride('kitty', 'background', '#123456');
+    app.PlanThemeOutput.mockResolvedValue(plan({ignoredPicks: ['alacritty']}));
+    ui.setLiveApply(true);
+    render(WriteGateDialogs, {});
+    while (ui.getToastVisible()) ui.dismissCurrentToast();
+    const applying = actions.applyThemeLive();
+    await vi.waitFor(() => expect(dialog()).not.toBeNull());
+    button(document.body, 'Apply anyway').click();
+    await applying;
+    expect(ui.getToastMessage()).toBe(
+        'Live preview applied with 1 app override'
+    );
+});
+
+test('`Show setting` leaves no link confirmation over the editor', async () => {
+    app.GetPendingExternalImport.mockResolvedValue({
+        source_url: 'aether://x',
+        palette: [],
+    });
+    app.ConfirmExternalImport.mockRejectedValue(
+        new Error('refused', {
+            cause: {code: 'unsafe-edit', section: 'hyprland', key: 'rounding'},
+        })
+    );
+    pickAlacritty();
+    render(ExternalImportDialog, {});
+    render(WriteGateDialogs, {});
+    await settle();
+    button(document.body, 'Apply').click();
+    await vi.waitFor(() =>
+        expect(document.body.textContent).toContain('Show setting')
+    );
+    while (ui.getToastVisible()) ui.dismissCurrentToast();
+    button(document.body, 'Show setting').click();
+    await settle();
+    expect(dialog()).toBeNull();
+    expect(app.CancelExternalImport).toHaveBeenCalledWith('aether://x');
+    expect(ui.getToastVisible()).toBe(false);
+    expect(theme.getThemeSnapshot().appOverrides).toHaveProperty('alacritty');
+});
+
+test.each([
+    ['save', ApplySaveDialog, {open: true, onclose: () => {}}],
+    ['export', ExportThemeDialog, {open: true, onclose: () => {}}],
+])('the %s dialog names left out sections as the notes do', async (...row) => {
+    const [, component, props] = row;
+    app.PlanThemeOutput.mockResolvedValue(
+        plan({leftOut: ['[dark.neovim]', '[vscode]']})
+    );
+    pickAlacritty();
+    render(component as typeof ApplySaveDialog, props as never);
+    await vi.waitFor(() =>
+        expect(dialog()?.textContent).toContain(
+            'Neovim settings and VS Code settings'
+        )
+    );
+});
+
+test('every section that can be listed reads as words or as a TOML table', () => {
+    expect(leftOutList(['[neovim]', 'icons.theme'])).toContain(
+        'Neovim settings'
+    );
+    for (const [section, words] of [
+        ['neovim', 'Neovim settings'],
+        ['vscode', 'VS Code settings'],
+        ['browser', 'Chromium'],
+        ['keyboard', '[keyboard]'],
+        ['mystery', '[mystery]'],
+    ])
+        expect(sectionList([section], false)).toContain(words);
 });

@@ -50,7 +50,8 @@ export function settingList(keys: string[]): string {
 // What a copy of a theme from someone else does not get.
 export function leftOutList(names: string[]): string {
     const items = names.map(name => {
-        const section = withoutMode(name);
+        // A section of theme.toml comes as `[neovim]` or `[dark.neovim]`.
+        const section = withoutMode(name.replace(/^\[(.*)\]$/, '$1'));
         if (section === 'neovim') return t('Neovim settings');
         if (section === 'vscode') return t('VS Code settings');
         return isolate(name);
@@ -67,6 +68,8 @@ const SECTION_LABELS: Record<string, string> = {
     terminal: N_('the terminal'),
     shell: N_('menus and popups'),
     branding: N_('the branding'),
+    neovim: N_('Neovim settings'),
+    vscode: N_('VS Code settings'),
 };
 
 export function sectionList(sections: string[], hasFrame: boolean): string {
@@ -74,8 +77,11 @@ export function sectionList(sections: string[], hasFrame: boolean): string {
         sections.map(section => {
             if (section === 'windows')
                 return hasFrame ? t('window frames') : t('titlebars');
+            // [browser] is the color of Chromium and its relatives.
+            if (section === 'browser') return appLabel('chromium');
             const label = SECTION_LABELS[section];
-            return label ? t(label) : isolate(section);
+            // A section with no words of its own is named as the file has it.
+            return label ? t(label) : isolate(`[${section}]`);
         })
     );
 }

@@ -11,7 +11,9 @@ import {
     setSettingTarget,
     setScreen,
     setLiveApply,
+    closeCommandPalette,
 } from '$lib/stores/ui.svelte';
+import {closeDialogs} from '$lib/utils/dialogs';
 import {
     passWriteGate,
     needsOutputPlan,
@@ -181,7 +183,14 @@ async function runApply(
         ...withoutFiles(request, plan?.missing ?? []),
         appOverrides,
     };
-    const count = countTargetedApps(appOverrides);
+    // A pick that this write ignores is not counted as applied.
+    const count = countTargetedApps(
+        Object.fromEntries(
+            Object.entries(appOverrides).filter(
+                ([app]) => !plan?.ignoredPicks.includes(app)
+            )
+        )
+    );
     const result =
         options.name !== undefined
             ? await SaveAndApplyTheme({
@@ -285,6 +294,9 @@ export function showFailedSetting(): void {
     const refusal = getWriteError();
     setWriteError(null);
     if (!refusal) return;
+    // A link's confirmation, for one, would stay over the setting.
+    closeDialogs();
+    closeCommandPalette();
     const tables = (refusal.section ?? '').split('.').filter(Boolean);
     if (tables[0] === 'light' || tables[0] === 'dark')
         switchPalette(tables.shift() as ThemeMode);

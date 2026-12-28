@@ -307,9 +307,13 @@ func hasPrefix(path, prefix []string) bool {
 // tomlEditor changes a document one key at a time, and keeps beside it what the
 // result has to decode to.
 type tomlEditor struct {
-	doc     *tomlDoc
-	want    map[string]any
-	changed bool
+	doc *tomlDoc
+	// original is the file as the user has it, and renamed the names its
+	// top-level tables had there, for the line of a refusal.
+	original *tomlDoc
+	renamed  map[string]string
+	want     map[string]any
+	changed  bool
 }
 
 func newTomlEditor(text string) (*tomlEditor, error) {
@@ -321,7 +325,7 @@ func newTomlEditor(text string) (*tomlEditor, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &tomlEditor{doc: doc, want: want.values}, nil
+	return &tomlEditor{doc: doc, original: doc, renamed: map[string]string{}, want: want.values}, nil
 }
 
 func unsafeEdit(path []string) *ThemeFileError {
@@ -333,10 +337,19 @@ func unsafeEdit(path []string) *ThemeFileError {
 	return e
 }
 
+// refuse names the line in the file as it is on disk. The edits made so far in
+// memory move lines, and a key they added has none there.
 func (ed *tomlEditor) refuse(path []string) error {
 	e := unsafeEdit(path)
-	if entry := ed.find(path); entry != nil {
-		e.Line = 1 + strings.Count(ed.doc.text[:entry.span.start], "\n")
+	was := slices.Clone(path)
+	if len(was) > 0 && ed.renamed[was[0]] != "" {
+		was[0] = ed.renamed[was[0]]
+	}
+	for _, entry := range ed.original.entries {
+		if !entry.inArray && slices.Equal(entry.path, was) {
+			e.Line = 1 + strings.Count(ed.original.text[:entry.span.start], "\n")
+			break
+		}
 	}
 	return e
 }
@@ -631,6 +644,7 @@ func (ed *tomlEditor) renameTop(old, name string) error {
 	}
 	delete(ed.want, old)
 	ed.want[name] = value
+	ed.renamed[name] = old
 
 	var spans []tomlSpan
 	for _, h := range ed.doc.headers {

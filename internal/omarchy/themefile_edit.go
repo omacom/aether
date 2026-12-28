@@ -447,7 +447,9 @@ func (ed *themeEdit) mismatch(now themeAnalysis) (string, string) {
 	return "", ""
 }
 
-// colorPath is the table a mode's color is written to.
+// colorPath is the table a mode's color is written to. A shared key that the
+// other mode reads is left as it is, and none is added for it to read: the mode
+// gets its own.
 func (ed *themeEdit) colorPath(now themeAnalysis, mode, key string) []string {
 	own := tableOf(tableOf(now.doc.values[mode])["colors"])
 	inOwn := []string{mode, "colors", key}
@@ -460,15 +462,10 @@ func (ed *themeEdit) colorPath(now themeAnalysis, mode, key string) []string {
 		_, overrides := lookupPath(now.doc.values, []string{other, "colors", key})
 		return other != mode && !overrides
 	})
-	// A mode that has no such color could not be pinned back to having none.
-	leaks := feedsOthers && slices.ContainsFunc(now.layout.modes, func(other string) bool {
-		_, overrides := lookupPath(now.doc.values, []string{other, "colors", key})
-		return other != mode && !overrides && now.resolved[other].colors[key] == ""
-	})
 	switch {
-	case leaks:
+	case feedsOthers:
 		return inOwn
-	case isShared && !feedsOthers:
+	case isShared:
 		return shared
 	case len(own) > 0:
 		return inOwn
@@ -643,21 +640,21 @@ func (ed *themeEdit) verify(changes ThemeEdits) error {
 	return nil
 }
 
-// keptSections names what the file holds that Aether cannot edit (C4).
+// keptSections names the styling the file holds that Aether cannot edit (C4).
+// [theme] is about the theme, and a value outside every table styles nothing.
 func keptSections(values map[string]any) []string {
 	kept := map[string]bool{}
 	var walk func(table map[string]any)
 	walk = func(table map[string]any) {
 		for name, value := range table {
 			switch name {
-			case "colors":
+			case "colors", "theme":
 			case ModeLight, ModeDark:
 				if sub := tableOf(value); sub != nil {
 					walk(sub)
 				}
 			default:
-				sub := tableOf(value)
-				if sub == nil || hasOtherSettings(sub, name) {
+				if sub := tableOf(value); sub != nil && hasOtherSettings(sub, name) {
 					kept[name] = true
 				}
 			}
@@ -667,12 +664,11 @@ func keptSections(values map[string]any) []string {
 	return slices.Sorted(maps.Keys(kept))
 }
 
-// hasOtherSettings reports settings of a section beyond theme.mode and the look
-// settings.
+// hasOtherSettings reports settings of a section beyond the look settings.
 func hasOtherSettings(table map[string]any, path string) bool {
 	for key, value := range table {
 		full := path + "." + key
-		if _, look := lookSpecOf(full); look || full == "theme.mode" {
+		if _, look := lookSpecOf(full); look {
 			continue
 		}
 		isParent := slices.ContainsFunc(lookSpecs, func(s lookSpec) bool { return strings.HasPrefix(s.key, full+".") })
