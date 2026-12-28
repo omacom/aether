@@ -116,7 +116,7 @@
                 role="radio"
                 aria-checked={checked}
                 tabindex={checked ? 0 : -1}
-                class="min-h-6 min-w-0 flex-1 px-2 text-[11.5px] font-medium disabled:cursor-default {checked
+                class="min-h-6 min-w-0 grow px-2 text-[11.5px] font-medium [overflow-wrap:anywhere] disabled:cursor-default {checked
                     ? 'bg-bg-elevated text-fg-primary shadow-[inset_0_0_0_1px_var(--color-border-focus)]'
                     : 'text-fg-secondary enabled:hover:text-fg-primary'}"
                 {disabled}

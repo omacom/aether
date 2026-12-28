@@ -239,6 +239,19 @@ main {
     input[type='range']:not(.channel-input)::-webkit-slider-thumb:hover {
         background: var(--color-accent-hover);
     }
+    /* `outline: none` above outranks `:focus-visible`. The offset keeps the
+     * ring clear of the thumb, which is taller than the 2px track. */
+    input[type='range']:not(.channel-input):focus-visible {
+        outline: 1px solid var(--color-accent);
+        outline-offset: 4px;
+    }
+    /* A checked radio has its own 1px border, so its focus ring is thicker
+     * and sits outside of it. */
+    [data-theme-bar] [role='radio']:focus-visible,
+    [data-setting-row] [role='radio']:focus-visible {
+        outline-width: 2px;
+        outline-offset: 0;
+    }
 
     select {
         -webkit-appearance: none;

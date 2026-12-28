@@ -41,19 +41,14 @@
             {/if}
             {#each status.parts as part, i (i)}
                 {#if i > 0}<span aria-hidden="true">·</span>{/if}
-                <span
-                    class="flex min-w-0 max-w-full items-baseline gap-[0.3em]"
-                >
-                    <span>{part.before.trim()}</span>
-                    {#if part.code !== undefined}
-                        <code
-                            class="min-w-0 truncate font-mono text-[11px]"
+                <!-- One run of text, so a long status wraps as a sentence in
+                     the word order of its language. -->
+                <span class="min-w-0 max-w-full [overflow-wrap:anywhere]">
+                    {part.before}{#if part.code !== undefined}<code
+                            class="inline-block max-w-full truncate align-bottom font-mono text-[11px]"
                             dir="ltr"
                             title={part.code}>{part.code}</code
-                        >
-                    {/if}
-                    {#if part.after?.trim()}<span>{part.after.trim()}</span
-                        >{/if}
+                        >{/if}{part.after}
                 </span>
             {/each}
         </span>

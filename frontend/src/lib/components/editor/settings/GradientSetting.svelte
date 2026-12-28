@@ -213,7 +213,7 @@
         <button
             bind:this={trigger}
             type="button"
-            class="text-fg-secondary h-[26px] min-w-0 flex-1 border text-[11.5px] disabled:cursor-default disabled:opacity-50 {marked
+            class="text-fg-secondary h-[26px] min-w-0 flex-1 border text-[11.5px] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-50 {marked
                 ? 'border-destructive'
                 : 'border-border-input'} {value === undefined
                 ? 'enabled:hover:bg-bg-hover enabled:hover:text-fg-primary border-dashed'
@@ -251,7 +251,8 @@
                         <div class="mb-1.5 flex items-center gap-2">
                             <button
                                 type="button"
-                                class="h-7 w-7 shrink-0 border-2 {i === stop
+                                class="h-7 w-7 shrink-0 border-2 focus-visible:outline-2 focus-visible:outline-offset-2 {i ===
+                                stop
                                     ? 'border-fg-primary'
                                     : 'border-border'}"
                                 style:background-color={cssColor(color, names)}
