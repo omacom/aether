@@ -2,6 +2,7 @@ package theme
 
 import (
 	"aether/internal/color"
+	"aether/internal/omarchy"
 	"aether/internal/template"
 )
 
@@ -25,6 +26,13 @@ type ThemeState struct {
 	ExtractionMode        string                       `json:"extractionMode"`
 	AdditionalImages      []string                     `json:"additionalImages"`
 	AppOverrides          map[string]map[string]string `json:"appOverrides"`
+	// Source, OtherMode and Look are for theme.toml. All nil means a
+	// colors.toml theme with one palette.
+	Source    *ThemeSource `json:"source,omitempty"`
+	OtherMode *ModeState   `json:"otherMode,omitempty"` // nil keeps the source's other palette
+	// Look holds both modes, since a shared value belongs to both (C27). Nil
+	// keeps the source's look settings; see omarchy.ThemeEdits.
+	Look *omarchy.LookSettings `json:"look,omitempty"`
 }
 
 // DefaultPalette is the Catppuccin-inspired default 16-color palette.

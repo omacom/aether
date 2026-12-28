@@ -52,14 +52,14 @@ func TestExportIgnoresOldIncludedAppsField(t *testing.T) {
 		t.Fatal(err)
 	}
 	req.Palette = testPalette()
-	dir, err := app.exportThemeTo(req, filepath.Join(env.tmp, "out"))
+	result, err := app.exportThemeTo(req, filepath.Join(env.tmp, "out"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "colors.toml")); err != nil {
+	if _, err := os.Stat(filepath.Join(result.ThemePath, "colors.toml")); err != nil {
 		t.Fatalf("export has no colors.toml: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "icons.theme")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(result.ThemePath, "icons.theme")); !os.IsNotExist(err) {
 		t.Fatalf("export has icons.theme: %v", err)
 	}
 }

@@ -3,7 +3,9 @@ package theme
 import (
 	"context"
 	"log"
+	"maps"
 	"os"
+	"path/filepath"
 	"strconv"
 	"time"
 
@@ -75,12 +77,8 @@ func (w *ThemeWatcher) CurrentColors() map[string]string {
 
 // Start begins polling the file for changes. Call from app.startup.
 func (w *ThemeWatcher) Start(ctx context.Context) {
-	if path, mtime := w.resolveAndStat(); path != "" {
-		w.lastPath = path
-		w.lastMod = mtime
-		if colors := parseColorsTOML(path); colors != nil {
-			events.Emit("theme-colors-changed", colors)
-		}
+	if colors := w.changedColors(); colors != nil {
+		events.Emit("theme-colors-changed", colors)
 	}
 
 	go w.poll(ctx)
@@ -95,20 +93,23 @@ func (w *ThemeWatcher) poll(ctx context.Context) {
 		case <-w.stop:
 			return
 		case <-ticker.C:
-			path, mtime := w.resolveAndStat()
-			if path == "" {
-				continue
-			}
-			if path == w.lastPath && !mtime.After(w.lastMod) {
-				continue
-			}
-			w.lastPath = path
-			w.lastMod = mtime
-			if colors := parseColorsTOML(path); colors != nil {
+			if colors := w.changedColors(); colors != nil {
 				events.Emit("theme-colors-changed", colors)
 			}
 		}
 	}
+}
+
+// changedColors returns the colors when the file changed since the last call,
+// else nil. A theme switch and a light/dark switch both rewrite it.
+func (w *ThemeWatcher) changedColors() map[string]string {
+	path, mtime := w.resolveAndStat()
+	if path == "" || path == w.lastPath && !mtime.After(w.lastMod) {
+		return nil
+	}
+	w.lastPath = path
+	w.lastMod = mtime
+	return parseColorsTOML(path)
 }
 
 func (w *ThemeWatcher) Stop() {
@@ -125,6 +126,11 @@ func parseColorsTOML(path string) map[string]string {
 	}
 
 	colors := omarchy.ParseColorsKV(string(data))
+	// A theme.toml may leave keys out, which Omarchy's apps get as fallbacks.
+	if _, err := os.Stat(filepath.Join(filepath.Dir(path), "theme.toml")); err == nil {
+		colors = omarchy.ResolveColors(string(data))
+		maps.DeleteFunc(colors, func(_, value string) bool { return value == "" })
+	}
 
 	// Bridge naming conventions so consumers can read either form regardless
 	// of how the source colors.toml was written: new omarchy themes use

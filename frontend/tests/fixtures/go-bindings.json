@@ -1,0 +1,1311 @@
+{
+    "addedPalette": {
+        "lightMode": true,
+        "palette": [
+            "#f2f3fa",
+            "#48507a",
+            "#575f8b",
+            "#656d9a",
+            "#48507a",
+            "#48507a",
+            "#575f8b",
+            "#424765",
+            "#777e9f",
+            "#6f6f6f",
+            "#7b7b7b",
+            "#888888",
+            "#6f6f6f",
+            "#6f6f6f",
+            "#7b7b7b",
+            "#424765"
+        ],
+        "basePalette": [
+            "#f2f3fa",
+            "#48507a",
+            "#575f8b",
+            "#656d9a",
+            "#48507a",
+            "#48507a",
+            "#575f8b",
+            "#424765",
+            "#777e9f",
+            "#6f6f6f",
+            "#7b7b7b",
+            "#888888",
+            "#6f6f6f",
+            "#6f6f6f",
+            "#7b7b7b",
+            "#424765"
+        ],
+        "extendedColors": {
+            "accent": "#234cb5",
+            "bright_fg": "#424765",
+            "brown": "#4a506a",
+            "cursor": "#424765",
+            "dark_bg": "#e8eaf3",
+            "dark_fg": "#666c8c",
+            "darker_bg": "#dfe0e8",
+            "light_fg": "#424765",
+            "lighter_bg": "#e5e7f4",
+            "muted": "#777e9f",
+            "orange": "#666e93",
+            "selection": "#e5e7f4",
+            "selection_background": "#e5e7f4",
+            "selection_foreground": "#424765"
+        },
+        "nativeColors": {},
+        "wallpaperPath": "/home/u/.config/omarchy/themes/hand/backgrounds/dark/night.png",
+        "wallpaperBlur": false,
+        "additionalImages": [],
+        "edited": true
+    },
+    "blueprints": {
+        "Plain": {
+            "adjustments": null,
+            "appOverrides": null,
+            "filename": "Plain.json",
+            "missing": [
+                "/home/u/gone.png"
+            ],
+            "name": "Plain",
+            "palette": {
+                "additionalImages": null,
+                "colors": [
+                    "#101010",
+                    "#101010",
+                    "#101010",
+                    "#101010",
+                    "#101010",
+                    "#101010",
+                    "#101010",
+                    "#101010",
+                    "#101010",
+                    "#101010",
+                    "#101010",
+                    "#101010",
+                    "#101010",
+                    "#101010",
+                    "#101010",
+                    "#101010"
+                ],
+                "extendedColors": null,
+                "lightMode": false,
+                "lockedColors": null,
+                "mode": "",
+                "nativeColors": null,
+                "wallpaper": "/home/u/gone.png",
+                "wallpaperBlur": false
+            },
+            "timestamp": 1
+        },
+        "Themed": {
+            "adjustments": {
+                "vibrance": 5
+            },
+            "appOverrides": null,
+            "filename": "Themed.json",
+            "hasFrame": true,
+            "keptSections": [
+                "neovim",
+                "windows"
+            ],
+            "look": {
+                "both": {
+                    "hyprland.rounding": {
+                        "value": 8,
+                        "state": "ok"
+                    }
+                },
+                "light": {},
+                "dark": {}
+            },
+            "lookLeftOut": [
+                "hyprland.gaps_in"
+            ],
+            "missing": [],
+            "name": "Themed",
+            "otherMode": {
+                "lightMode": true,
+                "palette": [
+                    "#eff1f5",
+                    "#4c4f69",
+                    "#4c4f69",
+                    "#4c4f69",
+                    "#4c4f69",
+                    "#4c4f69",
+                    "#4c4f69",
+                    "#4c4f69",
+                    "#4c4f69",
+                    "#333333",
+                    "#333333",
+                    "#333333",
+                    "#333333",
+                    "#333333",
+                    "#333333",
+                    "#4c4f69"
+                ],
+                "basePalette": [
+                    "#eff1f5",
+                    "#4c4f69",
+                    "#4c4f69",
+                    "#4c4f69",
+                    "#4c4f69",
+                    "#4c4f69",
+                    "#4c4f69",
+                    "#4c4f69",
+                    "#4c4f69",
+                    "#333333",
+                    "#333333",
+                    "#333333",
+                    "#333333",
+                    "#333333",
+                    "#333333",
+                    "#4c4f69"
+                ],
+                "extendedColors": {
+                    "accent": "#1e66f5",
+                    "bright_fg": "#4c4f69",
+                    "brown": "#000000",
+                    "cursor": "#4c4f69",
+                    "dark_bg": "#b3b5b8",
+                    "dark_fg": "#4c4f69",
+                    "darker_bg": "#78797b",
+                    "light_fg": "#4c4f69",
+                    "lighter_bg": "#eff1f5",
+                    "muted": "#4c4f69",
+                    "selection": "#eff1f5",
+                    "selection_background": "#eff1f5",
+                    "selection_foreground": "#4c4f69"
+                },
+                "nativeColors": {},
+                "wallpaperPath": "/home/u/.config/omarchy/themes/hand/backgrounds/light/day.png",
+                "wallpaperBlur": false,
+                "additionalImages": [],
+                "adjustments": {
+                    "contrast": 3
+                },
+                "edited": false
+            },
+            "palette": {
+                "additionalImages": null,
+                "colors": [
+                    "#1a1b26",
+                    "#a9b1d6",
+                    "#a9b1d6",
+                    "#a9b1d6",
+                    "#a9b1d6",
+                    "#a9b1d6",
+                    "#a9b1d6",
+                    "#a9b1d6",
+                    "#a9b1d6",
+                    "#333333",
+                    "#333333",
+                    "#333333",
+                    "#333333",
+                    "#333333",
+                    "#333333",
+                    "#a9b1d6"
+                ],
+                "extendedColors": {
+                    "accent": "#7aa2f7",
+                    "bright_fg": "#a9b1d6",
+                    "brown": "#000000",
+                    "cursor": "#a9b1d6",
+                    "dark_bg": "#14141d",
+                    "dark_fg": "#a9b1d6",
+                    "darker_bg": "#0d0e13",
+                    "light_fg": "#a9b1d6",
+                    "lighter_bg": "#1a1b26",
+                    "muted": "#a9b1d6",
+                    "selection": "#1a1b26",
+                    "selection_background": "#1a1b26",
+                    "selection_foreground": "#a9b1d6"
+                },
+                "lightMode": false,
+                "lockedColors": null,
+                "mode": "",
+                "nativeColors": null,
+                "wallpaper": "/home/u/.config/omarchy/themes/hand/backgrounds/dark/night.png",
+                "wallpaperBlur": false
+            },
+            "source": {
+                "name": "hand",
+                "toml": "# Keep this comment.\n[theme]\nmode = \"dark\"\n\n[dark.colors]\nbackground = \"#1a1b26\"\nforeground = \"#a9b1d6\"\naccent = \"#7aa2f7\"\n\n[light.colors]\nbackground = \"#eff1f5\"\nforeground = \"#4c4f69\"\naccent = \"#1e66f5\"\n\n[hyprland]\nrounding = 8\n\n[windows.frame]\nimage = \"frame.png\"\n\n[neovim]\nplugin = \"folke/tokyonight.nvim\"\ncolorscheme = \"tokyonight\"\n",
+                "dirs": [
+                    "/home/u/.config/omarchy/themes/hand"
+                ],
+                "trusted": true,
+                "files": [
+                    "cursors/left_ptr",
+                    "frame.png"
+                ],
+                "leftOut": [],
+                "neovimChanged": false,
+                "baseline": {
+                    "dark": {
+                        "colors": [
+                            "#1a1b26",
+                            "#a9b1d6",
+                            "#a9b1d6",
+                            "#a9b1d6",
+                            "#a9b1d6",
+                            "#a9b1d6",
+                            "#a9b1d6",
+                            "#a9b1d6",
+                            "#a9b1d6",
+                            "#333333",
+                            "#333333",
+                            "#333333",
+                            "#333333",
+                            "#333333",
+                            "#333333",
+                            "#a9b1d6"
+                        ],
+                        "extended": {
+                            "accent": "#7aa2f7",
+                            "bright_fg": "#a9b1d6",
+                            "brown": "#000000",
+                            "cursor": "#a9b1d6",
+                            "dark_bg": "#14141d",
+                            "dark_fg": "#a9b1d6",
+                            "darker_bg": "#0d0e13",
+                            "light_fg": "#a9b1d6",
+                            "lighter_bg": "#1a1b26",
+                            "muted": "#a9b1d6",
+                            "selection": "#1a1b26",
+                            "selection_background": "#1a1b26",
+                            "selection_foreground": "#a9b1d6"
+                        },
+                        "native": {}
+                    },
+                    "light": {
+                        "colors": [
+                            "#eff1f5",
+                            "#4c4f69",
+                            "#4c4f69",
+                            "#4c4f69",
+                            "#4c4f69",
+                            "#4c4f69",
+                            "#4c4f69",
+                            "#4c4f69",
+                            "#4c4f69",
+                            "#333333",
+                            "#333333",
+                            "#333333",
+                            "#333333",
+                            "#333333",
+                            "#333333",
+                            "#4c4f69"
+                        ],
+                        "extended": {
+                            "accent": "#1e66f5",
+                            "bright_fg": "#4c4f69",
+                            "brown": "#000000",
+                            "cursor": "#4c4f69",
+                            "dark_bg": "#b3b5b8",
+                            "dark_fg": "#4c4f69",
+                            "darker_bg": "#78797b",
+                            "light_fg": "#4c4f69",
+                            "lighter_bg": "#eff1f5",
+                            "muted": "#4c4f69",
+                            "selection": "#eff1f5",
+                            "selection_background": "#eff1f5",
+                            "selection_foreground": "#4c4f69"
+                        },
+                        "native": {}
+                    }
+                }
+            },
+            "terminalBlur": {
+                "dark": false,
+                "light": false
+            },
+            "timestamp": 1
+        }
+    },
+    "document": {
+        "source": {
+            "name": "hand",
+            "toml": "# Keep this comment.\n[theme]\nmode = \"dark\"\n\n[dark.colors]\nbackground = \"#1a1b26\"\nforeground = \"#a9b1d6\"\naccent = \"#7aa2f7\"\n\n[light.colors]\nbackground = \"#eff1f5\"\nforeground = \"#4c4f69\"\naccent = \"#1e66f5\"\n\n[hyprland]\nrounding = 8\n\n[windows.frame]\nimage = \"frame.png\"\n\n[neovim]\nplugin = \"folke/tokyonight.nvim\"\ncolorscheme = \"tokyonight\"\n",
+            "dirs": [
+                "/home/u/.config/omarchy/themes/hand"
+            ],
+            "trusted": true,
+            "files": [
+                "cursors/left_ptr",
+                "frame.png"
+            ],
+            "leftOut": [],
+            "neovimChanged": false,
+            "baseline": {
+                "dark": {
+                    "colors": [
+                        "#1a1b26",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#a9b1d6"
+                    ],
+                    "extended": {
+                        "accent": "#7aa2f7",
+                        "bright_fg": "#a9b1d6",
+                        "brown": "#000000",
+                        "cursor": "#a9b1d6",
+                        "dark_bg": "#14141d",
+                        "dark_fg": "#a9b1d6",
+                        "darker_bg": "#0d0e13",
+                        "light_fg": "#a9b1d6",
+                        "lighter_bg": "#1a1b26",
+                        "muted": "#a9b1d6",
+                        "selection": "#1a1b26",
+                        "selection_background": "#1a1b26",
+                        "selection_foreground": "#a9b1d6"
+                    },
+                    "native": {}
+                },
+                "light": {
+                    "colors": [
+                        "#eff1f5",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#4c4f69"
+                    ],
+                    "extended": {
+                        "accent": "#1e66f5",
+                        "bright_fg": "#4c4f69",
+                        "brown": "#000000",
+                        "cursor": "#4c4f69",
+                        "dark_bg": "#b3b5b8",
+                        "dark_fg": "#4c4f69",
+                        "darker_bg": "#78797b",
+                        "light_fg": "#4c4f69",
+                        "lighter_bg": "#eff1f5",
+                        "muted": "#4c4f69",
+                        "selection": "#eff1f5",
+                        "selection_background": "#eff1f5",
+                        "selection_foreground": "#4c4f69"
+                    },
+                    "native": {}
+                }
+            }
+        },
+        "modes": [
+            "light",
+            "dark"
+        ],
+        "shownMode": "dark",
+        "palettes": {
+            "dark": {
+                "palette": [
+                    "#1a1b26",
+                    "#a9b1d6",
+                    "#a9b1d6",
+                    "#a9b1d6",
+                    "#a9b1d6",
+                    "#a9b1d6",
+                    "#a9b1d6",
+                    "#a9b1d6",
+                    "#a9b1d6",
+                    "#333333",
+                    "#333333",
+                    "#333333",
+                    "#333333",
+                    "#333333",
+                    "#333333",
+                    "#a9b1d6"
+                ],
+                "extendedColors": {
+                    "accent": "#7aa2f7",
+                    "bright_fg": "#a9b1d6",
+                    "brown": "#000000",
+                    "cursor": "#a9b1d6",
+                    "dark_bg": "#14141d",
+                    "dark_fg": "#a9b1d6",
+                    "darker_bg": "#0d0e13",
+                    "light_fg": "#a9b1d6",
+                    "lighter_bg": "#1a1b26",
+                    "muted": "#a9b1d6",
+                    "selection": "#1a1b26",
+                    "selection_background": "#1a1b26",
+                    "selection_foreground": "#a9b1d6"
+                },
+                "nativeColors": {},
+                "wallpapers": [
+                    {
+                        "path": "/home/u/.config/omarchy/themes/hand/backgrounds/dark/night.png",
+                        "shared": false
+                    }
+                ]
+            },
+            "light": {
+                "palette": [
+                    "#eff1f5",
+                    "#4c4f69",
+                    "#4c4f69",
+                    "#4c4f69",
+                    "#4c4f69",
+                    "#4c4f69",
+                    "#4c4f69",
+                    "#4c4f69",
+                    "#4c4f69",
+                    "#333333",
+                    "#333333",
+                    "#333333",
+                    "#333333",
+                    "#333333",
+                    "#333333",
+                    "#4c4f69"
+                ],
+                "extendedColors": {
+                    "accent": "#1e66f5",
+                    "bright_fg": "#4c4f69",
+                    "brown": "#000000",
+                    "cursor": "#4c4f69",
+                    "dark_bg": "#b3b5b8",
+                    "dark_fg": "#4c4f69",
+                    "darker_bg": "#78797b",
+                    "light_fg": "#4c4f69",
+                    "lighter_bg": "#eff1f5",
+                    "muted": "#4c4f69",
+                    "selection": "#eff1f5",
+                    "selection_background": "#eff1f5",
+                    "selection_foreground": "#4c4f69"
+                },
+                "nativeColors": {},
+                "wallpapers": [
+                    {
+                        "path": "/home/u/.config/omarchy/themes/hand/backgrounds/light/day.png",
+                        "shared": false
+                    }
+                ]
+            }
+        },
+        "look": {
+            "both": {
+                "hyprland.rounding": {
+                    "value": 8,
+                    "state": "ok"
+                }
+            },
+            "light": {},
+            "dark": {}
+        },
+        "terminalBlur": {
+            "dark": false,
+            "light": false
+        },
+        "keptSections": [
+            "neovim",
+            "windows"
+        ],
+        "missing": [],
+        "hasFrame": true
+    },
+    "importResult": {
+        "colors": [
+            "#1a1b26",
+            "#a9b1d6",
+            "#a9b1d6",
+            "#a9b1d6",
+            "#a9b1d6",
+            "#a9b1d6",
+            "#a9b1d6",
+            "#a9b1d6",
+            "#a9b1d6",
+            "#333333",
+            "#333333",
+            "#333333",
+            "#333333",
+            "#333333",
+            "#333333",
+            "#a9b1d6"
+        ],
+        "extendedColors": {
+            "accent": "#7aa2f7",
+            "bright_fg": "#a9b1d6",
+            "brown": "#000000",
+            "cursor": "#a9b1d6",
+            "dark_bg": "#14141d",
+            "dark_fg": "#a9b1d6",
+            "darker_bg": "#0d0e13",
+            "light_fg": "#a9b1d6",
+            "lighter_bg": "#1a1b26",
+            "muted": "#a9b1d6",
+            "selection": "#1a1b26",
+            "selection_background": "#1a1b26",
+            "selection_foreground": "#a9b1d6"
+        },
+        "nativeColors": null,
+        "name": "Themed 2",
+        "path": "imported.json",
+        "wallpaperPath": "/home/u/.config/omarchy/themes/hand/backgrounds/dark/night.png",
+        "wallpaperBlur": false,
+        "lightMode": false,
+        "source": {
+            "name": "hand",
+            "toml": "# Keep this comment.\n[theme]\nmode = \"dark\"\n\n[dark.colors]\nbackground = \"#1a1b26\"\nforeground = \"#a9b1d6\"\naccent = \"#7aa2f7\"\n\n[light.colors]\nbackground = \"#eff1f5\"\nforeground = \"#4c4f69\"\naccent = \"#1e66f5\"\n\n[hyprland]\nrounding = 8\n\n[windows.frame]\nimage = \"frame.png\"\n",
+            "dirs": [
+                "/home/u/.config/omarchy/themes/hand"
+            ],
+            "trusted": true,
+            "files": [
+                "cursors/left_ptr",
+                "frame.png"
+            ],
+            "leftOut": [
+                "neovim"
+            ],
+            "neovimChanged": false,
+            "baseline": {
+                "dark": {
+                    "colors": [
+                        "#1a1b26",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#a9b1d6"
+                    ],
+                    "extended": {
+                        "accent": "#7aa2f7",
+                        "bright_fg": "#a9b1d6",
+                        "brown": "#000000",
+                        "cursor": "#a9b1d6",
+                        "dark_bg": "#14141d",
+                        "dark_fg": "#a9b1d6",
+                        "darker_bg": "#0d0e13",
+                        "light_fg": "#a9b1d6",
+                        "lighter_bg": "#1a1b26",
+                        "muted": "#a9b1d6",
+                        "selection": "#1a1b26",
+                        "selection_background": "#1a1b26",
+                        "selection_foreground": "#a9b1d6"
+                    },
+                    "native": {}
+                },
+                "light": {
+                    "colors": [
+                        "#eff1f5",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#4c4f69"
+                    ],
+                    "extended": {
+                        "accent": "#1e66f5",
+                        "bright_fg": "#4c4f69",
+                        "brown": "#000000",
+                        "cursor": "#4c4f69",
+                        "dark_bg": "#b3b5b8",
+                        "dark_fg": "#4c4f69",
+                        "darker_bg": "#78797b",
+                        "light_fg": "#4c4f69",
+                        "lighter_bg": "#eff1f5",
+                        "muted": "#4c4f69",
+                        "selection": "#eff1f5",
+                        "selection_background": "#eff1f5",
+                        "selection_foreground": "#4c4f69"
+                    },
+                    "native": {}
+                }
+            }
+        },
+        "otherMode": {
+            "lightMode": true,
+            "palette": [
+                "#eff1f5",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#333333",
+                "#333333",
+                "#333333",
+                "#333333",
+                "#333333",
+                "#333333",
+                "#4c4f69"
+            ],
+            "basePalette": [
+                "#eff1f5",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#333333",
+                "#333333",
+                "#333333",
+                "#333333",
+                "#333333",
+                "#333333",
+                "#4c4f69"
+            ],
+            "extendedColors": {
+                "accent": "#1e66f5",
+                "bright_fg": "#4c4f69",
+                "brown": "#000000",
+                "cursor": "#4c4f69",
+                "dark_bg": "#b3b5b8",
+                "dark_fg": "#4c4f69",
+                "darker_bg": "#78797b",
+                "light_fg": "#4c4f69",
+                "lighter_bg": "#eff1f5",
+                "muted": "#4c4f69",
+                "selection": "#eff1f5",
+                "selection_background": "#eff1f5",
+                "selection_foreground": "#4c4f69"
+            },
+            "nativeColors": {},
+            "wallpaperPath": "/home/u/.config/omarchy/themes/hand/backgrounds/light/day.png",
+            "wallpaperBlur": false,
+            "additionalImages": [],
+            "adjustments": {
+                "contrast": 3
+            },
+            "edited": false
+        },
+        "look": {
+            "both": {
+                "hyprland.rounding": {
+                    "value": 8,
+                    "state": "ok"
+                }
+            },
+            "light": {},
+            "dark": {}
+        },
+        "keptSections": [
+            "windows"
+        ],
+        "terminalBlur": {
+            "dark": false,
+            "light": false
+        },
+        "hasFrame": true
+    },
+    "initialState": {
+        "palette": [
+            "#1a1b26",
+            "#a9b1d6",
+            "#a9b1d6",
+            "#a9b1d6",
+            "#a9b1d6",
+            "#a9b1d6",
+            "#a9b1d6",
+            "#a9b1d6",
+            "#a9b1d6",
+            "#333333",
+            "#333333",
+            "#333333",
+            "#333333",
+            "#333333",
+            "#333333",
+            "#a9b1d6"
+        ],
+        "wallpaperPath": "/home/u/.config/omarchy/themes/hand/backgrounds/dark/night.png",
+        "wallpaperBlur": false,
+        "lightMode": false,
+        "lockedColors": {},
+        "colorRoles": {
+            "background": "#1a1b26",
+            "foreground": "#a9b1d6",
+            "black": "#1a1b26",
+            "red": "#a9b1d6",
+            "green": "#a9b1d6",
+            "yellow": "#a9b1d6",
+            "blue": "#a9b1d6",
+            "magenta": "#a9b1d6",
+            "cyan": "#a9b1d6",
+            "white": "#a9b1d6",
+            "bright_black": "#a9b1d6",
+            "bright_red": "#333333",
+            "bright_green": "#333333",
+            "bright_yellow": "#333333",
+            "bright_blue": "#333333",
+            "bright_magenta": "#333333",
+            "bright_cyan": "#333333",
+            "bright_white": "#a9b1d6",
+            "accent": "#7aa2f7",
+            "cursor": "#a9b1d6",
+            "selection_foreground": "#a9b1d6",
+            "selection_background": "#1a1b26"
+        },
+        "extendedColors": {
+            "accent": "#7aa2f7",
+            "bright_fg": "#a9b1d6",
+            "brown": "#000000",
+            "cursor": "#a9b1d6",
+            "dark_bg": "#14141d",
+            "dark_fg": "#a9b1d6",
+            "darker_bg": "#0d0e13",
+            "light_fg": "#a9b1d6",
+            "lighter_bg": "#1a1b26",
+            "muted": "#a9b1d6",
+            "selection": "#1a1b26",
+            "selection_background": "#1a1b26",
+            "selection_foreground": "#a9b1d6"
+        },
+        "nativeColors": {},
+        "extractionMode": "normal",
+        "additionalImages": [],
+        "appOverrides": {},
+        "source": {
+            "name": "hand",
+            "toml": "# Keep this comment.\n[theme]\nmode = \"dark\"\n\n[dark.colors]\nbackground = \"#1a1b26\"\nforeground = \"#a9b1d6\"\naccent = \"#7aa2f7\"\n\n[light.colors]\nbackground = \"#eff1f5\"\nforeground = \"#4c4f69\"\naccent = \"#1e66f5\"\n\n[hyprland]\nrounding = 8\n\n[windows.frame]\nimage = \"frame.png\"\n\n[neovim]\nplugin = \"folke/tokyonight.nvim\"\ncolorscheme = \"tokyonight\"\n",
+            "dirs": [
+                "/home/u/.config/omarchy/themes/hand"
+            ],
+            "trusted": true,
+            "files": [
+                "cursors/left_ptr",
+                "frame.png"
+            ],
+            "leftOut": [],
+            "neovimChanged": false,
+            "baseline": {
+                "dark": {
+                    "colors": [
+                        "#1a1b26",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#a9b1d6"
+                    ],
+                    "extended": {
+                        "accent": "#7aa2f7",
+                        "bright_fg": "#a9b1d6",
+                        "brown": "#000000",
+                        "cursor": "#a9b1d6",
+                        "dark_bg": "#14141d",
+                        "dark_fg": "#a9b1d6",
+                        "darker_bg": "#0d0e13",
+                        "light_fg": "#a9b1d6",
+                        "lighter_bg": "#1a1b26",
+                        "muted": "#a9b1d6",
+                        "selection": "#1a1b26",
+                        "selection_background": "#1a1b26",
+                        "selection_foreground": "#a9b1d6"
+                    },
+                    "native": {}
+                },
+                "light": {
+                    "colors": [
+                        "#eff1f5",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#4c4f69"
+                    ],
+                    "extended": {
+                        "accent": "#1e66f5",
+                        "bright_fg": "#4c4f69",
+                        "brown": "#000000",
+                        "cursor": "#4c4f69",
+                        "dark_bg": "#b3b5b8",
+                        "dark_fg": "#4c4f69",
+                        "darker_bg": "#78797b",
+                        "light_fg": "#4c4f69",
+                        "lighter_bg": "#eff1f5",
+                        "muted": "#4c4f69",
+                        "selection": "#eff1f5",
+                        "selection_background": "#eff1f5",
+                        "selection_foreground": "#4c4f69"
+                    },
+                    "native": {}
+                }
+            }
+        },
+        "otherMode": {
+            "lightMode": true,
+            "palette": [
+                "#eff1f5",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#333333",
+                "#333333",
+                "#333333",
+                "#333333",
+                "#333333",
+                "#333333",
+                "#4c4f69"
+            ],
+            "basePalette": [
+                "#eff1f5",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#333333",
+                "#333333",
+                "#333333",
+                "#333333",
+                "#333333",
+                "#333333",
+                "#4c4f69"
+            ],
+            "extendedColors": {
+                "accent": "#1e66f5",
+                "bright_fg": "#4c4f69",
+                "brown": "#000000",
+                "cursor": "#4c4f69",
+                "dark_bg": "#b3b5b8",
+                "dark_fg": "#4c4f69",
+                "darker_bg": "#78797b",
+                "light_fg": "#4c4f69",
+                "lighter_bg": "#eff1f5",
+                "muted": "#4c4f69",
+                "selection": "#eff1f5",
+                "selection_background": "#eff1f5",
+                "selection_foreground": "#4c4f69"
+            },
+            "nativeColors": {},
+            "wallpaperPath": "/home/u/.config/omarchy/themes/hand/backgrounds/light/day.png",
+            "wallpaperBlur": false,
+            "additionalImages": [],
+            "adjustments": {
+                "contrast": 3
+            },
+            "edited": false
+        },
+        "look": {
+            "both": {
+                "hyprland.rounding": {
+                    "value": 8,
+                    "state": "ok"
+                }
+            },
+            "light": {},
+            "dark": {}
+        }
+    },
+    "loadEvent": {
+        "additionalImages": [],
+        "adjustments": {
+            "vibrance": 5,
+            "saturation": 0,
+            "contrast": 0,
+            "brightness": 0,
+            "shadows": 0,
+            "highlights": 0,
+            "hueShift": 0,
+            "temperature": 0,
+            "tint": 0,
+            "gamma": 1,
+            "blackPoint": 0,
+            "whitePoint": 0
+        },
+        "appOverrides": {},
+        "extendedColors": {
+            "accent": "#7aa2f7",
+            "bright_fg": "#a9b1d6",
+            "brown": "#000000",
+            "cursor": "#a9b1d6",
+            "dark_bg": "#14141d",
+            "dark_fg": "#a9b1d6",
+            "darker_bg": "#0d0e13",
+            "light_fg": "#a9b1d6",
+            "lighter_bg": "#1a1b26",
+            "muted": "#a9b1d6",
+            "selection": "#1a1b26",
+            "selection_background": "#1a1b26",
+            "selection_foreground": "#a9b1d6"
+        },
+        "hasFrame": true,
+        "keptSections": [
+            "neovim",
+            "windows"
+        ],
+        "lightMode": false,
+        "look": {
+            "both": {
+                "hyprland.rounding": {
+                    "value": 8,
+                    "state": "ok"
+                }
+            },
+            "light": {},
+            "dark": {}
+        },
+        "lookLeftOut": [
+            "hyprland.gaps_in"
+        ],
+        "mode": "normal",
+        "nativeColors": {},
+        "origin": "",
+        "otherMode": {
+            "lightMode": true,
+            "palette": [
+                "#eff1f5",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#333333",
+                "#333333",
+                "#333333",
+                "#333333",
+                "#333333",
+                "#333333",
+                "#4c4f69"
+            ],
+            "basePalette": [
+                "#eff1f5",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#4c4f69",
+                "#333333",
+                "#333333",
+                "#333333",
+                "#333333",
+                "#333333",
+                "#333333",
+                "#4c4f69"
+            ],
+            "extendedColors": {
+                "accent": "#1e66f5",
+                "bright_fg": "#4c4f69",
+                "brown": "#000000",
+                "cursor": "#4c4f69",
+                "dark_bg": "#b3b5b8",
+                "dark_fg": "#4c4f69",
+                "darker_bg": "#78797b",
+                "light_fg": "#4c4f69",
+                "lighter_bg": "#eff1f5",
+                "muted": "#4c4f69",
+                "selection": "#eff1f5",
+                "selection_background": "#eff1f5",
+                "selection_foreground": "#4c4f69"
+            },
+            "nativeColors": {},
+            "wallpaperPath": "/home/u/.config/omarchy/themes/hand/backgrounds/light/day.png",
+            "wallpaperBlur": false,
+            "additionalImages": [],
+            "adjustments": {
+                "contrast": 3
+            },
+            "edited": false
+        },
+        "palette": [
+            "#1a1b26",
+            "#a9b1d6",
+            "#a9b1d6",
+            "#a9b1d6",
+            "#a9b1d6",
+            "#a9b1d6",
+            "#a9b1d6",
+            "#a9b1d6",
+            "#a9b1d6",
+            "#333333",
+            "#333333",
+            "#333333",
+            "#333333",
+            "#333333",
+            "#333333",
+            "#a9b1d6"
+        ],
+        "source": {
+            "name": "hand",
+            "toml": "# Keep this comment.\n[theme]\nmode = \"dark\"\n\n[dark.colors]\nbackground = \"#1a1b26\"\nforeground = \"#a9b1d6\"\naccent = \"#7aa2f7\"\n\n[light.colors]\nbackground = \"#eff1f5\"\nforeground = \"#4c4f69\"\naccent = \"#1e66f5\"\n\n[hyprland]\nrounding = 8\n\n[windows.frame]\nimage = \"frame.png\"\n\n[neovim]\nplugin = \"folke/tokyonight.nvim\"\ncolorscheme = \"tokyonight\"\n",
+            "dirs": [
+                "/home/u/.config/omarchy/themes/hand"
+            ],
+            "trusted": true,
+            "files": [
+                "cursors/left_ptr",
+                "frame.png"
+            ],
+            "leftOut": [],
+            "neovimChanged": false,
+            "baseline": {
+                "dark": {
+                    "colors": [
+                        "#1a1b26",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#a9b1d6"
+                    ],
+                    "extended": {
+                        "accent": "#7aa2f7",
+                        "bright_fg": "#a9b1d6",
+                        "brown": "#000000",
+                        "cursor": "#a9b1d6",
+                        "dark_bg": "#14141d",
+                        "dark_fg": "#a9b1d6",
+                        "darker_bg": "#0d0e13",
+                        "light_fg": "#a9b1d6",
+                        "lighter_bg": "#1a1b26",
+                        "muted": "#a9b1d6",
+                        "selection": "#1a1b26",
+                        "selection_background": "#1a1b26",
+                        "selection_foreground": "#a9b1d6"
+                    },
+                    "native": {}
+                },
+                "light": {
+                    "colors": [
+                        "#eff1f5",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#4c4f69"
+                    ],
+                    "extended": {
+                        "accent": "#1e66f5",
+                        "bright_fg": "#4c4f69",
+                        "brown": "#000000",
+                        "cursor": "#4c4f69",
+                        "dark_bg": "#b3b5b8",
+                        "dark_fg": "#4c4f69",
+                        "darker_bg": "#78797b",
+                        "light_fg": "#4c4f69",
+                        "lighter_bg": "#eff1f5",
+                        "muted": "#4c4f69",
+                        "selection": "#eff1f5",
+                        "selection_background": "#eff1f5",
+                        "selection_foreground": "#4c4f69"
+                    },
+                    "native": {}
+                }
+            }
+        },
+        "terminalBlur": {
+            "dark": false,
+            "light": false
+        },
+        "wallpaper": "/home/u/.config/omarchy/themes/hand/backgrounds/dark/night.png",
+        "wallpaperBlur": false
+    },
+    "plan": {
+        "format": "theme.toml",
+        "reason": "app-picks",
+        "ignoredPicks": [
+            "kitty"
+        ],
+        "lookOnly": false,
+        "lookLeftOut": [],
+        "leftOut": [],
+        "droppedPalette": "",
+        "missing": [],
+        "needsNewer": false,
+        "updatesFolder": "new"
+    },
+    "recoveryFull": {
+        "code": "recovery-full",
+        "path": "/home/u/recovery"
+    },
+    "saveResult": {
+        "success": true,
+        "isOmarchy": true,
+        "themePath": "/home/u/.config/omarchy/themes/mine",
+        "source": {
+            "name": "mine",
+            "toml": "# Keep this comment.\n[theme]\nmode = \"dark\"\n\n[dark.colors]\nbackground = \"#1a1b26\"\nforeground = \"#a9b1d6\"\naccent = \"#7aa2f7\"\n\n[light.colors]\nbackground = \"#eff1f5\"\nforeground = \"#4c4f69\"\naccent = \"#1e66f5\"\n\n[hyprland]\nrounding = 8\n\n[windows.frame]\nimage = \"frame.png\"\n\n[neovim]\nplugin = \"folke/tokyonight.nvim\"\ncolorscheme = \"tokyonight\"\n",
+            "dirs": [
+                "/home/u/.config/omarchy/themes/mine"
+            ],
+            "trusted": true,
+            "files": [
+                "cursors/left_ptr",
+                "frame.png"
+            ],
+            "leftOut": [],
+            "neovimChanged": false,
+            "baseline": {
+                "dark": {
+                    "colors": [
+                        "#1a1b26",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#a9b1d6",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#a9b1d6"
+                    ],
+                    "extended": {
+                        "accent": "#7aa2f7",
+                        "bright_fg": "#a9b1d6",
+                        "brown": "#000000",
+                        "cursor": "#a9b1d6",
+                        "dark_bg": "#14141d",
+                        "dark_fg": "#a9b1d6",
+                        "darker_bg": "#0d0e13",
+                        "light_fg": "#a9b1d6",
+                        "lighter_bg": "#1a1b26",
+                        "muted": "#a9b1d6",
+                        "selection": "#1a1b26",
+                        "selection_background": "#1a1b26",
+                        "selection_foreground": "#a9b1d6"
+                    },
+                    "native": {}
+                },
+                "light": {
+                    "colors": [
+                        "#eff1f5",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#4c4f69",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#333333",
+                        "#4c4f69"
+                    ],
+                    "extended": {
+                        "accent": "#1e66f5",
+                        "bright_fg": "#4c4f69",
+                        "brown": "#000000",
+                        "cursor": "#4c4f69",
+                        "dark_bg": "#b3b5b8",
+                        "dark_fg": "#4c4f69",
+                        "darker_bg": "#78797b",
+                        "light_fg": "#4c4f69",
+                        "lighter_bg": "#eff1f5",
+                        "muted": "#4c4f69",
+                        "selection": "#eff1f5",
+                        "selection_background": "#eff1f5",
+                        "selection_foreground": "#4c4f69"
+                    },
+                    "native": {}
+                }
+            }
+        }
+    },
+    "unsafeEdit": {
+        "code": "unsafe-edit",
+        "section": "light.colors",
+        "key": "accent",
+        "line": 12
+    }
+}

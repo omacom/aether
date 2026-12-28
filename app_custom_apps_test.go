@@ -153,7 +153,7 @@ func TestCustomAppsRunOnAppApplyMethods(t *testing.T) {
 		}
 		const url = "aether://apply?as_omarchy_theme=demo"
 		app.pending.curr = &pending.Import{SourceURL: url, ColorsToml: colors, OmarchyThemeName: "demo"}
-		if err := app.ConfirmExternalImport(url); err != nil {
+		if _, err := app.ConfirmExternalImport(url); err != nil {
 			t.Fatal(err)
 		}
 		env.expectRan(t)

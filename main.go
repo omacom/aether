@@ -278,7 +278,7 @@ func main() {
 func runGUI(app *App) error {
 	wails := application.New(application.Options{
 		Name:     "Aether",
-		Services: []application.Service{application.NewService(app)},
+		Services: []application.Service{appService(app)},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
 		},

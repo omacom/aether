@@ -55,4 +55,6 @@ type Response struct {
 	Mode      string          `json:"mode,omitempty"`
 	Wallpaper string          `json:"wallpaper,omitempty"`
 	Data      json.RawMessage `json:"data,omitempty"`
+	// Notices say what a write ignored or left out, for the person who ran it.
+	Notices []string `json:"notices,omitempty"`
 }

@@ -124,6 +124,12 @@ type ApplyResult struct {
 	Success   bool   `json:"success"`
 	IsOmarchy bool   `json:"isOmarchy"`
 	ThemePath string `json:"themePath"`
+	// Source is the theme as it was written, when it has a theme.toml. The
+	// editor's next write starts from it.
+	Source *ThemeSource `json:"source,omitempty"`
+	// Reason is ReasonCheckFailed when Omarchy did not read the new theme.toml
+	// as written, and the theme got colors.toml alone.
+	Reason string `json:"reason,omitempty"`
 }
 
 // Writer processes templates from an embed.FS and generates theme files.
@@ -210,7 +216,7 @@ func prepareThemeDir(targetDir string, state *ThemeState) (string, error) {
 			return "", fmt.Errorf("copy additional image %d %q: %w", i, src, err)
 		}
 	}
-	if err := preserveThemeMedia(targetDir, mediaDir, false); err != nil {
+	if err := preserveThemeMedia(targetDir, mediaDir, false, false); err != nil {
 		return "", err
 	}
 
@@ -297,24 +303,36 @@ func (w *Writer) processOmarchyV4Templates(
 // GenerateOmarchyV4Only atomically writes an Aether-managed native Omarchy
 // theme. Existing foreign themes are never overwritten.
 func (w *Writer) GenerateOmarchyV4Only(state *ThemeState, settings Settings, outputPath string) error {
-	_, err := w.generateOmarchyTheme(state, settings, outputPath, "")
+	_, err := w.ExportOmarchyTheme(state, settings, outputPath)
 	return err
+}
+
+// ExportOmarchyTheme is GenerateOmarchyV4Only with the result of the write, so
+// that the caller can say what Reason says.
+func (w *Writer) ExportOmarchyTheme(state *ThemeState, settings Settings, outputPath string) (*ApplyResult, error) {
+	res, err := w.generateOmarchyTheme(state, settings, outputPath, "", true)
+	if err != nil {
+		return nil, err
+	}
+	return &ApplyResult{Success: true, IsOmarchy: true, ThemePath: outputPath, Source: res.source, Reason: res.reason}, nil
 }
 
 // omarchyGenResult is the result of generateOmarchyTheme.
 type omarchyGenResult struct {
 	customApps []template.CustomApp // custom apps that rendered, set only when activateName is set
 	customErr  error                // joined render errors of the other custom apps
+	source     *ThemeSource         // the theme.toml theme as written
+	reason     string
 }
 
 // activateNativeTheme writes the bundle, renders the custom apps, activates the
 // theme and, only after a successful activation, starts the post-apply.sh scripts.
 func (w *Writer) activateNativeTheme(state *ThemeState, settings Settings, outputPath, name string) (*ApplyResult, error) {
-	res, err := w.generateOmarchyTheme(state, settings, outputPath, name)
+	res, err := w.generateOmarchyTheme(state, settings, outputPath, name, false)
 	if err != nil {
 		return nil, err
 	}
-	result := &ApplyResult{Success: true, IsOmarchy: true, ThemePath: outputPath}
+	result := &ApplyResult{Success: true, IsOmarchy: true, ThemePath: outputPath, Source: res.source, Reason: res.reason}
 	hookErr := template.StartPostApplyHooks(res.customApps)
 	if errs := errors.Join(res.customErr, hookErr); errs != nil {
 		result.Success = false
@@ -326,14 +344,15 @@ func (w *Writer) activateNativeTheme(state *ThemeState, settings Settings, outpu
 // generateOmarchyTheme writes the theme. When activateName is not empty, it
 // renders the custom apps just before the bundle replaces the old one and then
 // activates the theme. It starts no post-apply.sh script.
-func (w *Writer) generateOmarchyTheme(state *ThemeState, settings Settings, outputPath, activateName string) (omarchyGenResult, error) {
+func (w *Writer) generateOmarchyTheme(state *ThemeState, settings Settings, outputPath, activateName string, export bool) (omarchyGenResult, error) {
 	var res omarchyGenResult
-	err := w.writeOmarchyTheme(state, settings, outputPath, activateName, &res)
+	err := w.writeOmarchyTheme(state, settings, outputPath, activateName, export, &res)
 	return res, err
 }
 
-// writeOmarchyTheme writes the theme.
-func (w *Writer) writeOmarchyTheme(state *ThemeState, settings Settings, outputPath, activateName string, res *omarchyGenResult) error {
+// writeOmarchyTheme writes the theme. A theme.toml is added to what colors.toml
+// output makes, when PlanThemeOutput says so.
+func (w *Writer) writeOmarchyTheme(state *ThemeState, settings Settings, outputPath, activateName string, export bool, res *omarchyGenResult) error {
 	state, err := materializeWallpaper(state)
 	if err != nil {
 		return err
@@ -351,6 +370,12 @@ func (w *Writer) writeOmarchyTheme(state *ThemeState, settings Settings, outputP
 		}
 	}
 
+	requested := state
+	plan, err := planWrite(state, settings, outputPath, export)
+	if err != nil {
+		return err
+	}
+
 	parent := filepath.Dir(outputPath)
 	if err := platform.EnsureDir(parent); err != nil {
 		return fmt.Errorf("create Omarchy themes directory: %w", err)
@@ -365,12 +390,44 @@ func (w *Writer) writeOmarchyTheme(state *ThemeState, settings Settings, outputP
 	}
 	defer os.RemoveAll(staging)
 
-	wallpaperPath, err := prepareThemeDir(staging, state)
+	isAether := filepath.Clean(outputPath) == filepath.Clean(platform.OmarchyThemeDir())
+	previous, err := openPreviousTheme(outputPath)
 	if err != nil {
 		return err
 	}
-	if err := preserveThemeMedia(outputPath, staging, state.WallpaperPath == "" && len(state.AdditionalImages) == 0); err != nil {
+	perMode := plan.Format == FormatThemeToml && plan.twoModes
+	shownState := state
+	if perMode {
+		bare := *state
+		bare.WallpaperPath, bare.OriginalWallpaperPath, bare.AdditionalImages = "", "", nil
+		shownState = &bare
+	}
+	wallpaperPath, err := prepareThemeDir(staging, shownState)
+	if err != nil {
 		return err
+	}
+	noWallpapers := state.WallpaperPath == "" && len(state.AdditionalImages) == 0 &&
+		(state.OtherMode == nil || state.OtherMode.WallpaperPath == "" && len(state.OtherMode.AdditionalImages) == 0)
+	if err := preserveThemeMedia(outputPath, staging, noWallpapers, isAether); err != nil {
+		return err
+	}
+	if plan.Format == FormatThemeToml {
+		if err := removeModeImages(staging); err != nil {
+			return err
+		}
+	}
+	// placed are the wallpapers that went into staging from somewhere else than
+	// their own place.
+	var placed []string
+	if perMode {
+		main, sources, err := plan.stageModeWallpapers(state, staging)
+		if err != nil {
+			return err
+		}
+		placed = sources
+		if main != "" {
+			wallpaperPath = filepath.Join(staging, filepath.FromSlash(main))
+		}
 	}
 	err = w.processOmarchyV4Templates(staging, variables, settings, state.AppOverrides, state.ExtendedColors)
 	if err != nil {
@@ -384,21 +441,85 @@ func (w *Writer) writeOmarchyTheme(state *ThemeState, settings Settings, outputP
 			return err
 		}
 	}
+	edited := false
+	if plan.source != nil && !plan.supported {
+		text, err := plan.editSource(state)
+		if err != nil {
+			return err
+		}
+		edited = text != plan.source.toml
+	}
+	added, err := w.addSourceFiles(plan, staging, previous, edited)
+	if err != nil {
+		return err
+	}
+	text := ""
+	if plan.Format == FormatThemeToml {
+		if text, err = w.writeThemeToml(plan, state, settings, staging); err != nil {
+			return err
+		}
+	}
+	// The record must be taken before the foreign files join staging.
+	record, err := previous.recordOf(staging, added)
+	if err != nil {
+		return err
+	}
+	// Omarchy would read a theme.toml of the user's instead of the colors.toml.
+	dropThemeToml := plan.supported && plan.Format != FormatThemeToml
+	if err := previous.carryOver(staging, isAether, dropThemeToml, placed); err != nil {
+		return err
+	}
+	// Reads the folders on disk, so it runs once staging is in place.
+	saved := func() {
+		if text != "" {
+			res.source = writtenSource(requested, outputPath, text, added, plan.LeftOut)
+		}
+		saveThemeRecord(outputPath, record)
+	}
+	res.reason = ""
+	if plan.Reason == ReasonCheckFailed {
+		res.reason = plan.Reason
+	}
 	if err := omarchy.MarkManagedTheme(staging); err != nil {
 		return fmt.Errorf("mark Omarchy theme as Aether-managed: %w", err)
 	}
 	if activateName == "" {
-		return replaceThemeDir(staging, outputPath, nil)
+		if err := replaceThemeDir(staging, outputPath, nil); err != nil {
+			return err
+		}
+		saved()
+		return nil
 	}
 
 	wallpaperDest := ""
 	if wallpaperPath != "" {
-		wallpaperDest = filepath.Join(outputPath, "backgrounds", filepath.Base(wallpaperPath))
+		relative, err := filepath.Rel(staging, wallpaperPath)
+		if err != nil {
+			return err
+		}
+		wallpaperDest = filepath.Join(outputPath, relative)
 	}
-	err = omarchy.ActivateThemeWithInstall(activateName, wallpaperDest, func(activate func() error) error {
+	var options omarchy.ActivateOptions
+	// The light/dark choice is shown to the user only by a theme with both.
+	if plan.supported && text != "" && plan.twoModes {
+		options.Mode = plan.shown
+	}
+	activationFailed := false
+	err = omarchy.ActivateThemeWithOptions(activateName, wallpaperDest, options, func(activate func() error) error {
 		res.customApps, res.customErr = template.RenderCustomApps(platform.ThemeDir(), variables)
-		return replaceThemeDir(staging, outputPath, activate)
+		return replaceThemeDir(staging, outputPath, func() error {
+			err := activate()
+			activationFailed = err != nil
+			return err
+		})
 	})
+	if err == nil {
+		saved()
+		return nil
+	}
+	if text != "" && activationFailed {
+		return fmt.Errorf("%w: %w", &omarchy.ThemeFileError{Code: omarchy.ErrActivation}, err)
+	}
 	return err
 }
 
@@ -522,7 +643,8 @@ func ensureReplaceableTheme(path string) error {
 
 // Subdirectories are user content, not flat generated backgrounds. Preserve
 // them even when replacing media, without changing the old tree during staging.
-func preserveThemeMedia(existing, staging string, preserveFiles bool) error {
+// The "aether" theme leaves out the ones that belong to an earlier theme.
+func preserveThemeMedia(existing, staging string, preserveFiles, isAether bool) error {
 	if _, err := os.Stat(existing); err != nil {
 		if os.IsNotExist(err) {
 			return nil
@@ -531,6 +653,9 @@ func preserveThemeMedia(existing, staging string, preserveFiles bool) error {
 	}
 
 	sourceBackgrounds := filepath.Join(existing, "backgrounds")
+	// A hard link into a symlinked folder would tie the theme to files that
+	// someone else can write.
+	link := !isSymlink(existing) && !isSymlink(sourceBackgrounds)
 	entries, err := os.ReadDir(sourceBackgrounds)
 	if err == nil {
 		targetBackgrounds := filepath.Join(staging, "backgrounds")
@@ -541,7 +666,10 @@ func preserveThemeMedia(existing, staging string, preserveFiles bool) error {
 			source := filepath.Join(sourceBackgrounds, entry.Name())
 			target := filepath.Join(targetBackgrounds, entry.Name())
 			if entry.IsDir() {
-				if err := copyBackgroundDir(source, target); err != nil {
+				if isAether && stagedOnlyDirs[entry.Name()] {
+					continue
+				}
+				if err := copyBackgroundDir(source, target, link); err != nil {
 					return fmt.Errorf("preserve background directory %q: %w", entry.Name(), err)
 				}
 				continue
@@ -549,7 +677,7 @@ func preserveThemeMedia(existing, staging string, preserveFiles bool) error {
 			if !preserveFiles {
 				continue
 			}
-			if err := platform.CopyFile(source, target); err != nil {
+			if err := preserveFile(source, target, link); err != nil {
 				return fmt.Errorf("preserve Omarchy background %q: %w", entry.Name(), err)
 			}
 		}
@@ -565,7 +693,7 @@ func preserveThemeMedia(existing, staging string, preserveFiles bool) error {
 		if _, err := os.Stat(source); err != nil {
 			continue
 		}
-		if err := platform.CopyFile(source, filepath.Join(staging, name)); err != nil {
+		if err := preserveFile(source, filepath.Join(staging, name), link); err != nil {
 			return fmt.Errorf("preserve Omarchy preview: %w", err)
 		}
 		break
@@ -573,7 +701,21 @@ func preserveThemeMedia(existing, staging string, preserveFiles bool) error {
 	return nil
 }
 
-func copyBackgroundDir(source, target string) error {
+// preserveFile hard links a regular file where it can, and copies what a
+// symlink points to, as the top of backgrounds/ always has.
+func preserveFile(source, target string, link bool) error {
+	if link && !isSymlink(source) && os.Link(source, target) == nil {
+		return nil
+	}
+	return platform.CopyFile(source, target)
+}
+
+func isSymlink(path string) bool {
+	info, err := os.Lstat(path)
+	return err == nil && info.Mode()&os.ModeSymlink != 0
+}
+
+func copyBackgroundDir(source, target string, link bool) error {
 	info, err := os.Lstat(source)
 	if err != nil {
 		return err
@@ -592,17 +734,9 @@ func copyBackgroundDir(source, target string) error {
 		src, dst := filepath.Join(source, entry.Name()), filepath.Join(target, entry.Name())
 		switch {
 		case entry.IsDir():
-			err = copyBackgroundDir(src, dst)
-		case entry.Type()&os.ModeSymlink != 0:
-			var link string
-			link, err = os.Readlink(src)
-			if err == nil {
-				err = os.Symlink(link, dst)
-			}
-		case entry.Type().IsRegular():
-			err = platform.CopyFile(src, dst)
+			err = copyBackgroundDir(src, dst, link)
 		default:
-			err = fmt.Errorf("cannot preserve non-regular background entry: %s", src)
+			err = linkOrCopy(src, dst, link)
 		}
 		if err != nil {
 			return err

@@ -100,7 +100,7 @@ func runHandleURL(args []string, templatesFS embed.FS) int {
 			fmt.Fprintf(os.Stderr, "Error: download colors: %v\n", err)
 			return 1
 		}
-		if _, err := blueprint.ImportColorsToml(p); err != nil {
+		if _, err := blueprint.ImportColorsTomlMode(p, imp.Mode); err != nil {
 			_ = os.Remove(p)
 			fmt.Fprintf(os.Stderr, "Error: invalid colors: %v\n", err)
 			return 1
@@ -174,16 +174,23 @@ func runSilentURLApply(imp *pending.Import, templatesFS embed.FS) int {
 	}
 
 	writer := theme.NewWriter(templatesFS, "templates")
+	name := applyThemeName
 	if imp.OmarchyThemeName != "" {
-		if err := writer.InstallOmarchyTheme(state, theme.DefaultApplySettings(), imp.OmarchyThemeName); err != nil {
+		name = imp.OmarchyThemeName
+	}
+	printPlanNotices(state, ApplySettings(state.Source), name, false)
+	if imp.OmarchyThemeName != "" {
+		result, err := writer.InstallOmarchyTheme(state, ApplySettings(state.Source), imp.OmarchyThemeName)
+		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error: install Omarchy theme: %v\n", err)
 			return 1
 		}
+		printLines(ResultNotices(result))
 		fmt.Printf("Installed and activated Omarchy theme %q\n", imp.OmarchyThemeName)
 		return 0
 	}
 
-	result, err := writer.ApplyTheme(state, theme.DefaultApplySettings())
+	result, err := writer.ApplyTheme(state, ApplySettings(state.Source))
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: apply theme: %v\n", err)
 		return 1
@@ -192,6 +199,7 @@ func runSilentURLApply(imp *pending.Import, templatesFS embed.FS) int {
 		fmt.Fprintln(os.Stderr, "Error: apply returned failure")
 		return 1
 	}
+	printLines(ResultNotices(result))
 	fmt.Println("Theme applied successfully")
 	return 0
 }
@@ -203,7 +211,7 @@ func buildURLImportState(imp *pending.Import) (*theme.ThemeState, error) {
 	case imp.ExternalTheme != "":
 		bp, err = blueprint.ImportJSON(imp.ExternalTheme)
 	case imp.ColorsToml != "":
-		bp, err = blueprint.ImportColorsToml(imp.ColorsToml)
+		bp, err = blueprint.ImportColorsTomlMode(imp.ColorsToml, imp.Mode)
 	default:
 		bp, err = blueprint.ImportCurrentColorsToml()
 	}
@@ -211,7 +219,20 @@ func buildURLImportState(imp *pending.Import) (*theme.ThemeState, error) {
 		return nil, err
 	}
 
+	// mode= picks a palette of a blueprint that has both.
+	bp.ShowMode(imp.Mode)
+	printColorsOnly(bp)
+	// An external_theme can hold a theme.toml and a second palette.
+	printBlueprintNotices(bp)
+
 	state := theme.NewThemeState()
+	state.Source, state.OtherMode, state.Look = bp.Source, bp.OtherMode, bp.Look
+	if other := state.OtherMode; other != nil {
+		// A link must not pick local files for the theme.
+		copied := *other
+		copied.WallpaperPath, copied.WallpaperBlur, copied.AdditionalImages = "", false, nil
+		state.OtherMode = &copied
+	}
 	state.WallpaperPath = imp.Wallpaper
 	state.WallpaperBlur = bp.Palette.WallpaperBlur && imp.Wallpaper != ""
 	for key, value := range bp.Palette.ExtendedColors {

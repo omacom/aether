@@ -3,12 +3,18 @@ package blueprint
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
+
+	"aether/internal/omarchy"
+	"aether/internal/theme"
 )
 
 func TestImportJSONRemovesLegacyGTKState(t *testing.T) {
@@ -500,5 +506,145 @@ func TestParseBase16ReadsLightOrDark(t *testing.T) {
 				t.Fatalf("background = %q, want six digits", got)
 			}
 		})
+	}
+}
+
+const importThemeToml = `[theme]
+mode = "dark"
+
+[dark.colors]
+background = "#101010"
+foreground = "#eeeeee"
+red = "#aa0000"
+
+[light.colors]
+background = "#fafafa"
+foreground = "#111111"
+red = "#bb0000"
+`
+
+func writeImportFile(t *testing.T, path, content string) string {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestImportThemeTomlByContent(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	path := writeImportFile(t, filepath.Join(t.TempDir(), "download"), importThemeToml)
+	for mode, want := range map[string][2]string{
+		"":                {"#101010", "#aa0000"},
+		omarchy.ModeLight: {"#fafafa", "#bb0000"},
+	} {
+		bp, err := ImportColorsTomlMode(path, mode)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bp.FromThemeToml || bp.Palette.Colors[0] != want[0] || bp.Palette.Colors[1] != want[1] {
+			t.Errorf("mode %q: %+v", mode, bp.Palette)
+		}
+		if bp.Source != nil || bp.OtherMode != nil || bp.Look != nil {
+			t.Errorf("mode %q took more than colors", mode)
+		}
+	}
+
+	damaged := writeImportFile(t, filepath.Join(t.TempDir(), "theme.toml"), "[colors]\nbackground = \n")
+	var problem *omarchy.ThemeFileError
+	if _, err := ImportColorsToml(damaged); !errors.As(err, &problem) {
+		t.Errorf("damaged theme.toml: %v", err)
+	}
+}
+
+func TestImportCurrentColorsUsesFallbacksForThemeToml(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	current := omarchy.CurrentThemeColorsPath()
+	writeImportFile(t, current, "mode = \"light\"\nbackground = \"#fafafa\"\nforeground = \"#111111\"\nred = \"#800000\"\n")
+	writeImportFile(t, filepath.Join(filepath.Dir(current), "theme.toml"), "[colors]\n")
+
+	bp, err := ImportCurrentColorsToml()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bp.Palette.LightMode || bp.Palette.Colors[9] != "#993333" || bp.Palette.Colors[2] != "#111111" {
+		t.Errorf("palette = %+v", bp.Palette)
+	}
+}
+
+func TestLoadCleansUntrustedThemeData(t *testing.T) {
+	sixteen := func(c string) string { return `["` + strings.Repeat(c+`","`, 15) + c + `"]` }
+	data := `{"name":"x","palette":{"colors":` + sixteen("#101010") + `,"wallpaper":"/gone/a.png"},
+	 "source":{"toml":"[colors]\nbackground = \"#101010\"\nforeground = \"#eeeeee\"\n[neovim]\nplugin = \"a/b\"\ncolorscheme = \"c\"\n[windows.frame]\nimage = \"f.png\"\n",
+	   "dirs":["/etc"],"trusted":true,"files":["cursors/left_ptr"],"leftOut":[]},
+	 "otherMode":{"lightMode":true,"palette":` + sixteen("#fff") + `,"wallpaperPath":"/gone/b.png"},
+	 "look":{"both":{"hyprland.gaps_in":{"value":8,"state":"ok"},"hyprland.rounding":{"value":999,"state":"ok"},
+	   "hyprland.active_border":{"value":"red 45deg","state":"ok"},"exec":{"value":"rm","state":"ok"}},
+	   "dark":{"terminal.opacity":{"value":"1","state":"ok"}},"light":{"hyprland.gaps_out":{"value":[1,2,3,4],"state":"ok"}}}}`
+	var bp Blueprint
+	if err := json.Unmarshal([]byte(data), &bp); err != nil {
+		t.Fatal(err)
+	}
+	if bp.Source.Trusted || len(bp.Source.Dirs) != 0 || strings.Contains(bp.Source.Toml, "neovim") || !slices.Equal(bp.Source.LeftOut, []string{"neovim"}) {
+		t.Errorf("source = %+v", bp.Source)
+	}
+	if want := []string{"exec", "hyprland.rounding", "dark.terminal.opacity"}; !slices.Equal(bp.LookLeftOut, want) {
+		t.Errorf("look left out = %v, want %v", bp.LookLeftOut, want)
+	}
+	if bp.Look.Both["hyprland.gaps_in"].Value != 8 || !reflect.DeepEqual(bp.Look.Light["hyprland.gaps_out"].Value, []int{1, 2, 3, 4}) || len(bp.Look.Both) != 2 {
+		t.Errorf("look = %+v", bp.Look)
+	}
+	if bp.OtherMode.Palette[0] != "#ffffff" {
+		t.Errorf("other palette = %v", bp.OtherMode.Palette)
+	}
+	details := bp.ThemeDetails()
+	if !details.HasFrame || !slices.Contains(details.KeptSections, "windows") {
+		t.Errorf("details = %+v", details)
+	}
+	if want := []string{"/gone/a.png", "/gone/b.png", "cursors/left_ptr"}; !slices.Equal(bp.MissingFiles(), want) {
+		t.Errorf("missing = %v", bp.MissingFiles())
+	}
+
+	bp.ShowMode(omarchy.ModeLight)
+	if !bp.Palette.LightMode || bp.Palette.Wallpaper != "/gone/b.png" || bp.OtherMode.WallpaperPath != "/gone/a.png" || bp.OtherMode.LightMode {
+		t.Errorf("after ShowMode: %+v / %+v", bp.Palette, bp.OtherMode)
+	}
+
+	damaged := strings.Replace(data, `[colors]\nbackground`, `[colors\nbackground`, 1)
+	if err := json.Unmarshal([]byte(damaged), &bp); err != nil {
+		t.Fatal(err)
+	}
+	if bp.Source != nil || !bp.SourceDamaged {
+		t.Errorf("damaged source = %+v", bp.Source)
+	}
+}
+
+func TestSaveAndLoadThemeData(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	colors := make([]string, 16)
+	for i := range colors {
+		colors[i] = "#202020"
+	}
+	svc := NewService()
+	err := svc.Save("two", Blueprint{
+		Palette:   PaletteData{Colors: colors},
+		Source:    &theme.ThemeSource{Toml: importThemeToml},
+		OtherMode: &theme.ModeState{LightMode: true, Palette: colors},
+		Look: &omarchy.LookSettings{Both: map[string]omarchy.LookValue{
+			omarchy.LookTermOpacity: {Value: 0.9, State: omarchy.LookOK},
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	bp, err := svc.FindByName("two")
+	if err != nil || bp == nil {
+		t.Fatal(err)
+	}
+	if bp.Source.Toml != importThemeToml || !bp.OtherMode.LightMode || bp.Look.Both[omarchy.LookTermOpacity].Value != 0.9 {
+		t.Errorf("loaded = %+v %+v %+v", bp.Source, bp.OtherMode, bp.Look)
 	}
 }

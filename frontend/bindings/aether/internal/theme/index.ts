@@ -3,6 +3,12 @@
 
 export type {
     ApplyResult,
+    DocumentWallpaper,
+    ModePalette,
+    ModeState,
+    OutputPlan,
     Settings,
-    StateSnapshot
+    SourcePalette,
+    ThemeDocument,
+    ThemeSource
 } from "./models.js";

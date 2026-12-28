@@ -107,6 +107,7 @@ func runGenerate(args []string, templatesFS embed.FS) int {
 
 	if noApply {
 		fmt.Println("Generating theme files...")
+		printPlanNotices(state, settings, "", true)
 		if err := writer.GenerateOnly(state, settings, outputPath); err != nil {
 			fmt.Fprintf(os.Stderr, "Error: Failed to generate theme: %v\n", err)
 			return 1
@@ -114,6 +115,7 @@ func runGenerate(args []string, templatesFS embed.FS) int {
 		fmt.Println("Theme files generated successfully")
 	} else {
 		fmt.Println("Applying theme...")
+		printPlanNotices(state, settings, applyThemeName, false)
 		result, err := writer.ApplyTheme(state, settings)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error: Failed to apply theme: %v\n", err)
@@ -122,6 +124,7 @@ func runGenerate(args []string, templatesFS embed.FS) int {
 		if result.Success {
 			fmt.Println("Theme applied successfully")
 		}
+		printLines(ResultNotices(result))
 	}
 
 	return 0

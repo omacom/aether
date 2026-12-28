@@ -2,6 +2,8 @@ package theme
 
 import (
 	"testing"
+
+	"aether/internal/omarchy"
 )
 
 // Both import paths (CLI runImportColorsToml and the GUI stageImportIntoState)
@@ -68,5 +70,28 @@ func TestSetPaletteDefaultExtendedColors(t *testing.T) {
 	}
 	if s.ColorRoles.SelectionBackground != pal[7] {
 		t.Errorf("SelectionBackground = %q, want palette[7] %q", s.ColorRoles.SelectionBackground, pal[7])
+	}
+}
+
+func TestHistoryCopiesThemeTomlFields(t *testing.T) {
+	state := *NewThemeState()
+	state.Source = &ThemeSource{Files: []string{"a"}}
+	state.OtherMode = &ModeState{ExtendedColors: map[string]string{"accent": "#000000"}}
+	state.Look = &omarchy.LookSettings{Both: map[string]omarchy.LookValue{
+		omarchy.LookGapsOut: {Value: []any{1.0}},
+	}}
+	history := NewHistoryManager()
+	history.Push(state)
+	state.Source.Files[0] = "b"
+	state.OtherMode.ExtendedColors["accent"] = "#ffffff"
+	state.Look.Both[omarchy.LookGapsOut].Value.([]any)[0] = 2.0
+
+	got, _ := history.Undo(state)
+	if got.Source.Files[0] != "a" || got.OtherMode.ExtendedColors["accent"] != "#000000" ||
+		got.Look.Both[omarchy.LookGapsOut].Value.([]any)[0] != 1.0 {
+		t.Errorf("history shares theme.toml fields with the live state: %+v %+v %+v", got.Source, got.OtherMode, got.Look)
+	}
+	if got.Look.Light != nil {
+		t.Errorf("Light = %v, want nil", got.Look.Light)
 	}
 }

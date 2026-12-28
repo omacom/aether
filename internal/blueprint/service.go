@@ -234,5 +234,15 @@ func (s *Service) loadFromFile(path, filename string) (Blueprint, error) {
 		return Blueprint{}, err
 	}
 
+	bp.RestoreSource()
 	return bp, nil
+}
+
+// LoadFile reads one blueprint of the Library, as LoadAll does.
+func (s *Service) LoadFile(filename string) (*Blueprint, error) {
+	bp, err := s.loadFromFile(filepath.Join(s.dir, filepath.Base(filename)), filepath.Base(filename))
+	if err != nil {
+		return nil, err
+	}
+	return &bp, nil
 }

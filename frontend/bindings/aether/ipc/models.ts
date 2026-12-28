@@ -79,4 +79,9 @@ export interface Response {
     "mode"?: string;
     "wallpaper"?: string;
     "data"?: json$0.RawMessage;
+
+    /**
+     * Notices say what a write ignored or left out, for the person who ran it.
+     */
+    "notices"?: string[] | null;
 }

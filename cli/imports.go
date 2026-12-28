@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"aether/internal/blueprint"
+	"aether/internal/omarchy"
 	"aether/internal/theme"
 	"aether/internal/wallpaper"
 )
@@ -55,7 +56,13 @@ func applyImportedTheme(templatesFS embed.FS, bp *blueprint.Blueprint, palette [
 		state.NativeColors[k] = v
 	}
 	state.SetPalette(palette)
-	return writer.ApplyTheme(state, theme.DefaultApplySettings())
+	settings := theme.DefaultApplySettings()
+	printPlanNotices(state, settings, applyThemeName, false)
+	result, err := writer.ApplyTheme(state, settings)
+	if err == nil {
+		printLines(ResultNotices(result))
+	}
+	return result, err
 }
 
 func runImportBlueprint(args []string, templatesFS embed.FS) int {
@@ -99,6 +106,11 @@ func runImportBlueprint(args []string, templatesFS embed.FS) int {
 
 	fmt.Printf("Imported blueprint: %s\n", bp.Name)
 	fmt.Printf("  Saved to: %s\n", path)
+	// An apply reads the saved copy, which no longer has what was left out.
+	printBlueprintNotices(bp)
+	if bp.Source != nil && len(bp.Source.LeftOut) > 0 {
+		fmt.Fprintf(os.Stderr, "Left out of theme.toml: %s.\n", plainNames(bp.Source.LeftOut))
+	}
 
 	if autoApply {
 		fmt.Println("Applying imported blueprint...")
@@ -180,9 +192,13 @@ func runImportColorsToml(args []string, templatesFS embed.FS) int {
 	source := args[0]
 	var bp *blueprint.Blueprint
 	var err error
+	mode := ""
+	if lightMode {
+		mode = omarchy.ModeLight
+	}
 	if isURL(source) {
 		fmt.Printf("Downloading colors.toml from: %s\n", source)
-		bp, err = blueprint.ImportColorsTomlFromURL(source)
+		bp, err = blueprint.ImportColorsTomlFromURL(source, mode)
 	} else {
 		filePath := expandHome(source)
 		if _, statErr := os.Stat(filePath); os.IsNotExist(statErr) {
@@ -190,7 +206,7 @@ func runImportColorsToml(args []string, templatesFS embed.FS) int {
 			return 1
 		}
 		fmt.Printf("Importing colors.toml from: %s\n", filePath)
-		bp, err = blueprint.ImportColorsToml(filePath)
+		bp, err = blueprint.ImportColorsTomlMode(filePath, mode)
 	}
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
@@ -198,6 +214,7 @@ func runImportColorsToml(args []string, templatesFS embed.FS) int {
 	}
 
 	fmt.Printf("Parsed %d colors\n", len(bp.Palette.Colors))
+	printColorsOnly(bp)
 
 	var palette [16]string
 	for i := 0; i < 16 && i < len(bp.Palette.Colors); i++ {

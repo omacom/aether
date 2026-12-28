@@ -47,6 +47,14 @@ import * as ipc$0 from "./ipc/models.js";
 import * as $models from "./models.js";
 
 /**
+ * AddPalette returns the other mode of the palette on screen. It changes
+ * nothing.
+ */
+export function AddPalette(req: $models.ApplyThemeRequest): $CancellablePromise<theme$0.ModeState | null> {
+    return $Call.ByID(3775866619, req);
+}
+
+/**
  * AdjustPaletteColors applies the adjustment pipeline to all palette colors.
  * Uses []string (slice) instead of [16]string for Wails JSON compatibility.
  */
@@ -161,7 +169,7 @@ export function ComputeVariables(paletteSlice: string[] | null, extendedColors: 
  * ConfirmExternalImport stages the pending assets, then applies them or installs
  * the requested named Omarchy theme. Used by the confirmation dialog.
  */
-export function ConfirmExternalImport(expectedSourceURL: string): $CancellablePromise<void> {
+export function ConfirmExternalImport(expectedSourceURL: string): $CancellablePromise<theme$0.ApplyResult | null> {
     return $Call.ByID(379332305, expectedSourceURL);
 }
 
@@ -201,7 +209,7 @@ export function ExportFavorites(req: $models.ExportFavoritesRequest): $Cancellab
 /**
  * ExportTheme exports the current theme to a user-chosen directory.
  */
-export function ExportTheme(req: $models.ExportThemeRequest): $CancellablePromise<string> {
+export function ExportTheme(req: $models.ExportThemeRequest): $CancellablePromise<theme$0.ApplyResult | null> {
     return $Call.ByID(3294236452, req);
 }
 
@@ -269,7 +277,7 @@ export function GetGitHubThumbnail(rawURL: string): $CancellablePromise<githubso
  * GetInitialState returns the current theme state snapshot. Frontend
  * pulls this on mount so stores pick up backend-seeded defaults.
  */
-export function GetInitialState(): $CancellablePromise<theme$0.StateSnapshot> {
+export function GetInitialState(): $CancellablePromise<$models.InitialState> {
     return $Call.ByID(2822137102);
 }
 
@@ -456,6 +464,14 @@ export function LoadOmarchyThemes(): $CancellablePromise<omarchy$0.Theme[] | nul
 }
 
 /**
+ * LoadThemeForEditing reads the Library theme called name, both palettes
+ * included. It writes nothing.
+ */
+export function LoadThemeForEditing(name: string): $CancellablePromise<theme$0.ThemeDocument | null> {
+    return $Call.ByID(1617367527, name);
+}
+
+/**
  * OpenContainingFolder shows the folder of a file in the file manager. The
  * Wails runtime cannot do this, because Browser.OpenURL refuses file:// links.
  */
@@ -480,6 +496,14 @@ export function OpenExternalImportInEditor(expectedSourceURL: string): $Cancella
  */
 export function OpenFileDialog(): $CancellablePromise<string> {
     return $Call.ByID(4196526771);
+}
+
+/**
+ * PlanThemeOutput says what a save, apply or export of the request writes. It
+ * writes nothing.
+ */
+export function PlanThemeOutput(req: $models.PlanThemeOutputRequest): $CancellablePromise<theme$0.OutputPlan> {
+    return $Call.ByID(111997318, req);
 }
 
 /**

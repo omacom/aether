@@ -56,6 +56,7 @@ func ImportFromURL(url string) (*Blueprint, error) {
 	if bp.Name == "" {
 		bp.Name = extractNameFromURL(url)
 	}
+	bp.DropLocalFiles()
 	bp.Timestamp = time.Now().UnixMilli()
 	if err := validateBlueprint(&bp); err != nil {
 		return nil, fmt.Errorf("validate blueprint: %w", err)
@@ -193,13 +194,13 @@ func isLightScheme(variant, background string) bool {
 }
 
 // ImportColorsTomlFromURL downloads a colors.toml file into the web-import
-// cache and parses it into a blueprint.
-func ImportColorsTomlFromURL(url string) (*Blueprint, error) {
+// cache and parses it into a blueprint. See ImportColorsTomlMode for mode.
+func ImportColorsTomlFromURL(url, mode string) (*Blueprint, error) {
 	path, err := wallpaper.DownloadToCache(url, wallpaper.MaxDocumentBytes)
 	if err != nil {
 		return nil, fmt.Errorf("download: %w", err)
 	}
-	bp, err := ImportColorsToml(path)
+	bp, err := ImportColorsTomlMode(path, mode)
 	if err != nil {
 		return nil, err
 	}
@@ -212,18 +213,46 @@ func ImportColorsTomlFromURL(url string) (*Blueprint, error) {
 // ImportCurrentColorsToml loads the active Omarchy palette. It reads no other
 // file.
 func ImportCurrentColorsToml() (*Blueprint, error) {
-	bp, err := ImportColorsToml(omarchy.CurrentThemeColorsPath())
+	path := omarchy.CurrentThemeColorsPath()
+	var bp *Blueprint
+	var err error
+	// Omarchy writes only the keys a theme.toml has.
+	if _, statErr := os.Stat(filepath.Join(filepath.Dir(path), "theme.toml")); statErr == nil {
+		bp, err = importResolvedColors(path)
+	} else {
+		bp, err = ImportColorsToml(path)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("load active Omarchy palette: %w", err)
 	}
 	return bp, nil
 }
 
-// ImportColorsToml parses a colors.toml file into a blueprint.
-func ImportColorsToml(filePath string) (*Blueprint, error) {
+func importResolvedColors(filePath string) (*Blueprint, error) {
 	data, err := os.ReadFile(filePath)
 	if err != nil {
 		return nil, fmt.Errorf("read file: %w", err)
+	}
+	_, _, _, mode := omarchy.ParseColorsToml(string(data))
+	return paletteBlueprint(filePath, mode, omarchy.PaletteFromColorsToml(string(data)))
+}
+
+// ImportColorsToml parses a colors.toml or theme.toml file into a blueprint. A
+// theme.toml gives the palette of the mode Omarchy would show.
+func ImportColorsToml(filePath string) (*Blueprint, error) {
+	return ImportColorsTomlMode(filePath, "")
+}
+
+// ImportColorsTomlMode is ImportColorsToml with the mode to load from a
+// theme.toml: omarchy.ModeLight, omarchy.ModeDark or "" for the shown one. A
+// mode the theme lacks gives the shown one. A colors.toml has one palette.
+func ImportColorsTomlMode(filePath, mode string) (*Blueprint, error) {
+	data, err := os.ReadFile(filePath)
+	if err != nil {
+		return nil, fmt.Errorf("read file: %w", err)
+	}
+	if omarchy.IsThemeFile(string(data)) {
+		return importThemeFile(filePath, string(data), mode)
 	}
 
 	colors, bg, fg, parsedMode, extended := omarchy.ParseColorsTomlFull(string(data))
@@ -279,6 +308,55 @@ func ImportColorsToml(filePath string) (*Blueprint, error) {
 		return nil, fmt.Errorf("validate colors.toml: %w", err)
 	}
 
+	return bp, nil
+}
+
+// importThemeFile takes one mode's colors from a theme.toml, and nothing else.
+func importThemeFile(filePath, text, mode string) (*Blueprint, error) {
+	if mode == "" {
+		mode = omarchy.ChosenThemeMode()
+	}
+	file, err := omarchy.ParseThemeFile(text, mode)
+	if err != nil {
+		return nil, fmt.Errorf("parse theme.toml: %w", err)
+	}
+	bp, err := paletteBlueprint(filePath, file.Mode, file.Palettes[file.Mode])
+	if err != nil {
+		return nil, err
+	}
+	bp.FromThemeToml = true
+	return bp, nil
+}
+
+// paletteBlueprint holds a palette as Omarchy resolved it. A hue the theme
+// leaves out takes the foreground, so that the palette is complete.
+func paletteBlueprint(filePath, mode string, palette omarchy.ThemePalette) (*Blueprint, error) {
+	colors := palette.Colors
+	if colors[0] == "" || colors[7] == "" {
+		return nil, fmt.Errorf("no background and foreground color found")
+	}
+	for i := range colors {
+		if colors[i] == "" {
+			colors[i] = colors[7]
+			if i == 8 {
+				colors[i] = colors[0]
+			}
+		}
+	}
+	bp := &Blueprint{
+		Name: strings.TrimSuffix(filepath.Base(filePath), filepath.Ext(filePath)),
+		Palette: PaletteData{
+			Colors:         colors[:],
+			ExtendedColors: palette.Extended,
+			NativeColors:   palette.Native,
+			LightMode:      mode == omarchy.ModeLight,
+			Mode:           mode,
+		},
+		Timestamp: time.Now().UnixMilli(),
+	}
+	if err := validateBlueprint(bp); err != nil {
+		return nil, fmt.Errorf("validate colors: %w", err)
+	}
 	return bp, nil
 }
 

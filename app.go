@@ -8,15 +8,18 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
+	"aether/cli"
 	"aether/internal/base16"
 	"aether/internal/batch"
 	"aether/internal/blueprint"
@@ -80,10 +83,16 @@ func (a *App) GetThemeColors() map[string]string {
 	return a.themeWatcher.CurrentColors()
 }
 
+// InitialState is the theme state as the frontend pulls it on mount.
+type InitialState struct {
+	theme.StateSnapshot
+	ThemeFileFields
+}
+
 // GetInitialState returns the current theme state snapshot. Frontend
 // pulls this on mount so stores pick up backend-seeded defaults.
-func (a *App) GetInitialState() theme.StateSnapshot {
-	return a.state.Snapshot()
+func (a *App) GetInitialState() InitialState {
+	return InitialState{a.state.Snapshot(), stateFields(a.state)}
 }
 
 // GetReleaseStatus checks whether currentVersion has a newer GitHub release.
@@ -381,6 +390,7 @@ type SyncStateRequest struct {
 	NativeColors     map[string]string            `json:"nativeColors"`
 	AppOverrides     map[string]map[string]string `json:"appOverrides"`
 	AdditionalImages []string                     `json:"additionalImages"`
+	ThemeFileFields
 }
 
 // SyncState is called (debounced) by the frontend whenever the editor state
@@ -409,6 +419,9 @@ func (a *App) SyncState(req SyncStateRequest) error {
 	if req.AdditionalImages != nil {
 		a.state.AdditionalImages = req.AdditionalImages
 	}
+	// The request is the whole editor, so an absent field means that it has
+	// none.
+	a.state.Source, a.state.OtherMode, a.state.Look = req.Source, req.OtherMode, req.Look
 	return nil
 }
 
@@ -488,30 +501,18 @@ type ApplyThemeRequest struct {
 	NativeColors     map[string]string            `json:"nativeColors"`
 	Settings         theme.Settings               `json:"settings"`
 	AppOverrides     map[string]map[string]string `json:"appOverrides"`
+	ThemeFileFields
 }
 
 // ApplyTheme processes all templates and applies the theme to the system.
 func (a *App) ApplyTheme(req ApplyThemeRequest) (*theme.ApplyResult, error) {
-	palette, roles := buildColorRoles(req.Palette, req.ExtendedColors)
-
-	appOverrides := req.AppOverrides
-	if appOverrides == nil {
-		appOverrides = make(map[string]map[string]string)
+	state := requestState(req)
+	if err := checkWallpapers(state); err != nil {
+		return nil, err
 	}
-
-	state := &theme.ThemeState{
-		Palette:          palette,
-		WallpaperPath:    req.WallpaperPath,
-		WallpaperBlur:    req.WallpaperBlur,
-		LightMode:        req.LightMode,
-		ColorRoles:       roles,
-		ExtendedColors:   req.ExtendedColors,
-		NativeColors:     req.NativeColors,
-		AdditionalImages: req.AdditionalImages,
-		AppOverrides:     appOverrides,
-	}
-
-	return a.writer.ApplyTheme(state, req.Settings)
+	result, err := a.writer.ApplyTheme(state, req.Settings)
+	nameSource(result, req.Source)
+	return result, err
 }
 
 // SaveAndApplyThemeRequest is the payload for saving the current state as a
@@ -528,6 +529,7 @@ type SaveAndApplyThemeRequest struct {
 	NativeColors     map[string]string            `json:"nativeColors"`
 	Settings         theme.Settings               `json:"settings"`
 	AppOverrides     map[string]map[string]string `json:"appOverrides"`
+	ThemeFileFields
 }
 
 // SaveAndApplyTheme writes a reusable named theme folder before applying it.
@@ -542,20 +544,19 @@ func (a *App) SaveAndApplyTheme(req SaveAndApplyThemeRequest) (*theme.ApplyResul
 		}
 	}
 
-	palette, roles := buildColorRoles(req.Palette, req.ExtendedColors)
-	state := &theme.ThemeState{
-		Palette:          palette,
+	state := requestState(ApplyThemeRequest{
+		Palette:          req.Palette,
 		WallpaperPath:    req.WallpaperPath,
 		WallpaperBlur:    req.WallpaperBlur,
 		LightMode:        req.LightMode,
-		ColorRoles:       roles,
+		AdditionalImages: req.AdditionalImages,
 		ExtendedColors:   req.ExtendedColors,
 		NativeColors:     req.NativeColors,
-		AdditionalImages: req.AdditionalImages,
 		AppOverrides:     req.AppOverrides,
-	}
-	if state.AppOverrides == nil {
-		state.AppOverrides = make(map[string]map[string]string)
+		ThemeFileFields:  req.ThemeFileFields,
+	})
+	if err := checkWallpapers(state); err != nil {
+		return nil, err
 	}
 
 	targetDir := filepath.Join(omarchy.UserThemesDir(), name)
@@ -569,7 +570,9 @@ func (a *App) SaveAndApplyTheme(req SaveAndApplyThemeRequest) (*theme.ApplyResul
 	} else if !os.IsNotExist(err) {
 		return nil, fmt.Errorf("check theme folder: %w", err)
 	}
-	return a.writer.SaveAndApplyOmarchyTheme(state, req.Settings, name)
+	result, err := a.writer.SaveAndApplyOmarchyTheme(state, req.Settings, name)
+	nameSource(result, req.Source)
+	return result, err
 }
 
 // ThemeFolderExists checks the Omarchy themes folder for a saved theme.
@@ -645,6 +648,7 @@ func (a *App) ListBlueprints() ([]map[string]interface{}, error) {
 			"adjustments":  bp.Adjustments,
 			"appOverrides": bp.AppOverrides,
 		}
+		addThemeFields(result[i], &bps[i])
 	}
 	return result, nil
 }
@@ -663,6 +667,7 @@ type SaveBlueprintRequest struct {
 	NativeColors     map[string]string            `json:"nativeColors"`
 	AppOverrides     map[string]map[string]string `json:"appOverrides"`
 	Adjustments      map[string]float64           `json:"adjustments"`
+	ThemeFileFields
 }
 
 func (a *App) SaveBlueprint(req SaveBlueprintRequest) error {
@@ -679,6 +684,9 @@ func (a *App) SaveBlueprint(req SaveBlueprintRequest) error {
 		},
 		Adjustments:  req.Adjustments,
 		AppOverrides: req.AppOverrides,
+		Source:       req.Source,
+		OtherMode:    req.OtherMode,
+		Look:         req.Look,
 	}
 	return a.blueprints.Save(req.Name, bp)
 }
@@ -708,16 +716,29 @@ func (a *App) resolveWallpaper(palette blueprint.PaletteData) string {
 
 // LoadBlueprint loads a blueprint by name into the current state.
 func (a *App) LoadBlueprint(name string) error {
+	_, err := a.loadBlueprint(name)
+	return err
+}
+
+// loadBlueprint also returns what to say about the blueprint. The editor gets
+// none of the pictures that are gone.
+func (a *App) loadBlueprint(name string) (ThemeNotices, error) {
 	bp, err := a.blueprints.FindByName(name)
 	if err != nil {
-		return err
+		return ThemeNotices{}, err
 	}
 	if bp == nil {
-		return fmt.Errorf("blueprint %q not found", name)
+		return ThemeNotices{}, fmt.Errorf("blueprint %q not found", name)
 	}
 
 	a.history.Push(*a.state)
+	a.loadBlueprintState(bp)
+	cli.DropGoneImages(a.state)
+	return blueprintNotices(bp), nil
+}
 
+// loadBlueprintState replaces the current theme with the blueprint's.
+func (a *App) loadBlueprintState(bp *blueprint.Blueprint) {
 	var palette [16]string
 	for i := 0; i < 16 && i < len(bp.Palette.Colors); i++ {
 		palette[i] = bp.Palette.Colors[i]
@@ -745,48 +766,42 @@ func (a *App) LoadBlueprint(name string) error {
 	}
 	a.state.Adjustments = a.adjustmentsFromBlueprint(bp)
 	a.state.AppOverrides = a.appOverridesFromBlueprint(bp)
-	return nil
+	a.state.Source, a.state.OtherMode, a.state.Look = bp.Source, bp.OtherMode, bp.Look
 }
 
 // ApplyBlueprint loads a blueprint by name and applies it as the active theme.
 func (a *App) ApplyBlueprint(name string) (*theme.ApplyResult, error) {
+	result, _, err := a.applyBlueprint(name)
+	return result, err
+}
+
+// applyBlueprint also returns what the person who ran it has to know.
+func (a *App) applyBlueprint(name string) (*theme.ApplyResult, []string, error) {
 	bp, err := a.blueprints.FindByName(name)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if bp == nil {
-		return nil, fmt.Errorf("blueprint %q not found", name)
+		return nil, nil, fmt.Errorf("blueprint %q not found", name)
 	}
+	a.loadBlueprintState(bp)
 
-	var palette [16]string
-	for i := 0; i < 16 && i < len(bp.Palette.Colors); i++ {
-		palette[i] = bp.Palette.Colors[i]
+	state := *a.state
+	// A wallpaper that was downloaded again is not gone.
+	gone := slices.DeleteFunc(bp.MissingFiles(), func(path string) bool {
+		return path == bp.Palette.Wallpaper && state.WallpaperPath != ""
+	})
+	if bp.Source != nil || bp.OtherMode != nil {
+		cli.DropGoneImages(&state)
 	}
-
-	if bp.Palette.ExtendedColors != nil {
-		a.state.ExtendedColors = bp.Palette.ExtendedColors
-	} else {
-		a.state.ExtendedColors = map[string]string{}
+	if err := checkWallpapers(&state); err != nil {
+		return nil, nil, err
 	}
-	if bp.Palette.NativeColors != nil {
-		a.state.NativeColors = bp.Palette.NativeColors
-	} else {
-		a.state.NativeColors = map[string]string{}
-	}
-
-	a.state.SetPalette(palette)
-	a.state.WallpaperPath = a.resolveWallpaper(bp.Palette)
-	a.state.WallpaperBlur = bp.Palette.WallpaperBlur
-	a.state.LightMode = bp.Palette.LightMode
-	if bp.Palette.AdditionalImages != nil {
-		a.state.AdditionalImages = bp.Palette.AdditionalImages
-	} else {
-		a.state.AdditionalImages = []string{}
-	}
-	a.state.Adjustments = a.adjustmentsFromBlueprint(bp)
-	a.state.AppOverrides = a.appOverridesFromBlueprint(bp)
-
-	return a.writer.ApplyTheme(a.state, theme.DefaultApplySettings())
+	settings := cli.ApplySettings(state.Source)
+	notices := append(cli.BlueprintNotices(bp), cli.PlanNotices(&state, settings, "aether", false, gone...)...)
+	result, err := a.writer.ApplyTheme(&state, settings)
+	nameSource(result, bp.Source)
+	return result, append(notices, cli.ResultNotices(result)...), err
 }
 
 // BlueprintExists checks whether a save under this name replaces a blueprint.
@@ -1330,99 +1345,102 @@ type ExportThemeRequest struct {
 	NativeColors     map[string]string            `json:"nativeColors"`
 	InstallToOmarchy bool                         `json:"installToOmarchy"`
 	AppOverrides     map[string]map[string]string `json:"appOverrides"`
+	ThemeFileFields
 }
 
 // ExportTheme exports the current theme to a user-chosen directory.
-func (a *App) ExportTheme(req ExportThemeRequest) (string, error) {
+func (a *App) ExportTheme(req ExportThemeRequest) (*theme.ApplyResult, error) {
 	// Sanitize the user-typed name. Omarchy's menu chokes on spaces and
 	// punctuation when selecting an entry, so the directory and symlink
 	// names need to be a slug regardless of installToOmarchy — the
 	// resulting export folder is also more portable that way.
 	slug := omarchy.SlugifyThemeName(req.Name)
 	if slug == "" {
-		return "", fmt.Errorf("theme name must contain letters or digits")
+		return nil, fmt.Errorf("theme name must contain letters or digits")
 	}
 
 	dir, err := a.openDirectoryDialog(application.OpenFileDialogOptions{
 		Title: "Choose Export Directory",
 	})
 	if err != nil || dir == "" {
-		return "", fmt.Errorf("export cancelled")
+		return nil, fmt.Errorf("export cancelled")
 	}
 	return a.exportThemeTo(req, dir)
 }
 
 // exportThemeTo writes the export to dir. It runs no custom app and starts no
 // post-apply.sh script.
-func (a *App) exportThemeTo(req ExportThemeRequest, dir string) (string, error) {
+func (a *App) exportThemeTo(req ExportThemeRequest, dir string) (*theme.ApplyResult, error) {
 	slug := omarchy.SlugifyThemeName(req.Name)
 	if slug == "" {
-		return "", fmt.Errorf("theme name must contain letters or digits")
+		return nil, fmt.Errorf("theme name must contain letters or digits")
 	}
 	linkPath := ""
 	if req.InstallToOmarchy {
 		if omarchy.ThemeExists(slug) {
-			return "", fmt.Errorf("Omarchy theme %q already exists", slug)
+			return nil, fmt.Errorf("Omarchy theme %q already exists", slug)
 		}
 		linkPath = filepath.Join(platform.OmarchyThemesDir(), slug)
 		if _, err := os.Lstat(linkPath); err == nil {
-			return "", fmt.Errorf("Omarchy theme %q already exists", slug)
+			return nil, fmt.Errorf("Omarchy theme %q already exists", slug)
 		} else if !os.IsNotExist(err) {
-			return "", fmt.Errorf("inspect Omarchy theme %q: %w", slug, err)
+			return nil, fmt.Errorf("inspect Omarchy theme %q: %w", slug, err)
 		}
 	}
 
 	// Build theme state from the frontend's current palette
-	palette, roles := buildColorRoles(req.Palette, req.ExtendedColors)
-
-	exportOverrides := req.AppOverrides
-	if exportOverrides == nil {
-		exportOverrides = make(map[string]map[string]string)
-	}
-
-	state := &theme.ThemeState{
-		Palette:          palette,
+	state := requestState(ApplyThemeRequest{
+		Palette:          req.Palette,
 		WallpaperPath:    req.WallpaperPath,
 		WallpaperBlur:    req.WallpaperBlur,
 		LightMode:        req.LightMode,
-		ColorRoles:       roles,
+		AdditionalImages: req.AdditionalImages,
 		ExtendedColors:   req.ExtendedColors,
 		NativeColors:     req.NativeColors,
-		AdditionalImages: req.AdditionalImages,
-		AppOverrides:     exportOverrides,
+		AppOverrides:     req.AppOverrides,
+		ThemeFileFields:  req.ThemeFileFields,
+	})
+	if err := checkWallpapers(state); err != nil {
+		return nil, err
 	}
 
 	// An export holds every app that the bundle can carry.
 	settings := theme.DefaultApplySettings()
 
 	exportDir := filepath.Join(dir, "omarchy-"+slug+"-theme")
-	if err := a.writer.GenerateOmarchyV4Only(state, settings, exportDir); err != nil {
-		return "", fmt.Errorf("export failed: %w", err)
+	result, err := a.writer.ExportOmarchyTheme(state, settings, exportDir)
+	if err != nil {
+		return nil, fmt.Errorf("export failed: %w", err)
 	}
 
 	if req.InstallToOmarchy {
 		if err := platform.EnsureDir(filepath.Dir(linkPath)); err != nil {
-			return "", fmt.Errorf("create Omarchy themes directory: %w", err)
+			return nil, fmt.Errorf("create Omarchy themes directory: %w", err)
 		}
 		if err := os.Symlink(exportDir, linkPath); err != nil {
-			return "", fmt.Errorf("install Omarchy theme: %w", err)
+			return nil, fmt.Errorf("install Omarchy theme: %w", err)
 		}
 		log.Printf("Installed as Omarchy theme: %s -> %s", linkPath, exportDir)
 	}
 
-	return exportDir, nil
+	return result, nil
 }
 
 // ImportResult is returned by ImportFileDialog with the imported colors.
 type ImportResult struct {
-	Colors         []string          `json:"colors"`
-	ExtendedColors map[string]string `json:"extendedColors"`
-	NativeColors   map[string]string `json:"nativeColors"`
-	Name           string            `json:"name"`
-	Path           string            `json:"path"`
-	WallpaperPath  string            `json:"wallpaperPath"`
-	WallpaperBlur  bool              `json:"wallpaperBlur"`
-	LightMode      bool              `json:"lightMode"`
+	Colors           []string          `json:"colors"`
+	ExtendedColors   map[string]string `json:"extendedColors"`
+	NativeColors     map[string]string `json:"nativeColors"`
+	Name             string            `json:"name"`
+	Path             string            `json:"path"`
+	WallpaperPath    string            `json:"wallpaperPath"`
+	WallpaperBlur    bool              `json:"wallpaperBlur"`
+	LightMode        bool              `json:"lightMode"`
+	AdditionalImages []string          `json:"additionalImages,omitempty"`
+	// A blueprint replaces these. A color import leaves them out, as the open
+	// theme keeps its own.
+	ThemeFileFields
+	ThemeNotices
 }
 
 // ImportFileDialog opens a file dialog for importing a theme file.
@@ -1480,7 +1498,7 @@ func (a *App) importFile(path, fileType string) (*ImportResult, error) {
 	case "base16":
 		bp, err = blueprint.ImportBase16(path)
 	case "toml":
-		bp, err = blueprint.ImportColorsToml(path)
+		bp, err = blueprint.ImportColorsTomlMode(path, modeName(a.state.LightMode))
 	case "blueprint":
 		bp, err = blueprint.ImportJSON(path)
 	default:
@@ -1498,6 +1516,14 @@ func (a *App) importFile(path, fileType string) (*ImportResult, error) {
 		return nil, fmt.Errorf("save error: %w", err)
 	}
 
+	fromThemeToml, replaces := bp.FromThemeToml, fileType == "blueprint"
+	if replaces {
+		// The Library copy is read as any later load reads it.
+		if bp, err = a.blueprints.LoadFile(savedPath); err != nil {
+			return nil, fmt.Errorf("load the imported blueprint: %w", err)
+		}
+	}
+
 	var palette [16]string
 	for i := 0; i < 16 && i < len(bp.Palette.Colors); i++ {
 		palette[i] = bp.Palette.Colors[i]
@@ -1506,10 +1532,30 @@ func (a *App) importFile(path, fileType string) (*ImportResult, error) {
 	a.state.ExtendedColors = bp.Palette.ExtendedColors
 	a.state.NativeColors = bp.Palette.NativeColors
 	a.state.SetPalette(palette)
-	a.state.WallpaperPath = a.resolveWallpaper(bp.Palette)
-	a.state.WallpaperBlur = bp.Palette.WallpaperBlur
-	a.state.LightMode = bp.Palette.LightMode
+	wallpaperPath := a.resolveWallpaper(bp.Palette)
+	if replaces || wallpaperPath != "" {
+		a.state.WallpaperPath = wallpaperPath
+		a.state.WallpaperBlur = bp.Palette.WallpaperBlur
+	}
+	var files ThemeFileFields
+	var notices ThemeNotices
+	var additional []string
+	if replaces {
+		notices = blueprintNotices(bp)
+		a.state.Source, a.state.OtherMode, a.state.Look = bp.Source, bp.OtherMode, bp.Look
+		files = stateFields(a.state)
+		if bp.Source != nil || bp.OtherMode != nil {
+			additional = bp.Palette.AdditionalImages
+			a.state.AdditionalImages = additional
+		}
+	}
+	// With two palettes the mode is the palette's place, which a color import
+	// does not move.
+	if replaces || a.state.OtherMode == nil {
+		a.state.LightMode = bp.Palette.LightMode
+	}
 
+	notices.FromThemeToml = fromThemeToml
 	log.Printf("[import] success: %s (%d colors)", bp.Name, len(bp.Palette.Colors))
 	return &ImportResult{
 		Colors:         palette[:],
@@ -1517,9 +1563,13 @@ func (a *App) importFile(path, fileType string) (*ImportResult, error) {
 		NativeColors:   bp.Palette.NativeColors,
 		Name:           bp.Name,
 		Path:           savedPath,
-		WallpaperPath:  a.state.WallpaperPath,
-		WallpaperBlur:  a.state.WallpaperBlur,
+		WallpaperPath:  wallpaperPath,
+		WallpaperBlur:  bp.Palette.WallpaperBlur,
 		LightMode:      a.state.LightMode,
+
+		AdditionalImages: additional,
+		ThemeFileFields:  files,
+		ThemeNotices:     notices,
 	}, nil
 }
 
@@ -1620,6 +1670,10 @@ func (a *App) HandleIPC(req ipc.Request) ipc.Response {
 		if req.LightMode != nil {
 			lightMode = *req.LightMode
 		}
+		// With two palettes, the other mode is the other palette.
+		if other := a.state.OtherMode; other != nil && other.LightMode == lightMode && a.state.LightMode != lightMode {
+			a.showOtherPalette(a.state)
+		}
 		if _, err := a.ExtractColors(req.Path, lightMode, mode); err != nil {
 			return ipc.Response{OK: false, Error: err.Error()}
 		}
@@ -1682,7 +1736,7 @@ func (a *App) HandleIPC(req ipc.Request) ipc.Response {
 		return ipc.Response{OK: true, Mode: req.Mode}
 
 	case "apply":
-		result, err := a.ApplyTheme(ApplyThemeRequest{
+		request := ApplyThemeRequest{
 			Palette:          a.state.Palette[:],
 			WallpaperPath:    a.state.WallpaperPath,
 			WallpaperBlur:    a.state.WallpaperBlur,
@@ -1690,16 +1744,24 @@ func (a *App) HandleIPC(req ipc.Request) ipc.Response {
 			AdditionalImages: a.state.AdditionalImages,
 			ExtendedColors:   a.state.ExtendedColors,
 			NativeColors:     a.state.NativeColors,
-			Settings:         theme.DefaultApplySettings(),
+			Settings:         cli.ApplySettings(a.state.Source),
 			AppOverrides:     a.state.AppOverrides,
-		})
-		if err != nil {
-			return ipc.Response{OK: false, Error: err.Error()}
+			ThemeFileFields:  stateFields(a.state),
 		}
-		return ipc.Response{OK: result.Success}
+		notices := cli.PlanNotices(requestState(request), request.Settings, "aether", false)
+		result, err := a.ApplyTheme(request)
+		if err != nil {
+			return ipc.Response{OK: false, Error: err.Error(), Notices: notices}
+		}
+		return ipc.Response{OK: result.Success, Notices: append(notices, cli.ResultNotices(result)...)}
 
 	case "toggle-light-mode":
-		a.state.LightMode = !a.state.LightMode
+		// A theme with two palettes shows the other one. It swaps no colors.
+		if other := a.state.OtherMode; other != nil && other.LightMode != a.state.LightMode {
+			a.showOtherPalette(a.state)
+		} else {
+			a.state.LightMode = !a.state.LightMode
+		}
 		a.emitIPCStateChanged()
 		lm := a.state.LightMode
 		return ipc.Response{OK: true, LightMode: &lm}
@@ -1708,21 +1770,29 @@ func (a *App) HandleIPC(req ipc.Request) ipc.Response {
 		if req.Name == "" {
 			return ipc.Response{OK: false, Error: "load-blueprint requires a name"}
 		}
-		if err := a.LoadBlueprint(req.Name); err != nil {
+		notices, err := a.loadBlueprint(req.Name)
+		if err != nil {
 			return ipc.Response{OK: false, Error: err.Error()}
 		}
-		a.emitIPCStateChanged()
-		return a.ipcStatus()
+		a.emitThemeReplaced(notices)
+		response := a.ipcStatus()
+		if len(notices.LookLeftOut) > 0 || notices.SourceDamaged {
+			response.Notices = cli.BlueprintNotices(&blueprint.Blueprint{LookLeftOut: notices.LookLeftOut, SourceDamaged: notices.SourceDamaged})
+		}
+		if len(notices.Missing) > 0 {
+			response.Notices = append(response.Notices, cli.GoneNotice(notices.Missing))
+		}
+		return response
 
 	case "apply-blueprint":
 		if req.Name == "" {
 			return ipc.Response{OK: false, Error: "apply-blueprint requires a name"}
 		}
-		result, err := a.ApplyBlueprint(req.Name)
+		result, notices, err := a.applyBlueprint(req.Name)
 		if err != nil {
-			return ipc.Response{OK: false, Error: err.Error()}
+			return ipc.Response{OK: false, Error: err.Error(), Notices: notices}
 		}
-		return ipc.Response{OK: result.Success}
+		return ipc.Response{OK: result.Success, Notices: notices}
 
 	case "list-blueprints":
 		bps, err := a.ListBlueprints()
@@ -1793,11 +1863,34 @@ func (a *App) emitIPCStateChanged() {
 	a.emitEditorChange("")
 }
 
+// emitThemeReplaced tells the frontend that another theme took over, with its
+// source, other palette and settings. The frontend drops the ones it holds when
+// an event has any of the three.
+func (a *App) emitThemeReplaced(notices ThemeNotices) {
+	if a.state.Source != nil {
+		details := (&blueprint.Blueprint{Source: a.state.Source}).ThemeDetails()
+		notices.KeptSections, notices.TerminalBlur, notices.HasFrame = details.KeptSections, details.TerminalBlur, details.HasFrame
+	}
+	fields := stateFields(a.state)
+	// An empty set of settings says "replaced" for a theme with none of them.
+	// With a source it would clear the source's settings.
+	if fields.Source == nil && fields.Look == nil {
+		fields.Look = &omarchy.LookSettings{
+			Both: map[string]omarchy.LookValue{}, Light: map[string]omarchy.LookValue{}, Dark: map[string]omarchy.LookValue{},
+		}
+	}
+	a.emitState("", fields, notices.fields())
+}
+
 func (a *App) emitEditorChange(origin string) {
+	a.emitState(origin, ThemeFileFields{}, nil)
+}
+
+func (a *App) emitState(origin string, files ThemeFileFields, notices map[string]interface{}) {
 	if a.ctx == nil {
 		return
 	}
-	events.Emit("ipc-state-changed", map[string]interface{}{
+	payload := map[string]interface{}{
 		"origin":           origin,
 		"palette":          a.state.Palette[:],
 		"extendedColors":   a.state.ExtendedColors,
@@ -1809,7 +1902,18 @@ func (a *App) emitEditorChange(origin string) {
 		"appOverrides":     a.state.AppOverrides,
 		"additionalImages": a.state.AdditionalImages,
 		"adjustments":      a.state.Adjustments,
-	})
+	}
+	if files.Source != nil {
+		payload["source"] = files.Source
+	}
+	if files.OtherMode != nil {
+		payload["otherMode"] = files.OtherMode
+	}
+	if files.Look != nil {
+		payload["look"] = files.Look
+	}
+	maps.Copy(payload, notices)
+	events.Emit("ipc-state-changed", payload)
 }
 
 func (a *App) buildAdjustments(req ipc.Request) color.Adjustments {

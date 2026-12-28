@@ -42,7 +42,7 @@ func TestInstallOmarchyThemeCreatesAndActivatesNewTheme(t *testing.T) {
 	state.WallpaperPath = wallpaper
 
 	writer := NewWriter(omarchyV4TestTemplates, "testdata/v4")
-	if err := writer.InstallOmarchyTheme(state, Settings{}, "web-theme"); err != nil {
+	if _, err := writer.InstallOmarchyTheme(state, Settings{}, "web-theme"); err != nil {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(activatedPath)
@@ -67,7 +67,7 @@ func TestInstallOmarchyThemeCreatesAndActivatesNewTheme(t *testing.T) {
 		t.Errorf("applied wallpaper = %q; want %q", applied, want)
 	}
 
-	err = writer.InstallOmarchyTheme(state, Settings{}, "web-theme")
+	_, err = writer.InstallOmarchyTheme(state, Settings{}, "web-theme")
 	if err == nil || !strings.Contains(err.Error(), "already exists") {
 		t.Fatalf("second install error = %v; want already-exists error", err)
 	}
@@ -110,7 +110,7 @@ fi
 	state.WallpaperPath = filepath.Join(home, "incoming.png")
 	writeWriterTestFile(t, state.WallpaperPath, "new wallpaper")
 	writer := NewWriter(omarchyV4TestTemplates, "testdata/v4")
-	err := writer.InstallOmarchyTheme(state, Settings{}, "web-theme")
+	_, err := writer.InstallOmarchyTheme(state, Settings{}, "web-theme")
 	if err == nil || !strings.Contains(err.Error(), "activation failed") {
 		t.Fatalf("InstallOmarchyTheme() error = %v, want activation failure", err)
 	}

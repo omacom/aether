@@ -156,6 +156,12 @@ func RunIPC(args []string) int {
 		return 1
 	}
 
+	if !jsonOut {
+		for _, notice := range resp.Notices {
+			fmt.Fprintln(os.Stderr, notice)
+		}
+	}
+
 	if !resp.OK {
 		if jsonOut {
 			return printErrorJSON(resp.Error)

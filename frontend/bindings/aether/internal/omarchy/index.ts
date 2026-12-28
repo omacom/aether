@@ -7,6 +7,9 @@ export {
 
 export type {
     Capabilities,
+    LookSettings,
+    LookValue,
     Support,
-    Theme
+    Theme,
+    ThemeFileError
 } from "./models.js";

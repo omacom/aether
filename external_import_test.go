@@ -17,7 +17,7 @@ func TestStageImportRejectsStaleConfirmation(t *testing.T) {
 	latest := &pending.Import{SourceURL: "aether://apply?wallpaper=https://example.com/new.png"}
 	app.pending.curr = latest
 
-	if _, err := app.stageImportIntoState("aether://apply?wallpaper=https://example.com/old.png"); err == nil {
+	if _, _, err := app.stageImportIntoState("aether://apply?wallpaper=https://example.com/old.png"); err == nil {
 		t.Fatal("stageImportIntoState() accepted a stale confirmation")
 	}
 	if app.pending.curr != latest {
@@ -42,7 +42,7 @@ func TestStageImportReplacesNativeColors(t *testing.T) {
 	app := NewApp()
 	app.state.NativeColors = map[string]string{"stale": "#ffffff"}
 	app.pending.curr = &pending.Import{SourceURL: "aether://test", ColorsToml: colorsPath}
-	if _, err := app.stageImportIntoState("aether://test"); err != nil {
+	if _, _, err := app.stageImportIntoState("aether://test"); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := app.state.NativeColors["stale"]; ok {

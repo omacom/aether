@@ -30,6 +30,9 @@ func validateBlueprint(bp *Blueprint) error {
 	if err := omarchy.ValidateNativeColors(bp.Palette.NativeColors); err != nil {
 		return err
 	}
+	if err := validateOtherMode(bp); err != nil {
+		return err
+	}
 	for app, overrides := range bp.AppOverrides {
 		for key, value := range overrides {
 			if value != "" && !color.IsHexColor(value) {
@@ -43,4 +46,27 @@ func validateBlueprint(bp *Blueprint) error {
 		}
 	}
 	return nil
+}
+
+func validateOtherMode(bp *Blueprint) error {
+	other := bp.OtherMode
+	if other == nil {
+		return nil
+	}
+	if len(other.Palette) != 16 {
+		return fmt.Errorf("other palette has %d colors; want 16", len(other.Palette))
+	}
+	for _, colors := range [][]string{other.Palette, other.BasePalette} {
+		for i, value := range colors {
+			if !color.IsHexColor(value) {
+				return fmt.Errorf("other palette color %d is not a hex color", i)
+			}
+		}
+	}
+	for key, value := range other.ExtendedColors {
+		if value != "" && !color.IsHexColor(value) {
+			return fmt.Errorf("other extended color %q is not a hex color", key)
+		}
+	}
+	return omarchy.ValidateNativeColors(other.NativeColors)
 }

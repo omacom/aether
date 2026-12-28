@@ -32,21 +32,22 @@ func (w *Writer) SaveAndApplyOmarchyTheme(state *ThemeState, settings Settings, 
 
 // InstallOmarchyTheme generates a new named Omarchy theme and activates it.
 // Existing themes are never overwritten by web imports.
-func (w *Writer) InstallOmarchyTheme(state *ThemeState, settings Settings, name string) error {
+func (w *Writer) InstallOmarchyTheme(state *ThemeState, settings Settings, name string) (*ApplyResult, error) {
 	if !ValidOmarchyThemeName(name) {
-		return fmt.Errorf("invalid Omarchy theme name %q", name)
+		return nil, fmt.Errorf("invalid Omarchy theme name %q", name)
 	}
 	name = strings.ToLower(name)
 	if !omarchy.IsInstalled() {
-		return fmt.Errorf("omarchy is not installed")
+		return nil, fmt.Errorf("omarchy is not installed")
 	}
 	if omarchy.ThemeExists(name) {
-		return fmt.Errorf("Omarchy theme %q already exists", name)
+		return nil, fmt.Errorf("Omarchy theme %q already exists", name)
 	}
 
 	targetDir := filepath.Join(omarchy.UserThemesDir(), name)
-	if _, err := w.activateNativeTheme(state, settings, targetDir, name); err != nil {
-		return fmt.Errorf("install Omarchy theme %q: %w", name, err)
+	result, err := w.activateNativeTheme(state, settings, targetDir, name)
+	if err != nil {
+		return nil, fmt.Errorf("install Omarchy theme %q: %w", name, err)
 	}
-	return nil
+	return result, nil
 }

@@ -1264,7 +1264,7 @@ func TestSaveAndInstallRunCustomApp(t *testing.T) {
 	waitForFile(t, filepath.Join(env.tmp, "ran"))
 	os.Remove(filepath.Join(env.tmp, "ran"))
 	os.Remove(filepath.Join(env.tmp, "started"))
-	if err := writer.InstallOmarchyTheme(customAppState(customAppPaletteQ), Settings{}, "web"); err != nil {
+	if _, err := writer.InstallOmarchyTheme(customAppState(customAppPaletteQ), Settings{}, "web"); err != nil {
 		t.Fatal(err)
 	}
 	waitForFile(t, filepath.Join(env.tmp, "ran"))

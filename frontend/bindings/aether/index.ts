@@ -13,6 +13,8 @@ export type {
     ExternalImportPreview,
     ExtractFromImagesResult,
     ImportResult,
+    InitialState,
+    PlanThemeOutputRequest,
     SaveAndApplyThemeRequest,
     SaveBlueprintRequest,
     SyncStateRequest

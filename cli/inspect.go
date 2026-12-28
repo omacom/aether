@@ -4,6 +4,7 @@ import (
 	"embed"
 	"fmt"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -187,6 +188,11 @@ func runCurrentTheme(args []string) int {
 	}
 
 	colors, bg, fg, _ := omarchy.ParseColorsToml(string(data))
+	// Omarchy writes only the keys a theme.toml has; its apps get fallbacks.
+	if _, err := os.Stat(filepath.Join(filepath.Dir(colorsPath), "theme.toml")); err == nil {
+		colors = omarchy.PaletteFromColorsToml(string(data)).Colors
+		bg, fg = colors[0], colors[7]
+	}
 
 	if jsonOut {
 		colorSlice := colors[:]

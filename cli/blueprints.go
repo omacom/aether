@@ -4,6 +4,7 @@ import (
 	"embed"
 	"fmt"
 	"os"
+	"slices"
 	"sort"
 
 	"aether/internal/blueprint"
@@ -138,20 +139,48 @@ func runApplyBlueprint(args []string, templatesFS embed.FS) int {
 		NativeColors:     bp.Palette.NativeColors,
 		AppOverrides:     bp.AppOverrides,
 		AdditionalImages: bp.Palette.AdditionalImages,
+		Source:           bp.Source,
+		OtherMode:        bp.OtherMode,
+		Look:             bp.Look,
 	}
 
-	settings := theme.DefaultApplySettings()
+	settings := ApplySettings(bp.Source)
 	fmt.Printf("Applying blueprint: %s\n", bp.Name)
+	printBlueprintNotices(bp)
+	// A wallpaper that was downloaded again is not gone.
+	gone := slices.DeleteFunc(bp.MissingFiles(), func(path string) bool {
+		return path == bp.Palette.Wallpaper && wallpaperPath != ""
+	})
+	if bp.Source != nil || bp.OtherMode != nil {
+		DropGoneImages(state)
+	}
+	printPlanNotices(state, settings, applyThemeName, false, gone...)
 	result, err := writer.ApplyTheme(state, settings)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: Failed to apply blueprint: %v\n", err)
 		return 1
 	}
 
+	printLines(ResultNotices(result))
 	if result.Success {
 		fmt.Printf("Applied blueprint: %s\n", bp.Name)
 	}
 	return 0
+}
+
+// DropGoneImages applies a blueprint without the pictures that are gone. The
+// caller names them.
+func DropGoneImages(state *theme.ThemeState) {
+	gone := func(path string) bool { return !platform.FileExists(path) }
+	state.AdditionalImages = slices.DeleteFunc(slices.Clone(state.AdditionalImages), gone)
+	if other := state.OtherMode; other != nil {
+		copied := *other
+		copied.AdditionalImages = slices.DeleteFunc(slices.Clone(other.AdditionalImages), gone)
+		if copied.WallpaperPath != "" && gone(copied.WallpaperPath) {
+			copied.WallpaperPath, copied.WallpaperBlur = "", false
+		}
+		state.OtherMode = &copied
+	}
 }
 
 // resolveWallpaperCLI returns a local wallpaper path from palette data. If the

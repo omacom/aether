@@ -1,5 +1,15 @@
 package theme
 
+import (
+	"maps"
+	"slices"
+
+	"aether/internal/omarchy"
+)
+
+// Clone returns a copy that shares nothing with s.
+func (s ThemeState) Clone() ThemeState { return deepCopy(s) }
+
 // HistoryManager manages an undo/redo stack of ThemeState snapshots.
 type HistoryManager struct {
 	undoStack []ThemeState
@@ -102,5 +112,58 @@ func deepCopy(s ThemeState) ThemeState {
 		cp.AppOverrides[app] = m
 	}
 
+	// The theme.toml fields keep nil apart from empty: nil means "as the
+	// source has it".
+	if s.Source != nil {
+		source := *s.Source
+		source.Dirs = slices.Clone(source.Dirs)
+		source.Files = slices.Clone(source.Files)
+		source.LeftOut = slices.Clone(source.LeftOut)
+		source.Baseline = maps.Clone(source.Baseline)
+		for mode, palette := range source.Baseline {
+			source.Baseline[mode] = SourcePalette{
+				Colors:   slices.Clone(palette.Colors),
+				Extended: maps.Clone(palette.Extended),
+				Native:   maps.Clone(palette.Native),
+			}
+		}
+		cp.Source = &source
+	}
+	if s.OtherMode != nil {
+		other := *s.OtherMode
+		other.Palette = slices.Clone(other.Palette)
+		other.BasePalette = slices.Clone(other.BasePalette)
+		other.ExtendedColors = maps.Clone(other.ExtendedColors)
+		other.NativeColors = maps.Clone(other.NativeColors)
+		other.AdditionalImages = slices.Clone(other.AdditionalImages)
+		other.Adjustments = maps.Clone(other.Adjustments)
+		other.LockedColors = slices.Clone(other.LockedColors)
+		cp.OtherMode = &other
+	}
+	if s.Look != nil {
+		cp.Look = &omarchy.LookSettings{
+			Both:  copyLookValues(s.Look.Both),
+			Light: copyLookValues(s.Look.Light),
+			Dark:  copyLookValues(s.Look.Dark),
+		}
+	}
+
+	return cp
+}
+
+// copyLookValues also copies the list values, such as the four gaps_out numbers.
+func copyLookValues(values map[string]omarchy.LookValue) map[string]omarchy.LookValue {
+	cp := maps.Clone(values)
+	for key, value := range cp {
+		switch list := value.Value.(type) {
+		case []any:
+			value.Value = slices.Clone(list)
+		case []int:
+			value.Value = slices.Clone(list)
+		case []int64:
+			value.Value = slices.Clone(list)
+		}
+		cp[key] = value
+	}
 	return cp
 }

@@ -3,7 +3,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import * as template$0 from "../template/models.js";
+import * as omarchy$0 from "../omarchy/models.js";
 
 /**
  * ApplyResult is returned by ApplyTheme with the outcome of theme application.
@@ -12,6 +12,100 @@ export interface ApplyResult {
     "success": boolean;
     "isOmarchy": boolean;
     "themePath": string;
+
+    /**
+     * Source is the theme as it was written, when it has a theme.toml. The
+     * editor's next write starts from it.
+     */
+    "source"?: ThemeSource | null;
+
+    /**
+     * Reason is ReasonCheckFailed when Omarchy did not read the new theme.toml
+     * as written, and the theme got colors.toml alone.
+     */
+    "reason"?: string;
+}
+
+/**
+ * DocumentWallpaper is one wallpaper of a mode.
+ */
+export interface DocumentWallpaper {
+    "path": string;
+
+    /**
+     * both modes have it
+     */
+    "shared": boolean;
+}
+
+/**
+ * ModePalette is one mode of a ThemeDocument.
+ */
+export interface ModePalette {
+    "palette": string[] | null;
+    "extendedColors": { [_ in string]?: string } | null;
+    "nativeColors": { [_ in string]?: string } | null;
+
+    /**
+     * the first is the main one
+     */
+    "wallpapers": DocumentWallpaper[] | null;
+}
+
+/**
+ * ModeState is the palette of the mode that is not on screen.
+ */
+export interface ModeState {
+    "lightMode": boolean;
+    "palette": string[] | null;
+    "basePalette": string[] | null;
+    "extendedColors": { [_ in string]?: string } | null;
+    "nativeColors": { [_ in string]?: string } | null;
+    "wallpaperPath": string;
+    "wallpaperBlur": boolean;
+    "additionalImages": string[] | null;
+
+    /**
+     * Adjustments and LockedColors let a blueprint keep both palettes as they
+     * were (C13).
+     */
+    "adjustments"?: { [_ in string]?: number } | null;
+    "lockedColors"?: number[] | null;
+    "edited": boolean;
+}
+
+/**
+ * OutputPlan says what a save, apply or export writes, and every notice that
+ * comes with it. Lists are empty, not nil.
+ */
+export interface OutputPlan {
+    "format": string;
+    "reason": string;
+
+    /**
+     * app ids
+     */
+    "ignoredPicks": string[] | null;
+
+    /**
+     * clearing look settings would make the picks work (C30)
+     */
+    "lookOnly": boolean;
+
+    /**
+     * look keys, no theme.toml in the output (C31)
+     */
+    "lookLeftOut": string[] | null;
+    "leftOut": string[] | null;
+
+    /**
+     * DroppedPalette is the mode of a second palette that the output cannot
+     * hold, "light" or "dark".
+     */
+    "droppedPalette": string;
+    "missing": string[] | null;
+    "needsNewer": boolean;
+    "updatesFolder": string;
 }
 
 /**
@@ -28,19 +122,76 @@ export interface Settings {
 }
 
 /**
- * StateSnapshot is a JSON-safe representation of ThemeState for sending to
- * the Wails frontend.
+ * SourcePalette is the editor's colors of one mode.
  */
-export interface StateSnapshot {
-    "palette": string[];
-    "wallpaperPath": string;
-    "wallpaperBlur": boolean;
-    "lightMode": boolean;
-    "lockedColors": { [_ in `${number}`]?: boolean } | null;
-    "colorRoles": template$0.ColorRoles;
-    "extendedColors": { [_ in string]?: string } | null;
-    "nativeColors": { [_ in string]?: string } | null;
-    "extractionMode": string;
-    "additionalImages": string[] | null;
-    "appOverrides": { [_ in string]?: { [_ in string]?: string } | null } | null;
+export interface SourcePalette {
+    "colors": string[] | null;
+    "extended": { [_ in string]?: string } | null;
+    "native": { [_ in string]?: string } | null;
+}
+
+/**
+ * ThemeDocument is a theme as the editor loads it. A damaged theme gives a
+ * *omarchy.ThemeFileError instead.
+ */
+export interface ThemeDocument {
+    /**
+     * the editor sends it back on every write
+     */
+    "source"?: ThemeSource | null;
+    "modes": string[] | null;
+    "shownMode": string;
+
+    /**
+     * by mode
+     */
+    "palettes": { [_ in string]?: ModePalette } | null;
+    "look": omarchy$0.LookSettings;
+
+    /**
+     * by mode, see omarchy.ThemeFile
+     */
+    "terminalBlur": { [_ in string]?: boolean } | null;
+    "keptSections": string[] | null;
+    "missing": string[] | null;
+    "hasFrame": boolean;
+}
+
+/**
+ * ThemeSource is the theme that the editor state was loaded from.
+ */
+export interface ThemeSource {
+    /**
+     * Name is the folder name of the theme. A stored source finds its folders
+     * again by it.
+     */
+    "name"?: string;
+
+    /**
+     * already sanitized when untrusted
+     */
+    "toml": string;
+
+    /**
+     * lowest layer first
+     */
+    "dirs": string[] | null;
+    "trusted": boolean;
+
+    /**
+     * manifest, to name missing files
+     */
+    "files": string[] | null;
+    "leftOut": string[] | null;
+
+    /**
+     * C21
+     */
+    "neovimChanged": boolean;
+
+    /**
+     * Baseline is what the editor held, by mode, when Toml was read or written.
+     * A save changes only what differs from it. Nil means the colors of Toml.
+     */
+    "baseline"?: { [_ in string]?: SourcePalette } | null;
 }

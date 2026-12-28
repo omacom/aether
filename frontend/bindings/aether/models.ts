@@ -3,6 +3,12 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as omarchy$0 from "./internal/omarchy/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as template$0 from "./internal/template/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as theme$0 from "./internal/theme/models.js";
 
 /**
@@ -18,6 +24,9 @@ export interface ApplyThemeRequest {
     "nativeColors": { [_ in string]?: string } | null;
     "settings": theme$0.Settings;
     "appOverrides": { [_ in string]?: { [_ in string]?: string } | null } | null;
+    "source"?: theme$0.ThemeSource | null;
+    "otherMode"?: theme$0.ModeState | null;
+    "look"?: omarchy$0.LookSettings | null;
 }
 
 /**
@@ -44,6 +53,9 @@ export interface ExportThemeRequest {
     "nativeColors": { [_ in string]?: string } | null;
     "installToOmarchy": boolean;
     "appOverrides": { [_ in string]?: { [_ in string]?: string } | null } | null;
+    "source"?: theme$0.ThemeSource | null;
+    "otherMode"?: theme$0.ModeState | null;
+    "look"?: omarchy$0.LookSettings | null;
 }
 
 /**
@@ -70,6 +82,11 @@ export interface ExternalImportPreview {
      */
     "edit": boolean;
     "omarchy_theme_name"?: string;
+
+    /**
+     * Plan says what a confirmed import writes, ignores and leaves out.
+     */
+    "plan"?: theme$0.OutputPlan | null;
 }
 
 /**
@@ -92,6 +109,70 @@ export interface ImportResult {
     "wallpaperPath": string;
     "wallpaperBlur": boolean;
     "lightMode": boolean;
+    "additionalImages"?: string[] | null;
+    "source"?: theme$0.ThemeSource | null;
+    "otherMode"?: theme$0.ModeState | null;
+    "look"?: omarchy$0.LookSettings | null;
+
+    /**
+     * pictures and theme files that are gone
+     */
+    "missing"?: string[] | null;
+
+    /**
+     * bad window settings that were dropped
+     */
+    "lookLeftOut"?: string[] | null;
+    "sourceDamaged"?: boolean;
+    "keptSections"?: string[] | null;
+    "terminalBlur"?: { [_ in string]?: boolean } | null;
+    "hasFrame"?: boolean;
+
+    /**
+     * FromThemeToml says that only the colors of a theme.toml were imported.
+     */
+    "fromThemeToml"?: boolean;
+}
+
+/**
+ * InitialState is the theme state as the frontend pulls it on mount.
+ */
+export interface InitialState {
+    "palette": string[];
+    "wallpaperPath": string;
+    "wallpaperBlur": boolean;
+    "lightMode": boolean;
+    "lockedColors": { [_ in `${number}`]?: boolean } | null;
+    "colorRoles": template$0.ColorRoles;
+    "extendedColors": { [_ in string]?: string } | null;
+    "nativeColors": { [_ in string]?: string } | null;
+    "extractionMode": string;
+    "additionalImages": string[] | null;
+    "appOverrides": { [_ in string]?: { [_ in string]?: string } | null } | null;
+    "source"?: theme$0.ThemeSource | null;
+    "otherMode"?: theme$0.ModeState | null;
+    "look"?: omarchy$0.LookSettings | null;
+}
+
+/**
+ * PlanThemeOutputRequest is what would be written, to the theme folder Name or
+ * as an export.
+ */
+export interface PlanThemeOutputRequest {
+    "palette": string[] | null;
+    "wallpaperPath": string;
+    "wallpaperBlur": boolean;
+    "lightMode": boolean;
+    "additionalImages": string[] | null;
+    "extendedColors": { [_ in string]?: string } | null;
+    "nativeColors": { [_ in string]?: string } | null;
+    "settings": theme$0.Settings;
+    "appOverrides": { [_ in string]?: { [_ in string]?: string } | null } | null;
+    "source"?: theme$0.ThemeSource | null;
+    "otherMode"?: theme$0.ModeState | null;
+    "look"?: omarchy$0.LookSettings | null;
+    "name": string;
+    "export": boolean;
 }
 
 /**
@@ -110,6 +191,9 @@ export interface SaveAndApplyThemeRequest {
     "nativeColors": { [_ in string]?: string } | null;
     "settings": theme$0.Settings;
     "appOverrides": { [_ in string]?: { [_ in string]?: string } | null } | null;
+    "source"?: theme$0.ThemeSource | null;
+    "otherMode"?: theme$0.ModeState | null;
+    "look"?: omarchy$0.LookSettings | null;
 }
 
 /**
@@ -128,6 +212,9 @@ export interface SaveBlueprintRequest {
     "nativeColors": { [_ in string]?: string } | null;
     "appOverrides": { [_ in string]?: { [_ in string]?: string } | null } | null;
     "adjustments": { [_ in string]?: number } | null;
+    "source"?: theme$0.ThemeSource | null;
+    "otherMode"?: theme$0.ModeState | null;
+    "look"?: omarchy$0.LookSettings | null;
 }
 
 /**
@@ -143,4 +230,7 @@ export interface SyncStateRequest {
     "nativeColors": { [_ in string]?: string } | null;
     "appOverrides": { [_ in string]?: { [_ in string]?: string } | null } | null;
     "additionalImages": string[] | null;
+    "source"?: theme$0.ThemeSource | null;
+    "otherMode"?: theme$0.ModeState | null;
+    "look"?: omarchy$0.LookSettings | null;
 }

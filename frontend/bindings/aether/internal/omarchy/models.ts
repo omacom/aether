@@ -11,6 +11,42 @@ export interface Capabilities {
     "stateDir": string;
     "currentTheme": string;
     "overrideApps": string[] | null;
+
+    /**
+     * Omarchy reads theme.toml
+     */
+    "themeToml": boolean;
+}
+
+/**
+ * LookSettings holds the look settings by key. An absent key is "not set".
+ */
+export interface LookSettings {
+    "both": { [_ in string]?: LookValue } | null;
+    "light": { [_ in string]?: LookValue } | null;
+    "dark": { [_ in string]?: LookValue } | null;
+}
+
+/**
+ * LookValue is one look setting as the file or the editor has it.
+ * 
+ * Value is a whole number, a number (terminal.opacity), a bool, four whole
+ * numbers (gaps_out) or a gradient string (the borders). A value that came
+ * through JSON holds float64 and []any, so check it against the key before a
+ * write: Omarchy takes 8 and refuses 8.0.
+ */
+export interface LookValue {
+    "value"?: any;
+
+    /**
+     * source text when State is not LookOK
+     */
+    "raw"?: string;
+
+    /**
+     * LookOK, LookRejected or LookLocked
+     */
+    "state": string;
 }
 
 /**
@@ -60,4 +96,29 @@ export interface Theme {
     "canApply": boolean;
     "isCurrentTheme": boolean;
     "isAetherGenerated": boolean;
+    "modes"?: string[] | null;
+    "hasThemeToml"?: boolean;
+
+    /**
+     * damaged theme.toml
+     */
+    "problem"?: ThemeFileError | null;
+
+    /**
+     * ApplyBlockedReason says why CanApply is false, when the UI has a text for it.
+     */
+    "applyBlockedReason"?: string;
+}
+
+/**
+ * ThemeFileError is every refusal the UI must explain. The UI translates it
+ * from the fields; the Go text goes to the log only. Wails sends the fields as
+ * the cause of the failed call, so an App method must return it unwrapped or
+ * the service must unwrap it in MarshalError.
+ */
+export interface ThemeFileError {
+    "code": string;
+    "section"?: string;
+    "key"?: string;
+    "line"?: number;
 }

@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 
 	"aether/internal/color"
+	"aether/internal/omarchy"
+	"aether/internal/theme"
 )
 
 // Blueprint represents a saved theme configuration.
@@ -14,9 +16,25 @@ type Blueprint struct {
 	AppOverrides map[string]map[string]string `json:"appOverrides,omitempty"`
 	Settings     Settings                     `json:"settings,omitempty"`
 	Timestamp    int64                        `json:"timestamp"`
+	// The theme.toml fields of theme.ThemeState. Older blueprints have none.
+	Source    *theme.ThemeSource    `json:"source,omitempty"`
+	OtherMode *theme.ModeState      `json:"otherMode,omitempty"`
+	Look      *omarchy.LookSettings `json:"look,omitempty"`
 	// Metadata (not persisted in the JSON, populated on load)
 	Path     string `json:"-"`
 	Filename string `json:"-"`
+	// FromThemeToml marks a color import that read a theme.toml, so the caller
+	// can say that only its colors came along (C14).
+	FromThemeToml bool `json:"-"`
+	// LookLeftOut names the look settings the load dropped as bad.
+	LookLeftOut []string `json:"-"`
+	// SourceDamaged marks a load that dropped a theme.toml it could not read.
+	SourceDamaged bool `json:"-"`
+	// storedToml is the source's text before the load cleaned it, and gone the
+	// theme files that RestoreSource did not find again.
+	storedToml string
+	gone       []string
+	restored   bool
 }
 
 // UnmarshalJSON removes state for integrations no longer supported by Aether.
@@ -34,9 +52,18 @@ func (b *Blueprint) UnmarshalJSON(data []byte) error {
 		b.Palette.Colors[i] = color.ExpandShortHex(value)
 	}
 	expandColors(b.Palette.ExtendedColors)
+	if other := b.OtherMode; other != nil {
+		for _, colors := range [][]string{other.Palette, other.BasePalette} {
+			for i, value := range colors {
+				colors[i] = color.ExpandShortHex(value)
+			}
+		}
+		expandColors(other.ExtendedColors)
+	}
 	for _, overrides := range b.AppOverrides {
 		expandColors(overrides)
 	}
+	b.cleanThemeData()
 	return nil
 }
 
