@@ -138,23 +138,27 @@ jobs:
             ```
 
             ### Pre-built Binary (x86_64)
+            Aether needs the `gtk4` and `webkitgtk-6.0` libraries to run.
             ```bash
+            sudo pacman -S gtk4 webkitgtk-6.0
             wget https://github.com/omacom/aether/releases/download/${{ github.ref_name }}/aether-linux-amd64
             chmod +x aether-linux-amd64
             sudo mv aether-linux-amd64 /usr/local/bin/aether
             ```
 
             ### Pre-built Binary (aarch64)
+            Aether needs the `gtk4` and `webkitgtk-6.0` libraries to run.
             ```bash
+            sudo pacman -S gtk4 webkitgtk-6.0
             wget https://github.com/omacom/aether/releases/download/${{ github.ref_name }}/aether-linux-arm64
             chmod +x aether-linux-arm64
             sudo mv aether-linux-arm64 /usr/local/bin/aether
             ```
 
             ### Build from Source
-            Requires Go 1.26+, Node.js 22+, `gtk4` and `webkitgtk-6.0`.
+            Requires Go 1.26+, Node.js 22.22.2+ or 24.15+ LTS, `gtk4` and `webkitgtk-6.0`.
             ```bash
-            git clone https://github.com/omacom/aether.git
+            git clone --branch ${{ github.ref_name }} https://github.com/omacom/aether.git
             cd aether
             make build
             ```
