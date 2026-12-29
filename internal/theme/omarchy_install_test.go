@@ -9,7 +9,7 @@ import (
 	"aether/internal/omarchy"
 )
 
-func TestInstallOmarchyThemeCreatesAndActivatesNewTheme(t *testing.T) {
+func TestSaveAndApplyOmarchyThemeCreatesAndActivatesNewTheme(t *testing.T) {
 	home := t.TempDir()
 	binDir := t.TempDir()
 	omarchyDir := t.TempDir()
@@ -42,7 +42,7 @@ func TestInstallOmarchyThemeCreatesAndActivatesNewTheme(t *testing.T) {
 	state.WallpaperPath = wallpaper
 
 	writer := NewWriter(omarchyV4TestTemplates, "testdata/v4")
-	if _, err := writer.InstallOmarchyTheme(state, Settings{}, "web-theme"); err != nil {
+	if _, err := writer.SaveAndApplyOmarchyTheme(state, Settings{}, "web-theme"); err != nil {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(activatedPath)
@@ -66,11 +66,6 @@ func TestInstallOmarchyThemeCreatesAndActivatesNewTheme(t *testing.T) {
 	if string(applied) != want {
 		t.Errorf("applied wallpaper = %q; want %q", applied, want)
 	}
-
-	_, err = writer.InstallOmarchyTheme(state, Settings{}, "web-theme")
-	if err == nil || !strings.Contains(err.Error(), "already exists") {
-		t.Fatalf("second install error = %v; want already-exists error", err)
-	}
 }
 
 func TestValidOmarchyThemeName(t *testing.T) {
@@ -86,7 +81,7 @@ func TestValidOmarchyThemeName(t *testing.T) {
 	}
 }
 
-func TestInstallOmarchyThemeRemovesBundleAfterActivationFailure(t *testing.T) {
+func TestSaveAndApplyOmarchyThemeRemovesBundleAfterActivationFailure(t *testing.T) {
 	home := setupWriterTestEnv(t)
 	logPath := filepath.Join(home, "commands")
 	t.Setenv("AETHER_COMMAND_LOG", logPath)
@@ -110,9 +105,9 @@ fi
 	state.WallpaperPath = filepath.Join(home, "incoming.png")
 	writeWriterTestFile(t, state.WallpaperPath, "new wallpaper")
 	writer := NewWriter(omarchyV4TestTemplates, "testdata/v4")
-	_, err := writer.InstallOmarchyTheme(state, Settings{}, "web-theme")
+	_, err := writer.SaveAndApplyOmarchyTheme(state, Settings{}, "web-theme")
 	if err == nil || !strings.Contains(err.Error(), "activation failed") {
-		t.Fatalf("InstallOmarchyTheme() error = %v, want activation failure", err)
+		t.Fatalf("SaveAndApplyOmarchyTheme() error = %v, want activation failure", err)
 	}
 	target := filepath.Join(omarchy.UserThemesDir(), "web-theme")
 	if _, err := os.Stat(target); !os.IsNotExist(err) {

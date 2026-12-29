@@ -56,7 +56,6 @@ type App struct {
 	batch        *batch.Processor
 	themeWatcher *theme.ThemeWatcher
 	ipcServer    *ipc.Server
-	pending      pendingImportState
 	focusTab     string
 	support      omarchy.Support
 
@@ -178,11 +177,11 @@ func (a *App) startup(ctx context.Context) {
 	if err := theme.RetireLegacyGTKStylesheets(); err != nil {
 		log.Printf("retire legacy GTK stylesheets: %v", err)
 	}
+	if err := platform.RemoveOldURLHandler(); err != nil {
+		log.Printf("remove old URL handler: %v", err)
+	}
 	if err := installDefaultWallpapers(); err != nil {
 		log.Printf("install default wallpapers: %v", err)
-	}
-	if err := platform.EnsureURLHandler(ctx); err != nil {
-		log.Printf("register aether:// handler: %v", err)
 	}
 	a.themeWatcher.Start(ctx)
 	go a.watchLanguage(ctx)
@@ -194,10 +193,6 @@ func (a *App) startup(ctx context.Context) {
 	} else {
 		a.ipcServer = srv
 	}
-
-	// Pick up a one-click import that was staged before the GUI started
-	// (e.g. browser clicked aether:// while Aether was closed).
-	a.loadPendingImport()
 }
 
 // TakeOpenImage returns the image that the user opened from outside the window,
@@ -1822,10 +1817,6 @@ func (a *App) HandleIPC(req ipc.Request) ipc.Response {
 			return ipc.Response{OK: false, Error: fmt.Sprintf("marshal variables: %v", err)}
 		}
 		return ipc.Response{OK: true, Data: data}
-
-	case "pending-import":
-		a.loadPendingImport()
-		return ipc.Response{OK: true}
 
 	case "open-image":
 		if !filepath.IsAbs(req.Path) {

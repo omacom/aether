@@ -59,7 +59,7 @@ make build
 
 `make build` writes the binary to `build/bin/aether`.
 
-To install the binary, desktop entry, `aether://` URL handler, icon, and Omarchy shell plugins system-wide, run:
+To install the binary, desktop entry, icon, and Omarchy shell plugins system-wide, run:
 
 ```bash
 make install

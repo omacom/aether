@@ -43,7 +43,7 @@ Temporary and regeneratable files:
 ├── color-cache/             # Cached extracted palettes
 ├── blur/                    # Cached heavy-blur wallpaper variants
 ├── filtered/                # Wallpapers edited in Edit image
-└── web-imports/             # Files downloaded by aether:// links and URL imports
+└── web-imports/             # Files downloaded by URL imports
 ```
 
 You can delete `~/.cache/aether/` safely to free disk space.
@@ -76,7 +76,7 @@ Aether writes managed theme bundles into `~/.config/omarchy/themes/`:
 
 See [theme.toml](theme-toml.md) for when Aether writes that file. A theme with two palettes can also have `backgrounds/light/` and `backgrounds/dark/`.
 
-Named themes saved with **Save as new folder…** or `aether://apply?as_omarchy_theme=<name>` use the same bundle structure at `~/.config/omarchy/themes/<name>/`.
+Named themes saved with **Save as new folder…** use the same bundle structure at `~/.config/omarchy/themes/<name>/`.
 
 ### Your own files in a theme folder
 

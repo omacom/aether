@@ -11,7 +11,6 @@ import (
 
 	"aether/internal/blueprint"
 	"aether/internal/omarchy"
-	"aether/internal/pending"
 	"aether/internal/theme"
 )
 
@@ -137,31 +136,5 @@ func TestCurrentThemeUsesFallbacksForThemeToml(t *testing.T) {
 	// Omarchy's apps get a mixed shade.
 	if got := brightRed(); got != "#993333" {
 		t.Errorf("theme.toml theme: bright_red = %q", got)
-	}
-}
-
-func TestBuildURLImportStatePicksThePaletteOfMode(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	colors := func(c string) string { return `["` + strings.Repeat(c+`","`, 15) + c + `"]` }
-	path := filepath.Join(t.TempDir(), "theme.json")
-	data := `{"palette":{"colors":` + colors("#101010") + `},"otherMode":{"lightMode":true,"palette":` +
-		colors("#fafafa") + `,"wallpaperPath":"/etc/private.png","additionalImages":["/etc/other.png"]}}`
-	if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	for mode, want := range map[string]string{"": "#101010", "light": "#fafafa"} {
-		var state *theme.ThemeState
-		var err error
-		captureStderr(t, func() { state, err = buildURLImportState(&pending.Import{ExternalTheme: path, Mode: mode}) })
-		if err != nil {
-			t.Fatal(err)
-		}
-		if state.Palette[0] != want || state.LightMode != (mode == "light") || state.OtherMode.Palette[0] == want {
-			t.Errorf("mode %q: %v light=%v other=%v", mode, state.Palette[0], state.LightMode, state.OtherMode.Palette[0])
-		}
-		// A link must not pick local files.
-		if state.WallpaperPath != "" || state.OtherMode.WallpaperPath != "" || state.OtherMode.AdditionalImages != nil {
-			t.Errorf("mode %q took local files: %q %+v", mode, state.WallpaperPath, state.OtherMode)
-		}
 	}
 }

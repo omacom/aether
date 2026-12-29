@@ -59,37 +59,6 @@ export interface ExportThemeRequest {
 }
 
 /**
- * ExternalImportPreview is the payload sent to the frontend so the
- * confirmation dialog can render swatches + wallpaper preview without making
- * extra calls back into Go.
- */
-export interface ExternalImportPreview {
-    "has_external_theme": boolean;
-    "has_colors": boolean;
-    "has_wallpaper": boolean;
-    "source_url": string;
-    "palette"?: string[] | null;
-    "wallpaper"?: string;
-    "theme_name"?: string;
-
-    /**
-     * "light" | "dark" | ""
-     */
-    "mode"?: string;
-
-    /**
-     * load into the editor without applying (aether://...&edit=true)
-     */
-    "edit": boolean;
-    "omarchy_theme_name"?: string;
-
-    /**
-     * Plan says what a confirmed import writes, ignores and leaves out.
-     */
-    "plan"?: theme$0.OutputPlan | null;
-}
-
-/**
  * ExtractFromImagesResult is the Wails-friendly return value for ExtractColorsFromImages.
  */
 export interface ExtractFromImagesResult {

@@ -10,17 +10,14 @@ const app = vi.hoisted(() => ({
     SaveAndApplyTheme: vi.fn(),
     ThemeFolderExists: vi.fn(),
     ExportTheme: vi.fn(),
-    GetPendingExternalImport: vi.fn(),
-    ConfirmExternalImport: vi.fn(),
     GetSettings: vi.fn().mockResolvedValue({}),
     SaveSettings: vi.fn().mockResolvedValue(undefined),
-    CancelExternalImport: vi.fn(),
     LoadTemplateColors: vi.fn(),
 }));
 vi.mock('../bindings/aether/app', () => app);
 vi.mock('@wailsio/runtime', () => ({Events: {On: () => () => {}}}));
 
-import ExternalImportDialog from '../src/lib/components/ExternalImportDialog.svelte';
+import ConfirmDialog from '../src/lib/components/shared/ConfirmDialog.svelte';
 import WriteGateDialogs from '../src/lib/components/shared/WriteGateDialogs.svelte';
 import ApplySaveDialog from '../src/lib/components/layout/ApplySaveDialog.svelte';
 import ExportThemeDialog from '../src/lib/components/layout/ExportThemeDialog.svelte';
@@ -265,59 +262,22 @@ test('a dropped second palette is named as what it is', async () => {
     expect(dialog()?.textContent).not.toContain('came from someone else');
 });
 
-test('the confirmation of a link names what it ignores', async () => {
-    app.GetPendingExternalImport.mockResolvedValue({
-        source_url: 'aether://x',
-        kind: 'colors_toml',
-        theme_name: 'Link',
-        palette: [],
-        plan: {...plan({ignoredPicks: ['kitty']}), leftOut: null},
+test('an export says that theme.toml was left out', async () => {
+    app.ExportTheme.mockResolvedValue({
+        themePath: '/tmp/omarchy-dusk-theme',
+        reason: 'check-failed',
     });
-    const {target} = render(ExternalImportDialog, {});
-    await vi.waitFor(() =>
-        expect(target.ownerDocument.body.textContent).toContain('Kitty')
-    );
-});
-
-test.each([
-    [
-        'an export',
-        () => {
-            app.ExportTheme.mockResolvedValue({
-                themePath: '/tmp/omarchy-dusk-theme',
-                reason: 'check-failed',
-            });
-            const {target} = render(ExportThemeDialog, {
-                open: true,
-                onclose: vi.fn(),
-            });
-            const input = target.ownerDocument.querySelector('input')!;
-            input.value = 'dusk';
-            input.dispatchEvent(new Event('input', {bubbles: true}));
-            flushSync();
-            return 'Export';
-        },
-    ],
-    [
-        'a confirmed link',
-        () => {
-            app.GetPendingExternalImport.mockResolvedValue({
-                source_url: 'aether://x',
-                palette: [],
-            });
-            app.ConfirmExternalImport.mockResolvedValue({
-                success: true,
-                reason: 'check-failed',
-            });
-            render(ExternalImportDialog, {});
-            return 'Apply';
-        },
-    ],
-])('%s says that theme.toml was left out', async (_, open) => {
-    const label = open();
+    const {target} = render(ExportThemeDialog, {
+        open: true,
+        onclose: vi.fn(),
+    });
+    const input = target.ownerDocument.querySelector('input')!;
+    input.value = 'dusk';
+    input.dispatchEvent(new Event('input', {bubbles: true}));
+    flushSync();
     await settle();
     while (ui.getToastVisible()) ui.dismissCurrentToast();
-    button(document.body, label).click();
+    button(document.body, 'Export').click();
     await vi.waitFor(() => expect(ui.getToastQueueDepth()).toBe(2));
     ui.dismissCurrentToast();
     expect(ui.getToastMessage()).toContain('left it out');
@@ -364,30 +324,26 @@ test('the toast counts no override that the write ignores', async () => {
     );
 });
 
-test('`Show setting` leaves no link confirmation over the editor', async () => {
-    app.GetPendingExternalImport.mockResolvedValue({
-        source_url: 'aether://x',
-        palette: [],
-    });
-    app.ConfirmExternalImport.mockRejectedValue(
-        new Error('refused', {
-            cause: {code: 'unsafe-edit', section: 'hyprland', key: 'rounding'},
-        })
-    );
+test('`Show setting` leaves no dialog over the editor', async () => {
     pickAlacritty();
-    render(ExternalImportDialog, {});
+    const oncancel = vi.fn();
+    render(ConfirmDialog, {
+        open: true,
+        title: 'Open dialog',
+        onconfirm: vi.fn(),
+        oncancel,
+    });
     render(WriteGateDialogs, {});
+    setWriteError({
+        code: 'unsafe-edit',
+        section: 'hyprland',
+        key: 'rounding',
+        liveOff: false,
+    });
     await settle();
-    button(document.body, 'Apply').click();
-    await vi.waitFor(() =>
-        expect(document.body.textContent).toContain('Show setting')
-    );
-    while (ui.getToastVisible()) ui.dismissCurrentToast();
     button(document.body, 'Show setting').click();
     await settle();
-    expect(dialog()).toBeNull();
-    expect(app.CancelExternalImport).toHaveBeenCalledWith('aether://x');
-    expect(ui.getToastVisible()).toBe(false);
+    expect(oncancel).toHaveBeenCalled();
     expect(theme.getThemeSnapshot().appOverrides).toHaveProperty('alacritty');
 });
 

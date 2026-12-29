@@ -5,6 +5,8 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -13,9 +15,9 @@ import (
 	"strings"
 	"testing"
 
+	"aether/internal/blueprint"
 	"aether/internal/events"
 	"aether/internal/omarchy"
-	"aether/internal/pending"
 	"aether/internal/platform"
 	"aether/internal/theme"
 	"aether/ipc"
@@ -405,9 +407,9 @@ func TestThemeTomlBlueprintRoundTrip(t *testing.T) {
 	}
 }
 
-// A blueprint from a link names neither files nor an installed theme.
+// A blueprint from a URL names neither files nor an installed theme.
 func TestThemeTomlRemoteImportTakesNoLocalFiles(t *testing.T) {
-	home := themeTomlEnv(t, false)
+	themeTomlEnv(t, false)
 	installTheme(t, "hand", twoModeToml)
 	app := NewApp()
 	request := editor(t, app, "hand")
@@ -419,18 +421,19 @@ func TestThemeTomlRemoteImportTakesNoLocalFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	file := filepath.Join(home, "remote.json")
-	writeThemeFile(t, file, readThemeFileText(t, saved.Path))
+	// The download cache has the file, so the import needs no network. The file
+	// name is the one of wallpaper.DownloadToCache.
+	const url = "https://example.com/remote.json"
+	sum := sha256.Sum256([]byte(url))
+	writeThemeFile(t, filepath.Join(platform.CacheDir(), "web-imports", hex.EncodeToString(sum[:8])+".json"), readThemeFileText(t, saved.Path))
 
-	app = NewApp()
-	app.pending.curr = &pending.Import{SourceURL: "aether://test", ExternalTheme: file, Mode: "light"}
-	if _, _, err := app.stageImportIntoState("aether://test"); err != nil {
+	bp, err := blueprint.ImportFromURL(url)
+	if err != nil {
 		t.Fatal(err)
 	}
-	s := app.state
-	if s.Source == nil || s.Source.Name != "" || len(s.Source.Dirs) != 0 || s.WallpaperPath != "" ||
-		s.OtherMode == nil || s.OtherMode.WallpaperPath != "" || !s.LightMode || s.OtherMode.LightMode {
-		t.Fatalf("staged: source %+v, other %+v, light %v, wallpaper %q", s.Source, s.OtherMode, s.LightMode, s.WallpaperPath)
+	if bp.Source == nil || bp.Source.Name != "" || len(bp.Source.Dirs) != 0 || bp.Palette.Wallpaper != "" ||
+		bp.OtherMode == nil || bp.OtherMode.WallpaperPath != "" {
+		t.Fatalf("imported: source %+v, other %+v, wallpaper %q", bp.Source, bp.OtherMode, bp.Palette.Wallpaper)
 	}
 }
 
@@ -572,28 +575,5 @@ func TestThemeTomlLoadBlueprintWithoutItsPictures(t *testing.T) {
 	if !response.OK || len(app.state.AdditionalImages) != 0 ||
 		!slices.ContainsFunc(response.Notices, func(line string) bool { return strings.Contains(line, "gone.png") }) {
 		t.Fatalf("load: %+v, images %v", response, app.state.AdditionalImages)
-	}
-}
-
-// The confirmation of a link shows what the confirmed import does, with the
-// palette it takes (C12, C14).
-func TestExternalImportPreviewHasThePlanOfItsConfirm(t *testing.T) {
-	home := themeTomlEnv(t, false)
-	app := NewApp()
-	writeThemeFile(t, filepath.Join(home, ".local", "state", "omarchy", "theme-mode"), "light\n")
-	app.state.AppOverrides = map[string]map[string]string{"kitty": {"background": "#000000"}}
-	app.state.Look = &omarchy.LookSettings{Both: map[string]omarchy.LookValue{omarchy.LookRounding: {Value: 4, State: omarchy.LookOK}}}
-	file := filepath.Join(home, "link.toml")
-	writeThemeFile(t, file, twoModeToml)
-	app.pending.curr = &pending.Import{SourceURL: "aether://test", ColorsToml: file}
-	preview := app.GetPendingExternalImport()
-	if preview.Plan == nil || !slices.Equal(preview.Plan.IgnoredPicks, []string{"kitty"}) || app.state.LightMode {
-		t.Fatalf("preview: %+v, light %v", preview.Plan, app.state.LightMode)
-	}
-	if _, _, err := app.stageImportIntoState("aether://test"); err != nil {
-		t.Fatal(err)
-	}
-	if !app.state.LightMode || !slices.Equal(app.state.Palette[:], preview.Palette) {
-		t.Errorf("confirm took another palette: light %v, %v, preview %v", app.state.LightMode, app.state.Palette, preview.Palette)
 	}
 }

@@ -9,8 +9,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-
-	"aether/internal/platform"
 )
 
 // Upgrade installs the latest GitHub release. It is intended for a terminal,
@@ -64,23 +62,9 @@ func installLinuxBinary(ctx context.Context, release Release, stdout, stderr io.
 		return fmt.Errorf("locate current executable: %w", err)
 	}
 	if os.Geteuid() == 0 {
-		if err := runInteractive(ctx, stdout, stderr, "install", "-m", "755", binaryPath, executable); err != nil {
-			return err
-		}
-		return registerURLHandler(ctx, stdout, stderr)
+		return runInteractive(ctx, stdout, stderr, "install", "-m", "755", binaryPath, executable)
 	}
-	if err := runInteractive(ctx, stdout, stderr, "sudo", "install", "-m", "755", binaryPath, executable); err != nil {
-		return err
-	}
-	return registerURLHandler(ctx, stdout, stderr)
-}
-
-func registerURLHandler(ctx context.Context, stdout, stderr io.Writer) error {
-	if err := platform.EnsureURLHandler(ctx); err != nil {
-		return fmt.Errorf("register aether:// handler: %w", err)
-	}
-	fmt.Fprintln(stdout, "Registered aether:// as the default protocol handler.")
-	return nil
+	return runInteractive(ctx, stdout, stderr, "sudo", "install", "-m", "755", binaryPath, executable)
 }
 
 func downloadAsset(ctx context.Context, url, name string) (string, func(), error) {

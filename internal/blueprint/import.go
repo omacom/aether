@@ -210,33 +210,6 @@ func ImportColorsTomlFromURL(url, mode string) (*Blueprint, error) {
 	return bp, nil
 }
 
-// ImportCurrentColorsToml loads the active Omarchy palette. It reads no other
-// file.
-func ImportCurrentColorsToml() (*Blueprint, error) {
-	path := omarchy.CurrentThemeColorsPath()
-	var bp *Blueprint
-	var err error
-	// Omarchy writes only the keys a theme.toml has.
-	if _, statErr := os.Stat(filepath.Join(filepath.Dir(path), "theme.toml")); statErr == nil {
-		bp, err = importResolvedColors(path)
-	} else {
-		bp, err = ImportColorsToml(path)
-	}
-	if err != nil {
-		return nil, fmt.Errorf("load active Omarchy palette: %w", err)
-	}
-	return bp, nil
-}
-
-func importResolvedColors(filePath string) (*Blueprint, error) {
-	data, err := os.ReadFile(filePath)
-	if err != nil {
-		return nil, fmt.Errorf("read file: %w", err)
-	}
-	_, _, _, mode := omarchy.ParseColorsToml(string(data))
-	return paletteBlueprint(filePath, mode, omarchy.PaletteFromColorsToml(string(data)))
-}
-
 // ImportColorsToml parses a colors.toml or theme.toml file into a blueprint. A
 // theme.toml gives the palette of the mode Omarchy would show.
 func ImportColorsToml(filePath string) (*Blueprint, error) {

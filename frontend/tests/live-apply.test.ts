@@ -50,10 +50,6 @@ vi.mock(
     () => import('./Empty.svelte')
 );
 vi.mock(
-    '../src/lib/components/ExternalImportDialog.svelte',
-    () => import('./Empty.svelte')
-);
-vi.mock(
     '../src/lib/components/layout/ApplySaveDialog.svelte',
     () => import('./Empty.svelte')
 );

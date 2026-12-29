@@ -1254,17 +1254,11 @@ func TestPostApplyStartsAfterActivation(t *testing.T) {
 	})
 }
 
-// The other native apply paths run the custom app too.
-func TestSaveAndInstallRunCustomApp(t *testing.T) {
+// A save to a named theme folder runs the custom app too.
+func TestSaveRunsCustomApp(t *testing.T) {
 	env := setupCustomAppEnv(t, true)
 	writer := NewWriter(omarchyV4TestTemplates, "testdata/v4")
 	if _, err := writer.SaveAndApplyOmarchyTheme(customAppState(customAppPaletteP), Settings{}, "saved"); err != nil {
-		t.Fatal(err)
-	}
-	waitForFile(t, filepath.Join(env.tmp, "ran"))
-	os.Remove(filepath.Join(env.tmp, "ran"))
-	os.Remove(filepath.Join(env.tmp, "started"))
-	if _, err := writer.InstallOmarchyTheme(customAppState(customAppPaletteQ), Settings{}, "web"); err != nil {
 		t.Fatal(err)
 	}
 	waitForFile(t, filepath.Join(env.tmp, "ran"))

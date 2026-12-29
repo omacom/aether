@@ -43,10 +43,6 @@ vi.mock(
     '../src/lib/components/shared/CommandPalette.svelte',
     () => import('./Empty.svelte')
 );
-vi.mock(
-    '../src/lib/components/ExternalImportDialog.svelte',
-    () => import('./Empty.svelte')
-);
 vi.mock('../src/lib/utils/browser', () => ({prefersReducedMotion: () => true}));
 vi.mock('../src/lib/utils/keyboard', () => ({
     initKeyboardShortcuts: vi.fn(),

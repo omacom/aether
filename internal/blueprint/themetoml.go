@@ -208,46 +208,6 @@ func (b *Blueprint) ThemeDetails() ThemeDetails {
 	return details
 }
 
-// ShowMode puts the palette of mode, omarchy.ModeLight or omarchy.ModeDark, on
-// screen when it is the other one. Each palette keeps its own wallpapers.
-func (b *Blueprint) ShowMode(mode string) {
-	other := b.OtherMode
-	if other == nil || (mode != omarchy.ModeLight && mode != omarchy.ModeDark) {
-		return
-	}
-	light := mode == omarchy.ModeLight
-	if b.Palette.LightMode == light || other.LightMode != light {
-		return
-	}
-	shown := b.Palette
-	b.OtherMode = &theme.ModeState{
-		LightMode:        shown.LightMode,
-		Palette:          shown.Colors,
-		BasePalette:      shown.Colors,
-		ExtendedColors:   shown.ExtendedColors,
-		NativeColors:     shown.NativeColors,
-		WallpaperPath:    shown.Wallpaper,
-		WallpaperBlur:    shown.WallpaperBlur,
-		AdditionalImages: shown.AdditionalImages,
-		Adjustments:      b.Adjustments,
-		LockedColors:     shown.LockedColors,
-		Edited:           other.Edited,
-	}
-	// The URL and source belong to the wallpaper that leaves the screen.
-	b.Palette = PaletteData{
-		Colors:           other.Palette,
-		ExtendedColors:   other.ExtendedColors,
-		NativeColors:     other.NativeColors,
-		LightMode:        other.LightMode,
-		Mode:             mode,
-		Wallpaper:        other.WallpaperPath,
-		WallpaperBlur:    other.WallpaperBlur,
-		AdditionalImages: other.AdditionalImages,
-		LockedColors:     other.LockedColors,
-	}
-	b.Adjustments = other.Adjustments
-}
-
 // MissingFiles names the pictures and theme files the blueprint refers to that
 // are gone (C13). Without RestoreSource none of the theme's files come along.
 func (b *Blueprint) MissingFiles() []string {

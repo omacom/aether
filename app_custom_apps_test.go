@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,7 +10,6 @@ import (
 	"aether/cli"
 	"aether/internal/blueprint"
 	"aether/internal/omarchy"
-	"aether/internal/pending"
 )
 
 // AC-O.39: custom apps run on each native apply and on no export.
@@ -137,23 +135,6 @@ func TestCustomAppsRunOnAppApplyMethods(t *testing.T) {
 	t.Run("SaveAndApplyTheme", func(t *testing.T) {
 		env.reset(t)
 		if _, err := app.SaveAndApplyTheme(SaveAndApplyThemeRequest{Name: "demo-save", Palette: testPalette()}); err != nil {
-			t.Fatal(err)
-		}
-		env.expectRan(t)
-	})
-	t.Run("ConfirmExternalImport as_omarchy_theme", func(t *testing.T) {
-		env.reset(t)
-		colors := filepath.Join(env.tmp, "colors.toml")
-		var content strings.Builder
-		for i, c := range testPalette() {
-			fmt.Fprintf(&content, "color%d = \"%s\"\n", i, c)
-		}
-		if err := os.WriteFile(colors, []byte(content.String()), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		const url = "aether://apply?as_omarchy_theme=demo"
-		app.pending.curr = &pending.Import{SourceURL: url, ColorsToml: colors, OmarchyThemeName: "demo"}
-		if _, err := app.ConfirmExternalImport(url); err != nil {
 			t.Fatal(err)
 		}
 		env.expectRan(t)

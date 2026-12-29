@@ -122,13 +122,6 @@ export function CancelBatchProcessing(): $CancellablePromise<void> {
 }
 
 /**
- * CancelExternalImport drops the staged import without touching theme state.
- */
-export function CancelExternalImport(expectedSourceURL: string): $CancellablePromise<void> {
-    return $Call.ByID(2473716093, expectedSourceURL);
-}
-
-/**
  * CancelFavoritesExport stops a running favorites export.
  */
 export function CancelFavoritesExport(): $CancellablePromise<void> {
@@ -163,14 +156,6 @@ export function CloseIPC(): $CancellablePromise<void> {
  */
 export function ComputeVariables(paletteSlice: string[] | null, extendedColors: { [_ in string]?: string } | null, lightMode: boolean): $CancellablePromise<{ [_ in string]?: string } | null> {
     return $Call.ByID(3358842015, paletteSlice, extendedColors, lightMode);
-}
-
-/**
- * ConfirmExternalImport stages the pending assets, then applies them or installs
- * the requested named Omarchy theme. Used by the confirmation dialog.
- */
-export function ConfirmExternalImport(expectedSourceURL: string): $CancellablePromise<theme$0.ApplyResult | null> {
-    return $Call.ByID(379332305, expectedSourceURL);
 }
 
 /**
@@ -294,15 +279,6 @@ export function GetLanguage(): $CancellablePromise<string> {
  */
 export function GetOmarchyCapabilities(): $CancellablePromise<omarchy$0.Capabilities> {
     return $Call.ByID(2186902704);
-}
-
-/**
- * GetPendingExternalImport returns the active preview for the dialog. nil
- * (zero value) when nothing is pending — the frontend mounts the dialog on
- * the event, then pulls this for the actual payload.
- */
-export function GetPendingExternalImport(): $CancellablePromise<$models.ExternalImportPreview | null> {
-    return $Call.ByID(2145657148);
 }
 
 /**
@@ -477,17 +453,6 @@ export function LoadThemeForEditing(name: string): $CancellablePromise<theme$0.T
  */
 export function OpenContainingFolder(path: string): $CancellablePromise<void> {
     return $Call.ByID(1988420025, path);
-}
-
-/**
- * OpenExternalImportInEditor loads the staged assets into the editor without
- * applying them: the palette, extended colors, wallpaper, and light/dark mode
- * become the current editing state and are pushed to the frontend, but nothing
- * is written to disk. Backs the aether://...&edit=true flow so a user can tweak
- * an imported theme and apply it manually when ready.
- */
-export function OpenExternalImportInEditor(expectedSourceURL: string): $CancellablePromise<void> {
-    return $Call.ByID(868863385, expectedSourceURL);
 }
 
 /**

@@ -140,7 +140,7 @@ Optional script. Aether starts it with `bash` after Omarchy applies the theme. I
 
 ### How It Works
 
-Aether runs the custom app folders in each apply of an Aether theme on Omarchy. This includes `Apply theme`, `Apply only`, `Save as new folder…`, live apply, `Apply` on a card in `My blueprints` or `Base16 presets`, the CLI and remote control commands that apply a theme, and each `aether://apply` link that applies a theme. With live apply on, Aether runs them and starts `post-apply.sh` after each change. `Export theme`, `aether --generate --no-apply` and `Apply` on a card in `System themes` do not run them.
+Aether runs the custom app folders in each apply of an Aether theme on Omarchy. This includes `Apply theme`, `Apply only`, `Save as new folder…`, live apply, `Apply` on a card in `My blueprints` or `Base16 presets`, and the CLI and remote control commands that apply a theme. With live apply on, Aether runs them and starts `post-apply.sh` after each change. `Export theme`, `aether --generate --no-apply` and `Apply` on a card in `System themes` do not run them.
 
 1. Aether processes the template with the color variables.
 2. Aether writes the result to `~/.config/aether/theme/{appname}-{template}`.

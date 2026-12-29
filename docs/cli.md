@@ -160,14 +160,6 @@ aether --import-colors-toml ~/themes/theme.toml --light-mode
 
 To install a whole theme with its settings, use `omarchy theme install`.
 
-### Handle `aether://` Links
-
-```bash
-aether --handle-url 'aether://apply?colors=https://example.com/colors.toml&wallpaper=https://example.com/wp.jpg'
-```
-
-See [Web Handler](web-handler.md) for all link parameters.
-
 ## Notices When Applying
 
 Commands that apply a theme do not ask questions. They print a note to stderr and go on when:
@@ -315,7 +307,7 @@ See [Remote Control](remote-control.md) for the full IPC protocol.
 aether upgrade
 ```
 
-For pre-built binary installs, `aether upgrade` downloads and installs the latest Linux release binary and refreshes the `aether://` handler. For pacman-managed installs, it prints the package manager update command instead.
+For pre-built binary installs, `aether upgrade` downloads and installs the latest Linux release binary. For pacman-managed installs, it prints the package manager update command instead.
 
 ## Scripting Examples
 

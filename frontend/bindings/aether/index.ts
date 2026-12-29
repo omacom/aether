@@ -10,7 +10,6 @@ export type {
     ApplyThemeRequest,
     ExportFavoritesRequest,
     ExportThemeRequest,
-    ExternalImportPreview,
     ExtractFromImagesResult,
     ImportResult,
     InitialState,

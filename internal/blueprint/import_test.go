@@ -63,42 +63,6 @@ func TestValidateBlueprintRejectsReservedNativeColor(t *testing.T) {
 	}
 }
 
-func TestImportCurrentColorsTomlReadsOnlyActiveOmarchyTheme(t *testing.T) {
-	home := t.TempDir()
-	binDir := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
-	t.Setenv("PATH", binDir)
-	if err := os.WriteFile(filepath.Join(binDir, "omarchy"), []byte("#!/bin/sh\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-
-	writeTestColorsToml(t, filepath.Join(home, ".local", "state", "omarchy", "current", "theme", "colors.toml"), "#111111")
-	writeTestColorsToml(t, filepath.Join(home, ".config", "aether", "theme", "colors.toml"), "#eeeeee")
-
-	bp, err := ImportCurrentColorsToml()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := bp.Palette.Colors[1]; got != "#111111" {
-		t.Fatalf("active red = %q, want native #111111", got)
-	}
-}
-
-// AC-O.30
-func TestImportCurrentColorsTomlDoesNotReadAetherFile(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
-	t.Setenv("XDG_STATE_HOME", filepath.Join(home, ".local", "state"))
-	writeTestColorsToml(t, filepath.Join(home, ".config", "aether", "theme", "colors.toml"), "#eeeeee")
-
-	bp, err := ImportCurrentColorsToml()
-	if err == nil || bp != nil {
-		t.Fatalf("ImportCurrentColorsToml() = %v, %v; want an error", bp, err)
-	}
-}
-
 func writeTestColorsToml(t *testing.T, path, red string) {
 	t.Helper()
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -560,21 +524,6 @@ func TestImportThemeTomlByContent(t *testing.T) {
 	}
 }
 
-func TestImportCurrentColorsUsesFallbacksForThemeToml(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	current := omarchy.CurrentThemeColorsPath()
-	writeImportFile(t, current, "mode = \"light\"\nbackground = \"#fafafa\"\nforeground = \"#111111\"\nred = \"#800000\"\n")
-	writeImportFile(t, filepath.Join(filepath.Dir(current), "theme.toml"), "[colors]\n")
-
-	bp, err := ImportCurrentColorsToml()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !bp.Palette.LightMode || bp.Palette.Colors[9] != "#993333" || bp.Palette.Colors[2] != "#111111" {
-		t.Errorf("palette = %+v", bp.Palette)
-	}
-}
-
 func TestLoadCleansUntrustedThemeData(t *testing.T) {
 	sixteen := func(c string) string { return `["` + strings.Repeat(c+`","`, 15) + c + `"]` }
 	data := `{"name":"x","palette":{"colors":` + sixteen("#101010") + `,"wallpaper":"/gone/a.png"},
@@ -606,11 +555,6 @@ func TestLoadCleansUntrustedThemeData(t *testing.T) {
 	}
 	if want := []string{"/gone/a.png", "/gone/b.png", "cursors/left_ptr"}; !slices.Equal(bp.MissingFiles(), want) {
 		t.Errorf("missing = %v", bp.MissingFiles())
-	}
-
-	bp.ShowMode(omarchy.ModeLight)
-	if !bp.Palette.LightMode || bp.Palette.Wallpaper != "/gone/b.png" || bp.OtherMode.WallpaperPath != "/gone/a.png" || bp.OtherMode.LightMode {
-		t.Errorf("after ShowMode: %+v / %+v", bp.Palette, bp.OtherMode)
 	}
 
 	damaged := strings.Replace(data, `[colors]\nbackground`, `[colors\nbackground`, 1)

@@ -32,8 +32,6 @@ func Run(args []string, templatesFS embed.FS) int {
 		return runImportBase16(args[1:], templatesFS)
 	case "--import-colors-toml":
 		return runImportColorsToml(args[1:], templatesFS)
-	case "--handle-url":
-		return runHandleURL(args[1:], templatesFS)
 
 	// --- Color utilities ---
 	case "--color-convert":
@@ -154,12 +152,6 @@ Import commands:
   aether --import-colors-toml <url|file>    Import colors.toml color scheme (URL or file)
     --wallpaper <url|path>                  Set wallpaper from URL or local path
     --light-mode                            Force light mode
-  aether --handle-url <aether://...>        Handle a web link (confirms unless silent=true)
-                                              aether://apply?external_theme=URL
-                                              aether://apply?colors=URL
-                                              aether://apply?wallpaper=URL
-                                              aether://apply?mode=light|dark
-                                              aether://apply?as_omarchy_theme=NAME
 
 Color utilities:
   aether --color-info <hex>                 Show all color representations

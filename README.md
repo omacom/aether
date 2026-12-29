@@ -49,7 +49,7 @@ Aether is a desktop theming application for [Omarchy](https://omarchy.org). Extr
 - Native Omarchy theme bundles in `~/.config/omarchy/themes/` activated through `omarchy theme set`
 - Per-app color overrides for supported Omarchy theme files, custom template overrides in `~/.config/aether/custom/`, and custom app folders with `post-apply.sh` scripts
 - Export themes as Omarchy theme folders with optional direct install
-- Headless CLI, Unix socket IPC remote control, `aether://` web links, and native Omarchy shell plugins
+- Headless CLI, Unix socket IPC remote control, and native Omarchy shell plugins
 
 ## Quick Start
 
@@ -142,8 +142,6 @@ After you change an exported method of `App`, run `make bindings` and commit `fr
 | [theme.toml](docs/theme-toml.md) | Light and dark palettes, window settings, and what each Omarchy version gets |
 | [File System](docs/filesystem.md) | XDG paths, caches, and Omarchy bundle layout |
 | [Remote Control](docs/remote-control.md) | Unix socket IPC commands and AI tool integration |
-| [Protocol Handler](docs/protocol-handler.md) | Register the `aether://` URL handler |
-| [Web Handler](docs/web-handler.md) | `aether://apply` link parameters and security rules |
 | [Omarchy Shell Plugins](docs/quickshell.md) | Native Omarchy wallpaper and blueprint selectors |
 | [Translations](docs/translations.md) | The 50 Omarchy languages, catalogs, and how to fix a translation |
 | [Troubleshooting](docs/troubleshooting.md) | Common setup and runtime fixes |
