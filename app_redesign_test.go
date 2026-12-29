@@ -8,7 +8,9 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"aether/internal/wallhaven"
 )
@@ -172,6 +174,42 @@ func TestListBase16PresetsWritesNoFile(t *testing.T) {
 	}
 	if len(entries) != 0 {
 		t.Fatalf("listing wrote %d entries", len(entries))
+	}
+}
+
+// A blueprint keeps the path of an edited wallpaper, so the next edit of the
+// same wallpaper must leave that file alone.
+func TestSaveDataURLToFileKeepsEarlierEdits(t *testing.T) {
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	edit := func(content string) string {
+		url := "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString([]byte(content))
+		path, err := (&App{}).SaveDataURLToFile(url, "/a/b/sky.jpg")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	dark := edit("dark")
+	light := edit("light")
+	if got, err := os.ReadFile(dark); err != nil || string(got) != "dark" {
+		t.Errorf("the first edit holds %q, %v after the second, saved to %s", got, err, light)
+	}
+}
+
+func TestSaveDataURLToFileNamesStayShort(t *testing.T) {
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	for _, name := range []string{"sky", strings.Repeat("ø", 125)} { // 250 bytes, near the limit of a file name
+		path := "/a/b/" + name + ".jpg"
+		for i := range 3 { // each an edit of the one before
+			var err error
+			path, err = (&App{}).SaveDataURLToFile("data:image/jpeg;base64,"+base64.StdEncoding.EncodeToString([]byte{byte(i)}), path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Count(path, "_filtered") != 1 || !utf8.ValidString(path) {
+				t.Errorf("edit %d is named %q", i, path)
+			}
+		}
 	}
 }
 

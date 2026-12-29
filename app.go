@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -12,12 +13,14 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
+	"unicode/utf8"
 
 	"aether/cli"
 	"aether/internal/base16"
@@ -1219,6 +1222,9 @@ func (a *App) ReadImageAsDataURL(path string) (string, error) {
 	return b.String(), nil
 }
 
+// editSuffix is what SaveDataURLToFile adds to a wallpaper's name.
+var editSuffix = regexp.MustCompile(`_filtered-[0-9a-f]{8}$`)
+
 // SaveDataURLToFile saves a base64 data URL as a file.
 // Returns the saved file path.
 func (a *App) SaveDataURLToFile(dataURL string, originalPath string) (string, error) {
@@ -1239,12 +1245,20 @@ func (a *App) SaveDataURLToFile(dataURL string, originalPath string) (string, er
 		ext = ".png"
 	}
 
-	// Save to cache dir with a unique name based on original
+	// Save to cache dir with a name of its own for each edit. Blueprints and the
+	// other mode's palette keep the path, so a later edit of the same wallpaper
+	// must not replace the file.
 	cacheDir := filepath.Join(platform.CacheDir(), "filtered")
 	_ = platform.EnsureDir(cacheDir)
 
 	baseName := strings.TrimSuffix(filepath.Base(originalPath), filepath.Ext(originalPath))
-	outPath := filepath.Join(cacheDir, baseName+"_filtered"+ext)
+	baseName = editSuffix.ReplaceAllString(baseName, "") // an edit of an edit
+	for len(baseName) > 200 {                            // a file name holds 255 bytes
+		_, size := utf8.DecodeLastRuneInString(baseName)
+		baseName = baseName[:len(baseName)-size]
+	}
+	sum := sha256.Sum256(decoded)
+	outPath := filepath.Join(cacheDir, fmt.Sprintf("%s_filtered-%x%s", baseName, sum[:4], ext))
 
 	if err := os.WriteFile(outPath, decoded, 0644); err != nil {
 		return "", fmt.Errorf("write file failed: %w", err)
@@ -1290,7 +1304,7 @@ func (a *App) writeImageCopy(dataURL, path string) (string, error) {
 	return path, nil
 }
 
-// imageCopyName gives the default file name, as SaveDataURLToFile names it.
+// imageCopyName gives the default file name of a copy.
 func imageCopyName(dataURL, originalPath string) string {
 	ext := ".jpg"
 	if strings.HasPrefix(dataURL, "data:image/png") {
