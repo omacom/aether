@@ -11,6 +11,7 @@ import (
 
 	"aether/internal/color"
 	"aether/internal/omarchy"
+	media "aether/internal/wallpaper"
 
 	toml "github.com/pelletier/go-toml/v2"
 )
@@ -131,6 +132,10 @@ func LoadThemeDocument(name string) (*ThemeDocument, error) {
 				if !slices.Contains(doc.LinksLeftOut, link.rel) {
 					doc.LinksLeftOut = append(doc.LinksLeftOut, link.rel)
 				}
+				continue
+			}
+			// After the link checks, which name what they refuse.
+			if !media.IsThemeWallpaper(wallpaper.Path) {
 				continue
 			}
 			wallpapers = append(wallpapers, DocumentWallpaper{Path: wallpaper.Path, Shared: wallpaper.Shared && len(doc.Modes) > 1})

@@ -8,6 +8,7 @@ package theme
 
 import (
 	"errors"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -66,6 +67,11 @@ func isWallpaperFolder(rel string) bool {
 // openImage opens a regular file whose content is a supported image. The caller
 // copies from the file that was checked.
 func openImage(file string) (*os.File, error) {
+	return openChecked(file, wallpaper.CheckImage, "not a supported image")
+}
+
+// openChecked opens a regular file that check takes, at its start.
+func openChecked(file string, check func(io.Reader) error, refusal string) (*os.File, error) {
 	// Opening a pipe or a device would block or never end.
 	info, err := os.Stat(file)
 	if err != nil {
@@ -78,13 +84,13 @@ func openImage(file string) (*os.File, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := wallpaper.CheckImage(opened); err == nil {
+	if err := check(opened); err == nil {
 		if _, err = opened.Seek(0, 0); err == nil {
 			return opened, nil
 		}
 	}
 	opened.Close()
-	return nil, errors.New("not a supported image")
+	return nil, errors.New(refusal)
 }
 
 func isImage(file string) bool {
@@ -142,9 +148,25 @@ func refusedWallpaper(file string) bool {
 	return out && !link.allowed
 }
 
+// unusableImage reports whether a file is there and is no picture or video. A
+// file that is gone is not one: the plan names it as missing.
+func unusableImage(file string) bool {
+	if _, err := os.Stat(file); errors.Is(err, fs.ErrNotExist) {
+		return false
+	}
+	opened, err := openChecked(file, wallpaper.CheckMedia, "not an image or a video")
+	if err != nil {
+		return true
+	}
+	opened.Close()
+	return false
+}
+
 // screenWallpapers returns state without the wallpapers that a write must not
-// copy, and names those in leftOut (of an untrusted theme) or linksOut.
-func screenWallpapers(state *ThemeState) (screened *ThemeState, leftOut, linksOut []string) {
+// copy. It names the links in leftOut (of an untrusted theme) or linksOut, and
+// the other additional images that are no picture or video in unusable. A main
+// wallpaper stays, so that copyWallpaper refuses the write.
+func screenWallpapers(state *ThemeState) (screened *ThemeState, leftOut, linksOut, unusable []string) {
 	refused := map[string]bool{}
 	keep := func(file string) string {
 		if file == "" {
@@ -164,10 +186,16 @@ func screenWallpapers(state *ThemeState) (screened *ThemeState, leftOut, linksOu
 		}
 		return ""
 	}
-	keepAll := func(files []string) []string {
+	keepAll := func(main string, files []string) []string {
 		var kept []string
 		for _, file := range files {
-			if keep(file) != "" {
+			switch {
+			case keep(file) == "":
+			case file != main && unusableImage(file):
+				if !slices.Contains(unusable, file) {
+					unusable = append(unusable, file)
+				}
+			default:
 				kept = append(kept, file)
 			}
 		}
@@ -177,18 +205,18 @@ func screenWallpapers(state *ThemeState) (screened *ThemeState, leftOut, linksOu
 	clean.WallpaperPath = keep(state.WallpaperPath)
 	clean.WallpaperBlur = state.WallpaperBlur && clean.WallpaperPath != ""
 	clean.OriginalWallpaperPath = keep(state.OriginalWallpaperPath)
-	clean.AdditionalImages = keepAll(state.AdditionalImages)
+	clean.AdditionalImages = keepAll(state.WallpaperPath, state.AdditionalImages)
 	if state.OtherMode != nil {
 		other := *state.OtherMode
 		other.WallpaperPath = keep(other.WallpaperPath)
 		other.WallpaperBlur = other.WallpaperBlur && other.WallpaperPath != ""
-		other.AdditionalImages = keepAll(other.AdditionalImages)
+		other.AdditionalImages = keepAll(other.WallpaperPath, other.AdditionalImages)
 		clean.OtherMode = &other
 	}
-	if len(refused) == 0 {
-		return state, nil, nil
+	if len(refused) == 0 && len(unusable) == 0 {
+		return state, nil, nil, nil
 	}
-	return &clean, leftOut, linksOut
+	return &clean, leftOut, linksOut, unusable
 }
 
 // copyImage copies the file that the image check reads.
@@ -201,8 +229,11 @@ func copyImage(src, dst string) error {
 	return platform.CopyOpenFile(opened, dst)
 }
 
-// copyWallpaper copies a wallpaper of the editor to dst. It never writes
-// through a link at dst.
+// copyWallpaper copies a wallpaper of the editor to dst. It takes only a file
+// with the content of a picture or a video, whatever its name is, so that no
+// blueprint or request can put another file of the user's into a theme. A large
+// picture and a format that Aether cannot decode stay. It never writes through a
+// link at dst.
 func copyWallpaper(src, dst string) error {
 	link, out := wallpaperLink(src)
 	if out && !link.allowed {
@@ -212,9 +243,14 @@ func copyWallpaper(src, dst string) error {
 		return err
 	}
 	if out {
-		return copyImage(link.target, dst)
+		src = link.target
 	}
-	return platform.CopyFile(src, dst)
+	opened, err := openChecked(src, wallpaper.CheckMedia, "not an image or a video")
+	if err != nil {
+		return err
+	}
+	defer opened.Close()
+	return platform.CopyOpenFile(opened, dst)
 }
 
 // removeLink removes a symlink at file, so that a write makes a file there.

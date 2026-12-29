@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -130,14 +131,18 @@ func readThemeFileText(t *testing.T, path ...string) string {
 	return string(data)
 }
 
+// picture is a small image that keeps text readable. A write takes no
+// wallpaper without image content.
+func picture(text string) string { return "GIF89a\x01\x01\x01\x01   " + text }
+
 func installTheme(t *testing.T, name, toml string) string {
 	t.Helper()
 	dir := filepath.Join(omarchy.UserThemesDir(), name)
 	writeThemeFile(t, filepath.Join(dir, "theme.toml"), toml)
 	writeThemeFile(t, filepath.Join(dir, "cursors", "left_ptr"), "cursor")
 	writeThemeFile(t, filepath.Join(dir, "frame.png"), "frame")
-	writeThemeFile(t, filepath.Join(dir, "backgrounds", "dark", "night.png"), "night")
-	writeThemeFile(t, filepath.Join(dir, "backgrounds", "light", "day.png"), "day")
+	writeThemeFile(t, filepath.Join(dir, "backgrounds", "dark", "night.png"), picture("night"))
+	writeThemeFile(t, filepath.Join(dir, "backgrounds", "light", "day.png"), picture("day"))
 	return dir
 }
 
@@ -333,6 +338,32 @@ func TestThemeTomlRequestsGetNoMoreThanTheDiskGives(t *testing.T) {
 			request[field].(map[string]any)["wallpaperPath"] = secret
 		}
 		request["name"] = "stolen"
+		// An additional image does not stop a write. The write leaves it out.
+		if field == "additionalImages" {
+			request["name"] = "left-out"
+			saved, err := app.SaveAndApplyTheme(jsonAs[SaveAndApplyThemeRequest](t, request))
+			if err != nil {
+				t.Fatalf("%s: %v", field, err)
+			}
+			applied, err := app.ApplyTheme(jsonAs[ApplyThemeRequest](t, request))
+			if err != nil {
+				t.Fatalf("%s: %v", field, err)
+			}
+			exported, err := app.exportThemeTo(jsonAs[ExportThemeRequest](t, request), filepath.Join(home, "extra"))
+			if err != nil {
+				t.Fatalf("%s: %v", field, err)
+			}
+			for _, result := range []*theme.ApplyResult{saved, applied, exported} {
+				if !slices.Equal(result.Unusable, []string{secret}) {
+					t.Errorf("%s: unusable = %v", field, result.Unusable)
+				}
+				// The file can be in backgrounds/ or in the folder of a mode.
+				for _, file := range filesWithText(t, result.ThemePath, "secret") {
+					t.Errorf("%s: copied a file that is no image: %s", field, file)
+				}
+			}
+			continue
+		}
 		if _, err := app.SaveAndApplyTheme(jsonAs[SaveAndApplyThemeRequest](t, request)); err == nil {
 			t.Errorf("%s: copied a file that is no image", field)
 		}
@@ -343,6 +374,30 @@ func TestThemeTomlRequestsGetNoMoreThanTheDiskGives(t *testing.T) {
 			t.Errorf("%s: exported a file that is no image", field)
 		}
 	}
+}
+
+// filesWithText returns the files under dir that hold exactly text.
+func filesWithText(t *testing.T, dir, text string) []string {
+	t.Helper()
+	root, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found []string
+	err = filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		data, err := os.ReadFile(path)
+		if string(data) == text {
+			found = append(found, path)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return found
 }
 
 func TestThemeTomlBlueprintRoundTrip(t *testing.T) {

@@ -85,12 +85,14 @@ func stateFields(state *theme.ThemeState) ThemeFileFields {
 	return ThemeFileFields{Source: state.Source, OtherMode: state.OtherMode, Look: state.Look}
 }
 
-// checkWallpapers refuses to copy a file into a theme that is not an image, so
-// that no request or blueprint can name any other file of the user's.
+// checkWallpapers refuses a main wallpaper that is not named like an image. An
+// additional image does not stop a write: the writer leaves it out when it is no
+// picture or video, so that no request or blueprint can name any other file of
+// the user's.
 func checkWallpapers(state *theme.ThemeState) error {
-	paths := append([]string{state.WallpaperPath}, state.AdditionalImages...)
+	paths := []string{state.WallpaperPath}
 	if other := state.OtherMode; other != nil {
-		paths = append(append(paths, other.WallpaperPath), other.AdditionalImages...)
+		paths = append(paths, other.WallpaperPath)
 	}
 	for _, path := range paths {
 		if path != "" && !theme.IsImageFile(path) {

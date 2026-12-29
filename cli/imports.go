@@ -25,7 +25,7 @@ func resolveWallpaperArg(arg string) (string, error) {
 		return "", nil
 	}
 	if isURL(arg) {
-		fmt.Printf("Downloading wallpaper from: %s\n", arg)
+		fmt.Printf("Downloading wallpaper from: %s\n", plainName(arg))
 		path, err := wallpaper.DownloadToCache(arg, wallpaper.MaxImageBytes)
 		if err != nil {
 			return "", err
@@ -79,16 +79,16 @@ func runImportBlueprint(args []string, templatesFS embed.FS) int {
 	var err error
 
 	if strings.HasPrefix(source, "http://") || strings.HasPrefix(source, "https://") {
-		fmt.Printf("Downloading blueprint from: %s\n", source)
+		fmt.Printf("Downloading blueprint from: %s\n", plainName(source))
 		bp, err = blueprint.ImportFromURL(source)
 	} else {
 		source = expandHome(source)
-		fmt.Printf("Importing blueprint from: %s\n", source)
+		fmt.Printf("Importing blueprint from: %s\n", plainName(source))
 		bp, err = blueprint.ImportJSON(source)
 	}
 
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		fmt.Fprintln(os.Stderr, "Error:", plainText(err.Error()))
 		return 1
 	}
 
@@ -100,12 +100,12 @@ func runImportBlueprint(args []string, templatesFS embed.FS) int {
 
 	path, err := blueprint.SaveImported(bp)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error saving blueprint: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Error saving blueprint: %s\n", plainText(err.Error()))
 		return 1
 	}
 
-	fmt.Printf("Imported blueprint: %s\n", bp.Name)
-	fmt.Printf("  Saved to: %s\n", path)
+	fmt.Printf("Imported blueprint: %s\n", plainName(bp.Name))
+	fmt.Printf("  Saved to: %s\n", plainName(path))
 	// An apply reads the saved copy, which no longer has what was left out.
 	printBlueprintNotices(bp)
 	if bp.Source != nil && len(bp.Source.LeftOut) > 0 {
@@ -132,29 +132,29 @@ func runImportBase16(args []string, templatesFS embed.FS) int {
 	source := args[0]
 	var filePath string
 	if isURL(source) {
-		fmt.Printf("Downloading Base16 scheme from: %s\n", source)
+		fmt.Printf("Downloading Base16 scheme from: %s\n", plainName(source))
 		dl, err := wallpaper.DownloadToCache(source, wallpaper.MaxDocumentBytes)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "Error: download base16: %v\n", err)
+			fmt.Fprintf(os.Stderr, "Error: download base16: %s\n", plainText(err.Error()))
 			return 1
 		}
 		filePath = dl
 	} else {
 		filePath = expandHome(source)
 		if _, err := os.Stat(filePath); os.IsNotExist(err) {
-			fmt.Fprintf(os.Stderr, "Error: File not found: %s\n", filePath)
+			fmt.Fprintf(os.Stderr, "Error: File not found: %s\n", plainName(filePath))
 			return 1
 		}
-		fmt.Printf("Importing Base16 scheme from: %s\n", filePath)
+		fmt.Printf("Importing Base16 scheme from: %s\n", plainName(filePath))
 	}
 
 	bp, err := blueprint.ImportBase16(filePath)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		fmt.Fprintln(os.Stderr, "Error:", plainText(err.Error()))
 		return 1
 	}
 
-	fmt.Printf("Parsed scheme: %s\n", bp.Name)
+	fmt.Printf("Parsed scheme: %s\n", plainName(bp.Name))
 
 	var palette [16]string
 	for i := 0; i < 16 && i < len(bp.Palette.Colors); i++ {
@@ -163,14 +163,14 @@ func runImportBase16(args []string, templatesFS embed.FS) int {
 
 	wallpaperPath, err := resolveWallpaperArg(wallpaperArg)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		fmt.Fprintln(os.Stderr, "Error:", plainText(err.Error()))
 		return 1
 	}
 
 	fmt.Println("Applying theme...")
 	result, err := applyImportedTheme(templatesFS, bp, palette, wallpaperPath, lightMode)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		fmt.Fprintln(os.Stderr, "Error:", plainText(err.Error()))
 		return 1
 	}
 	if result.Success {
@@ -197,19 +197,19 @@ func runImportColorsToml(args []string, templatesFS embed.FS) int {
 		mode = omarchy.ModeLight
 	}
 	if isURL(source) {
-		fmt.Printf("Downloading colors.toml from: %s\n", source)
+		fmt.Printf("Downloading colors.toml from: %s\n", plainName(source))
 		bp, err = blueprint.ImportColorsTomlFromURL(source, mode)
 	} else {
 		filePath := expandHome(source)
 		if _, statErr := os.Stat(filePath); os.IsNotExist(statErr) {
-			fmt.Fprintf(os.Stderr, "Error: File not found: %s\n", filePath)
+			fmt.Fprintf(os.Stderr, "Error: File not found: %s\n", plainName(filePath))
 			return 1
 		}
-		fmt.Printf("Importing colors.toml from: %s\n", filePath)
+		fmt.Printf("Importing colors.toml from: %s\n", plainName(filePath))
 		bp, err = blueprint.ImportColorsTomlMode(filePath, mode)
 	}
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		fmt.Fprintln(os.Stderr, "Error:", plainText(err.Error()))
 		return 1
 	}
 
@@ -223,14 +223,14 @@ func runImportColorsToml(args []string, templatesFS embed.FS) int {
 
 	wallpaperPath, err := resolveWallpaperArg(wallpaperArg)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		fmt.Fprintln(os.Stderr, "Error:", plainText(err.Error()))
 		return 1
 	}
 
 	fmt.Println("Applying theme...")
 	result, err := applyImportedTheme(templatesFS, bp, palette, wallpaperPath, lightMode)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		fmt.Fprintln(os.Stderr, "Error:", plainText(err.Error()))
 		return 1
 	}
 	if result.Success {

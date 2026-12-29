@@ -25,10 +25,10 @@ func TestPrepareThemeDirCopiesWallpaperVariants(t *testing.T) {
 	srcDir := t.TempDir()
 	original := filepath.Join(srcDir, "photo.png")
 	blurred := filepath.Join(srcDir, "photo-blurred-a1b2c3d4.jpg")
-	if err := os.WriteFile(original, []byte("original-bytes"), 0o644); err != nil {
+	if err := os.WriteFile(original, []byte(picture("original-bytes")), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(blurred, []byte("blurred-bytes"), 0o644); err != nil {
+	if err := os.WriteFile(blurred, []byte(picture("blurred-bytes")), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -51,7 +51,7 @@ func TestPrepareThemeDirCopiesWallpaperVariants(t *testing.T) {
 	if err != nil {
 		t.Fatalf("blurred variant missing: %v", err)
 	}
-	if string(got) != "blurred-bytes" {
+	if string(got) != picture("blurred-bytes") {
 		t.Error("blurred variant content mismatch")
 	}
 
@@ -59,7 +59,7 @@ func TestPrepareThemeDirCopiesWallpaperVariants(t *testing.T) {
 	if err != nil {
 		t.Fatalf("original wallpaper missing: %v", err)
 	}
-	if string(got) != "original-bytes" {
+	if string(got) != picture("original-bytes") {
 		t.Error("original wallpaper content mismatch")
 	}
 
@@ -121,6 +121,7 @@ func TestProcessOmarchyV4TemplatesWritesColorsOnly(t *testing.T) {
 	writer := NewWriter(omarchyV4TestTemplates, "testdata/v4")
 	writer.processOmarchyV4Templates(themeDir, map[string]string{
 		"background": "#1e1e2e",
+		"foreground": "#cdd6f4",
 		"magenta":    "#ff0000",
 		"mode":       "dark",
 	}, Settings{IncludedApps: map[string]bool{"icons": true}}, nil, nil)
@@ -129,7 +130,7 @@ func TestProcessOmarchyV4TemplatesWritesColorsOnly(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read colors.toml: %v", err)
 	}
-	if got, want := string(colors), "background = \"#1e1e2e\"\nmode = \"dark\"\n"; got != want {
+	if got, want := string(colors), "background = \"#1e1e2e\"\nforeground = \"#cdd6f4\"\nmode = \"dark\"\n"; got != want {
 		t.Errorf("colors.toml = %q, want %q", got, want)
 	}
 
@@ -524,12 +525,12 @@ func TestPrepareThemeDirPreservesMediaOnFailure(t *testing.T) {
 			root := setupWriterTestEnv(t)
 			target := filepath.Join(root, "theme")
 			writeWriterTestFile(t, filepath.Join(target, "backgrounds", "wall.png"), "old wallpaper")
-			writeWriterTestFile(t, filepath.Join(target, "backgrounds", "extra.png"), "old extra")
+			writeWriterTestFile(t, filepath.Join(target, "backgrounds", "extra.png"), picture("old extra"))
 			writeWriterTestFile(t, filepath.Join(target, "backgrounds", "archive", "keep.jpg"), "archived wallpaper")
 			writeWriterTestFile(t, filepath.Join(target, "colors.toml"), "old colors")
-			writeWriterTestFile(t, filepath.Join(root, "incoming", "wall.png"), "new wallpaper")
-			writeWriterTestFile(t, filepath.Join(root, "incoming", "archive"), "colliding wallpaper")
-			writeWriterTestFile(t, filepath.Join(root, "other", "wall.png"), "colliding wallpaper")
+			writeWriterTestFile(t, filepath.Join(root, "incoming", "wall.png"), picture("new wallpaper"))
+			writeWriterTestFile(t, filepath.Join(root, "incoming", "archive"), picture("colliding wallpaper"))
+			writeWriterTestFile(t, filepath.Join(root, "other", "wall.png"), picture("colliding wallpaper"))
 			writeWriterTestFile(t, filepath.Join(root, "incoming", "directory.png", "keep"), "not an image")
 			state := NewThemeState()
 			if tc.wallpaper != "" {
@@ -544,7 +545,7 @@ func TestPrepareThemeDirPreservesMediaOnFailure(t *testing.T) {
 				t.Fatalf("prepareThemeDir() = %q, %v; want %q error", dest, err, tc.wantError)
 			}
 			assertWriterTestFile(t, filepath.Join(target, "backgrounds", "wall.png"), "old wallpaper")
-			assertWriterTestFile(t, filepath.Join(target, "backgrounds", "extra.png"), "old extra")
+			assertWriterTestFile(t, filepath.Join(target, "backgrounds", "extra.png"), picture("old extra"))
 			assertWriterTestFile(t, filepath.Join(target, "backgrounds", "archive", "keep.jpg"), "archived wallpaper")
 			assertWriterTestFile(t, filepath.Join(target, "colors.toml"), "old colors")
 			entries, err := os.ReadDir(target)
@@ -560,8 +561,8 @@ func TestPrepareThemeDirStagesRepeatedPathsOnce(t *testing.T) {
 	target := filepath.Join(root, "theme")
 	wallpaper := filepath.Join(root, "incoming", "wall.png")
 	extra := filepath.Join(root, "incoming", "extra.png")
-	writeWriterTestFile(t, wallpaper, "wallpaper")
-	writeWriterTestFile(t, extra, "extra")
+	writeWriterTestFile(t, wallpaper, picture("wallpaper"))
+	writeWriterTestFile(t, extra, picture("extra"))
 	state := NewThemeState()
 	state.WallpaperPath = wallpaper
 	state.AdditionalImages = []string{extra, wallpaper, extra}
@@ -573,8 +574,8 @@ func TestPrepareThemeDirStagesRepeatedPathsOnce(t *testing.T) {
 	if want := filepath.Join(target, "backgrounds", "wall.png"); dest != want {
 		t.Fatalf("prepareThemeDir() = %q, want %q", dest, want)
 	}
-	assertWriterTestFile(t, filepath.Join(target, "backgrounds", "wall.png"), "wallpaper")
-	assertWriterTestFile(t, filepath.Join(target, "backgrounds", "extra.png"), "extra")
+	assertWriterTestFile(t, filepath.Join(target, "backgrounds", "wall.png"), picture("wallpaper"))
+	assertWriterTestFile(t, filepath.Join(target, "backgrounds", "extra.png"), picture("extra"))
 	entries, err := os.ReadDir(filepath.Join(target, "backgrounds"))
 	if err != nil || len(entries) != 2 {
 		t.Fatalf("backgrounds = %v, err = %v; want 2 files", entries, err)
@@ -589,8 +590,8 @@ func TestPrepareThemeDirSupportsExistingMediaSources(t *testing.T) {
 			wallpaper := filepath.Join(target, "backgrounds", "wall.png")
 			extra := filepath.Join(target, "backgrounds", "extra.png")
 			unused := filepath.Join(target, "backgrounds", "unused.png")
-			writeWriterTestFile(t, wallpaper, "wallpaper")
-			writeWriterTestFile(t, extra, "extra")
+			writeWriterTestFile(t, wallpaper, picture("wallpaper"))
+			writeWriterTestFile(t, extra, picture("extra"))
 			writeWriterTestFile(t, unused, "unused")
 			archive := filepath.Join(target, "backgrounds", "archive")
 			writeWriterTestFile(t, filepath.Join(archive, "keep.jpg"), "archived wallpaper")
@@ -622,7 +623,7 @@ func TestPrepareThemeDirSupportsExistingMediaSources(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			assertWriterTestFile(t, extra, "extra")
+			assertWriterTestFile(t, extra, picture("extra"))
 			assertWriterTestFile(t, filepath.Join(archive, "keep.jpg"), "archived wallpaper")
 			if link, err := os.Readlink(filepath.Join(archive, "linked.jpg")); err != nil || link != "keep.jpg" {
 				t.Fatalf("archive symlink = %q, %v; want keep.jpg", link, err)
@@ -637,7 +638,7 @@ func TestPrepareThemeDirSupportsExistingMediaSources(t *testing.T) {
 				if dest != want {
 					t.Fatalf("wallpaper destination = %q, want %q", dest, want)
 				}
-				assertWriterTestFile(t, dest, "wallpaper")
+				assertWriterTestFile(t, dest, picture("wallpaper"))
 				if info, err := os.Lstat(dest); err != nil || !info.Mode().IsRegular() {
 					t.Fatalf("wallpaper was not copied as a regular file: %v, %v", info, err)
 				}
@@ -645,7 +646,7 @@ func TestPrepareThemeDirSupportsExistingMediaSources(t *testing.T) {
 				t.Fatalf("unexpected wallpaper destination %q", dest)
 			}
 			if mode == "color only" {
-				assertWriterTestFile(t, wallpaper, "wallpaper")
+				assertWriterTestFile(t, wallpaper, picture("wallpaper"))
 				assertWriterTestFile(t, unused, "unused")
 			} else if _, err := os.Stat(unused); !os.IsNotExist(err) {
 				t.Fatalf("unused background was not removed: %v", err)
@@ -742,8 +743,8 @@ func TestGenerateOmarchyV4OnlyCopiesSelfSourceMedia(t *testing.T) {
 	state := NewThemeState()
 	state.WallpaperPath = filepath.Join(target, "backgrounds", "wall.png")
 	state.AdditionalImages = []string{filepath.Join(target, "backgrounds", "extra.png")}
-	writeWriterTestFile(t, state.WallpaperPath, "wallpaper")
-	writeWriterTestFile(t, state.AdditionalImages[0], "extra")
+	writeWriterTestFile(t, state.WallpaperPath, picture("wallpaper"))
+	writeWriterTestFile(t, state.AdditionalImages[0], picture("extra"))
 	archive := filepath.Join(target, "backgrounds", "archive", "keep.jpg")
 	writeWriterTestFile(t, archive, "archived wallpaper")
 	if err := omarchy.MarkManagedTheme(target); err != nil {
@@ -753,15 +754,15 @@ func TestGenerateOmarchyV4OnlyCopiesSelfSourceMedia(t *testing.T) {
 	if err := writer.GenerateOmarchyV4Only(state, Settings{}, target); err != nil {
 		t.Fatal(err)
 	}
-	assertWriterTestFile(t, state.WallpaperPath, "wallpaper")
-	assertWriterTestFile(t, state.AdditionalImages[0], "extra")
-	assertWriterTestFile(t, filepath.Join(target, "preview.png"), "wallpaper")
+	assertWriterTestFile(t, state.WallpaperPath, picture("wallpaper"))
+	assertWriterTestFile(t, state.AdditionalImages[0], picture("extra"))
+	assertWriterTestFile(t, filepath.Join(target, "preview.png"), picture("wallpaper"))
 	assertWriterTestFile(t, archive, "archived wallpaper")
 	if err := writer.GenerateOmarchyV4Only(NewThemeState(), Settings{}, target); err != nil {
 		t.Fatal(err)
 	}
 	assertWriterTestFile(t, archive, "archived wallpaper")
-	assertWriterTestFile(t, state.WallpaperPath, "wallpaper")
+	assertWriterTestFile(t, state.WallpaperPath, picture("wallpaper"))
 }
 
 func TestApplyOmarchyThemeKeepsBundleTransactionThroughActivation(t *testing.T) {
@@ -797,6 +798,7 @@ if [ "$1 $2 $3" = "theme bg set" ]; then
         exit 8
     fi
     IFS= read -r content < "$4"
+    content=${content#GIF89a???????}
     printf '%s\n' "$content" >> "$AETHER_MEDIA_LOG"
     /bin/ln -sfn "$4" "$AETHER_BACKGROUND_LINK" || exit 9
     if [ "$AETHER_TEST_FAILURE" = "background" ] && [ "$content" = "new wallpaper" ]; then
@@ -814,7 +816,7 @@ fi
 				}
 				state := NewThemeState()
 				state.WallpaperPath = filepath.Join(home, "incoming", basename)
-				writeWriterTestFile(t, state.WallpaperPath, "new wallpaper\n")
+				writeWriterTestFile(t, state.WallpaperPath, picture("new wallpaper\n"))
 				wallpaperDest := filepath.Join(target, "backgrounds", basename)
 				if failure == "color only" {
 					state.WallpaperPath = ""
@@ -831,8 +833,8 @@ fi
 					if err != nil {
 						t.Fatal(err)
 					}
-					assertWriterTestFile(t, wallpaperDest, "new wallpaper\n")
-					assertWriterTestFile(t, filepath.Join(target, "preview.png"), "new wallpaper\n")
+					assertWriterTestFile(t, wallpaperDest, picture("new wallpaper\n"))
+					assertWriterTestFile(t, filepath.Join(target, "preview.png"), picture("new wallpaper\n"))
 					if _, err := os.Stat(filepath.Join(target, "backgrounds", "extra.png")); !os.IsNotExist(err) {
 						t.Fatalf("old media remained after successful activation: %v", err)
 					}
@@ -921,6 +923,7 @@ fi
 if [ "$1 $2 $3" = "theme bg set" ]; then
     [ -f "$4" ] || exit 8
     IFS= read -r content < "$4"
+    content=${content#GIF89a???????}
     printf '%s\n' "$content" >> "$AETHER_MEDIA_LOG"
     /bin/ln -sfn "$4" "$AETHER_BACKGROUND_LINK" || exit 9
     if [ "$AETHER_TEST_FAILURE" = "background" ] && [ "$content" = "new wallpaper" ]; then
@@ -935,7 +938,7 @@ fi
 				}
 				state := NewThemeState()
 				state.WallpaperPath = filepath.Join(home, "incoming", basename)
-				writeWriterTestFile(t, state.WallpaperPath, "new wallpaper\n")
+				writeWriterTestFile(t, state.WallpaperPath, picture("new wallpaper\n"))
 				wallpaperDest := filepath.Join(target, "backgrounds", basename)
 				wantCommands := "|theme bg set " + wallpaperDest + "\n1|theme set aether\n"
 				wantMedia := "new wallpaper\nruntime wallpaper\n"
@@ -1098,8 +1101,13 @@ fi
 	if err := os.WriteFile(filepath.Join(fakeBin, "omarchy"), []byte(fake), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	// The fake omarchy comes first. The scripts need bash, cp, tr and touch.
-	t.Setenv("PATH", fakeBin+":/usr/bin:/bin")
+	// The scripts need bash, cp, tr and touch. Links to these keep every
+	// installed omarchy tool off PATH.
+	for _, tool := range []string{"bash", "cp", "tr", "touch"} {
+		if err := os.Symlink(filepath.Join("/usr/bin", tool), filepath.Join(fakeBin, tool)); err != nil {
+			t.Fatal(err)
+		}
+	}
 	app := filepath.Join(home, ".config", "aether", "custom", "demoapp")
 	writeWriterTestFile(t, filepath.Join(app, "theme.conf"), customAppTemplate)
 	writeWriterTestFile(t, filepath.Join(app, "config.json"),

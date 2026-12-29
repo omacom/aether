@@ -174,3 +174,44 @@ func TestRecoveryRemovesOldTemporaryFilesFromRecovery(t *testing.T) {
 		}
 	}
 }
+
+// A write that is killed right after it reserves the backup name leaves an
+// empty folder. Only that goes: the writer has to be gone, and the name has to
+// be one that Aether writes.
+func TestRecoveryRemovesAnEmptyBackup(t *testing.T) {
+	setupWriterTestEnv(t)
+	themes, dead, own := filepath.Dir(saveTo(t, NewThemeState(), "mine")), deadPid(t), strconv.Itoa(os.Getpid())
+	mkdir := func(name string) string {
+		dir := filepath.Join(themes, name)
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		return dir
+	}
+	empty := []string{mkdir(".mine.backup-" + dead + "-1"), mkdir(".gone.backup-" + dead + "-2")}
+	kept := []string{
+		mkdir(".mine.backup-" + own + "-3"), // its writer runs
+		mkdir(".mine.backup-4"),             // no pid
+		mkdir(".mine.backup-" + dead + "-x"),
+		mkdir("mine.backup-" + dead + "-5"),
+	}
+	full := mkdir(".other.backup-" + dead + "-6")
+	writeWriterTestFile(t, filepath.Join(full, "colors.toml"), "x")
+	nested := mkdir(filepath.Join(".other.backup-"+dead+"-7", "empty"))
+
+	// A link and a file of the user's stay, also with the name of a backup.
+	link := filepath.Join(themes, ".mine.backup-"+dead+"-8")
+	symlink(t, mkdir("linked"), link)
+	file := filepath.Join(themes, ".mine.backup-"+dead+"-9")
+	writeWriterTestFile(t, file, "")
+
+	RecoverThemes()
+	for _, dir := range empty {
+		assertMissing(t, dir)
+	}
+	for _, dir := range append(kept, full, nested, link, file) {
+		if _, err := os.Lstat(dir); err != nil {
+			t.Error(err)
+		}
+	}
+}

@@ -124,6 +124,7 @@ export function normalizePlan(plan: theme.OutputPlan): OutputPlan {
         leftOut: plan.leftOut ?? [],
         linksLeftOut: plan.linksLeftOut ?? [],
         missing: plan.missing ?? [],
+        unusable: plan.unusable ?? [],
     };
 }
 

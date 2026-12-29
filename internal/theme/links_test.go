@@ -18,6 +18,11 @@ import (
 
 const privateText = "-----BEGIN OPENSSH PRIVATE KEY----- SECRET"
 
+// picture is a small image that keeps text readable, so that a test can tell
+// one wallpaper from another. It has no NUL byte and no newline, so a shell
+// script can read it.
+func picture(text string) string { return "GIF89a\x01\x01\x01\x01   " + text }
+
 func pngData(t *testing.T) string {
 	t.Helper()
 	img := image.NewRGBA(image.Rect(0, 0, 2, 2))
@@ -130,7 +135,7 @@ func exportTheme(t *testing.T, state *ThemeState) string {
 func TestCopyOfATrustedThemeLeavesOutsideLinksOut(t *testing.T) {
 	home := supportsThemeToml(t)
 	privateHome(t, home)
-	dir := makeTheme(t, "zip", map[string]string{"theme.toml": handTheme, "backgrounds/a.png": "pixels", "cursors/index.theme": "c"})
+	dir := makeTheme(t, "zip", map[string]string{"theme.toml": handTheme, "backgrounds/a.png": picture("pixels"), "cursors/index.theme": "c"})
 	symlink(t, "../../../../.ssh/id_ed25519", filepath.Join(dir, "cursor.png"))
 	symlink(t, "../../../../.ssh", filepath.Join(dir, "icons"))
 	symlink(t, "../../../../../.aws/credentials", filepath.Join(dir, "backgrounds", "b.png"))
@@ -274,11 +279,11 @@ func TestSaveInPlaceKeepsLinks(t *testing.T) {
 
 		// A new wallpaper goes beside the linked ones, never into their folder.
 		added := filepath.Join(home, "new.png")
-		writeWriterTestFile(t, added, "new pixels")
+		writeWriterTestFile(t, added, picture("new pixels"))
 		_, state = linkState(t, "mine")
 		state.WallpaperPath = added
 		saveTo(t, state, "mine")
-		assertWriterTestFile(t, filepath.Join(dir, "backgrounds", "dark", "new.png"), "new pixels")
+		assertWriterTestFile(t, filepath.Join(dir, "backgrounds", "dark", "new.png"), picture("new pixels"))
 		assertGone(t, filepath.Join(walls, "new.png"))
 		assertLink(t, filepath.Join(dir, "backgrounds", "two.png"), filepath.Join(walls, "two.png"))
 		assertNoSecret(t, walls)
@@ -309,11 +314,11 @@ func TestWallpaperSaveDoesNotWriteThroughALink(t *testing.T) {
 	home := supportsThemeToml(t)
 	rc := filepath.Join(home, ".bashrc")
 	writeWriterTestFile(t, rc, "ORIGINAL")
-	dir := makeTheme(t, "nice", map[string]string{"theme.toml": handTheme, ".aether-managed": "aether\n", ".git/HEAD": "x", "backgrounds/light/l.png": "img"})
+	dir := makeTheme(t, "nice", map[string]string{"theme.toml": handTheme, ".aether-managed": "aether\n", ".git/HEAD": "x", "backgrounds/light/l.png": picture("img")})
 	symlink(t, rc, filepath.Join(dir, "backgrounds", "dark", "x.gif"))
 	_, state := linkState(t, "nice")
 	wallpaper := filepath.Join(home, "pics", "x.gif")
-	writeWriterTestFile(t, wallpaper, "GIF CONTENT")
+	writeWriterTestFile(t, wallpaper, picture("GIF CONTENT"))
 	state.WallpaperPath = wallpaper
 	saveTo(t, state, "nice")
 	assertWriterTestFile(t, rc, "ORIGINAL")
@@ -367,9 +372,79 @@ func TestLinkedBackgroundsOfAnOutputFolderAreNotRead(t *testing.T) {
 // The wallpaper folder can be a link to another folder of the theme.
 func TestCopyOfAThemeWithABackgroundsLinkInside(t *testing.T) {
 	supportsThemeToml(t)
-	dir := makeTheme(t, "art", map[string]string{"theme.toml": handTheme, "art/a.png": "pixels"})
+	dir := makeTheme(t, "art", map[string]string{"theme.toml": handTheme, "art/a.png": picture("pixels")})
 	symlink(t, "art", filepath.Join(dir, "backgrounds"))
 	_, state := linkState(t, "art")
 	out := exportTheme(t, state)
-	assertWriterTestFile(t, filepath.Join(out, "backgrounds", "a.png"), "pixels")
+	assertWriterTestFile(t, filepath.Join(out, "backgrounds", "a.png"), picture("pixels"))
+}
+
+// The name of a wallpaper says nothing about its content. No write takes a file
+// that is not a picture or a video. A main wallpaper like that refuses the write,
+// which leaves no theme.
+func TestWritesRefuseAWallpaperThatIsNotAnImage(t *testing.T) {
+	home := setupWriterTestEnv(t)
+	secret := filepath.Join(home, "id_rsa")
+	writeWriterTestFile(t, secret, "PRIVATE KEY")
+	disguised := filepath.Join(home, "key.png")
+	if err := os.Symlink(secret, disguised); err != nil {
+		t.Fatal(err)
+	}
+	good := filepath.Join(home, "good.png")
+	writeWriterTestFile(t, good, pngData(t))
+
+	writer := NewWriter(omarchyV4TestTemplates, "testdata/v4")
+	for _, file := range []string{secret, disguised} {
+		for name, state := range map[string]*ThemeState{
+			"main":     {WallpaperPath: file},
+			"original": {OriginalWallpaperPath: file},
+		} {
+			full := NewThemeState()
+			full.WallpaperPath, full.AdditionalImages = state.WallpaperPath, state.AdditionalImages
+			full.OriginalWallpaperPath = state.OriginalWallpaperPath
+			target := filepath.Join(omarchy.UserThemesDir(), "mine")
+			err := writer.GenerateOmarchyV4Only(full, Settings{}, target)
+			if err == nil || !strings.Contains(err.Error(), "not an image or a video") {
+				t.Errorf("%s %s: export = %v", name, filepath.Base(file), err)
+			}
+			assertGone(t, target)
+			if err := writer.GenerateOnly(full, Settings{}, filepath.Join(home, "out")); err == nil {
+				t.Errorf("%s %s: generate took the file", name, filepath.Base(file))
+			}
+			assertNoSecret(t, filepath.Join(home, "out"))
+		}
+	}
+
+	// An additional image like that stays out, and the write goes on.
+	for _, file := range []string{secret, disguised} {
+		full := NewThemeState()
+		full.WallpaperPath, full.AdditionalImages = good, []string{file}
+		target := filepath.Join(omarchy.UserThemesDir(), "extra-"+filepath.Base(file))
+		if err := writer.GenerateOmarchyV4Only(full, Settings{}, target); err != nil {
+			t.Fatalf("additional %s: export = %v", filepath.Base(file), err)
+		}
+		assertNoSecret(t, target)
+		assertGone(t, filepath.Join(target, "backgrounds", filepath.Base(file)))
+		out := filepath.Join(home, "out-"+filepath.Base(file))
+		if err := writer.GenerateOnly(full, Settings{}, out); err != nil {
+			t.Fatalf("additional %s: generate = %v", filepath.Base(file), err)
+		}
+		assertNoSecret(t, out)
+		assertGone(t, filepath.Join(out, "backgrounds", filepath.Base(file)))
+	}
+
+	// The wallpaper of the other mode, in a theme.toml theme.
+	supports := filepath.Join(os.Getenv("PATH"), "omarchy-theme-unpack")
+	writeExecutable(t, supports, "#!/bin/bash\necho '{}'\n")
+	stubUnpackCheck(t, nil)
+	state := NewThemeState()
+	state.WallpaperPath = good
+	light := customAppPaletteQ
+	state.OtherMode = &ModeState{LightMode: true, Palette: light[:], WallpaperPath: disguised}
+	target := filepath.Join(omarchy.UserThemesDir(), "two")
+	err := writer.GenerateOmarchyV4Only(state, Settings{}, target)
+	if err == nil || !strings.Contains(err.Error(), "not an image or a video") {
+		t.Errorf("other mode: export = %v", err)
+	}
+	assertGone(t, target)
 }

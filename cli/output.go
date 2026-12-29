@@ -43,6 +43,14 @@ func printError(jsonOut bool, msg string) int {
 	return 1
 }
 
+// printFailure is printError for an error that can name a file.
+func printFailure(jsonOut bool, err error) int {
+	if jsonOut {
+		return printErrorJSON("Error: " + err.Error())
+	}
+	return printError(false, "Error: "+plainText(err.Error()))
+}
+
 // normalizeHex ensures a color string has a leading # prefix.
 func normalizeHex(s string) string {
 	s = strings.TrimSpace(s)

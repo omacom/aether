@@ -31,6 +31,7 @@ import (
 	"time"
 
 	"aether/internal/platform"
+	"aether/internal/wallpaper"
 )
 
 const ownershipMarker = ".aether-managed"
@@ -148,6 +149,11 @@ func openPreviousTheme(target string) (*previousTheme, error) {
 func (p *previousTheme) claimOf(rel, file string, info fs.FileInfo) claim {
 	if rel == ownershipMarker {
 		return claimOwned
+	}
+	// A junk file in backgrounds/ is never a wallpaper, so the editor does not
+	// load it. A save must not remove it for that.
+	if strings.HasPrefix(rel, "backgrounds/") && info.Mode().IsRegular() && !wallpaper.IsThemeWallpaper(file) {
+		return claimForeign
 	}
 	if p.record != nil {
 		if stamp, ok := p.record[rel]; ok && stamp == stampOf(info) {
@@ -465,7 +471,7 @@ func (r *recovery) keep(rel, file string) error {
 	if err := linkOrCopy(file, dest, false); err != nil {
 		return fmt.Errorf("copy %q to the recovery folder: %w", rel, err)
 	}
-	log.Printf("Saved a copy of a file Aether did not write: %s", dest)
+	log.Printf("Saved a copy of a file that Aether cannot confirm it wrote: %s", dest)
 	return nil
 }
 

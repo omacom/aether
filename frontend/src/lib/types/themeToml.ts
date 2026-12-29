@@ -112,6 +112,8 @@ export interface OutputPlan {
     // The mode of a second palette that the output cannot hold.
     droppedPalette?: '' | ThemeMode;
     missing: string[];
+    // Additional images that are no picture or video.
+    unusable?: string[];
     needsNewer: boolean;
     updatesFolder: 'new' | 'same-source' | 'replaces-settings' | 'unmanaged';
 }

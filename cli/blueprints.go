@@ -23,7 +23,7 @@ func runListBlueprints(args []string) int {
 		if jsonOut {
 			return printErrorJSON(msg)
 		}
-		fmt.Fprintln(os.Stderr, msg)
+		fmt.Fprintln(os.Stderr, plainText(msg))
 		return 1
 	}
 
@@ -64,7 +64,7 @@ func runListBlueprints(args []string) int {
 	}
 
 	for _, bp := range blueprints {
-		fmt.Println(bp.Name)
+		fmt.Println(plainName(bp.Name))
 	}
 	return 0
 }
@@ -81,7 +81,7 @@ func runApplyBlueprint(args []string, templatesFS embed.FS) int {
 
 	bp, err := svc.FindByName(name)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		fmt.Fprintln(os.Stderr, "Error:", plainText(err.Error()))
 		return 1
 	}
 
@@ -93,7 +93,7 @@ func runApplyBlueprint(args []string, templatesFS embed.FS) int {
 			fmt.Fprintln(os.Stderr, "  (none)")
 		} else {
 			for _, b := range blueprints {
-				fmt.Fprintf(os.Stderr, "  - %s\n", b.Name)
+				fmt.Fprintf(os.Stderr, "  - %s\n", plainName(b.Name))
 			}
 		}
 		return 1
@@ -145,7 +145,7 @@ func runApplyBlueprint(args []string, templatesFS embed.FS) int {
 	}
 
 	settings := ApplySettings(bp.Source)
-	fmt.Printf("Applying blueprint: %s\n", bp.Name)
+	fmt.Printf("Applying blueprint: %s\n", plainName(bp.Name))
 	printBlueprintNotices(bp)
 	// A wallpaper that was downloaded again is not gone.
 	gone := slices.DeleteFunc(bp.MissingFiles(), func(path string) bool {
@@ -157,13 +157,13 @@ func runApplyBlueprint(args []string, templatesFS embed.FS) int {
 	printPlanNotices(state, settings, applyThemeName, false, gone...)
 	result, err := writer.ApplyTheme(state, settings)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error: Failed to apply blueprint: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Error: Failed to apply blueprint: %s\n", plainText(err.Error()))
 		return 1
 	}
 
 	printLines(ResultNotices(result))
 	if result.Success {
-		fmt.Printf("Applied blueprint: %s\n", bp.Name)
+		fmt.Printf("Applied blueprint: %s\n", plainName(bp.Name))
 	}
 	return 0
 }
@@ -194,10 +194,10 @@ func resolveWallpaperCLI(palette blueprint.PaletteData) string {
 		client := wallhaven.NewClient()
 		localPath, err := client.DownloadFromURL(palette.WallpaperURL)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "Warning: could not download wallpaper from %s: %v\n", palette.WallpaperURL, err)
+			fmt.Fprintf(os.Stderr, "Warning: could not download wallpaper from %s: %s\n", plainName(palette.WallpaperURL), plainText(err.Error()))
 			return ""
 		}
-		fmt.Printf("Downloaded wallpaper: %s\n", localPath)
+		fmt.Printf("Downloaded wallpaper: %s\n", plainName(localPath))
 		return localPath
 	}
 	return ""

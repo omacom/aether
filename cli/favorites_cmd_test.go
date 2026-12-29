@@ -7,11 +7,13 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 
 	"aether/internal/blueprint"
 	"aether/internal/favorites"
 	"aether/internal/platform"
+	"aether/internal/testenv"
 )
 
 // TestMain lets a test start this test binary as 1 more Aether process.
@@ -21,8 +23,11 @@ func TestMain(m *testing.M) {
 		os.Exit(runToggleFavorite(os.Args[1:]))
 	case "import-blueprint":
 		os.Exit(runImportBlueprint(os.Args[1:], embed.FS{}))
+	case "export-umask-077":
+		syscall.Umask(0o077)
+		os.Exit(runExportBlueprint(os.Args[1:]))
 	}
-	os.Exit(m.Run())
+	os.Exit(testenv.Run(m))
 }
 
 func isolateConfig(t *testing.T) {

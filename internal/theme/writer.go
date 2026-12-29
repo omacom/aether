@@ -131,6 +131,9 @@ type ApplyResult struct {
 	// Reason is ReasonCheckFailed when Omarchy did not read the new theme.toml
 	// as written, and the theme got colors.toml alone.
 	Reason string `json:"reason,omitempty"`
+	// Unusable are the additional images that the write left out, because they
+	// are no picture or video.
+	Unusable []string `json:"unusable,omitempty"`
 }
 
 // Writer processes templates from an embed.FS and generates theme files.
@@ -322,7 +325,7 @@ func (w *Writer) ExportOmarchyTheme(state *ThemeState, settings Settings, output
 	if err != nil {
 		return nil, err
 	}
-	return &ApplyResult{Success: true, IsOmarchy: true, ThemePath: outputPath, Source: res.source, Reason: res.reason}, nil
+	return &ApplyResult{Success: true, IsOmarchy: true, ThemePath: outputPath, Source: res.source, Reason: res.reason, Unusable: res.unusable}, nil
 }
 
 // omarchyGenResult is the result of generateOmarchyTheme.
@@ -331,6 +334,7 @@ type omarchyGenResult struct {
 	customErr  error                // joined render errors of the other custom apps
 	source     *ThemeSource         // the theme.toml theme as written
 	reason     string
+	unusable   []string
 }
 
 // activateNativeTheme writes the bundle, renders the custom apps, activates the
@@ -340,7 +344,7 @@ func (w *Writer) activateNativeTheme(state *ThemeState, settings Settings, outpu
 	if err != nil {
 		return nil, err
 	}
-	result := &ApplyResult{Success: true, IsOmarchy: true, ThemePath: outputPath, Source: res.source, Reason: res.reason}
+	result := &ApplyResult{Success: true, IsOmarchy: true, ThemePath: outputPath, Source: res.source, Reason: res.reason, Unusable: res.unusable}
 	hookErr := template.StartPostApplyHooks(res.customApps)
 	if errs := errors.Join(res.customErr, hookErr); errs != nil {
 		result.Success = false
@@ -364,7 +368,8 @@ func (w *Writer) writeOmarchyTheme(state *ThemeState, settings Settings, outputP
 	if filepath.Dir(outputPath) == platform.OmarchyThemesDir() {
 		recoverThemesDir(platform.OmarchyThemesDir())
 	}
-	state, leftOut, linksOut := screenWallpapers(state)
+	original := state
+	state, leftOut, linksOut, unusable := screenWallpapers(state)
 	state, err := materializeWallpaper(state)
 	if err != nil {
 		return err
@@ -398,6 +403,12 @@ func (w *Writer) writeOmarchyTheme(state *ThemeState, settings Settings, outputP
 			plan.LinksLeftOut = append(plan.LinksLeftOut, rel)
 		}
 	}
+
+	// Asked before the write replaces the folder.
+	if !export {
+		unusable = plan.dropKept(original, filepath.Clean(outputPath), unusable)
+	}
+	res.unusable = unusable
 
 	parent := filepath.Dir(outputPath)
 	if err := platform.EnsureDir(parent); err != nil {
@@ -572,7 +583,7 @@ func (w *Writer) ApplyTheme(state *ThemeState, settings Settings) (*ApplyResult,
 // GenerateOnly generates theme files to the specified output path without
 // applying them (no symlinks, no service restarts, no omarchy activation).
 func (w *Writer) GenerateOnly(state *ThemeState, settings Settings, outputPath string) error {
-	state, _, _ = screenWallpapers(state)
+	state, _, _, _ = screenWallpapers(state)
 	state, err := materializeWallpaper(state)
 	if err != nil {
 		return err

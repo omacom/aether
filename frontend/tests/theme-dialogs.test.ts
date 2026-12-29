@@ -387,3 +387,72 @@ test('every section that can be listed reads as words or as a TOML table', () =>
     ])
         expect(sectionList([section], false)).toContain(words);
 });
+
+const clearToasts = () => {
+    while (ui.getToastVisible()) ui.dismissCurrentToast();
+};
+
+test('`Apply only` shows the error text of the backend', async () => {
+    const text = 'copy wallpaper "/w/dusk.png": not an image or a video';
+    app.ApplyTheme.mockRejectedValue(new Error(text));
+    clearToasts();
+    await actions.applyTheme();
+    expect(ui.getToastMessage()).toBe(text);
+});
+
+const leftOutImages =
+    'These files are not usable pictures or videos, so they are left out: \u20681-empty.png\u2069.';
+
+test('`Apply only` and a save name the images that were left out', async () => {
+    const result = {success: true, unusable: ['/w/1-empty.png']};
+    app.ApplyTheme.mockResolvedValue(result);
+    app.SaveAndApplyTheme.mockResolvedValue(result);
+
+    clearToasts();
+    await actions.applyTheme();
+    expect(ui.getToastMessage()).toBe(leftOutImages);
+
+    clearToasts();
+    await actions.saveAndApplyTheme('dusk');
+    expect(ui.getToastMessage()).toBe(leftOutImages);
+});
+
+const exportDusk = async () => {
+    const onclose = vi.fn();
+    render(ExportThemeDialog, {open: true, onclose});
+    const input = document.querySelector('input')!;
+    input.value = 'dusk';
+    input.dispatchEvent(new Event('input', {bubbles: true}));
+    flushSync();
+    await settle();
+    clearToasts();
+    button(document.body, 'Export').click();
+    await vi.waitFor(() => expect(onclose).toHaveBeenCalled());
+};
+const exportedTo = 'Exported to /tmp/omarchy-dusk-theme';
+
+test('an export names the images that were left out, after the folder', async () => {
+    app.ExportTheme.mockResolvedValue({
+        themePath: '/tmp/omarchy-dusk-theme',
+        unusable: ['/w/1-empty.png'],
+    });
+    await exportDusk();
+    expect(ui.getToastMessage()).toBe(exportedTo);
+    ui.dismissCurrentToast();
+    expect(ui.getToastMessage()).toBe(leftOutImages);
+});
+
+test('an export with every image shows the folder alone', async () => {
+    await exportDusk();
+    expect(ui.getToastMessage()).toBe(exportedTo);
+    expect(ui.getToastQueueDepth()).toBe(1);
+});
+
+test('the save dialog names the images that are left out', async () => {
+    pickAlacritty();
+    app.PlanThemeOutput.mockResolvedValue(plan({unusable: ['/w/1-empty.png']}));
+    render(ApplySaveDialog, {open: true, onclose: vi.fn()});
+    await vi.waitFor(() =>
+        expect(dialog()?.textContent).toContain(leftOutImages)
+    );
+});

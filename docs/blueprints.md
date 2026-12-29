@@ -39,7 +39,7 @@ To delete 1 of the duplicates, use the delete button on its card in **Library**.
 
 `My blueprints` sorts cards by most recently applied first, then by save time. Each card shows its save age, light-mode marker when set, and override count when overrides exist.
 
-A blueprint does not hold the other files of its source theme, such as cursors and fonts. Aether finds them again in the installed theme of the same name, and names what is gone. It applies without missing pictures. The `neovim` and `vscode` sections of a `theme.toml` come back only when that theme is your own or Omarchy's and still has the same ones. A blueprint imported from a URL or link brings no wallpaper paths or theme files from your computer. See [theme.toml](theme-toml.md).
+A blueprint does not hold the other files of its source theme, such as cursors and fonts. Aether finds them again in the installed theme of the same name, and names what is gone. It applies without missing pictures. Each wallpaper must have the content of an image or a video. The name of the file is not enough. An apply or export with another file stops with an error and writes no theme. The `neovim` and `vscode` sections of a `theme.toml` come back only when that theme is your own or Omarchy's and still has the same ones. A blueprint imported from a URL brings no wallpaper paths or theme files from your computer. See [theme.toml](theme-toml.md).
 
 Saved palettes store the final adjusted colors. On load, the editor treats those colors as a fresh baseline and resets sliders and curves so later edits do not double-apply past adjustments.
 

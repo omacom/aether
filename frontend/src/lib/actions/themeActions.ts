@@ -14,6 +14,7 @@ import {
     closeCommandPalette,
 } from '$lib/stores/ui.svelte';
 import {closeDialogs} from '$lib/utils/dialogs';
+import {fileList} from '$lib/utils/themeText';
 import {
     passWriteGate,
     needsOutputPlan,
@@ -150,6 +151,7 @@ async function runApply(
     count: number;
     request: WriteRequest;
     leftOut: boolean;
+    unusable: string[];
     reason?: string;
 } | null> {
     const documentId = getDocumentData().id;
@@ -222,8 +224,19 @@ async function runApply(
         leftOut: plan
             ? !!(plan.leftOut.length || plan.linksLeftOut?.length)
             : !!(source?.leftOut?.length || source?.linksLeftOut?.length),
+        unusable: result?.unusable ?? [],
         reason: result?.reason,
     };
+}
+
+// Names the additional images that a write left out. After an apply or a save,
+// it takes the place of the message of success. After an export, it follows the
+// message that names the folder.
+export function unusableMessage(files: string[]): string {
+    return t(
+        'These files are not usable pictures or videos, so they are left out: {files}.',
+        {files: fileList(files)}
+    );
 }
 
 // The live apply session and theme that were told about the last `check-failed`.
@@ -332,7 +345,7 @@ export async function exportTheme(
     name: string,
     installToOmarchy: boolean,
     seenPlan?: OutputPlan
-): Promise<{path: string; reason?: string} | null> {
+): Promise<{path: string; unusable?: string[] | null; reason?: string} | null> {
     await initOmarchyCapabilities();
     let request = captureApplyRequest();
     let gateMissing: string[] = [];
@@ -360,7 +373,13 @@ export async function exportTheme(
             installToOmarchy,
             appOverrides: filterNativeAppOverrides(state.appOverrides),
         });
-        return result && {path: result.themePath, reason: result.reason};
+        return (
+            result && {
+                path: result.themePath,
+                unusable: result.unusable,
+                reason: result.reason,
+            }
+        );
     } catch (error) {
         if (showWriteRefusal(error, name)) return null;
         throw error;
@@ -379,7 +398,9 @@ export async function applyThemeWithout(accepted: string[]): Promise<void> {
     try {
         const result = await runApply(request, {accepted});
         if (!result) return;
-        if (result.success) {
+        if (result.unusable.length) {
+            showToast(unusableMessage(result.unusable), 6000);
+        } else if (result.success) {
             showToast(
                 result.count
                     ? tn(
@@ -403,7 +424,10 @@ export async function applyThemeWithout(accepted: string[]): Promise<void> {
         noteCheckFailed(result.reason);
     } catch (error) {
         if (!showWriteRefusal(error))
-            showToast(t('Couldn’t apply theme — see logs for details'));
+            showToast(
+                error instanceof Error ? error.message : String(error),
+                6000
+            );
     } finally {
         setIsApplying(false);
     }
@@ -469,7 +493,9 @@ export async function saveAndApplyTheme(
         if (!result) return false;
         if (result.success) {
             setSavedThemeFolder(result.request.wallpaperPath, name);
-            showToast(savedMessage(name, updateExisting, result));
+            if (result.unusable.length)
+                showToast(unusableMessage(result.unusable), 6000);
+            else showToast(savedMessage(name, updateExisting, result));
         }
         noteCheckFailed(result.reason);
         return result.success;

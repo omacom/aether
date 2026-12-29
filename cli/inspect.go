@@ -149,7 +149,7 @@ func runShowVariables(args []string, templatesFS embed.FS) int {
 		if jsonOut {
 			return printErrorJSON(err.Error())
 		}
-		fmt.Fprintln(os.Stderr, "Error:", err)
+		fmt.Fprintln(os.Stderr, "Error:", plainText(err.Error()))
 		return 1
 	}
 
@@ -206,14 +206,14 @@ func runCurrentTheme(args []string) int {
 
 	fmt.Printf("Current theme (from %s):\n", colorsPath)
 	if bg != "" {
-		fmt.Printf("  background: %s\n", bg)
+		fmt.Printf("  background: %s\n", plainName(bg))
 	}
 	if fg != "" {
-		fmt.Printf("  foreground: %s\n", fg)
+		fmt.Printf("  foreground: %s\n", plainName(fg))
 	}
 	for i, c := range colors {
 		if c != "" {
-			fmt.Printf("  %2d %-16s %s\n", i, paletteNames[i], c)
+			fmt.Printf("  %2d %-16s %s\n", i, paletteNames[i], plainName(c))
 		}
 	}
 	return 0
@@ -266,7 +266,7 @@ func runPreviewTemplate(args []string, templatesFS embed.FS) int {
 		if jsonOut {
 			return printErrorJSON(palErr.Error())
 		}
-		fmt.Fprintln(os.Stderr, "Error:", palErr)
+		fmt.Fprintln(os.Stderr, "Error:", plainText(palErr.Error()))
 		return 1
 	}
 

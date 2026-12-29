@@ -156,9 +156,9 @@ func saveTo(t *testing.T, state *ThemeState, name string) string {
 func handFiles() map[string]string {
 	return map[string]string{
 		"theme.toml":                    handTheme,
-		"backgrounds/both.png":          "shared pixels",
-		"backgrounds/dark/night.png":    "night pixels",
-		"backgrounds/light/day.png":     "day pixels",
+		"backgrounds/both.png":          picture("shared pixels"),
+		"backgrounds/dark/night.png":    picture("night pixels"),
+		"backgrounds/light/day.png":     picture("day pixels"),
 		"backgrounds/dark/intros/a.mp4": "intro",
 		"cursors/index.theme":           "cursor",
 		"fonts/a.ttf":                   "font",
@@ -286,8 +286,8 @@ func TestAddedPaletteAndModeWallpapers(t *testing.T) {
 	if !strings.Contains(text, "[light.colors]") || !strings.Contains(text, "[dark.colors]") {
 		t.Errorf("theme.toml lacks a mode:\n%s", text)
 	}
-	assertWriterTestFile(t, filepath.Join(target, "backgrounds", "both.png"), "pixels of both.png")
-	assertWriterTestFile(t, filepath.Join(target, "backgrounds", "dark", "night.png"), "pixels of night.png")
+	assertWriterTestFile(t, filepath.Join(target, "backgrounds", "both.png"), picture("pixels of both.png"))
+	assertWriterTestFile(t, filepath.Join(target, "backgrounds", "dark", "night.png"), picture("pixels of night.png"))
 	assertMissing(t, filepath.Join(target, "backgrounds", "night.png"))
 	assertWriterTestFile(t, filepath.Join(os.Getenv("HOME"), ".local", "state", "omarchy", "theme-mode"), "dark\n")
 	if calls := readTestFile(t, filepath.Join(os.Getenv("HOME"), "calls")); !strings.Contains(calls, "theme bg set "+filepath.Join(target, "backgrounds", "both.png")) {
@@ -567,13 +567,13 @@ func TestDamagedThemeReturnsTheFileError(t *testing.T) {
 func TestLoadIncludesPackagedBackgrounds(t *testing.T) {
 	supportsThemeToml(t)
 	makeTheme(t, "hand", map[string]string{"theme.toml": handTheme})
-	writeWriterTestFile(t, filepath.Join(os.Getenv("HOME"), "packaged", "hand", "backgrounds", "shipped.png"), "shipped")
+	writeWriterTestFile(t, filepath.Join(os.Getenv("HOME"), "packaged", "hand", "backgrounds", "shipped.png"), picture("shipped"))
 	state := loadState(t, "hand")
 	if filepath.Base(state.WallpaperPath) != "shipped.png" {
 		t.Fatalf("wallpaper = %q", state.WallpaperPath)
 	}
 	target := saveTo(t, state, "copy")
-	assertWriterTestFile(t, filepath.Join(target, "backgrounds", "shipped.png"), "shipped")
+	assertWriterTestFile(t, filepath.Join(target, "backgrounds", "shipped.png"), picture("shipped"))
 }
 
 func TestBuiltInCopiesOfTheTemplates(t *testing.T) {
@@ -695,5 +695,41 @@ func TestRestoreSourceKeepsOnlyTheSectionsStillInstalled(t *testing.T) {
 	RestoreSource(source, stored)
 	if source.Trusted || strings.Contains(source.Toml, "a/b") {
 		t.Errorf("a clone gave plugins back: %+v", source)
+	}
+}
+
+// A custom colors.v4.toml without background and foreground applied before
+// theme.toml. The theme.toml takes them from the palette on screen, and
+// colors.toml stays as the template writes it.
+func TestCustomColorsWithoutAnchorsStillApply(t *testing.T) {
+	supportsThemeToml(t)
+	writeWriterTestFile(t, filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "aether", "custom", "colors.v4.toml"),
+		"mode = \"{mode}\"\nred = \"{red}\"\n")
+	writer := NewWriter(omarchyV4TestTemplates, "testdata/v4")
+	state := customAppState(customAppPaletteP)
+	light := customAppPaletteQ
+	state.OtherMode = &ModeState{LightMode: true, Palette: light[:]}
+	target := filepath.Join(omarchy.UserThemesDir(), "mine")
+	custom := "mode = \"dark\"\nred = \"#f2557a\"\n"
+
+	var source *ThemeSource
+	for write := range 2 {
+		state.Source = source
+		result, err := writer.ExportOmarchyTheme(state, Settings{}, target)
+		if err != nil {
+			t.Fatalf("write %d: %v", write, err)
+		}
+		source = result.Source
+		file, err := omarchy.ParseThemeFile(source.Toml, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for mode, palette := range map[string][16]string{"dark": customAppPaletteP, "light": light} {
+			got := file.Palettes[mode]
+			if got.Colors[0] != palette[0] || got.Colors[7] != palette[7] {
+				t.Errorf("write %d, %s: background %s, foreground %s", write, mode, got.Colors[0], got.Colors[7])
+			}
+		}
+		assertWriterTestFile(t, filepath.Join(target, "colors.toml"), custom)
 	}
 }

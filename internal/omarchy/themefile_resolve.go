@@ -177,6 +177,9 @@ func themeValue(key string, value any) (string, bool) {
 	return "", false
 }
 
+// IsThemeColor reports whether Omarchy takes value as a color of a theme.toml.
+func IsThemeColor(value string) bool { return reThemeColor.MatchString(value) }
+
 // rawColors is the colors.toml a mode's [colors] gives, before the fallbacks.
 func rawColors(colors map[string]any, mode string) map[string]string {
 	raw := map[string]string{}

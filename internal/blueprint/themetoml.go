@@ -62,6 +62,9 @@ func (b *Blueprint) RestoreSource() {
 
 // DropLocalFiles removes every path on this computer, and the name that would
 // bring in an installed theme's files. A remote blueprint must pick neither.
+// It also drops what the sender says about the theme.toml: its files, what is
+// left out, and the colors it was saved with. Only what Aether finds in the text
+// counts, and a write takes the colors of the blueprint.
 func (b *Blueprint) DropLocalFiles() {
 	b.Palette.Wallpaper, b.Palette.WallpaperSource, b.Palette.AdditionalImages = "", "", nil
 	b.Palette.WallpaperBlur = b.Palette.WallpaperBlur && b.Palette.WallpaperURL != ""
@@ -70,6 +73,11 @@ func (b *Blueprint) DropLocalFiles() {
 	}
 	if b.Source != nil {
 		b.Source.Name, b.Source.Dirs = "", []string{}
+		// An apply must not take the Neovim choice from the user's settings.
+		b.Source.NeovimChanged = false
+		b.Source.Files, b.Source.LinksLeftOut, b.Source.Baseline = []string{}, []string{}, nil
+		_, removed, _ := omarchy.Sanitize(b.storedToml)
+		b.Source.LeftOut = append([]string{}, removed...)
 	}
 }
 

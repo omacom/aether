@@ -78,6 +78,7 @@ func PlanThemeOutput(state *ThemeState, settings Settings, name string, export b
 		kept := func(rel string) bool { return plan.keptInPlace(state, target, rel) }
 		plan.LeftOut = slices.DeleteFunc(plan.LeftOut, kept)
 		plan.LinksLeftOut = slices.DeleteFunc(plan.LinksLeftOut, kept)
+		plan.Unusable = plan.dropKept(state, target, plan.Unusable)
 	}
 	return plan.OutputPlan, nil
 }
@@ -104,11 +105,19 @@ func (p *writePlan) keptInPlace(state *ThemeState, target, rel string) bool {
 		(info.Mode()&os.ModeSymlink != 0 || previous.claimOf(rel, file, info) == claimForeign)
 }
 
+// dropKept removes the files that a save to target leaves where they are.
+func (p *writePlan) dropKept(state *ThemeState, target string, files []string) []string {
+	return slices.DeleteFunc(files, func(file string) bool {
+		rel, err := filepath.Rel(target, file)
+		return err == nil && filepath.IsLocal(rel) && p.keptInPlace(state, target, filepath.ToSlash(rel))
+	})
+}
+
 func planWrite(state *ThemeState, settings Settings, target string, export bool) (*writePlan, error) {
 	plan := &writePlan{
 		OutputPlan: OutputPlan{
 			Format: FormatColorsToml, IgnoredPicks: []string{}, LookLeftOut: []string{},
-			LeftOut: []string{}, LinksLeftOut: []string{}, Missing: []string{}, Folder: FolderNew,
+			LeftOut: []string{}, LinksLeftOut: []string{}, Missing: []string{}, Unusable: []string{}, Folder: FolderNew,
 		},
 		supported: omarchy.ReadsThemeToml(),
 		shown:     modeName(state.LightMode),
@@ -128,7 +137,8 @@ func planWrite(state *ThemeState, settings Settings, target string, export bool)
 		}
 	}
 	plan.Missing = append(plan.Missing, missingWallpapers(state)...)
-	_, refused, linked := screenWallpapers(state)
+	_, refused, linked, unusable := screenWallpapers(state)
+	plan.Unusable = append(plan.Unusable, unusable...)
 	for _, rel := range refused {
 		if !slices.Contains(plan.LeftOut, rel) {
 			plan.LeftOut = append(plan.LeftOut, rel)
@@ -224,6 +234,8 @@ func (s *loadedSource) generated(plan *writePlan, settings Settings) bool {
 	}
 	mode := s.file.Modes[0]
 	colors, _, _ := strings.Cut(s.colors, borderMarker)
+	palette := s.file.Palettes[mode]
+	colors = withAnchors(colors, palette.Colors[0], palette.Colors[7])
 	browsers := []string{""}
 	if plan.browser != "" {
 		browsers = append(browsers, plan.browser)

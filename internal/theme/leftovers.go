@@ -96,8 +96,15 @@ func recoverThemesDir(dir string) {
 	// marked its themes, so a folder of the user's with a similar name stays.
 	for _, backup := range found {
 		target := filepath.Join(dir, backup.theme)
-		if backup.kind != "backup" || backup.pid == "" || !isDir(backup.path) ||
-			!omarchy.IsManagedThemeDir(backup.path) || !omarchy.IsManagedThemeDir(target) {
+		if backup.kind != "backup" || backup.pid == "" || !isDir(backup.path) {
+			continue
+		}
+		// A write that dies right after it reserves the name leaves an empty
+		// folder. os.Remove cannot remove a folder that has content.
+		if os.Remove(backup.path) == nil {
+			continue
+		}
+		if !omarchy.IsManagedThemeDir(backup.path) || !omarchy.IsManagedThemeDir(target) {
 			continue
 		}
 		if err := removeBackup(backup.path, target); err != nil {

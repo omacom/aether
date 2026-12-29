@@ -32,7 +32,7 @@ func runExtractPalette(args []string) int {
 		if jsonOut {
 			return printErrorJSON(msg)
 		}
-		fmt.Fprintln(os.Stderr, "Error:", msg)
+		fmt.Fprintln(os.Stderr, "Error:", plainText(msg))
 		return 1
 	}
 
@@ -42,7 +42,7 @@ func runExtractPalette(args []string) int {
 		if jsonOut {
 			return printErrorJSON(msg)
 		}
-		fmt.Fprintln(os.Stderr, "Error:", msg)
+		fmt.Fprintln(os.Stderr, "Error:", plainText(msg))
 		return 1
 	}
 
@@ -52,7 +52,7 @@ func runExtractPalette(args []string) int {
 		if jsonOut {
 			return printErrorJSON(msg)
 		}
-		fmt.Fprintln(os.Stderr, "Error:", msg)
+		fmt.Fprintln(os.Stderr, "Error:", plainText(msg))
 		return 1
 	}
 
@@ -184,7 +184,7 @@ func runAdjustPalette(args []string) int {
 		if jsonOut {
 			return printErrorJSON(msg)
 		}
-		fmt.Fprintln(os.Stderr, "Error:", msg)
+		fmt.Fprintln(os.Stderr, "Error:", plainText(msg))
 		return 1
 	}
 
@@ -225,7 +225,7 @@ func runPaletteInfo(args []string) int {
 		if jsonOut {
 			return printErrorJSON(msg)
 		}
-		fmt.Fprintln(os.Stderr, "Error:", msg)
+		fmt.Fprintln(os.Stderr, "Error:", plainText(msg))
 		return 1
 	}
 

@@ -12,7 +12,7 @@ func runListFavorites(args []string) int {
 
 	all, err := favorites.New().List()
 	if err != nil {
-		return printError(jsonOut, "Error: "+err.Error())
+		return printFailure(jsonOut, err)
 	}
 
 	if jsonOut {
@@ -29,7 +29,7 @@ func runListFavorites(args []string) int {
 
 	fmt.Printf("Favorites (%d):\n", len(all))
 	for _, fav := range all {
-		fmt.Printf("  [%s] %s\n", fav.Type, fav.Path)
+		fmt.Printf("  [%s] %s\n", fav.Type, plainName(fav.Path))
 	}
 	return 0
 }
@@ -54,7 +54,7 @@ func runToggleFavorite(args []string) int {
 	svc := favorites.New()
 	isFav, err := svc.Toggle(path, favType, nil)
 	if err != nil {
-		return printError(jsonOut, "Error: "+err.Error())
+		return printFailure(jsonOut, err)
 	}
 
 	if jsonOut {
@@ -65,9 +65,9 @@ func runToggleFavorite(args []string) int {
 	}
 
 	if isFav {
-		fmt.Printf("Added to favorites: %s\n", path)
+		fmt.Printf("Added to favorites: %s\n", plainName(path))
 	} else {
-		fmt.Printf("Removed from favorites: %s\n", path)
+		fmt.Printf("Removed from favorites: %s\n", plainName(path))
 	}
 	return 0
 }
@@ -86,7 +86,7 @@ func runIsFavorite(args []string) int {
 	path := expandHome(args[0])
 	svc := favorites.New()
 	if err := svc.Load(); err != nil {
-		return printError(jsonOut, "Error: "+err.Error())
+		return printFailure(jsonOut, err)
 	}
 	isFav := svc.IsFavorite(path)
 
@@ -98,9 +98,9 @@ func runIsFavorite(args []string) int {
 	}
 
 	if isFav {
-		fmt.Printf("%s is a favorite\n", path)
+		fmt.Printf("%s is a favorite\n", plainName(path))
 	} else {
-		fmt.Printf("%s is not a favorite\n", path)
+		fmt.Printf("%s is not a favorite\n", plainName(path))
 	}
 	return 0
 }

@@ -84,6 +84,14 @@
               )}
     </p>
 {/if}
+{#if plan.unusable?.length}
+    <p class="[overflow-wrap:anywhere]">
+        {t(
+            'These files are not usable pictures or videos, so they are left out: {files}.',
+            {files: fileList(plan.unusable)}
+        )}
+    </p>
+{/if}
 {#if plan.missing.length}
     <WarningNote>
         {t('These files are gone: {files}.', {files: fileList(plan.missing)})}

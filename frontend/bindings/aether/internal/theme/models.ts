@@ -24,6 +24,12 @@ export interface ApplyResult {
      * as written, and the theme got colors.toml alone.
      */
     "reason"?: string;
+
+    /**
+     * Unusable are the additional images that the write left out, because they
+     * are no picture or video.
+     */
+    "unusable"?: string[] | null;
 }
 
 /**
@@ -110,6 +116,11 @@ export interface OutputPlan {
      */
     "droppedPalette": string;
     "missing": string[] | null;
+
+    /**
+     * Unusable are the additional images that are no picture or video.
+     */
+    "unusable": string[] | null;
     "needsNewer": boolean;
     "updatesFolder": string;
 }

@@ -28,7 +28,6 @@ import {button, render, settle} from './setup';
 const NOW = new Date('2026-11-29T12:00:00Z').getTime();
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
-const APPLY_FAILED = 'Couldn’t apply theme — see logs for details';
 
 vi.mock('../bindings/aether/app', () => ({
     ApplyTheme: vi.fn(),
@@ -182,12 +181,12 @@ test('Ctrl+Z after Apply restores the state before the click', async () => {
 });
 
 // AC-L.16
-test('a failed Apply shows the Apply only toast and marks no card', async () => {
+test('a failed Apply shows the error toast and marks no card', async () => {
     vi.mocked(ApplyTheme).mockRejectedValue(new Error('boom'));
     const {target} = await openLibrary();
     await applyFromCard(target, 'Dusk Ridge');
 
-    expect(ui.getToastMessage()).toBe(APPLY_FAILED);
+    expect(ui.getToastMessage()).toBe('boom');
     expect(inCard(target, 'Dusk Ridge', 'Apply').disabled).toBe(false);
     expect(badges(target)).toEqual([]);
     expect(localStorage.getItem(STORAGE_KEYS.blueprintApplies)).toBeNull();

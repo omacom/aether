@@ -1132,7 +1132,14 @@ func (a *App) IsPreviewCached(path string) bool {
 
 // LoadOmarchyThemes discovers all installed Omarchy themes.
 func (a *App) LoadOmarchyThemes() ([]omarchy.Theme, error) {
-	return omarchy.LoadAllThemes()
+	themes, err := omarchy.LoadAllThemes()
+	// The editor takes these as its wallpapers, so no junk file is one.
+	for i := range themes {
+		themes[i].Wallpapers = slices.DeleteFunc(themes[i].Wallpapers, func(file string) bool {
+			return !wallpaper.IsThemeWallpaper(file)
+		})
+	}
+	return themes, err
 }
 
 // ApplyOmarchyThemeByName activates an existing theme through Omarchy without

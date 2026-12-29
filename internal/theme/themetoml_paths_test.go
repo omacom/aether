@@ -165,7 +165,7 @@ func TestUserOverlayOnASystemTheme(t *testing.T) {
 	user := makeTheme(t, "tokyo", map[string]string{
 		"colors.toml":          "background = \"#000000\"\nforeground = \"#ffffff\"\n",
 		"cursors.theme":        "Mine\n",
-		"backgrounds/mine.png": "picture",
+		"backgrounds/mine.png": picture("picture"),
 	})
 
 	doc, err := LoadThemeDocument("tokyo")

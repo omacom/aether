@@ -100,9 +100,22 @@ func (s *Service) loadForUpdate() ([]Blueprint, *os.File, error) {
 	return blueprints, dir, nil
 }
 
+// fileStem makes name the name of 1 file: each path separator becomes "-".
+func fileStem(name string) string { return strings.ReplaceAll(name, "/", "-") }
+
+// ExportFileName is the default file name of an export. It keeps the spaces of
+// the name. A name with only dots, or no name, gives "blueprint.json".
+func ExportFileName(name string) string {
+	stem := fileStem(name)
+	if strings.Trim(stem, ".") == "" {
+		stem = "blueprint"
+	}
+	return stem + ".json"
+}
+
 // LoadAll skips unreadable files. Only reuse a path known to hold the requested name.
 func (s *Service) availablePath(stem string, matches []*Blueprint) (string, error) {
-	stem = strings.NewReplacer("/", "-", " ", "-").Replace(stem)
+	stem = strings.ReplaceAll(fileStem(stem), " ", "-")
 	path := filepath.Join(s.dir, stem+".json")
 	for i := 2; ; i++ {
 		_, err := os.Lstat(path)

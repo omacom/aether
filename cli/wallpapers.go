@@ -234,7 +234,7 @@ func runWallhavenThumbs(args []string) int {
 	fmt.Printf("Results: %d (page %d/%d, total %d)\n",
 		len(out), result.Meta.CurrentPage, result.Meta.LastPage, result.Meta.Total)
 	for _, t := range out {
-		fmt.Printf("  %s  %s  %s\n", t.ID, t.Resolution, t.ThumbnailPath)
+		fmt.Printf("  %s  %s  %s\n", t.ID, t.Resolution, plainName(t.ThumbnailPath))
 	}
 	return 0
 }
@@ -275,14 +275,14 @@ func runDownloadWallhaven(args []string) int {
 		if jsonOut {
 			return printErrorJSON(msg)
 		}
-		fmt.Fprintln(os.Stderr, "Error:", msg)
+		fmt.Fprintln(os.Stderr, "Error:", plainText(msg))
 		return 1
 	}
 
 	if jsonOut {
 		return printJSON(map[string]string{"path": path})
 	}
-	fmt.Println(path)
+	fmt.Println(plainName(path))
 	return 0
 }
 
@@ -311,7 +311,7 @@ func runWallhavenInfo(args []string) int {
 		if jsonOut {
 			return printErrorJSON(msg)
 		}
-		fmt.Fprintln(os.Stderr, "Error:", msg)
+		fmt.Fprintln(os.Stderr, "Error:", plainText(msg))
 		return 1
 	}
 
@@ -332,7 +332,7 @@ func runListWallpapers(args []string) int {
 		if jsonOut {
 			return printErrorJSON(msg)
 		}
-		fmt.Fprintln(os.Stderr, "Error:", msg)
+		fmt.Fprintln(os.Stderr, "Error:", plainText(msg))
 		return 1
 	}
 
@@ -356,7 +356,7 @@ func runListWallpapers(args []string) int {
 
 	fmt.Printf("Local wallpapers (%d):\n", len(wallpapers))
 	for _, wp := range wallpapers {
-		fmt.Printf("  %s\n", wp.Path)
+		fmt.Printf("  %s\n", plainName(wp.Path))
 	}
 	return 0
 }
@@ -412,7 +412,7 @@ func runRandomWallpaper(args []string) int {
 		if jsonOut {
 			return printErrorJSON(msg)
 		}
-		fmt.Fprintln(os.Stderr, msg)
+		fmt.Fprintln(os.Stderr, plainText(msg))
 		return 1
 	}
 
@@ -426,6 +426,6 @@ func runRandomWallpaper(args []string) int {
 		})
 	}
 
-	fmt.Println(pick.Path)
+	fmt.Println(plainName(pick.Path))
 	return 0
 }

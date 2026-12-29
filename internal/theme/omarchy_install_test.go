@@ -35,7 +35,7 @@ func TestSaveAndApplyOmarchyThemeCreatesAndActivatesNewTheme(t *testing.T) {
 	// A wallpaper so the theme has a background to apply.
 	srcDir := t.TempDir()
 	wallpaper := filepath.Join(srcDir, "photo.png")
-	if err := os.WriteFile(wallpaper, []byte("fake image bytes"), 0o644); err != nil {
+	if err := os.WriteFile(wallpaper, []byte(picture("fake image bytes")), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	state := NewThemeState()
@@ -103,7 +103,7 @@ fi
 	}
 	state := NewThemeState()
 	state.WallpaperPath = filepath.Join(home, "incoming.png")
-	writeWriterTestFile(t, state.WallpaperPath, "new wallpaper")
+	writeWriterTestFile(t, state.WallpaperPath, picture("new wallpaper"))
 	writer := NewWriter(omarchyV4TestTemplates, "testdata/v4")
 	_, err := writer.SaveAndApplyOmarchyTheme(state, Settings{}, "web-theme")
 	if err == nil || !strings.Contains(err.Error(), "activation failed") {

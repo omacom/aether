@@ -158,7 +158,7 @@ func RunIPC(args []string) int {
 
 	if !jsonOut {
 		for _, notice := range resp.Notices {
-			fmt.Fprintln(os.Stderr, notice)
+			fmt.Fprintln(os.Stderr, plainText(notice))
 		}
 	}
 
@@ -166,7 +166,7 @@ func RunIPC(args []string) int {
 		if jsonOut {
 			return printErrorJSON(resp.Error)
 		}
-		fmt.Fprintln(os.Stderr, "Error:", resp.Error)
+		fmt.Fprintln(os.Stderr, "Error:", plainText(resp.Error))
 		return 1
 	}
 
@@ -202,7 +202,7 @@ func printStatus(resp ipc.Response) {
 		fmt.Printf("Light mode: %v\n", *resp.LightMode)
 	}
 	if resp.Wallpaper != "" {
-		fmt.Printf("Wallpaper: %s\n", resp.Wallpaper)
+		fmt.Printf("Wallpaper: %s\n", plainName(resp.Wallpaper))
 	}
 	if len(resp.Palette) > 0 {
 		fmt.Println("Palette:")

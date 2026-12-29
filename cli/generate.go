@@ -53,17 +53,17 @@ func runGenerate(args []string, templatesFS embed.FS) int {
 
 	// Validate file exists
 	if _, err := os.Stat(wallpaperPath); os.IsNotExist(err) {
-		fmt.Fprintf(os.Stderr, "Error: Wallpaper file not found: %s\n", wallpaperPath)
+		fmt.Fprintf(os.Stderr, "Error: Wallpaper file not found: %s\n", plainName(wallpaperPath))
 		return 1
 	}
 	if !theme.IsImageFile(wallpaperPath) {
-		fmt.Fprintf(os.Stderr, "Error: Unsupported wallpaper file: %s\n", wallpaperPath)
+		fmt.Fprintf(os.Stderr, "Error: Unsupported wallpaper file: %s\n", plainName(wallpaperPath))
 		fmt.Fprintln(os.Stderr, "Aether can extract colors from image files only")
 		return 1
 	}
 
 	// Build status message
-	msg := fmt.Sprintf("Extracting colors from: %s", wallpaperPath)
+	msg := fmt.Sprintf("Extracting colors from: %s", plainName(wallpaperPath))
 	var details []string
 	if mode != "normal" {
 		details = append(details, mode)
@@ -82,7 +82,7 @@ func runGenerate(args []string, templatesFS embed.FS) int {
 	// Extract colors
 	palette, err := extraction.ExtractColors(wallpaperPath, lightMode, mode)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error: Failed to extract colors: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Error: Failed to extract colors: %s\n", plainText(err.Error()))
 		return 1
 	}
 	fmt.Println("Extracted 16 colors successfully")
@@ -109,7 +109,7 @@ func runGenerate(args []string, templatesFS embed.FS) int {
 		fmt.Println("Generating theme files...")
 		printPlanNotices(state, settings, "", true)
 		if err := writer.GenerateOnly(state, settings, outputPath); err != nil {
-			fmt.Fprintf(os.Stderr, "Error: Failed to generate theme: %v\n", err)
+			fmt.Fprintf(os.Stderr, "Error: Failed to generate theme: %s\n", plainText(err.Error()))
 			return 1
 		}
 		fmt.Println("Theme files generated successfully")
@@ -118,7 +118,7 @@ func runGenerate(args []string, templatesFS embed.FS) int {
 		printPlanNotices(state, settings, applyThemeName, false)
 		result, err := writer.ApplyTheme(state, settings)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "Error: Failed to apply theme: %v\n", err)
+			fmt.Fprintf(os.Stderr, "Error: Failed to apply theme: %s\n", plainText(err.Error()))
 			return 1
 		}
 		if result.Success {

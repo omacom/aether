@@ -123,6 +123,8 @@ aether --export-blueprint "Nord"
 aether --export-blueprint "Nord" --output ~/themes/nord.json
 ```
 
+Without `--output`, the command writes `<name>.json` in the current folder. Each `/` in the name becomes `-`.
+
 ## Imports
 
 All import commands accept either a local file path or a public `https://` URL.

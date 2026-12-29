@@ -6,6 +6,7 @@
         exportTheme,
         noteCheckFailed,
         undoAction,
+        unusableMessage,
     } from '$lib/actions/themeActions';
     import {showSettingsCleared} from '$lib/actions/writeGate';
     import {getWriteError} from '$lib/stores/writeGate.svelte';
@@ -88,7 +89,7 @@
                 if (getWriteError()) onclose();
                 return;
             }
-            const {path} = written;
+            const {path, unusable} = written;
             // Path ends with .../omarchy-{slug}-theme — pull the slug so the
             // user can see what name actually went into Omarchy's menu.
             const slug = path.match(/omarchy-(.+)-theme$/)?.[1] ?? name;
@@ -97,6 +98,7 @@
                     ? t('Installed as Omarchy theme: {name}', {name: slug})
                     : t('Exported to {path}', {path})
             );
+            if (unusable?.length) showToast(unusableMessage(unusable), 6000);
             noteCheckFailed(written.reason);
             onclose();
             exportName = '';

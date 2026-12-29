@@ -2,6 +2,8 @@ package blueprint
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -14,6 +16,7 @@ import (
 	"testing"
 
 	"aether/internal/omarchy"
+	"aether/internal/platform"
 	"aether/internal/theme"
 )
 
@@ -137,31 +140,37 @@ color15 = "#c0caf5"
 	}
 }
 
+// The theme folder of Aether holds a colors.toml with named colors.
 func TestImportColorsTomlFromThemeDir(t *testing.T) {
-	// Try importing from actual aether theme dir
-	home, _ := os.UserHomeDir()
-	path := filepath.Join(home, ".config", "aether", "theme", "colors.toml")
-
-	if _, err := os.Stat(path); os.IsNotExist(err) {
-		t.Skipf("No colors.toml at %s", path)
+	home, err := os.UserHomeDir()
+	if err != nil {
+		t.Fatal(err)
 	}
-
-	data, _ := os.ReadFile(path)
-	t.Logf("File contents (first 300 bytes):\n%s", string(data)[:min(300, len(data))])
+	path := filepath.Join(home, ".config", "aether", "theme", "colors.toml")
+	keys := []string{
+		"background", "red", "green", "yellow", "blue", "magenta", "cyan", "foreground",
+		"bright_black", "bright_red", "bright_green", "bright_yellow", "bright_blue", "bright_magenta", "bright_cyan", "bright_white",
+	}
+	var content strings.Builder
+	want := make([]string, len(keys))
+	for i, key := range keys {
+		want[i] = fmt.Sprintf("#%02x2030", i*16)
+		fmt.Fprintf(&content, "%s = %q\n", key, want[i])
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(content.String()), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Remove(path) })
 
 	bp, err := ImportColorsToml(path)
 	if err != nil {
-		t.Fatalf("ImportColorsToml failed: %v", err)
+		t.Fatal(err)
 	}
-
-	t.Logf("Name: %s", bp.Name)
-	t.Logf("Colors count: %d", len(bp.Palette.Colors))
-	for i, c := range bp.Palette.Colors {
-		if c == "" {
-			t.Errorf("  color%d is EMPTY", i)
-		} else {
-			t.Logf("  color%d = %s", i, c)
-		}
+	if bp.Name != "colors" || !slices.Equal(bp.Palette.Colors, want) {
+		t.Errorf("name = %q, colors = %v, want %v", bp.Name, bp.Palette.Colors, want)
 	}
 }
 
@@ -590,5 +599,60 @@ func TestSaveAndLoadThemeData(t *testing.T) {
 	}
 	if bp.Source.Toml != importThemeToml || !bp.OtherMode.LightMode || bp.Look.Both[omarchy.LookTermOpacity].Value != 0.9 {
 		t.Errorf("loaded = %+v %+v %+v", bp.Source, bp.OtherMode, bp.Look)
+	}
+}
+
+// A blueprint from a URL brings no claim of the sender about its theme.toml.
+// What Aether finds in the text counts, and a write takes the palette.
+func TestImportFromURLTakesNoClaimsOfTheSender(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	colors := make([]string, 16)
+	for i := range colors {
+		colors[i] = "#202020"
+	}
+	data, err := json.Marshal(map[string]any{
+		"palette": map[string]any{"colors": colors, "wallpaper": "/home/someone/private.png"},
+		"source": map[string]any{
+			"name": "installed", "toml": importThemeToml, "files": []string{"cursors/left_ptr"},
+			"leftOut": []string{"claimed-left-out"}, "linksLeftOut": []string{"claimed-link"},
+			"baseline": map[string]any{"dark": map[string]any{"colors": colors}},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The download cache has the file, so the import needs no network. The file
+	// name is the one of wallpaper.DownloadToCache.
+	const url = "https://example.com/shared.json"
+	sum := sha256.Sum256([]byte(url))
+	cached := filepath.Join(platform.CacheDir(), "web-imports", hex.EncodeToString(sum[:8])+".json")
+	if err := os.MkdirAll(filepath.Dir(cached), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(cached, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	bp, err := ImportFromURL(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := bp.Source
+	if source == nil {
+		t.Fatal("no source")
+	}
+	if source.Name != "" || len(source.Files) != 0 || len(source.LinksLeftOut) != 0 || source.Baseline != nil ||
+		slices.Contains(source.LeftOut, "claimed-left-out") || bp.Palette.Wallpaper != "" {
+		t.Errorf("source = %+v, wallpaper %q", source, bp.Palette.Wallpaper)
+	}
+}
+
+// A sender must not make an apply use the Neovim choice of the user.
+func TestDropLocalFilesDropsTheNeovimChoice(t *testing.T) {
+	bp := Blueprint{Source: &theme.ThemeSource{NeovimChanged: true}}
+	bp.DropLocalFiles()
+	if bp.Source.NeovimChanged {
+		t.Error("the Neovim choice of the sender is kept")
 	}
 }

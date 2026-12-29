@@ -10,6 +10,21 @@
     import {t, N_} from '$lib/i18n/i18n.svelte';
 
     let screen = $derived(getScreen());
+    let nav = $state<HTMLElement>();
+
+    // A long label widens the rail. What is fixed beside the rail reads this.
+    $effect(() => {
+        const rail = nav;
+        if (!rail || typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(() =>
+            document.documentElement.style.setProperty(
+                '--rail-width',
+                `${rail.offsetWidth}px`
+            )
+        );
+        observer.observe(rail);
+        return () => observer.disconnect();
+    });
     const items: {id: Screen; label: string; icon: string}[] = [
         {
             id: 'editor',
@@ -33,8 +48,9 @@
 </script>
 
 <nav
+    bind:this={nav}
     aria-label={t('Main')}
-    class="bg-bg-secondary border-border flex w-[68px] shrink-0 flex-col items-center gap-1 border-e pb-3.5 pt-3.5"
+    class="bg-bg-secondary border-border flex min-w-[68px] shrink-0 flex-col items-center gap-1 border-e pb-3.5 pt-3.5"
     style="--wails-draggable:drag"
 >
     <button
@@ -52,7 +68,7 @@
         {@const current = screen === item.id}
         <button
             type="button"
-            class="relative flex h-[52px] w-[60px] flex-col items-center justify-center gap-1 transition-colors duration-100
+            class="relative mx-[2.5px] flex h-[52px] min-w-[62px] flex-col items-center justify-center gap-1 self-stretch transition-colors duration-100
                 {current
                 ? 'bg-accent-muted text-fg-primary'
                 : 'text-fg-secondary hover:bg-bg-hover hover:text-fg-primary'}"
@@ -79,7 +95,7 @@
                 {@html item.icon}
             </svg>
             <span
-                class="text-[10.5px] leading-[1.3] tracking-tight {current
+                class="min-w-min max-w-[62px] break-keep px-0.5 text-center text-[10.5px] leading-[1.3] tracking-tight {current
                     ? 'font-semibold'
                     : 'font-medium'}">{t(item.label)}</span
             >

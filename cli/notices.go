@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"aether/internal/blueprint"
 	"aether/internal/theme"
@@ -39,7 +40,7 @@ func PlanNotices(state *theme.ThemeState, settings theme.Settings, name string, 
 	if err != nil {
 		// Only a theme.toml has settings that could be lost without a word.
 		if state.Source != nil {
-			lines = append(lines, fmt.Sprintf("Warning: could not check what this write leaves out: %v", err))
+			lines = append(lines, "Warning: could not check what this write leaves out: "+plainText(err.Error()))
 		}
 		plan = theme.OutputPlan{}
 		// The plan names these itself, and knows which a save keeps.
@@ -96,6 +97,7 @@ func writePlanNotices(w io.Writer, plan theme.OutputPlan) {
 	if plan.DroppedPalette != "" {
 		fmt.Fprintf(w, "Your Omarchy can't use a second palette, so the %s palette is left out.\n", plan.DroppedPalette)
 	}
+	list("These files are not usable pictures or videos, so they are left out: %s.", plan.Unusable)
 	if len(plan.Missing) > 0 {
 		fmt.Fprintln(w, GoneNotice(plan.Missing))
 	}
@@ -111,12 +113,36 @@ func writePlanNotices(w io.Writer, plan theme.OutputPlan) {
 func plainNames(names []string) string {
 	plain := make([]string, len(names))
 	for i, name := range names {
-		if strings.ContainsFunc(name, func(r rune) bool { return !unicode.IsPrint(r) }) {
-			name = strconv.Quote(name)
-		}
-		plain[i] = name
+		plain[i] = plainName(name)
 	}
 	return strings.Join(plain, ", ")
+}
+
+// plainName quotes a name that could send control codes to a terminal. A name
+// with invalid UTF-8 can hold such a code as a raw byte.
+func plainName(name string) string {
+	if !utf8.ValidString(name) || strings.ContainsFunc(name, isControlRune) {
+		return strconv.Quote(name)
+	}
+	return name
+}
+
+// isControlRune is true only for what can change the terminal or the order of
+// other text: controls, line breaks, and bidi embeddings, overrides, isolates.
+func isControlRune(r rune) bool {
+	return unicode.IsControl(r) || unicode.In(r, unicode.Zl, unicode.Zp) ||
+		(r >= '\u202a' && r <= '\u202e') || (r >= '\u2066' && r <= '\u2069')
+}
+
+// plainText is plainName for a message, which can have lines and tabs.
+func plainText(text string) string {
+	lines := strings.Split(text, "\n")
+	for i, line := range lines {
+		if plain := strings.ReplaceAll(line, "\t", " "); plainName(plain) != plain {
+			lines[i] = strconv.Quote(line)
+		}
+	}
+	return strings.Join(lines, "\n")
 }
 
 // printBlueprintNotices says what loading a blueprint left out.

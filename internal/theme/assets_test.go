@@ -1,7 +1,9 @@
 package theme
 
 import (
+	"bytes"
 	"io/fs"
+	"log"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,21 +12,12 @@ import (
 
 	"aether/internal/omarchy"
 	"aether/internal/platform"
+	"aether/internal/testenv"
 )
 
 // The tests of this package write records and recovery copies below the data
 // directory, so none of them may see the real one.
-func TestMain(m *testing.M) {
-	dir, err := os.MkdirTemp("", "aether-theme-test-")
-	if err != nil {
-		panic(err)
-	}
-	os.Setenv("HOME", dir)
-	os.Setenv("XDG_DATA_HOME", filepath.Join(dir, "data"))
-	code := m.Run()
-	os.RemoveAll(dir)
-	os.Exit(code)
-}
+func TestMain(m *testing.M) { os.Exit(testenv.Run(m)) }
 
 func TestSaveKeepsFilesAetherDidNotWrite(t *testing.T) {
 	setupWriterTestEnv(t)
@@ -60,7 +53,7 @@ func saveTestTheme(t *testing.T, target, wallpaper string, apps ...string) {
 func testWallpaper(t *testing.T, name string) string {
 	t.Helper()
 	file := filepath.Join(t.TempDir(), name)
-	writeWriterTestFile(t, file, "pixels of "+name)
+	writeWriterTestFile(t, file, picture("pixels of "+name))
 	return file
 }
 
@@ -100,7 +93,7 @@ func TestSaveDropsItsOwnFilesAndKeepsTheUsers(t *testing.T) {
 	saveTestTheme(t, target, testWallpaper(t, "first.png"), "kitty")
 	// Names that Aether writes, added by hand after the save.
 	for _, rel := range []string{"ghostty.conf", "waybar.css", "preview.jpg", "backgrounds/added.png"} {
-		writeWriterTestFile(t, filepath.Join(target, rel), "user "+rel)
+		writeWriterTestFile(t, filepath.Join(target, rel), picture("user "+rel))
 	}
 	// A wallpaper that only the theme folder has, then picked in the editor.
 	saveTestTheme(t, target, filepath.Join(target, "backgrounds", "added.png"))
@@ -108,7 +101,7 @@ func TestSaveDropsItsOwnFilesAndKeepsTheUsers(t *testing.T) {
 	assertMissing(t, filepath.Join(target, "backgrounds", "first.png"))
 	saveTestTheme(t, target, testWallpaper(t, "second.png"))
 	for _, rel := range []string{"ghostty.conf", "waybar.css", "preview.jpg", "backgrounds/added.png"} {
-		assertWriterTestFile(t, filepath.Join(target, rel), "user "+rel)
+		assertWriterTestFile(t, filepath.Join(target, rel), picture("user "+rel))
 	}
 	if got := recovered(t, "mine"); len(got) != 0 {
 		t.Errorf("recovery copies of files that were not at risk: %v", got)
@@ -139,7 +132,7 @@ func TestSaveOverAFolderWithoutARecord(t *testing.T) {
 	assertWriterTestFile(t, filepath.Join(target, "waybar.css"), "user waybar.css")
 	assertWriterTestFile(t, filepath.Join(target, "backgrounds", "added.png"), "user backgrounds/added.png")
 	got := recovered(t, "old")
-	if got["kitty.conf"] != string(kitty) || got["backgrounds/first.png"] != "pixels of first.png" {
+	if got["kitty.conf"] != string(kitty) || got["backgrounds/first.png"] != picture("pixels of first.png") {
 		t.Errorf("a guessed removal has no recovery copy: %v", got)
 	}
 }
@@ -277,4 +270,23 @@ func TestFailedActivationKeepsTheFolder(t *testing.T) {
 	}
 	assertWriterTestFile(t, filepath.Join(target, "theme.toml"), "user settings")
 	assertWriterTestFile(t, themeRecordPath(target), string(record))
+}
+
+// An older Aether wrote files that no record names. The log of their copy must
+// not say that Aether did not write them.
+func TestRecoveryLogDoesNotDenyAnOlderWrite(t *testing.T) {
+	setupWriterTestEnv(t)
+	target := filepath.Join(omarchy.UserThemesDir(), "old")
+	saveTestTheme(t, target, testWallpaper(t, "first.png"), "kitty")
+	if err := os.Remove(themeRecordPath(target)); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	log.SetOutput(&out)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+
+	saveTestTheme(t, target, testWallpaper(t, "second.png"))
+	if got := out.String(); !strings.Contains(got, "Aether cannot confirm it wrote") || strings.Contains(got, "did not write") {
+		t.Errorf("log = %q", got)
+	}
 }

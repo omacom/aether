@@ -110,6 +110,8 @@ type OutputPlan struct {
 	// hold, "light" or "dark".
 	DroppedPalette string   `json:"droppedPalette"`
 	Missing        []string `json:"missing"`
-	NeedsNewer     bool     `json:"needsNewer"`
-	Folder         string   `json:"updatesFolder"`
+	// Unusable are the additional images that are no picture or video.
+	Unusable   []string `json:"unusable"`
+	NeedsNewer bool     `json:"needsNewer"`
+	Folder     string   `json:"updatesFolder"`
 }

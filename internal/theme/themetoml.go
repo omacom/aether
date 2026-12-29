@@ -21,6 +21,7 @@ import (
 	"aether/internal/omarchy"
 	"aether/internal/platform"
 	"aether/internal/template"
+	media "aether/internal/wallpaper"
 
 	toml "github.com/pelletier/go-toml/v2"
 )
@@ -257,7 +258,8 @@ func (w *Writer) newThemeToml(p *writePlan, state *ThemeState, staging string, s
 	if err != nil {
 		return "", fmt.Errorf("read generated Omarchy colors: %w", err)
 	}
-	theme := omarchy.NewTheme{Mode: p.shown, Colors: map[string]string{p.shown: string(rendered)}, Look: state.Look, BrowserColor: p.browser}
+	colors := withAnchors(string(rendered), state.ColorRoles.Background, state.ColorRoles.Foreground)
+	theme := omarchy.NewTheme{Mode: p.shown, Colors: map[string]string{p.shown: colors}, Look: state.Look, BrowserColor: p.browser}
 	if p.neovim != nil {
 		theme.Neovim = *p.neovim
 	}
@@ -266,9 +268,22 @@ func (w *Writer) newThemeToml(p *writePlan, state *ThemeState, staging string, s
 		if err != nil {
 			return "", err
 		}
-		theme.Colors[modeName(other.LightMode)] = content
+		theme.Colors[modeName(other.LightMode)] = withAnchors(content, colorAt(other.Palette, 0), colorAt(other.Palette, 7))
 	}
 	return omarchy.NewThemeFile(theme)
+}
+
+// withAnchors adds the background and the foreground that a colors.toml, such
+// as one of a custom template, leaves out. A theme.toml needs both.
+func withAnchors(content, background, foreground string) string {
+	have := omarchy.PaletteFromColorsToml(content)
+	if !omarchy.IsThemeColor(have.Colors[0]) {
+		content += fmt.Sprintf("\nbackground = %q\n", background)
+	}
+	if !omarchy.IsThemeColor(have.Colors[7]) {
+		content += fmt.Sprintf("\nforeground = %q\n", foreground)
+	}
+	return content
 }
 
 // renderColors is the colors.toml of the mode that is not on screen.
@@ -453,7 +468,7 @@ func (w *Writer) writeThemeToml(p *writePlan, state *ThemeState, settings Settin
 		}
 		colors = addBorders(rendered, borders)
 	case p.source.colors != "" && colorsTomlMode(p.source.colors) == p.shown &&
-		(colorsAgree(p.source.colors, palette) || !p.supported && unchanged):
+		(colorsAgree(withAnchors(p.source.colors, palette.Colors[0], palette.Colors[7]), palette) || !p.supported && unchanged):
 		colors = p.source.colors
 	default:
 		colors = addBorders(colorsTomlOf(p.shown, palette, state.NativeColors), borders)
@@ -535,7 +550,7 @@ func (p *writePlan) modeWallpapers(state *ThemeState) (map[string][]string, erro
 		}
 		slices.Reverse(dirs)
 		for _, wallpaper := range omarchy.ModeWallpapers(filepath.Base(dirs[0]), dirs, other) {
-			if _, through := throughLink(p.source.layers, wallpaper.Path); !through || p.source.trusted && !refusedWallpaper(wallpaper.Path) {
+			if _, through := throughLink(p.source.layers, wallpaper.Path); (!through || p.source.trusted && !refusedWallpaper(wallpaper.Path)) && media.IsThemeWallpaper(wallpaper.Path) {
 				add(other, wallpaper.Path)
 			}
 		}

@@ -14,7 +14,7 @@ func materializeWallpaper(state *ThemeState) (*ThemeState, error) {
 	}
 	path, err := wallpaper.CreateBlurredVariant(state.WallpaperPath, platform.BlurDir())
 	if err != nil {
-		return nil, fmt.Errorf("create wallpaper variant: %w", err)
+		return nil, fmt.Errorf("create wallpaper variant of %q: %w", state.WallpaperPath, err)
 	}
 	rendered := *state
 	rendered.WallpaperPath = path

@@ -30,7 +30,7 @@
     <div
         class="bg-bg-secondary border-border fixed {getScreen() === 'editor'
             ? 'bottom-[30px]'
-            : 'bottom-0'} end-0 start-[68px] z-[90] border-t"
+            : 'bottom-0'} end-0 start-[var(--rail-width,68px)] z-[90] border-t"
     >
         <div class="flex h-10 items-center gap-3 px-4">
             <span class="text-fg-secondary shrink-0 text-[12px]">
@@ -73,7 +73,7 @@
     <div
         class="bg-bg-secondary border-border fixed {getScreen() === 'editor'
             ? 'bottom-[30px]'
-            : 'bottom-0'} end-0 start-[68px] z-[90] border-t px-4 py-2 text-[12px]"
+            : 'bottom-0'} end-0 start-[var(--rail-width,68px)] z-[90] border-t px-4 py-2 text-[12px]"
     >
         <div class="flex min-h-7 items-center gap-2">
             <p class="text-fg-primary min-w-0 flex-1" role="status">
