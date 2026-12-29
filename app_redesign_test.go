@@ -175,6 +175,25 @@ func TestListBase16PresetsWritesNoFile(t *testing.T) {
 	}
 }
 
+// A blueprint keeps the path of an edited wallpaper, so the next edit of the
+// same wallpaper must leave that file alone.
+func TestSaveDataURLToFileKeepsEarlierEdits(t *testing.T) {
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	edit := func(content string) string {
+		url := "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString([]byte(content))
+		path, err := (&App{}).SaveDataURLToFile(url, "/a/b/sky.jpg")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	dark := edit("dark")
+	light := edit("light")
+	if got, err := os.ReadFile(dark); err != nil || string(got) != "dark" {
+		t.Errorf("the first edit holds %q, %v after the second, saved to %s", got, err, light)
+	}
+}
+
 func TestImageCopyName(t *testing.T) {
 	if got := imageCopyName("data:image/png;base64,AAAA", "/a/b/sky.jpg"); got != "sky_filtered.png" {
 		t.Errorf("png name = %q", got)
