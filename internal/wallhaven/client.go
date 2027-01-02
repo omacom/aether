@@ -370,8 +370,12 @@ func (c *Client) getJSON(reqURL, apiKey string, result any) error {
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
+		// An echoed key may be cut short by the read limit or a broken connection.
+		if apiKey != "" {
+			return fmt.Errorf("wallhaven API returned %d (apikey=REDACTED)", resp.StatusCode)
+		}
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrorBytes))
-		return fmt.Errorf("wallhaven API returned %d: %s", resp.StatusCode, redactAPIKeyParam(string(body), apiKey))
+		return fmt.Errorf("wallhaven API returned %d: %s", resp.StatusCode, body)
 	}
 	if resp.ContentLength > maxAPIResponseBytes {
 		return fmt.Errorf("wallhaven response exceeds %d-byte limit", maxAPIResponseBytes)
@@ -429,9 +433,6 @@ func redactURLAPIKey(rawURL, apiKey string) string {
 }
 
 func redactAPIKeyParam(s, apiKey string) string {
-	if apiKey == "" {
-		return s
-	}
 	escaped := url.QueryEscape(apiKey)
 	pctEncoded := strings.ReplaceAll(escaped, "+", "%20")
 	for _, encoded := range []string{escaped, pctEncoded, apiKey} {

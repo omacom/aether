@@ -671,3 +671,22 @@ func TestSearchBatchNormalizesNonPositiveSize(t *testing.T) {
 		}
 	}
 }
+
+func TestStatusErrorKeepsOnlyPublicResponseBodies(t *testing.T) {
+	c := NewClient()
+	c.http.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		body := "retry later"
+		if key := r.URL.Query().Get("apikey"); key != "" {
+			body = strings.Repeat(" ", int(maxErrorBytes)-len("apikey=sample")) + "apikey=" + key
+		}
+		return &http.Response{StatusCode: http.StatusTooManyRequests, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})
+
+	if _, err := c.Search(SearchParams{}); err == nil || !strings.Contains(err.Error(), "returned 429: retry later") {
+		t.Fatalf("missing public response detail: %v", err)
+	}
+	c.SetAPIKey("sample-key")
+	if _, err := c.Search(SearchParams{}); err == nil || !strings.Contains(err.Error(), "returned 429") || strings.Contains(err.Error(), "sample") {
+		t.Fatal("expected the rate limit status without a partial key")
+	}
+}
