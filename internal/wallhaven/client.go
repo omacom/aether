@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"aether/internal/platform"
@@ -30,6 +31,7 @@ const (
 // Client is an HTTP client for the wallhaven.cc API.
 type Client struct {
 	http   *http.Client
+	mu     sync.RWMutex
 	apiKey string
 }
 
@@ -41,7 +43,18 @@ func NewClient() *Client {
 }
 
 // SetAPIKey sets the optional API key used for authenticated requests.
-func (c *Client) SetAPIKey(key string) { c.apiKey = key }
+func (c *Client) SetAPIKey(key string) {
+	c.mu.Lock()
+	c.apiKey = key
+	c.mu.Unlock()
+}
+
+func (c *Client) getAPIKey() string {
+	c.mu.RLock()
+	key := c.apiKey
+	c.mu.RUnlock()
+	return key
+}
 
 // Search searches wallhaven.cc with the given params and returns the results.
 func (c *Client) Search(params SearchParams) (*SearchResult, error) {
@@ -90,14 +103,15 @@ func (c *Client) Search(params SearchParams) (*SearchResult, error) {
 	if params.Colors != "" {
 		q.Set("colors", params.Colors)
 	}
-	if c.apiKey != "" {
-		q.Set("apikey", c.apiKey)
+	apiKey := c.getAPIKey()
+	if apiKey != "" {
+		q.Set("apikey", apiKey)
 	}
 
 	reqURL := baseURL + "/search?" + q.Encode()
 
 	var result SearchResult
-	if err := c.getJSON(reqURL, &result); err != nil {
+	if err := c.getJSON(reqURL, apiKey, &result); err != nil {
 		return nil, err
 	}
 
@@ -160,6 +174,7 @@ func (c *Client) SearchMultiPage(params SearchParams, numPages int) (*SearchResu
 // SearchBatch returns batch params.Page (1-based) of size API pages each, so
 // batch 2 of size 2 holds API pages 3 and 4. The metadata counts batches.
 func (c *Client) SearchBatch(params SearchParams, size int) (*SearchResult, error) {
+	size = max(size, 1)
 	batch := max(params.Page, 1)
 	params.Page = (batch-1)*size + 1
 	result, err := c.SearchMultiPage(params, size)
@@ -269,10 +284,6 @@ func (c *Client) CacheThumbnail(thumbURL string) (string, error) {
 func (c *Client) Tags(id string) ([]string, error) {
 	info, err := c.Info(id)
 	if err != nil {
-		// The request URL carries the API key, and a transport error repeats it.
-		if c.apiKey != "" {
-			err = errors.New(strings.ReplaceAll(err.Error(), url.QueryEscape(c.apiKey), "***"))
-		}
 		return nil, err
 	}
 	names := make([]string, 0, len(info.Tags))
@@ -290,15 +301,16 @@ func (c *Client) Info(id string) (*WallpaperInfo, error) {
 		return nil, fmt.Errorf("invalid wallpaper id %q", id)
 	}
 
+	apiKey := c.getAPIKey()
 	reqURL := baseURL + "/w/" + id
-	if c.apiKey != "" {
-		reqURL += "?apikey=" + url.QueryEscape(c.apiKey)
+	if apiKey != "" {
+		reqURL += "?apikey=" + url.QueryEscape(apiKey)
 	}
 
 	var result struct {
 		Data WallpaperInfo `json:"data"`
 	}
-	if err := c.getJSON(reqURL, &result); err != nil {
+	if err := c.getJSON(reqURL, apiKey, &result); err != nil {
 		return nil, err
 	}
 
@@ -350,14 +362,18 @@ func (c *Client) downloadContext(ctx context.Context, rawURL, destDir string, ma
 	return destPath, nil
 }
 
-func (c *Client) getJSON(reqURL string, result any) error {
+func (c *Client) getJSON(reqURL, apiKey string, result any) error {
 	resp, err := c.http.Get(reqURL)
 	if err != nil {
-		return fmt.Errorf("wallhaven API request failed: %w", err)
+		return fmt.Errorf("wallhaven API request failed: %w", redactAPIKey(err, apiKey))
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
+		// An echoed key may be cut short by the read limit or a broken connection.
+		if apiKey != "" {
+			return fmt.Errorf("wallhaven API returned %d (apikey=REDACTED)", resp.StatusCode)
+		}
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrorBytes))
 		return fmt.Errorf("wallhaven API returned %d: %s", resp.StatusCode, body)
 	}
@@ -375,4 +391,52 @@ func (c *Client) getJSON(reqURL string, result any) error {
 		return fmt.Errorf("failed to decode wallhaven response: %w", err)
 	}
 	return nil
+}
+
+// redactAPIKey strips the Wallhaven API key from transport errors while
+// preserving the wrapped underlying error for errors.Is / errors.As.
+func redactAPIKey(err error, apiKey string) error {
+	if err == nil || apiKey == "" {
+		return err
+	}
+	if urlErr, ok := err.(*url.Error); ok {
+		redacted := *urlErr
+		redacted.URL = redactURLAPIKey(urlErr.URL, apiKey)
+		redacted.Err = redactAPIKey(urlErr.Err, apiKey)
+		return &redacted
+	}
+	msg := err.Error()
+	redacted := redactAPIKeyParam(msg, apiKey)
+	if redacted == msg {
+		return err
+	}
+	return errors.New(redacted)
+}
+
+func redactURLAPIKey(rawURL, apiKey string) string {
+	if u, err := url.Parse(rawURL); err == nil && u.RawQuery != "" {
+		if q, qErr := url.ParseQuery(u.RawQuery); qErr == nil {
+			changed := false
+			for k := range q {
+				if strings.EqualFold(k, "apikey") {
+					q.Set(k, "REDACTED")
+					changed = true
+				}
+			}
+			if changed {
+				u.RawQuery = q.Encode()
+				return u.String()
+			}
+		}
+	}
+	return redactAPIKeyParam(rawURL, apiKey)
+}
+
+func redactAPIKeyParam(s, apiKey string) string {
+	escaped := url.QueryEscape(apiKey)
+	pctEncoded := strings.ReplaceAll(escaped, "+", "%20")
+	for _, encoded := range []string{escaped, pctEncoded, apiKey} {
+		s = strings.ReplaceAll(s, "apikey="+encoded, "apikey=REDACTED")
+	}
+	return s
 }
