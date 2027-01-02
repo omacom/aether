@@ -38,8 +38,6 @@ var semanticOrder = [16]string{
 type themeFileState struct {
 	path         string
 	info         os.FileInfo
-	modTime      time.Time
-	size         int64
 	hasThemeToml bool
 }
 
@@ -47,8 +45,8 @@ func (a themeFileState) sameAs(b themeFileState) bool {
 	return a.path == b.path &&
 		a.info != nil && b.info != nil &&
 		os.SameFile(a.info, b.info) &&
-		a.modTime.Equal(b.modTime) &&
-		a.size == b.size &&
+		a.info.ModTime().Equal(b.info.ModTime()) &&
+		a.info.Size() == b.info.Size() &&
 		a.hasThemeToml == b.hasThemeToml
 }
 
@@ -85,8 +83,6 @@ func (w *ThemeWatcher) resolveAndStat() (themeFileState, bool) {
 			return themeFileState{
 				path:         p,
 				info:         info,
-				modTime:      info.ModTime(),
-				size:         info.Size(),
 				hasThemeToml: hasSiblingThemeToml(p),
 			}, true
 		}
