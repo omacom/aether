@@ -34,17 +34,14 @@ func ScanDirectory(dir string) ([]WallpaperInfo, error) {
 		root = filepath.Clean(dir)
 	}
 
-	walkRoot := root
-	if rootInfo, err := os.Lstat(root); err == nil && rootInfo.Mode()&fs.ModeSymlink != 0 {
-		if resolved, err := filepath.EvalSymlinks(root); err == nil {
-			if targetInfo, err := os.Stat(resolved); err == nil && targetInfo.IsDir() {
-				walkRoot = resolved
-			}
-		}
+	// A trailing separator makes WalkDir's Lstat follow the root link.
+	// Child paths keep the configured prefix and directory links below it stay unvisited.
+	if info, err := os.Stat(root); err == nil && info.IsDir() {
+		root += string(filepath.Separator)
 	}
 
 	results := make([]WallpaperInfo, 0)
-	walkErr := filepath.WalkDir(walkRoot, func(path string, d fs.DirEntry, err error) error {
+	walkErr := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			// Ignore unreadable entries; keep walking the rest of the tree.
 			if d != nil && d.IsDir() {
@@ -54,7 +51,7 @@ func ScanDirectory(dir string) ([]WallpaperInfo, error) {
 		}
 
 		if d.IsDir() {
-			if path != walkRoot && strings.HasPrefix(d.Name(), ".") {
+			if path != root && strings.HasPrefix(d.Name(), ".") {
 				return fs.SkipDir
 			}
 			return nil
@@ -64,31 +61,18 @@ func ScanDirectory(dir string) ([]WallpaperInfo, error) {
 			return nil
 		}
 
-		info, err := d.Info()
-		if err != nil {
-			return nil
-		}
-		if info.Mode()&fs.ModeSymlink != 0 {
-			info, err = os.Stat(path)
-			if err != nil {
-				return nil
-			}
-		}
-		if !info.Mode().IsRegular() {
+		info, err := os.Stat(path)
+		if err != nil || !info.Mode().IsRegular() {
 			return nil
 		}
 
 		name := d.Name()
-		entryPath := path
-		if rel, err := filepath.Rel(walkRoot, path); err == nil && rel != "." && filepath.IsLocal(rel) {
+		if rel, err := filepath.Rel(root, path); err == nil && rel != "." && filepath.IsLocal(rel) {
 			name = rel
-			if walkRoot != root {
-				entryPath = filepath.Join(root, rel)
-			}
 		}
 
 		results = append(results, WallpaperInfo{
-			Path:    entryPath,
+			Path:    path,
 			Name:    name,
 			Size:    info.Size(),
 			ModTime: info.ModTime().Unix(),

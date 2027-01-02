@@ -161,7 +161,7 @@ func TestScanConfiguredDirFallsBackToDefault(t *testing.T) {
 
 func TestScanDirectoryFollowsSymlinkedRoot(t *testing.T) {
 	base := t.TempDir()
-	// Hidden target dir name checks that path == walkRoot is not skipped as a hidden directory.
+	// A hidden target must still be scanned when explicitly selected.
 	target := filepath.Join(base, ".real-wallpapers")
 	nested := filepath.Join(target, "nature")
 	hidden := filepath.Join(target, ".hidden")
@@ -172,17 +172,11 @@ func TestScanDirectoryFollowsSymlinkedRoot(t *testing.T) {
 		}
 	}
 
-	rootImage := filepath.Join(target, "sky.jpg")
-	doubleDotImage := filepath.Join(target, "..cover.jpg")
-	nestedImage := filepath.Join(nested, "forest.png")
-	if err := os.WriteFile(rootImage, []byte("sky-bytes"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(doubleDotImage, []byte("cover-bytes"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(nestedImage, []byte("forest-bytes"), 0o644); err != nil {
-		t.Fatal(err)
+	wantNames := []string{"sky.jpg", "..cover.jpg", filepath.Join("nature", "forest.png")}
+	for _, name := range wantNames {
+		if err := os.WriteFile(filepath.Join(target, name), []byte(name), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if err := os.WriteFile(filepath.Join(hidden, "secret.png"), []byte("hidden"), 0o644); err != nil {
 		t.Fatal(err)
@@ -207,98 +201,49 @@ func TestScanDirectoryFollowsSymlinkedRoot(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ScanDirectory() error = %v", err)
 	}
-	if len(wallpapers) != 3 {
-		t.Fatalf("wallpaper count = %d; want 3 (%+v)", len(wallpapers), wallpapers)
+	if len(wallpapers) != len(wantNames) {
+		t.Fatalf("wallpapers = %+v, want %v", wallpapers, wantNames)
 	}
-
-	byName := make(map[string]WallpaperInfo, len(wallpapers))
+	byName := make(map[string]string, len(wallpapers))
 	for _, wp := range wallpapers {
-		byName[wp.Name] = wp
+		byName[wp.Name] = wp.Path
 	}
-
-	sky, ok := byName["sky.jpg"]
-	if !ok {
-		t.Fatalf("missing sky.jpg in %+v", wallpapers)
-	}
-	if want := filepath.Join(linkRoot, "sky.jpg"); sky.Path != want {
-		t.Errorf("sky.Path = %q; want %q", sky.Path, want)
-	}
-
-	doubleDot, ok := byName["..cover.jpg"]
-	if !ok {
-		t.Fatalf("missing ..cover.jpg in %+v", wallpapers)
-	}
-	if want := filepath.Join(linkRoot, "..cover.jpg"); doubleDot.Path != want {
-		t.Errorf("doubleDot.Path = %q; want %q", doubleDot.Path, want)
-	}
-
-	forestName := filepath.Join("nature", "forest.png")
-	forest, ok := byName[forestName]
-	if !ok {
-		t.Fatalf("missing %s in %+v", forestName, wallpapers)
-	}
-	if want := filepath.Join(linkRoot, "nature", "forest.png"); forest.Path != want {
-		t.Errorf("forest.Path = %q; want %q", forest.Path, want)
+	for _, name := range wantNames {
+		if want := filepath.Join(linkRoot, name); byName[name] != want {
+			t.Errorf("path for %q = %q, want %q", name, byName[name], want)
+		}
 	}
 }
 
 func TestScanConfiguredDirFollowsSymlinkedDefaultAndCustomFolders(t *testing.T) {
-	t.Run("default ~/Wallpapers symlink", func(t *testing.T) {
-		home := t.TempDir()
-		configHome := t.TempDir()
-		target := filepath.Join(t.TempDir(), "mounted-walls")
-		if err := os.MkdirAll(target, 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(target, "peak.png"), []byte("png"), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		link := filepath.Join(home, "Wallpapers")
-		if err := os.Symlink(target, link); err != nil {
-			t.Fatal(err)
-		}
+	for _, tc := range []struct{ folder, image string }{
+		{"Wallpapers", "peak.png"},
+		{"custom-link", "ocean.webp"},
+	} {
+		t.Run(tc.folder, func(t *testing.T) {
+			home, configHome, target := t.TempDir(), t.TempDir(), t.TempDir()
+			t.Setenv("HOME", home)
+			t.Setenv("XDG_CONFIG_HOME", configHome)
+			if err := os.WriteFile(filepath.Join(target, tc.image), []byte("image"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			link := filepath.Join(home, tc.folder)
+			if err := os.Symlink(target, link); err != nil {
+				t.Fatal(err)
+			}
+			if tc.folder != "Wallpapers" {
+				writeSettingsJSON(t, configHome, map[string]interface{}{FolderSetting: link})
+			}
 
-		t.Setenv("HOME", home)
-		t.Setenv("XDG_CONFIG_HOME", configHome)
-
-		wallpapers, err := ScanConfiguredDir()
-		if err != nil {
-			t.Fatalf("ScanConfiguredDir() error = %v", err)
-		}
-		if len(wallpapers) != 1 || wallpapers[0].Path != filepath.Join(link, "peak.png") {
-			t.Fatalf("wallpapers = %+v; want [%s]", wallpapers, filepath.Join(link, "peak.png"))
-		}
-	})
-
-	t.Run("configured folder symlink", func(t *testing.T) {
-		home := t.TempDir()
-		configHome := t.TempDir()
-		target := filepath.Join(t.TempDir(), "nas-walls")
-		if err := os.MkdirAll(target, 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(target, "ocean.webp"), []byte("webp"), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		link := filepath.Join(t.TempDir(), "custom-link")
-		if err := os.Symlink(target, link); err != nil {
-			t.Fatal(err)
-		}
-
-		t.Setenv("HOME", home)
-		t.Setenv("XDG_CONFIG_HOME", configHome)
-		writeSettingsJSON(t, configHome, map[string]interface{}{
-			FolderSetting: link,
+			wallpapers, err := ScanConfiguredDir()
+			if err != nil {
+				t.Fatalf("ScanConfiguredDir() error = %v", err)
+			}
+			if want := filepath.Join(link, tc.image); len(wallpapers) != 1 || wallpapers[0].Path != want {
+				t.Fatalf("wallpapers = %+v, want [%s]", wallpapers, want)
+			}
 		})
-
-		wallpapers, err := ScanConfiguredDir()
-		if err != nil {
-			t.Fatalf("ScanConfiguredDir() error = %v", err)
-		}
-		if len(wallpapers) != 1 || wallpapers[0].Path != filepath.Join(link, "ocean.webp") {
-			t.Fatalf("wallpapers = %+v; want [%s]", wallpapers, filepath.Join(link, "ocean.webp"))
-		}
-	})
+	}
 }
 
 func TestScanDirectoryHandlesSymlinkedEntries(t *testing.T) {
