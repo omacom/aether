@@ -22,13 +22,22 @@ type WallpaperInfo struct {
 }
 
 // ScanDirectory recursively scans a directory tree for image files.
-// Hidden directories (names starting with ".") and symlinked directories are
-// skipped. Files in subfolders are returned with a relative path as Name so
-// the UI can disambiguate files that share a basename across folders.
+// A symlinked root directory is followed, while symlinked subdirectories and
+// hidden directories (names starting with ".") are skipped. Symlinked image
+// files are resolved to check that their target is a regular file and report
+// its size and modification time. Files in subfolders are returned with a
+// relative path as Name so the UI can disambiguate files that share a basename
+// across folders.
 func ScanDirectory(dir string) ([]WallpaperInfo, error) {
 	root, err := filepath.Abs(dir)
 	if err != nil {
-		root = dir
+		root = filepath.Clean(dir)
+	}
+
+	// A trailing separator makes WalkDir's Lstat follow the root link.
+	// Child paths keep the configured prefix and directory links below it stay unvisited.
+	if info, err := os.Stat(root); err == nil && info.IsDir() {
+		root += string(filepath.Separator)
 	}
 
 	results := make([]WallpaperInfo, 0)
@@ -52,13 +61,13 @@ func ScanDirectory(dir string) ([]WallpaperInfo, error) {
 			return nil
 		}
 
-		info, err := d.Info()
-		if err != nil {
+		info, err := os.Stat(path)
+		if err != nil || !info.Mode().IsRegular() {
 			return nil
 		}
 
 		name := d.Name()
-		if rel, err := filepath.Rel(root, path); err == nil && rel != "." && !strings.HasPrefix(rel, "..") {
+		if rel, err := filepath.Rel(root, path); err == nil && rel != "." && filepath.IsLocal(rel) {
 			name = rel
 		}
 
