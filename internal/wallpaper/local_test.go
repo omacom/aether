@@ -173,8 +173,12 @@ func TestScanDirectoryFollowsSymlinkedRoot(t *testing.T) {
 	}
 
 	rootImage := filepath.Join(target, "sky.jpg")
+	doubleDotImage := filepath.Join(target, "..cover.jpg")
 	nestedImage := filepath.Join(nested, "forest.png")
 	if err := os.WriteFile(rootImage, []byte("sky-bytes"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(doubleDotImage, []byte("cover-bytes"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(nestedImage, []byte("forest-bytes"), 0o644); err != nil {
@@ -203,8 +207,8 @@ func TestScanDirectoryFollowsSymlinkedRoot(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ScanDirectory() error = %v", err)
 	}
-	if len(wallpapers) != 2 {
-		t.Fatalf("wallpaper count = %d; want 2 (%+v)", len(wallpapers), wallpapers)
+	if len(wallpapers) != 3 {
+		t.Fatalf("wallpaper count = %d; want 3 (%+v)", len(wallpapers), wallpapers)
 	}
 
 	byName := make(map[string]WallpaperInfo, len(wallpapers))
@@ -218,6 +222,14 @@ func TestScanDirectoryFollowsSymlinkedRoot(t *testing.T) {
 	}
 	if want := filepath.Join(linkRoot, "sky.jpg"); sky.Path != want {
 		t.Errorf("sky.Path = %q; want %q", sky.Path, want)
+	}
+
+	doubleDot, ok := byName["..cover.jpg"]
+	if !ok {
+		t.Fatalf("missing ..cover.jpg in %+v", wallpapers)
+	}
+	if want := filepath.Join(linkRoot, "..cover.jpg"); doubleDot.Path != want {
+		t.Errorf("doubleDot.Path = %q; want %q", doubleDot.Path, want)
 	}
 
 	forestName := filepath.Join("nature", "forest.png")

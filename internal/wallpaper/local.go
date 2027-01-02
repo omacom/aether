@@ -80,7 +80,7 @@ func ScanDirectory(dir string) ([]WallpaperInfo, error) {
 
 		name := d.Name()
 		entryPath := path
-		if rel, err := filepath.Rel(walkRoot, path); err == nil && rel != "." && !strings.HasPrefix(rel, "..") {
+		if rel, err := filepath.Rel(walkRoot, path); err == nil && rel != "." && filepath.IsLocal(rel) {
 			name = rel
 			if walkRoot != root {
 				entryPath = filepath.Join(root, rel)
