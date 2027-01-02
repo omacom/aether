@@ -491,3 +491,183 @@ func TestSearchMultiPageReportsStartPage(t *testing.T) {
 		t.Errorf("meta = %d/%d, want 2/10", result.Meta.CurrentPage, result.Meta.LastPage)
 	}
 }
+
+func TestAPIErrorHidesAPIKey(t *testing.T) {
+	const key = "sec ret&key"
+	sentinel := errors.New("network down")
+
+	for _, tc := range []struct {
+		name string
+		call func(*Client) error
+	}{
+		{"search", func(c *Client) error { _, err := c.Search(SearchParams{Query: "forest"}); return err }},
+		{"search multipage", func(c *Client) error { _, err := c.SearchMultiPage(SearchParams{Query: "forest"}, 2); return err }},
+		{"search batch", func(c *Client) error { _, err := c.SearchBatch(SearchParams{Page: 1}, 2); return err }},
+		{"info", func(c *Client) error { _, err := c.Info("abc123"); return err }},
+		{"resolve", func(c *Client) error { _, err := c.ResolveImageURL("https://wallhaven.cc/w/abc123"); return err }},
+		{"download from page", func(c *Client) error { _, err := c.DownloadFromURL("https://wallhaven.cc/w/abc123"); return err }},
+		{"tags", func(c *Client) error { _, err := c.Tags("abc123"); return err }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := NewClient()
+			c.SetAPIKey(key)
+			c.http.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				return nil, sentinel
+			})
+			err := tc.call(c)
+			if err == nil {
+				t.Fatal("want an error")
+			}
+			if !errors.Is(err, sentinel) {
+				t.Errorf("error %v does not wrap sentinel", err)
+			}
+			msg := err.Error()
+			if strings.Contains(msg, key) || strings.Contains(msg, url.QueryEscape(key)) || strings.Contains(msg, "sec") && strings.Contains(msg, "ret") {
+				t.Fatalf("error leaks the API key: %v", err)
+			}
+			if !strings.Contains(msg, "apikey=REDACTED") {
+				t.Errorf("error %q missing redacted apikey marker", msg)
+			}
+		})
+	}
+
+	t.Run("short key does not corrupt error text", func(t *testing.T) {
+		c := NewClient()
+		c.SetAPIKey("a")
+		c.http.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			return nil, errors.New("dial failed")
+		})
+		_, err := c.Search(SearchParams{})
+		if err == nil {
+			t.Fatal("want an error")
+		}
+		msg := err.Error()
+		if !strings.Contains(msg, "dial failed") || !strings.Contains(msg, "apikey=REDACTED") {
+			t.Fatalf("unexpected error text: %q", msg)
+		}
+	})
+
+	t.Run("non-200 body redacts echoed apikey param", func(t *testing.T) {
+		c := NewClient()
+		c.SetAPIKey(key)
+		c.http.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			return &http.Response{
+				StatusCode: http.StatusBadGateway,
+				Body:       io.NopCloser(strings.NewReader("upstream failed: " + r.URL.String())),
+			}, nil
+		})
+		_, err := c.Info("abc123")
+		if err == nil {
+			t.Fatal("want an error")
+		}
+		msg := err.Error()
+		if strings.Contains(msg, key) || strings.Contains(msg, url.QueryEscape(key)) {
+			t.Fatalf("status error leaks the API key: %v", err)
+		}
+		if !strings.Contains(msg, "apikey=REDACTED") {
+			t.Errorf("status error %q missing redacted apikey marker", msg)
+		}
+	})
+
+	t.Run("rejected redirect redacts apikey", func(t *testing.T) {
+		c := NewClient()
+		c.SetAPIKey(key)
+		c.http.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			return &http.Response{
+				StatusCode: http.StatusFound,
+				Header:     http.Header{"Location": {"https://127.0.0.1/redirect?apikey=" + url.QueryEscape(key)}},
+				Body:       io.NopCloser(strings.NewReader("")),
+				Request:    r,
+			}, nil
+		})
+		_, err := c.Search(SearchParams{})
+		if err == nil {
+			t.Fatal("want an error")
+		}
+		msg := err.Error()
+		if strings.Contains(msg, key) || strings.Contains(msg, url.QueryEscape(key)) {
+			t.Fatalf("redirect error leaks the API key: %v", err)
+		}
+		if !strings.Contains(msg, "apikey=REDACTED") {
+			t.Errorf("redirect error %q missing redacted apikey marker", msg)
+		}
+	})
+
+	t.Run("in-flight key rotation still redacts sent key", func(t *testing.T) {
+		c := NewClient()
+		c.SetAPIKey("first-secret-key")
+		c.http.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			c.SetAPIKey("second-secret-key")
+			return nil, sentinel
+		})
+		_, err := c.Info("abc123")
+		if err == nil {
+			t.Fatal("want an error")
+		}
+		msg := err.Error()
+		if strings.Contains(msg, "first-secret-key") || strings.Contains(msg, "second-secret-key") {
+			t.Fatalf("error leaks API key after rotation: %v", err)
+		}
+		if !strings.Contains(msg, "apikey=REDACTED") {
+			t.Errorf("error %q missing redacted apikey marker", msg)
+		}
+	})
+}
+
+func TestSetAPIKeyConcurrentWithRequests(t *testing.T) {
+	c := NewClient()
+	c.SetAPIKey("initial-secret")
+	c.http.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		if strings.HasPrefix(r.URL.Path, "/api/v1/w/") {
+			return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(tagsBody))}, nil
+		}
+		body := `{"data":[{"id":"1"}],"meta":{"current_page":1,"last_page":2}}`
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})
+
+	var wg sync.WaitGroup
+	wg.Add(3)
+	go func() {
+		defer wg.Done()
+		for i := range 40 {
+			if i%2 == 0 {
+				c.SetAPIKey("rotated-secret-a")
+			} else {
+				c.SetAPIKey("rotated-secret-b")
+			}
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		for range 20 {
+			if _, err := c.SearchBatch(SearchParams{Page: 1}, 2); err != nil {
+				t.Errorf("SearchBatch() error = %v", err)
+			}
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		for range 20 {
+			if _, err := c.Tags("abc123"); err != nil {
+				t.Errorf("Tags() error = %v", err)
+			}
+		}
+	}()
+	wg.Wait()
+}
+
+func TestSearchBatchNormalizesNonPositiveSize(t *testing.T) {
+	for _, size := range []int{0, -2} {
+		c, requested := pageRecorder()
+		result, err := c.SearchBatch(SearchParams{Page: 2}, size)
+		if err != nil {
+			t.Fatalf("SearchBatch(size=%d) error = %v", size, err)
+		}
+		if got, want := requested(), []string{"2"}; !slices.Equal(got, want) {
+			t.Errorf("SearchBatch(size=%d) requested %v, want %v", size, got, want)
+		}
+		if result.Meta.CurrentPage != 2 || result.Meta.LastPage != 10 {
+			t.Errorf("SearchBatch(size=%d) meta = %d/%d, want 2/10", size, result.Meta.CurrentPage, result.Meta.LastPage)
+		}
+	}
+}
