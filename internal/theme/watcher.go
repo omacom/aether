@@ -169,6 +169,10 @@ func parseColorsTOML(path string, hasThemeToml bool) map[string]string {
 	}
 
 	colors := omarchy.ParseColorsKV(string(data))
+	if len(colors) == 0 {
+		return nil
+	}
+
 	// A theme.toml may leave keys out, which Omarchy's apps get as fallbacks.
 	if hasThemeToml {
 		colors = omarchy.ResolveColors(string(data))
@@ -191,10 +195,6 @@ func parseColorsTOML(path string, hasThemeToml bool) map[string]string {
 	}
 	alias("bg", "background")
 	alias("fg", "foreground")
-
-	if len(colors) == 0 {
-		return nil
-	}
 
 	log.Printf("[theme-watcher] Parsed %d colors from %s", len(colors), path)
 	return colors

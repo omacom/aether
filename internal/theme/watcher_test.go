@@ -53,6 +53,11 @@ func TestWatcherFollowsThemeTomlTheme(t *testing.T) {
 	if watcher.changedColors() != nil {
 		t.Error("an unchanged file was reported again")
 	}
+	write("colors.toml", "", start.Add(time.Minute))
+	if colors := watcher.changedColors(); colors != nil {
+		t.Fatalf("empty colors.toml produced fallback colors: %v", colors)
+	}
+
 	// omarchy theme mode rewrites colors.toml.
 	write("colors.toml", "background = \"#fafafa\"\nforeground = \"#111111\"\n", start.Add(time.Minute))
 	if colors := watcher.changedColors(); colors["background"] != "#fafafa" {
