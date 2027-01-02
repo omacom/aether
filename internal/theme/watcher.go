@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"sync"
 	"time"
 
 	"aether/internal/events"
@@ -34,13 +35,30 @@ var semanticOrder = [16]string{
 	"bright_white",
 }
 
+type themeFileState struct {
+	path         string
+	info         os.FileInfo
+	modTime      time.Time
+	size         int64
+	hasThemeToml bool
+}
+
+func (a themeFileState) sameAs(b themeFileState) bool {
+	return a.path == b.path &&
+		a.info != nil && b.info != nil &&
+		os.SameFile(a.info, b.info) &&
+		a.modTime.Equal(b.modTime) &&
+		a.size == b.size &&
+		a.hasThemeToml == b.hasThemeToml
+}
+
 // ThemeWatcher polls colors.toml and emits an event on change.
 // It reads only the active Omarchy theme.
 type ThemeWatcher struct {
 	paths    []string
-	lastPath string
-	lastMod  time.Time
+	last     themeFileState
 	stop     chan struct{}
+	stopOnce sync.Once
 }
 
 func NewThemeWatcher() *ThemeWatcher {
@@ -54,25 +72,36 @@ func candidatePaths() []string {
 	return []string{omarchy.CurrentThemeColorsPath()}
 }
 
+func hasSiblingThemeToml(path string) bool {
+	info, err := os.Stat(filepath.Join(filepath.Dir(path), "theme.toml"))
+	return err == nil && !info.IsDir()
+}
+
 // resolveAndStat returns the first candidate path that exists along
-// with its mtime. Empty values mean nothing was found.
-func (w *ThemeWatcher) resolveAndStat() (string, time.Time) {
+// with its file identity, mtime, size, and sibling theme.toml state.
+func (w *ThemeWatcher) resolveAndStat() (themeFileState, bool) {
 	for _, p := range w.paths {
 		if info, err := os.Stat(p); err == nil {
-			return p, info.ModTime()
+			return themeFileState{
+				path:         p,
+				info:         info,
+				modTime:      info.ModTime(),
+				size:         info.Size(),
+				hasThemeToml: hasSiblingThemeToml(p),
+			}, true
 		}
 	}
-	return "", time.Time{}
+	return themeFileState{}, false
 }
 
 // CurrentColors returns the current parsed color map. Returns nil if no
 // colors.toml is readable.
 func (w *ThemeWatcher) CurrentColors() map[string]string {
-	path, _ := w.resolveAndStat()
-	if path == "" {
+	state, ok := w.resolveAndStat()
+	if !ok {
 		return nil
 	}
-	return parseColorsTOML(path)
+	return parseColorsTOML(state.path, state.hasThemeToml)
 }
 
 // Start begins polling the file for changes. Call from app.startup.
@@ -88,9 +117,16 @@ func (w *ThemeWatcher) poll(ctx context.Context) {
 	ticker := time.NewTicker(2 * time.Second)
 	defer ticker.Stop()
 
+	var ctxDone <-chan struct{}
+	if ctx != nil {
+		ctxDone = ctx.Done()
+	}
+
 	for {
 		select {
 		case <-w.stop:
+			return
+		case <-ctxDone:
 			return
 		case <-ticker.C:
 			if colors := w.changedColors(); colors != nil {
@@ -101,25 +137,32 @@ func (w *ThemeWatcher) poll(ctx context.Context) {
 }
 
 // changedColors returns the colors when the file changed since the last call,
-// else nil. A theme switch and a light/dark switch both rewrite it.
+// else nil. A theme switch can replace colors.toml with a file or symlink whose
+// mtime is older or equal to the previous one, so identity, mtime equality,
+// size, and sibling theme.toml presence are all checked.
 func (w *ThemeWatcher) changedColors() map[string]string {
-	path, mtime := w.resolveAndStat()
-	if path == "" || path == w.lastPath && !mtime.After(w.lastMod) {
+	state, ok := w.resolveAndStat()
+	if !ok || state.sameAs(w.last) {
 		return nil
 	}
-	w.lastPath = path
-	w.lastMod = mtime
-	return parseColorsTOML(path)
+	colors := parseColorsTOML(state.path, state.hasThemeToml)
+	if colors == nil {
+		return nil
+	}
+	w.last = state
+	return colors
 }
 
 func (w *ThemeWatcher) Stop() {
-	close(w.stop)
+	w.stopOnce.Do(func() {
+		close(w.stop)
+	})
 }
 
 // parseColorsTOML reads a colors.toml and returns a map keyed by both
 // color0-15 and semantic names (blue, red, …) so downstream consumers
 // can use either form.
-func parseColorsTOML(path string) map[string]string {
+func parseColorsTOML(path string, hasThemeToml bool) map[string]string {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil
@@ -127,7 +170,7 @@ func parseColorsTOML(path string) map[string]string {
 
 	colors := omarchy.ParseColorsKV(string(data))
 	// A theme.toml may leave keys out, which Omarchy's apps get as fallbacks.
-	if _, err := os.Stat(filepath.Join(filepath.Dir(path), "theme.toml")); err == nil {
+	if hasThemeToml {
 		colors = omarchy.ResolveColors(string(data))
 		maps.DeleteFunc(colors, func(_, value string) bool { return value == "" })
 	}
